@@ -5723,7 +5723,7 @@ export default function App() {
                   {sendTo !== LOUNGE && <p className="send-selection-source">
                     {sendSelection.kind === 'clip'
                       ? `Source: Page ${sendSelection.page}`
-                      : <>Source: <PaperTitle title={paper?.title || 'Paper'} />, page {sendSelection.page}. A backlink is included.</>}
+                      : <>Source: <PaperTitle title={paper?.title || 'Paper'} />, page {sendSelection.page}.</>}
                   </p>}
                   {sendError && <p className="feedback-error">{sendError}</p>}
                   <div className="feedback-actions">
