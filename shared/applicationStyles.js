@@ -3812,6 +3812,14 @@ a.button:hover {
   50% { transform: translateY(-3px); }
 }
 .landing .beckon { background: var(--accent-soft); }
+/* With a mouse, the tag naming the gesture waits until the pointer is in
+   the demo, or the keyboard is; the ring beckons from the start. A touch
+   screen has no pointer to wait for, so the tag stays there. */
+@media (hover: hover) {
+  .landing-demo .beckon[data-hint]::before { opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
+  .landing-demo:hover .beckon[data-hint]::before,
+  .landing-demo:focus-within .beckon[data-hint]::before { opacity: 1; }
+}
 /* The window clips above the toolbar, so a tool's tag hangs below it. */
 .specimen-tool.beckon[data-hint]::before { top: calc(100% + 8px); bottom: auto; }
 
