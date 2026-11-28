@@ -382,6 +382,7 @@ const roomRows = () => {
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 };
 
+let emailsNow = {};
 function answer(method, path, search, sent = {}) {
   // A pin pressed on one of the member's papers: kept, as Papol would.
   // A paper removed from the member's nook: gone from it, and still a paper.
@@ -494,7 +495,13 @@ function answer(method, path, search, sent = {}) {
     friendDig.posts.push(post(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, me, sent.body, hoursAgo(0), true));
     return friendDig;
   }
-  if (path === '/auth/me') { const admin = process.env.PAPOL_ADMIN === '1'; return { ...me, is_admin: admin, email: 'dana@example.org', emails: { lounge_activity: 'daily', friend_request: 'now', friend_suggestions: 'weekly', ...(admin ? { feedback_report: 'now' } : {}) } }; }
+  if (path === '/auth/me' || path === '/auth/profile') {
+    const admin = process.env.PAPOL_ADMIN === '1';
+    // How often each email comes, as Preferences left it.
+    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', friend_dig: 'daily', dig_reply: 'now', friend_request: 'now', friend_suggestions: 'weekly', ...(admin ? { feedback_report: 'now' } : {}) };
+    else if (method === 'PUT') emailsNow = { ...emailsNow, ...sent.emails };
+    return { ...me, is_admin: admin, email: 'dana@example.org', emails: emailsNow };
+  }
   if (path === '/notifications') {
     const note = (n, content, h, read, more = {}) => ({ uuid: `fa000000-0000-4000-8000-00000000000${n}`, content, created_at: hoursAgo(h), read, kind: null, link: null, actor: null, ...more });
     return {

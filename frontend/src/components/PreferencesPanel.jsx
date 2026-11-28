@@ -12,7 +12,8 @@ import { chooseDarkPages, chooseTheme, readDarkPages, readTheme } from '../../..
 // with the frequencies it offers. Which of them this member has, and how
 // often each is sent now, is the server's to say (`user.emails`): an
 // admin has one more. What is always sent (a password reset, an
-// announcement) has no row.
+// announcement) has no row, and the button under the rows, which sets
+// every one of them to Never, leaves it sent.
 const OFTEN = { now: 'Immediately', daily: 'Every day', weekly: 'Every week', never: 'Never' };
 const EVERY = ['now', 'daily', 'weekly', 'never'];
 const SCHEDULED = ['daily', 'weekly', 'never'];
@@ -27,6 +28,8 @@ const EMAILS = [
 
 export default function PreferencesPanel({ user, onUserUpdated }) {
   const emails = user.emails ?? {};
+  const mine = EMAILS.map(([kind]) => kind).filter((kind) => kind in emails);
+  const allOff = mine.every((kind) => emails[kind] === 'never');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [theme, setTheme] = useState(readTheme);
@@ -79,7 +82,7 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
       </section>
       <section className="panel preferences-block" aria-labelledby="preferences-email">
         <h2 className="panel-title" id="preferences-email">Email</h2>
-        {EMAILS.filter(([kind]) => kind in emails).map(([kind, label, offered]) => (
+        {EMAILS.filter(([kind]) => mine.includes(kind)).map(([kind, label, offered]) => (
           <div className="local-setting-row preferences-row" key={kind}>
             <label htmlFor={`preference-email-${kind}`}><strong>{label}</strong></label>
             <select id={`preference-email-${kind}`} value={emails[kind]} disabled={busy} onChange={(e) => keep({ emails: { [kind]: e.target.value } })}>
@@ -87,6 +90,16 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
             </select>
           </div>
         ))}
+        {/* Every email above to Never at once; each is put back from its own
+            dropdown. */}
+        {mine.length > 0 && (
+          <div className="local-setting-row preferences-row preferences-email-all">
+            <span id="preference-email-all-label"><strong>All automatic emails</strong></span>
+            <button type="button" id="preference-email-all" aria-describedby="preference-email-all-label" disabled={busy || allOff} onClick={() => keep({ emails: Object.fromEntries(mine.map((kind) => [kind, 'never'])) })}>
+              {allOff ? 'Unsubscribed' : 'Unsubscribe from all'}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
