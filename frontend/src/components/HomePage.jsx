@@ -49,19 +49,21 @@ export default function HomePage() {
 
       <section id="viewer" ref={placeRef} className="landing-place-section" aria-label={reading ? 'Viewer' : 'Nook'}>
         <h2 className="landing-try">Try it below <span aria-hidden="true">↓</span></h2>
-        {reading ? (
-          <HomeSpecimen
-            painted={painted}
-            onTogglePaint={togglePaint}
-            flash={flash}
-            onGlow={glow}
-            beckoning={beckoning}
-            onTried={onTried}
-            onHome={() => show(false)}
-          />
-        ) : (
-          <HomeNook onOpen={() => show(true)} />
-        )}
+        <div className="landing-demo">
+          {reading ? (
+            <HomeSpecimen
+              painted={painted}
+              onTogglePaint={togglePaint}
+              flash={flash}
+              onGlow={glow}
+              beckoning={beckoning}
+              onTried={onTried}
+              onHome={() => show(false)}
+            />
+          ) : (
+            <HomeNook onOpen={() => show(true)} />
+          )}
+        </div>
       </section>
 
       <section className="landing-close">

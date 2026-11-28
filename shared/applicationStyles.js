@@ -3811,7 +3811,19 @@ a.button:hover {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
-.landing .beckon { background: var(--accent-soft); }
+/* With a mouse, what beckons waits until the pointer is in the demo, or
+   the keyboard is: the ring, its tint and the tag naming the gesture all
+   come in together. A touch screen has no pointer to wait for, so they
+   are there from the start. */
+.landing-demo:hover .beckon,
+.landing-demo:focus-within .beckon { background: var(--accent-soft); }
+.landing-demo .beckon { transition: outline-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
+.landing-demo .beckon[data-hint]::before { transition: opacity var(--motion-fast) var(--ease-out); }
+@media (hover: none) { .landing .beckon { background: var(--accent-soft); } }
+@media (hover: hover) {
+  .landing-demo:not(:hover):not(:focus-within) .beckon { outline-color: transparent; animation: none; }
+  .landing-demo:not(:hover):not(:focus-within) .beckon[data-hint]::before { opacity: 0; }
+}
 /* The window clips above the toolbar, so a tool's tag hangs below it. */
 .specimen-tool.beckon[data-hint]::before { top: calc(100% + 8px); bottom: auto; }
 
