@@ -249,7 +249,7 @@ sidebar, toolbar and document windows.
   one of two places, their nook or the Lounge (the Lounge itself, a thread,
   someone else's nook, a paper or board opened from the Lounge), and the bar
   follows: Papol's mark leads to the top of the place they are in, and the
-  button on the right to the other one ("Lounge" from the nook, "My nook"
+  button beside it to the other one ("Lounge" from the nook, "My nook"
   from the Lounge). A thread, and a paper or board opened from the Lounge, stays in the
   Lounge (a thread under the Lounge's own title): its jacket takes the rows' place beside the Lounge's own rail
   (Friends, Show), not the nook's shelves, and picking a friend or a kind in
@@ -670,7 +670,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   board, a thread) a like card hangs under Papol's mark: "Go back to your
   nook here", or "Go back to the Lounge here" for what was opened there,
   until the member presses Got it or the mark (`JacketTip.jsx`). It waits
-  until the card on the right has been answered, and is left out where the
+  until the card under that button has been answered, and is left out where the
   step back is named beside the mark (a friend's nook).
   Chrome is UI sans at `--fs-sm`, never selectable, and uses the arrow cursor
   rather than the pointing hand; rows and toolbar buttons are borderless,

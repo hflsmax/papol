@@ -16,21 +16,23 @@ import { JACKET_TIP, LOUNGE_TIP, NOOK_TIP, isFeatureStateSet, setFeatureState } 
 export const ROOM = 'Lounge';
 export const ROOM_PATH = '/lounge';
 
-// The one bar over a signed-in member's pages on the web: the trail home
-// on the left, and on the right the Lounge beside it, which wears
-// the gold dot when it has news (and, until the member has been told, a
-// card saying friends' news is there: LoungeTip.jsx), and the member, who
-// wears the count of what has come for them; an admin also finds Admin
-// there, on every page. A page names its own trail through InWay;
+// The one bar over a signed-in member's pages on the web. On the left, the
+// two ways between the member's places, side by side: Papol's mark and,
+// beside it, the button to the other place, which wears the gold dot when
+// the Lounge has news (and, until the member has been told, a card saying
+// friends' news is there: LoungeTip.jsx). Then the page's trail. On the
+// right what is the member's own: the member, who wears the count of what
+// has come for them, and for an admin Admin, on every page. A page names
+// its own trail through InWay;
 // `trail` is the one said for it when it names none. Before the member is
 // known (their sign-in still being checked) the bar stands without them.
 // `from` is where a jacket was opened from, when Papol's mark does not
-// lead there (a friend's nook): a step back to it beside the mark, over the
+// lead there (a friend's nook): a step back to it beside the two, over the
 // rail, so the jacket's title still starts where the page does.
 //
 // The member is in one of two places, their nook or the Lounge, and the bar
 // says which by what it offers: Papol's mark leads to the top of the place
-// they are in, and the button on the right to the other one (which, in the
+// they are in, and the button beside it to the other one (which, in the
 // Lounge, wears a card saying it is the way back until the member has been
 // told: NookTip.jsx). `inLounge` is
 // whether that place is the Lounge: the Lounge itself, a thread, someone
@@ -39,17 +41,35 @@ export const ROOM_PATH = '/lounge';
 // `onJacket` is whether the page is a work's jacket: a paper, a board or a
 // thread. There the mark is the way back to where the work was opened, and
 // until the member has been told a card under it says so (JacketTip.jsx).
-// It waits its turn behind the card under the button on the right, so the
-// bar teaches one thing at a time, and is left out where the mark does not
-// lead back (`from`: a friend's nook, which is named beside the mark).
+// It waits its turn behind the card under the button beside the mark, so
+// the bar teaches one thing at a time, and is left out where the mark does
+// not lead back (`from`: a friend's nook, which is named beside the mark).
 export function WayBar({ user, route, trail = [], from = null, inLounge = route.page === 'room', onJacket = false, unreadCount = 0, roomNews = false }) {
   const jacketTip = Boolean(user) && onJacket && !from && isFeatureStateSet(inLounge ? NOOK_TIP : LOUNGE_TIP);
   return (
     <header className="way-bar">
       <nav className="way" aria-label="Where this is">
-        {/* The bar's mark is the PNG drawn from favicon.svg, not the SVG
-            itself: Safari drew the SVG's gradient P as solid black. */}
-        <a className="way-mark" href={appPath(inLounge ? ROOM_PATH : '/')} title={inLounge ? ROOM : 'My nook'} onClick={jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined}><img src={appPath('/apple-touch-icon.png')} alt="Papol" width="28" height="28" /></a>
+        <span className="way-home">
+          {/* The bar's mark is the PNG drawn from favicon.svg, not the SVG
+              itself: Safari drew the SVG's gradient P as solid black. */}
+          <a className="way-mark" href={appPath(inLounge ? ROOM_PATH : '/')} title={inLounge ? ROOM : 'My nook'} onClick={jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined}><img src={appPath('/apple-touch-icon.png')} alt="Papol" width="28" height="28" /></a>
+          <span className="way-room-anchor">
+            {inLounge ? (
+              <a className="way-room is-nook" href={appPath('/')} onClick={() => setFeatureState(NOOK_TIP, true)}>
+                <Glyph name="nook" />
+                <span className="way-room-word">My nook</span>
+              </a>
+            ) : (
+              <a className="way-room" href={appPath(ROOM_PATH)}>
+                <Glyph name="room" />
+                <span className="way-room-word">{ROOM}</span>
+                {roomNews && <NewsDot />}
+              </a>
+            )}
+            {user && <LoungeTip here={inLounge} />}
+            {user && inLounge && <NookTip />}
+          </span>
+        </span>
         {from && (
           <BackLink className="way-from" href={from.href} onBack={from.onBack} title={`Back to ${from.label === 'Nook' ? 'the nook' : `the ${from.label}`}`}>
             <span className="way-from-chevron" aria-hidden="true">‹</span>{from.label}
@@ -61,25 +81,11 @@ export function WayBar({ user, route, trail = [], from = null, inLounge = route.
           {trail.map(({ path, label }) => <a key={path} href={appPath(path)}>{label}</a>)}
         </span>
       </nav>
-      <nav className="way-aside" aria-label="Elsewhere">
-        {user?.is_admin && <a href={appPath('/admin')} aria-current={route.page === 'admin' ? 'page' : undefined}>Admin</a>}
-        <span className="way-room-anchor">
-          {inLounge ? (
-            <a className="way-room is-nook" href={appPath('/')} onClick={() => setFeatureState(NOOK_TIP, true)}>
-              <Glyph name="nook" />
-              <span className="way-room-word">My nook</span>
-            </a>
-          ) : (
-            <a className="way-room" href={appPath(ROOM_PATH)}>
-              <Glyph name="room" />
-              <span className="way-room-word">{ROOM}</span>
-              {roomNews && <NewsDot />}
-            </a>
-          )}
-          {user && <LoungeTip here={inLounge} />}
-          {user && inLounge && <NookTip />}
-        </span>
-      </nav>
+      {user?.is_admin && (
+        <nav className="way-aside" aria-label="Elsewhere">
+          <a href={appPath('/admin')} aria-current={route.page === 'admin' ? 'page' : undefined}>Admin</a>
+        </nav>
+      )}
       {user && <a
         className="way-self"
         href={appPath('/profile')}

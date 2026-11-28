@@ -95,9 +95,10 @@ ${commonStyles}
 }
 
 /* ---------- The way bar ----------
-   A signed-in member's one bar on the web: Papol, the page's own title (or
-   the trail back), then the Lounge and the member. One row with no rule
-   under it. */
+   A signed-in member's one bar on the web: Papol and the way to the other
+   place (the Lounge, or back to the nook) side by side, the page's own
+   title (or the trail back), then the member. One row with no rule under
+   it. */
 
 .way-bar {
   display: flex;
@@ -129,11 +130,13 @@ ${commonStyles}
 
 /* Papol's mark stands as tall as the bar's line: a title, a paper's title
    over its authors, a project's people. */
-.way a.way-mark { display: inline-flex; align-self: center; }
+.way a.way-mark { display: inline-flex; flex: none; }
+/* The mark and the way to the other place stand together at the bar's
+   left end, so both ways between the member's two places are in one spot. */
+.way-home { display: inline-flex; align-items: center; align-self: center; flex: none; gap: var(--space-3); }
 .way-mark img { display: block; width: 3rem; height: 3rem; border-radius: 12px; }
 
-/* Beside the trail home: the Lounge, with the gold dot when a friend
-   has news. */
+/* At the bar's right end, before the member: Admin, for an admin. */
 .way-aside {
   display: flex;
   align-items: center;
@@ -197,8 +200,8 @@ ${commonStyles}
 .paper-own-row > .detail-toggle { margin-left: auto; }
 .paper-own-row > .checkbox-row.inline { margin: 0; }
 .app:has(.nook-desk) .way { gap: 0; }
-.app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
-.app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
+.app:has(.nook-desk) .way-home { box-sizing: border-box; width: calc(15rem + var(--space-6)); }
+.app:has(.nook-desk.is-project) .way-home { width: auto; padding-right: var(--space-4); }
 /* A jacket opened from the Lounge or a friend's nook: the step back to it
    stands beside Papol's mark, over the rail, so the title keeps its place. */
 .way a.way-from {
@@ -214,8 +217,8 @@ ${commonStyles}
 }
 .way a.way-from:hover { color: var(--accent); }
 .way-from-chevron { font-size: 1.4em; line-height: 1; margin-top: -0.12em; }
-.app:has(.nook-desk) .way:has(.way-from) .way-mark { width: auto; }
-.app:has(.nook-desk) .way a.way-from { flex: none; width: calc(15rem + var(--space-6) - 3rem - var(--space-2)); margin-left: 0; padding-left: var(--space-4); }
+.app:has(.nook-desk) .way:has(.way-from) .way-home { width: auto; }
+.app:has(.nook-desk) .way a.way-from { flex: none; box-sizing: border-box; min-width: calc(15rem + var(--space-6) - 3rem - var(--space-2) - 7.5rem - var(--space-3)); margin-left: 0; padding-left: var(--space-3); }
 .app:has(.nook-desk) .way a.way-from > * { flex: none; }
 /* Over the open rail the mark starts where the rail's words do. */
 @media (min-width: 761px) {
@@ -259,9 +262,9 @@ ${commonStyles}
 @media (max-width: 760px) {
   .app:has(.nook-desk) .way-bar { flex-wrap: wrap; row-gap: var(--space-4); }
   .app:has(.nook-desk) .way { display: contents; }
-  .app:has(.nook-desk) .way-mark { flex: 1; width: auto; }
-  .app:has(.nook-desk) .way:has(.way-from) .way-mark { flex: none; }
-  .app:has(.nook-desk) .way a.way-from { flex: 1; width: auto; padding-left: var(--space-3); }
+  .app:has(.nook-desk) .way-home { flex: 1; width: auto; padding-right: 0; }
+  .app:has(.nook-desk) .way:has(.way-from) .way-home { flex: none; }
+  .app:has(.nook-desk) .way a.way-from { flex: 1; min-width: 0; width: auto; padding-left: 0; }
   .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
   .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-1)); }
@@ -1813,10 +1816,11 @@ ${inDark([[
 }
 
 /* The card saying friends' news is in the Lounge, hung from the way into
-   it: the bar's button on the web, kept inside the page's right edge. */
+   it: the bar's button on the web, beside the mark, from the button's left
+   edge so it stays inside the page. */
 .way-room-anchor { position: relative; display: inline-flex; }
-.learn-papol.lounge-tip { left: auto; right: 0; transform: none; width: max-content; max-width: calc(100vw - 24px); }
-.learn-papol.lounge-tip::before { left: auto; right: 24px; }
+.learn-papol.lounge-tip { left: 0; right: auto; transform: none; width: max-content; max-width: calc(100vw - 24px); }
+.learn-papol.lounge-tip::before { left: 24px; right: auto; }
 /* The card saying Papol's mark is the way back from a jacket, hung from
    the mark at the bar's left end, its notch under the middle of the mark. */
 .way-bar { position: relative; }
@@ -6018,20 +6022,20 @@ ${talkStyles}
 /* A person in a line: face, name, affiliation, and what there is to say
    or do about them at the row's end. */
 /* The Lounge is the one other place the bar leads, so it is a button to
-   press: the app's own button, with the glyph the Mac sidebar gives the
+   press, beside Papol's mark: the app's own button, with the glyph the Mac sidebar gives the
    Lounge, its name, and the gold dot when a friend has news. */
-.way-aside a.way-room {
+.way a.way-room {
   /* One width for "Lounge" (with or without its dot) and "My nook", so the
      button keeps its size and the member their place as the word changes. */
-  box-sizing: border-box; justify-content: center; width: 7.5rem;
+  display: inline-flex; align-items: center; box-sizing: border-box; justify-content: center; width: 7.5rem;
   gap: 6px; padding: 5px 14px 5px 11px; border: 1px solid var(--line-strong); border-radius: var(--radius);
   background: var(--card); box-shadow: 0 1px 0 rgba(var(--shade-rgb), 0.12); color: var(--ink); font: 500 var(--fs-md)/1.5 var(--font-ui);
   transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
-.way-aside a.way-room .way-room-word { padding-block: calc((1lh - 1cap) / 2); text-box: trim-both cap alphabetic; }
-.way-aside a.way-room svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.way-aside a.way-room:hover, .way-aside a.way-room:focus-visible { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.way-aside a.way-room[aria-current] { border-color: var(--accent); color: var(--accent); }
+.way a.way-room .way-room-word { padding-block: calc((1lh - 1cap) / 2); text-box: trim-both cap alphabetic; }
+.way a.way-room svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.way a.way-room:hover, .way a.way-room:focus-visible { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.way a.way-room[aria-current] { border-color: var(--accent); color: var(--accent); }
 
 /* A message in the Inbox that has an answer or a place: said under it. */
 .notification-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3) calc(var(--space-2) + 14px + var(--space-2)); }
