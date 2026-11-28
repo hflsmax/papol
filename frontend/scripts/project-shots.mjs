@@ -273,7 +273,7 @@ const SHOTS = {
   'phone-room-paper': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: "const go = () => { const t = document.querySelector('.is-paper a.room-title'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", settled: "location.pathname.startsWith('/paper/') && document.querySelector('.paper-jacket') && document.querySelector('.detail-title-row h2, .paper-way-head h2')", size: phone },
   'mac-mode-lounge-paper': { path: '/lounge?shell=desktop', ready: "document.querySelector('.room-row')", then: `${PROD_CHROME} const go = () => { const t = document.querySelector('.is-paper a.room-title'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;`, settled: "location.pathname.startsWith('/paper/') && document.querySelector('.desktop-app.is-lounge .paper-jacket')", size: wide },
   // The bar's Lounge button with its news dot, from the nook.
-  'way-lounge-news': { path: '/?shell=web', ready: "document.querySelector('.way-room .news-dot')", size: wide },
+  'way-lounge-news': { path: '/?shell=web', ready: "document.querySelector('.way-place .news-dot')", size: wide },
   'mac-room': { path: '/lounge?shell=desktop', ready: "document.querySelector('.room-row')", then: "return true;", settled: "document.querySelector('.room-dig-open')", size: wide },
   // More of friends and the Lounge, a state to a picture: each kind of row
   // with a face rested on, the friend button in each of its states, and
@@ -331,7 +331,7 @@ const SHOTS = {
   'nook-signing-in': { path: '/?shell=web', hold: ['/auth/me'], ready: "document.getElementById('root').childElementCount > 0", size: wide },
   // Back to the nook from elsewhere in the app: shown as it was left while
   // it is fetched again.
-  'nook-return': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", holdThen: [`/users/${ME}/nook`], then: "document.querySelector('.way-room').click(); return new Promise((done) => setTimeout(() => { document.querySelector('.way-mark').click(); done(true); }, 1000));", settled: "document.querySelector('.nook .desk-title')", size: wide },
+  'nook-return': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", holdThen: [`/users/${ME}/nook`], then: "document.querySelector('.way-place:not([aria-current])').click(); return new Promise((done) => setTimeout(() => { document.querySelector('.way-place:not([aria-current])').click(); done(true); }, 1000));", settled: "document.querySelector('.nook .desk-title')", size: wide },
   'nook-loading': { path: '/?shell=web', hold: [`/users/${ME}/nook`], ready: "document.querySelector('.nook, .loading')", size: wide },
   // Add papers in a project's Papers tab: opened on a search of the nook,
   // narrowed by a word, and a paper added from it, the search still open.

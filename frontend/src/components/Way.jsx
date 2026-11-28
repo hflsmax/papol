@@ -16,34 +16,34 @@ import { JACKET_TIP, LOUNGE_TIP, NOOK_TIP, isFeatureStateSet, setFeatureState } 
 export const ROOM = 'Lounge';
 export const ROOM_PATH = '/lounge';
 
-// The one bar over a signed-in member's pages on the web. On the left, the
-// two ways between the member's places, side by side: Papol's mark and,
-// beside it, the button to the other place, which wears the gold dot when
-// the Lounge has news (and, until the member has been told, a card saying
-// friends' news is there: LoungeTip.jsx). Then the page's trail. On the
-// right what is the member's own: the member, who wears the count of what
-// has come for them, and for an admin Admin, on every page. A page names
-// its own trail through InWay;
-// `trail` is the one said for it when it names none. Before the member is
-// known (their sign-in still being checked) the bar stands without them.
+// The one bar over a signed-in member's pages on the web. On the left,
+// Papol's mark and beside it the member's two places as one switch, My nook
+// and Lounge: the place they are in is the raised half, the other half
+// leads to the other place and, for the Lounge, wears the gold dot when it
+// has news (and, until the member has been told, a card saying friends'
+// news is there: LoungeTip.jsx). Then the page's trail. On the right what
+// is the member's own: the member, who wears the count of what has come
+// for them, and for an admin Admin, on every page. A page names its own
+// trail through InWay; `trail` is the one said for it when it names none.
+// Before the member is known (their sign-in still being checked) the bar
+// stands without them.
 // `from` is where a jacket was opened from, when Papol's mark does not
-// lead there (a friend's nook): a step back to it beside the two, over the
-// rail, so the jacket's title still starts where the page does.
+// lead there (a friend's nook): a step back to it after the switch.
 //
-// The member is in one of two places, their nook or the Lounge, and the bar
-// says which by what it offers: Papol's mark leads to the top of the place
-// they are in, and the button beside it to the other one (which, in the
-// Lounge, wears a card saying it is the way back until the member has been
-// told: NookTip.jsx). `inLounge` is
+// The member is in one of two places, their nook or the Lounge, and the
+// switch says which: its raised half, like Papol's mark, leads to the top
+// of the place they are in, and its other half to the other one (My nook,
+// in the Lounge, wears a card saying it is the way back until the member
+// has been told: NookTip.jsx). `inLounge` is
 // whether that place is the Lounge: the Lounge itself, a thread, someone
 // else's nook, or a paper or board opened from the Lounge.
 //
 // `onJacket` is whether the page is a work's jacket: a paper, a board or a
 // thread. There the mark is the way back to where the work was opened, and
 // until the member has been told a card under it says so (JacketTip.jsx).
-// It waits its turn behind the card under the button beside the mark, so
-// the bar teaches one thing at a time, and is left out where the mark does
-// not lead back (`from`: a friend's nook, which is named beside the mark).
+// It waits its turn behind the card under the switch, so the bar teaches
+// one thing at a time, and is left out where the mark does not lead back
+// (`from`: a friend's nook, which is named beside the switch).
 export function WayBar({ user, route, trail = [], from = null, inLounge = route.page === 'room', onJacket = false, unreadCount = 0, roomNews = false }) {
   const jacketTip = Boolean(user) && onJacket && !from && isFeatureStateSet(inLounge ? NOOK_TIP : LOUNGE_TIP);
   return (
@@ -53,19 +53,16 @@ export function WayBar({ user, route, trail = [], from = null, inLounge = route.
           {/* The bar's mark is the PNG drawn from favicon.svg, not the SVG
               itself: Safari drew the SVG's gradient P as solid black. */}
           <a className="way-mark" href={appPath(inLounge ? ROOM_PATH : '/')} title={inLounge ? ROOM : 'My nook'} onClick={jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined}><img src={appPath('/apple-touch-icon.png')} alt="Papol" width="28" height="28" /></a>
-          <span className="way-room-anchor">
-            {inLounge ? (
-              <a className="way-room is-nook" href={appPath('/')} onClick={() => setFeatureState(NOOK_TIP, true)}>
-                <Glyph name="nook" />
-                <span className="way-room-word">My nook</span>
-              </a>
-            ) : (
-              <a className="way-room" href={appPath(ROOM_PATH)}>
-                <Glyph name="room" />
-                <span className="way-room-word">{ROOM}</span>
-                {roomNews && <NewsDot />}
-              </a>
-            )}
+          <span className="way-places" role="group" aria-label="My places">
+            <a className="way-place" href={appPath('/')} aria-current={inLounge ? undefined : 'true'} title={inLounge ? 'Go to my nook' : 'My nook'} onClick={inLounge ? () => setFeatureState(NOOK_TIP, true) : undefined}>
+              <Glyph name="nook" />
+              <span className="way-place-word">My nook</span>
+            </a>
+            <a className="way-place" href={appPath(ROOM_PATH)} aria-current={inLounge ? 'true' : undefined} title={inLounge ? ROOM : `Go to the ${ROOM}`}>
+              <Glyph name="room" />
+              <span className="way-place-word">{ROOM}</span>
+              {roomNews && !inLounge && <NewsDot />}
+            </a>
             {user && <LoungeTip here={inLounge} />}
             {user && inLounge && <NookTip />}
           </span>

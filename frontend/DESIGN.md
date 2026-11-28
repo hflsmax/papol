@@ -248,9 +248,10 @@ sidebar, toolbar and document windows.
   nothing behind it; the rail and "Papol" are the way home. The member is in
   one of two places, their nook or the Lounge (the Lounge itself, a thread,
   someone else's nook, a paper or board opened from the Lounge), and the bar
-  follows: Papol's mark leads to the top of the place they are in, and the
-  button beside it to the other one ("Lounge" from the nook, "My nook"
-  from the Lounge). A thread, and a paper or board opened from the Lounge, stays in the
+  follows: beside Papol's mark a switch names both, "My nook" and "Lounge",
+  with the place they are in as its raised half. That half, like the mark,
+  leads to the top of the place they are in, and the other half to the other
+  place. A thread, and a paper or board opened from the Lounge, stays in the
   Lounge (a thread under the Lounge's own title): its jacket takes the rows' place beside the Lounge's own rail
   (Friends, Show), not the nook's shelves, and picking a friend or a kind in
   the rail returns to the rows narrowed so; Papol's mark or Escape steps
@@ -661,7 +662,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   What a browser remembers having shown or been told — the tip, the hidden
   pill — is listed in `shared/featureStates.js`, and Admin's Feature
   introductions panel puts each on a switch.
-  The same card hangs under the way into the Lounge (the bar's button on
+  The same card hangs under the way into the Lounge (the bar's switch on
   the web, the Lounge segment of the Mac's switch): "See what your friends
   are doing here", until the member presses Got it or goes to the Lounge
   (`LoungeTip.jsx`). On the web, once in the Lounge, a like card hangs under
@@ -670,7 +671,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   board, a thread) a like card hangs under Papol's mark: "Go back to your
   nook here", or "Go back to the Lounge here" for what was opened there,
   until the member presses Got it or the mark (`JacketTip.jsx`). It waits
-  until the card under that button has been answered, and is left out where the
+  until the card under the switch has been answered, and is left out where the
   step back is named beside the mark (a friend's nook).
   Chrome is UI sans at `--fs-sm`, never selectable, and uses the arrow cursor
   rather than the pointing hand; rows and toolbar buttons are borderless,
