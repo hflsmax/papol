@@ -248,14 +248,13 @@ sidebar, toolbar and document windows.
   nothing behind it; the rail and "Papol" are the way home. The member is in
   one of two places, their nook or the Lounge (the Lounge itself, a thread,
   someone else's nook, a paper or board opened from the Lounge), and the bar
-  follows: beside Papol's mark a small switch of two glyphs stands for both,
-  a house for "My nook" and people for "Lounge" (each named when pointed
-  at), with the place they are in as its raised half. That half, like the mark,
-  leads to the top of the place they are in, and the other half to the other
-  place. A thread, and a paper or board opened from the Lounge, stays in the
+  follows with a pair of tiles: Papol's mark is their nook, and a tile of
+  the same size beside it, with a glyph of people, is the Lounge. The tile
+  of the place they are in stands at full strength and leads to its top; the
+  other is quiet and leads to the other place. A thread, and a paper or board opened from the Lounge, stays in the
   Lounge (a thread under the Lounge's own title): its jacket takes the rows' place beside the Lounge's own rail
   (Friends, Show), not the nook's shelves, and picking a friend or a kind in
-  the rail returns to the rows narrowed so; Papol's mark or Escape steps
+  the rail returns to the rows narrowed so; the Lounge's tile or Escape steps
   back onto the rows as they were left. On a phone the jacket stands alone
   under the bar. A jacket opened from someone else's nook names that place
   on the bar, beside Papol over the rail ("‹ Nook"), since the mark does not
@@ -663,16 +662,17 @@ is a dig: one person's writing about one thing, under the one spade pin.
   What a browser remembers having shown or been told — the tip, the hidden
   pill — is listed in `shared/featureStates.js`, and Admin's Feature
   introductions panel puts each on a switch.
-  The same card hangs under the way into the Lounge (the bar's switch on
+  The same card hangs under the way into the Lounge (the Lounge's tile in the bar on
   the web, the Lounge segment of the Mac's switch): "See what your friends
   are doing here", until the member presses Got it or goes to the Lounge
   (`LoungeTip.jsx`). On the web, once in the Lounge, a like card hangs under
-  the bar's "My nook": "Go back to your nook here", until the member
-  presses Got it or the button (`NookTip.jsx`). On a jacket (a paper, a
-  board, a thread) a like card hangs under Papol's mark: "Go back to your
-  nook here", or "Go back to the Lounge here" for what was opened there,
-  until the member presses Got it or the mark (`JacketTip.jsx`). It waits
-  until the card under the switch has been answered, and is left out where the
+  Papol's mark: "Go back to your nook here", until the member
+  presses Got it or the mark (`NookTip.jsx`). On a jacket (a paper, a
+  board, a thread) a like card hangs under the tile of the place it was
+  opened from: "Go back to your nook here" under Papol's mark, or "Go back
+  to the Lounge here" under the Lounge's tile, until the member presses Got
+  it or that tile (`JacketTip.jsx`). It waits
+  until the other cards have been answered, and is left out where the
   step back is named beside the mark (a friend's nook).
   Chrome is UI sans at `--fs-sm`, never selectable, and uses the arrow cursor
   rather than the pointing hand; rows and toolbar buttons are borderless,

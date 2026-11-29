@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { FEATURE_STATES_TAKEN, NOOK_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 
-// That My nook, in the bar's switch, is the way back to the member's own
-// nook, said under it while they are in the Lounge until they have been
-// told: by dismissing the card, or by pressing My nook (Way.jsx).
+// That Papol's mark is the way back to the member's own nook, said under
+// it while they are in the Lounge until they have been told: by dismissing
+// the card, or by pressing the mark (Way.jsx).
 export default function NookTip() {
   const [told, setTold] = useState(() => isFeatureStateSet(NOOK_TIP));
   useEffect(() => {

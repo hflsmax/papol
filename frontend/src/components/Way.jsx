@@ -17,54 +17,48 @@ export const ROOM = 'Lounge';
 export const ROOM_PATH = '/lounge';
 
 // The one bar over a signed-in member's pages on the web. On the left,
-// Papol's mark and beside it the member's two places as one small switch
-// of two glyphs, a house for My nook and people for the Lounge, each named
-// when pointed at: the place they are in is the raised half, the other half
-// leads to the other place and, for the Lounge, wears the gold dot when it
-// has news (and, until the member has been told, a card saying friends'
-// news is there: LoungeTip.jsx). Then the page's trail. On the right what
-// is the member's own: the member, who wears the count of what has come
-// for them, and for an admin Admin, on every page. A page names its own
-// trail through InWay; `trail` is the one said for it when it names none.
-// Before the member is known (their sign-in still being checked) the bar
-// stands without them.
-// `from` is where a jacket was opened from, when Papol's mark does not
-// lead there (a friend's nook): a step back to it after the switch.
+// the member's two places as a pair of tiles: Papol's mark, which is their
+// nook, and beside it a tile of the same size for the Lounge, which wears
+// the gold dot when it has news (and, until the member has been told, a
+// card saying friends' news is there: LoungeTip.jsx). Then the page's
+// trail. On the right what is the member's own: the member, who wears the
+// count of what has come for them, and for an admin Admin, on every page.
+// A page names its own trail through InWay; `trail` is the one said for it
+// when it names none. Before the member is known (their sign-in still
+// being checked) the bar stands without them.
+// `from` is where a jacket was opened from, when neither tile leads there
+// (a friend's nook): a step back to it after the pair.
 //
 // The member is in one of two places, their nook or the Lounge, and the
-// switch says which: its raised half, like Papol's mark, leads to the top
-// of the place they are in, and its other half to the other one (My nook,
-// in the Lounge, wears a card saying it is the way back until the member
-// has been told: NookTip.jsx). `inLounge` is
-// whether that place is the Lounge: the Lounge itself, a thread, someone
-// else's nook, or a paper or board opened from the Lounge.
+// pair says which: the tile of the place they are in stands at full
+// strength and leads to its top, and the other is quiet and leads to the
+// other place (the mark, in the Lounge, wears a card saying it is the way
+// back to the nook until the member has been told: NookTip.jsx).
+// `inLounge` is whether that place is the Lounge: the Lounge itself, a
+// thread, someone else's nook, or a paper or board opened from the Lounge.
 //
 // `onJacket` is whether the page is a work's jacket: a paper, a board or a
-// thread. There the mark is the way back to where the work was opened, and
-// until the member has been told a card under it says so (JacketTip.jsx).
-// It waits its turn behind the card under the switch, so the bar teaches
-// one thing at a time, and is left out where the mark does not lead back
-// (`from`: a friend's nook, which is named beside the switch).
+// thread. There the tile of the place the work was opened from is the way
+// back, and until the member has been told a card under it says so
+// (JacketTip.jsx). It waits its turn behind the other cards, so the bar
+// teaches one thing at a time, and is left out where neither tile leads
+// back (`from`: a friend's nook, which is named beside the pair).
 export function WayBar({ user, route, trail = [], from = null, inLounge = route.page === 'room', onJacket = false, unreadCount = 0, roomNews = false }) {
   const jacketTip = Boolean(user) && onJacket && !from && isFeatureStateSet(inLounge ? NOOK_TIP : LOUNGE_TIP);
+  const toldOnJacket = jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined;
   return (
     <header className="way-bar">
       <nav className="way" aria-label="Where this is">
         <span className="way-home">
           {/* The bar's mark is the PNG drawn from favicon.svg, not the SVG
               itself: Safari drew the SVG's gradient P as solid black. */}
-          <a className="way-mark" href={appPath(inLounge ? ROOM_PATH : '/')} title={inLounge ? ROOM : 'My nook'} onClick={jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined}><img src={appPath('/apple-touch-icon.png')} alt="Papol" width="28" height="28" /></a>
-          <span className="way-places" role="group" aria-label="My places">
-            <a className="way-place" href={appPath('/')} aria-current={inLounge ? undefined : 'true'} aria-label="My nook" title={inLounge ? 'Go to my nook' : 'My nook'} onClick={inLounge ? () => setFeatureState(NOOK_TIP, true) : undefined}>
-              <Glyph name="nook" />
-            </a>
-            <a className="way-place" href={appPath(ROOM_PATH)} aria-current={inLounge ? 'true' : undefined} aria-label={roomNews && !inLounge ? `${ROOM}, with news` : ROOM} title={inLounge ? ROOM : `Go to the ${ROOM}`}>
-              <Glyph name="room" />
-              {roomNews && !inLounge && <NewsDot />}
-            </a>
-            {user && <LoungeTip here={inLounge} />}
-            {user && inLounge && <NookTip />}
-          </span>
+          <a className="way-mark" href={appPath('/')} aria-current={inLounge ? undefined : 'true'} title={inLounge ? 'Go to my nook' : 'My nook'} onClick={inLounge ? () => setFeatureState(NOOK_TIP, true) : toldOnJacket}><img src={appPath('/apple-touch-icon.png')} alt="Papol, my nook" width="28" height="28" /></a>
+          <a className="way-lounge" href={appPath(ROOM_PATH)} aria-current={inLounge ? 'true' : undefined} aria-label={roomNews && !inLounge ? `${ROOM}, with news` : ROOM} title={inLounge ? ROOM : `Go to the ${ROOM}`} onClick={inLounge ? toldOnJacket : undefined}>
+            <Glyph name="room" />
+            {roomNews && !inLounge && <NewsDot />}
+          </a>
+          {user && <LoungeTip here={inLounge} />}
+          {user && inLounge && <NookTip />}
         </span>
         {from && (
           <BackLink className="way-from" href={from.href} onBack={from.onBack} title={`Back to ${from.label === 'Nook' ? 'the nook' : `the ${from.label}`}`}>

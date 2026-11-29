@@ -95,9 +95,9 @@ ${commonStyles}
 }
 
 /* ---------- The way bar ----------
-   A signed-in member's one bar on the web: Papol and the switch between
-   the member's two places (My nook, Lounge) side by side, the page's own
-   title (or the trail back), then the member. One row with no rule under
+   A signed-in member's one bar on the web: the member's two places as a
+   pair of tiles (Papol's mark for their nook, and the Lounge), the page's
+   own title (or the trail back), then the member. One row with no rule under
    it. */
 
 .way-bar {
@@ -131,10 +131,28 @@ ${commonStyles}
 /* Papol's mark stands as tall as the bar's line: a title, a paper's title
    over its authors, a project's people. */
 .way a.way-mark { display: inline-flex; flex: none; }
-/* The mark and the switch between the member's two places stand together
-   at the bar's left end: where the member is, and the way to the other. */
-.way-home { display: inline-flex; align-items: center; align-self: center; flex: none; gap: var(--space-3); }
-.way-mark img { display: block; width: 3rem; height: 3rem; border-radius: 12px; }
+.way-bar { --way-tile: 3rem; --way-tile-radius: 12px; --way-tile-gap: 6px; --way-inset: 0px; }
+.way-mark img { display: block; width: var(--way-tile); height: var(--way-tile); border-radius: var(--way-tile-radius); }
+/* The member's two places stand together at the bar's left end as a pair
+   of tiles: Papol's mark is their nook, and the tile beside it the Lounge.
+   The one they are in is at full strength, the other quiet until pointed
+   at; the Lounge's wears the gold dot at its corner when a friend has
+   news. */
+.way-home { position: relative; display: inline-flex; align-items: center; align-self: center; flex: none; gap: var(--way-tile-gap); }
+.way a.way-mark, .way a.way-lounge { transition: opacity var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
+.way a.way-mark:not([aria-current]) { opacity: 0.4; }
+.way a.way-mark:not([aria-current]):hover, .way a.way-mark:not([aria-current]):focus-visible { opacity: 1; }
+.way a.way-lounge {
+  position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box;
+  width: var(--way-tile); height: var(--way-tile); border-radius: var(--way-tile-radius);
+  background: var(--chrome-selected); color: var(--ink-soft);
+}
+.way a.way-lounge svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.way a.way-lounge:hover, .way a.way-lounge:focus-visible { background: var(--accent-soft); color: var(--accent); }
+/* In the Lounge its tile is drawn as the mark is: the mark's own dark
+   ground, in both themes, with the glyph in white. */
+.way a.way-lounge[aria-current] { background: #16213a; color: #fff; }
+.way a.way-lounge > .news-dot { position: absolute; top: 7px; right: 7px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
 
 /* At the bar's right end, before the member: Admin, for an admin. */
 .way-aside {
@@ -220,11 +238,12 @@ ${commonStyles}
 .way a.way-from:hover { color: var(--accent); }
 .way-from-chevron { font-size: 1.4em; line-height: 1; margin-top: -0.12em; }
 .app:has(.nook-desk) .way:has(.way-from) .way-home { width: auto; }
-.app:has(.nook-desk) .way a.way-from { flex: none; box-sizing: border-box; width: calc(15rem + var(--space-6) - 3rem - var(--space-2) - var(--space-3) - 4.875rem); margin-left: 0; padding-left: var(--space-3); }
+.app:has(.nook-desk) .way a.way-from { flex: none; box-sizing: border-box; width: calc(15rem + var(--space-6) - var(--space-2) - 2 * var(--way-tile) - var(--way-tile-gap)); margin-left: 0; padding-left: var(--space-3); }
 .app:has(.nook-desk) .way a.way-from > * { flex: none; }
 /* Over the open rail the mark starts where the rail's words do. */
 @media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .way-mark { padding-left: var(--space-2); }
+  .app:has(.nook-desk:not(.is-project)) .way-bar { --way-inset: var(--space-2); }
+  .app:has(.nook-desk:not(.is-project)) .way-home { padding-left: var(--way-inset); }
 }
 
 .way-count {
@@ -256,7 +275,7 @@ ${commonStyles}
 
 @media (max-width: 640px) {
   .way-bar { gap: var(--space-3); }
-  .way-mark img { width: 2.5rem; height: 2.5rem; border-radius: 10px; }
+  .way-bar { --way-tile: 2.5rem; --way-tile-radius: 10px; }
   .way-aside { gap: var(--space-3); }
 }
 /* Where the nook has no room for its rail, the title takes a line of its
@@ -1817,30 +1836,26 @@ ${inDark([[
   color: var(--ink-inverse);
 }
 
-/* The cards under the bar's switch, each with its notch under the middle
-   of the half it speaks of: friends' news is in the Lounge (the right
-   half), and My nook is the way back (the left half). */
+/* The cards under the bar's pair of tiles, each with its notch under the
+   middle of the tile it speaks of: friends' news is in the Lounge (its
+   tile), My nook is the way back from the Lounge (the mark), and from a
+   jacket the way back is the tile of the place it was opened from. */
 .learn-papol.lounge-tip { left: 0; right: auto; transform: none; width: max-content; max-width: calc(100vw - 24px); }
 .learn-papol.lounge-tip::before { left: calc(75% - 6px); right: auto; }
-.way-places > .learn-papol.lounge-tip::before { left: calc(3.5rem - 4px); }
-.way-places > .learn-papol.nook-tip::before { left: calc(1.25rem - 6px); }
-/* The card saying Papol's mark is the way back from a jacket, hung from
-   the mark at the bar's left end, its notch under the middle of the mark. */
 .way-bar { position: relative; }
 .learn-papol.way-tip { left: 0; transform: none; width: max-content; max-width: calc(100vw - 24px); }
-.learn-papol.way-tip::before { left: calc(1.5rem - 6px); }
-@media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .learn-papol.way-tip::before { left: calc(1.5rem + var(--space-2) - 6px); }
-}
+.way-bar .learn-papol.nook-tip::before,
+.way-bar .learn-papol.way-tip::before { left: calc(var(--way-inset) + var(--way-tile) / 2 - 6px); }
+.way-bar .learn-papol.lounge-tip:not(.nook-tip)::before,
+.way-bar .learn-papol.way-tip.is-lounge::before { left: calc(var(--way-inset) + var(--way-tile) * 1.5 + var(--way-tile-gap) - 6px); }
 /* Where the title takes a line of its own under the mark, the card takes
    one too, between them: it still hangs from the mark, and the title it
    would have covered starts under it. */
 @media (max-width: 760px) {
-  .app:has(.nook-desk) .learn-papol.way-tip { position: relative; top: auto; order: 1; margin-right: auto; }
+  /* A fixed width and the rest of the line as its margin, so nothing shares
+     its line. */
+  .app:has(.nook-desk) .learn-papol.way-tip { position: relative; top: auto; order: 1; flex: none; box-sizing: border-box; width: 15rem; max-width: 100%; margin-right: calc(100% - 15rem); }
   .app:has(.nook-desk) .way-bar:has(.way-tip) #way-slot { order: 2; }
-}
-@media (max-width: 640px) {
-  .learn-papol.way-tip::before { left: calc(1.25rem - 6px); }
 }
 
 /* Keeps its own colours on hover, where every other button turns blue:
@@ -6024,26 +6039,6 @@ ${talkStyles}
 
 /* A person in a line: face, name, affiliation, and what there is to say
    or do about them at the row's end. */
-/* The member's two places, My nook and Lounge, as one small switch beside
-   Papol's mark: two glyphs, a house and people, so the bar's left end
-   stays light. The place the member is in is the raised half, and the
-   other half leads to the other place, the Lounge's with the gold dot at
-   its corner when a friend has news. */
-.way-places {
-  position: relative; display: inline-flex; gap: 2px; flex: none;
-  padding: 2px; border-radius: calc(var(--chrome-radius) + 2px); background: var(--chrome-selected);
-}
-.way a.way-place {
-  position: relative; display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2rem;
-  border-radius: var(--chrome-radius); color: var(--ink-faint);
-  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
-}
-.way a.way-place svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.way a.way-place:hover { color: var(--accent); }
-.way a.way-place:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.way a.way-place[aria-current] { background: var(--card); box-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.14); color: var(--ink); }
-.way a.way-place > .news-dot { position: absolute; top: 4px; right: 3px; margin: 0; }
-
 /* A message in the Inbox that has an answer or a place: said under it. */
 .notification-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3) calc(var(--space-2) + 14px + var(--space-2)); }
 .notification-acts button { padding: calc(3px + var(--cap-room, 0px)) var(--space-3); border-radius: 999px; font: 400 var(--fs-sm) var(--font-ui); }
