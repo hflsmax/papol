@@ -38,7 +38,7 @@ async function project(keeper: Account, name: string, ...joiners: Account[]) {
 }
 
 describe("people to ask", () => {
-  it("are anyone in the Lounge, drawn once a day, with what we share said where there is any", async () => {
+  it("are anyone in the Lounge, drawn afresh each time, with what we share said where there is any", async () => {
     const ada = await register("ada@example.test", "Ada");
     // A user alone has nobody to be shown, and nobody is shown themselves.
     expect(await suggested(ada)).toEqual([]);
@@ -49,26 +49,25 @@ describe("people to ask", () => {
     expect(await suggested(ada)).toMatchObject([{ user: { uuid: grace.uuid }, project_count: 1, projects: [{ uuid: lab, name: "Control Lab" }] }]);
     expect((await call("GET", "/api/friends/suggestions")).status).toBe(401);
 
-    // Six at a time out of everyone, the same six in the same order all day.
+    // Six at a time out of everyone, and not the same six in the same order every time.
     for (let i = 0; i < 12; i += 1) await register(`${uuid()}@example.test`, `Reader ${i}`);
-    const today = await names(ada);
-    expect(today).toHaveLength(6);
-    expect(new Set(today).size).toBe(6);
-    for (let i = 0; i < 3; i += 1) expect(await names(ada)).toEqual(today);
-    // Another day draws others, and each user's draw is their own.
-    const on = async (account: Account, day: string) => (await suggestionsFor(env, account.uuid, { anyone: true, day })).map((s) => s.user.display_name).join();
-    const days = ["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05"];
-    const adas = await Promise.all(days.map((day) => on(ada, day)));
-    expect(new Set(adas).size).toBeGreaterThan(1);
-    expect(await on(ada, days[0])).toBe(adas[0]);
-    expect(await Promise.all(days.map((day) => on(grace, day)))).not.toEqual(adas);
+    const draws = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      const drawn = await names(ada);
+      expect(drawn).toHaveLength(6);
+      expect(new Set(drawn).size).toBe(6);
+      draws.add(drawn.join());
+    }
+    expect(draws.size).toBeGreaterThan(1);
+    // A draw named by a seed is the same draw again.
+    const of = async (seed: string) => (await suggestionsFor(env, ada.uuid, { anyone: true, seed })).map((s) => s.user.display_name);
+    expect(await of("one")).toEqual(await of("one"));
 
-    // Sending one away leaves the rest in their order, and the next comes up.
-    const all = (await suggestionsFor(env, ada.uuid, { anyone: true, limit: 7 })).map((s) => s.user);
-    expect(all.slice(0, 6).map((u) => u.display_name)).toEqual(today);
-    const gone = all.findIndex((u) => u.uuid !== grace.uuid);
-    const left = await ok("DELETE", `/api/friends/suggestions/${all[gone].uuid}`, { headers: ada.headers });
-    expect(left.map((s: any) => s.user.uuid)).toEqual(all.filter((_, i) => i !== gone).map((u) => u.uuid));
+    // Whoever I send away is in no later draw.
+    const [gone] = (await suggested(ada)).filter((s: any) => s.user.uuid !== grace.uuid);
+    const left = await ok("DELETE", `/api/friends/suggestions/${gone.user.uuid}`, { headers: ada.headers });
+    expect(left).toHaveLength(6);
+    for (let i = 0; i < 4; i += 1) expect((await suggested(ada)).map((s: any) => s.user.uuid)).not.toContain(gone.user.uuid);
 
     // Someone I asked leads every draw, so the asking can be taken back.
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
@@ -84,12 +83,12 @@ describe("people to ask", () => {
     expect(weightOf(9, 0)).toBe(weightOf(3, 0));
     expect(weightOf(0, 1)).toBeGreaterThan(weightOf(0, 0));
     expect(weightOf(1, 1)).toBeGreaterThan(weightOf(1, 0));
-    // The same lot for the same three, another for any other.
-    expect(lotOf("a", "2026-03-01", "b", 1)).toBe(lotOf("a", "2026-03-01", "b", 1));
-    expect(lotOf("a", "2026-03-01", "b", 1)).not.toBe(lotOf("a", "2026-03-02", "b", 1));
-    expect(lotOf("a", "2026-03-01", "b", 1)).not.toBe(lotOf("b", "2026-03-01", "a", 1));
+    // The same lot for the same draw and user, another for any other.
+    expect(lotOf("a", "b", 1)).toBe(lotOf("a", "b", 1));
+    expect(lotOf("a", "b", 1)).not.toBe(lotOf("c", "b", 1));
+    expect(lotOf("a", "b", 1)).not.toBe(lotOf("b", "a", 1));
 
-    // Two friends of a friend among eighteen strangers, three drawn a day for a year.
+    // Two friends of a friend among eighteen strangers, three to a draw, 365 draws.
     const ada = await register("ada@example.test", "Ada");
     const near = [await register("grace@example.test", "Near 1"), await register("edsger@example.test", "Near 2")];
     const between = await linked(ada, near[0]);
@@ -97,8 +96,7 @@ describe("people to ask", () => {
     for (let i = 0; i < 18; i += 1) await register(`${uuid()}@example.test`, `Far ${i}`);
     let nearDrawn = 0, farDrawn = 0;
     for (let d = 0; d < 365; d += 1) {
-      const day = new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10);
-      for (const s of await suggestionsFor(env, ada.uuid, { anyone: true, limit: 3, day })) {
+      for (const s of await suggestionsFor(env, ada.uuid, { anyone: true, limit: 3, seed: `draw ${d}` })) {
         if (s.mutual_count > 0) nearDrawn += 1; else farDrawn += 1;
       }
     }
