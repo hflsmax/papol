@@ -42,6 +42,19 @@ export function pdfFileName(paper) {
   return `${title || 'paper'}.pdf`;
 }
 
+// A copy of a PDF's bytes handed to the user as a file under that name. The
+// bytes are given rather than an address because a browser only honours a
+// name for a file from the page's own origin, and the bucket is not that:
+// its address opens in a tab instead. Papol macOS puts the file in Downloads.
+export function savePdfBytes(bytes, paper) {
+  const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = pdfFileName(paper);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 60_000);
+}
+
 export async function listPapers() {
   const papers = await request('/papers');
   papers.forEach(rememberPaperIdentity);
