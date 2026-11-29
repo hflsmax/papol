@@ -5,9 +5,8 @@
 // so the room has someone to ask from a user's first visit. The lot is
 // weighted: a friend of a friend, or someone in a project with the user,
 // is likelier to come up than a stranger, though a stranger still may.
-// It is drawn once a day for each user (the day is UTC's), so the same
-// people stand there however often the Lounge is opened, and others the
-// day after. What two users share is said beside a name where there is
+// It is drawn afresh each time it is asked, so somebody else may stand
+// there at the next visit. What two users share is said beside a name where there is
 // any: a project both are in, and friends they have in common. The email
 // is made only of those, the likeliest first: it names people for a reason.
 // Of the friends in common only how many is said, never who: nobody is
@@ -77,21 +76,20 @@ function unit(text: string): number {
   return (4294967296 * (2097151 & b) + (a >>> 0) + 0.5) / 9007199254740992;
 }
 
-// A user's place in another's draw on a day: the lower, the sooner drawn.
-// Each is given a lot of their own, stretched by their weight (weighted
-// sampling without replacement, after Efraimidis and Spirakis), so the
-// order of the others does not change when one of them goes.
-export function lotOf(userUuid: string, day: string, themUuid: string, weight: number): number {
-  return -Math.log(unit(`${userUuid}:${day}:${themUuid}`)) / weight;
+// A user's place in one draw, named by its seed: the lower, the sooner
+// drawn. Each is given a lot of their own, stretched by their weight
+// (weighted sampling without replacement, after Efraimidis and Spirakis).
+export function lotOf(seed: string, themUuid: string, weight: number): number {
+  return -Math.log(unit(`${seed}:${themUuid}`)) / weight;
 }
 
 // The people suggested to a user. `anyone` is the Lounge's: whoever the
-// user asked lately, then users drawn by weighted lot for `day` (a UTC
-// date, today's unless said), whatever they share.
+// user asked lately, then users drawn by weighted lot, whatever they share. Every
+// call is a draw of its own unless a `seed` is given, which names one.
 // Without it they are those who share something, the likeliest first: a
 // shared project counts for more than a friend in common. `unmailed`
 // leaves out whomever the email already named to them.
-export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN, unmailed = false, anyone = false, day = new Date().toISOString().slice(0, 10) } = {}): Promise<Suggestion[]> {
+export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN, unmailed = false, anyone = false, seed = crypto.randomUUID() } = {}): Promise<Suggestion[]> {
   let people = await all<Row>(env.DB,
     `WITH mine(uuid) AS ${friendsOf("?1")}, friend_hits AS (
        SELECT CASE WHEN f.asker_uuid = mine.uuid THEN f.asked_uuid ELSE f.asker_uuid END AS user_uuid, count(DISTINCT mine.uuid) AS n
@@ -116,9 +114,9 @@ export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN
      ORDER BY 3 * coalesce(jh.n, 0) + coalesce(fh.n, 0) DESC, lower(u.display_name), u.uuid LIMIT ?2`,
     userUuid, anyone ? -1 : limit, unmailed ? "9999" : new Date(Date.now() - ASKED_STAYS_MS).toISOString());
   if (anyone) {
-    // Everyone who may be suggested is read, and the day's few drawn here:
-    // SQLite has no seeded random to draw them with.
-    const lot = new Map(people.map((them) => [them.uuid, lotOf(userUuid, day, String(them.uuid), weightOf(Number(them.mutual_count), Number(them.project_count)))]));
+    // Everyone who may be suggested is read, and the few drawn here:
+    // SQLite's random() cannot be weighted without a logarithm.
+    const lot = new Map(people.map((them) => [them.uuid, lotOf(seed, String(them.uuid), weightOf(Number(them.mutual_count), Number(them.project_count)))]));
     people = people.sort((x, y) => Number(y.asked) - Number(x.asked) || lot.get(x.uuid)! - lot.get(y.uuid)!).slice(0, limit);
   }
   if (!people.length) return [];
