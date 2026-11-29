@@ -133,7 +133,7 @@ ${commonStyles}
 .way a.way-mark { display: inline-flex; flex: none; }
 /* The mark and the switch between the member's two places stand together
    at the bar's left end: where the member is, and the way to the other. */
-.way-home { display: inline-flex; align-items: center; align-self: center; flex: none; gap: var(--space-2); }
+.way-home { display: inline-flex; align-items: center; align-self: center; flex: none; gap: var(--space-3); }
 .way-mark img { display: block; width: 3rem; height: 3rem; border-radius: 12px; }
 
 /* At the bar's right end, before the member: Admin, for an admin. */
@@ -202,10 +202,8 @@ ${commonStyles}
 .app:has(.nook-desk) .way { gap: 0; }
 /* Over the rail the two are as wide as the rail, and the title starts
    where the page does. */
-.app:has(.nook-desk) .way-home { box-sizing: border-box; width: 15rem; margin-right: var(--space-6); }
-.app:has(.nook-desk) .way-places { flex: 1; width: auto; }
-.app:has(.nook-desk.is-project) .way-home { width: auto; margin-right: 0; padding-right: var(--space-4); }
-.app:has(.nook-desk.is-project) .way-places { flex: none; width: 11rem; }
+.app:has(.nook-desk) .way-home { box-sizing: border-box; width: calc(15rem + var(--space-6)); }
+.app:has(.nook-desk.is-project) .way-home { width: auto; padding-right: var(--space-4); }
 /* A jacket opened from the Lounge or a friend's nook: the step back to it
    stands beside Papol's mark, over the rail, so the title keeps its place. */
 .way a.way-from {
@@ -221,8 +219,8 @@ ${commonStyles}
 }
 .way a.way-from:hover { color: var(--accent); }
 .way-from-chevron { font-size: 1.4em; line-height: 1; margin-top: -0.12em; }
-.app:has(.nook-desk) .way:has(.way-from) .way-home { margin-right: 0; }
-.app:has(.nook-desk) .way a.way-from { flex: none; margin-left: 0; margin-right: var(--space-3); padding-left: var(--space-3); }
+.app:has(.nook-desk) .way:has(.way-from) .way-home { width: auto; }
+.app:has(.nook-desk) .way a.way-from { flex: none; box-sizing: border-box; width: calc(15rem + var(--space-6) - 3rem - var(--space-2) - var(--space-3) - 4.875rem); margin-left: 0; padding-left: var(--space-3); }
 .app:has(.nook-desk) .way a.way-from > * { flex: none; }
 /* Over the open rail the mark starts where the rail's words do. */
 @media (min-width: 761px) {
@@ -266,10 +264,9 @@ ${commonStyles}
 @media (max-width: 760px) {
   .app:has(.nook-desk) .way-bar { flex-wrap: wrap; row-gap: var(--space-4); }
   .app:has(.nook-desk) .way { display: contents; }
-  .app:has(.nook-desk) .way-home { flex: 1; width: auto; margin-right: 0; padding-right: 0; }
-  .app:has(.nook-desk) .way-places { flex: none; width: 11rem; }
+  .app:has(.nook-desk) .way-home { flex: 1; width: auto; padding-right: 0; }
   .app:has(.nook-desk) .way:has(.way-from) .way-home { flex: none; }
-  .app:has(.nook-desk) .way a.way-from { flex: 1; min-width: 0; margin-right: 0; padding-left: 0; }
+  .app:has(.nook-desk) .way a.way-from { flex: 1; min-width: 0; width: auto; padding-left: 0; }
   .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
   .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-1)); }
@@ -1825,9 +1822,8 @@ ${inDark([[
    half), and My nook is the way back (the left half). */
 .learn-papol.lounge-tip { left: 0; right: auto; transform: none; width: max-content; max-width: calc(100vw - 24px); }
 .learn-papol.lounge-tip::before { left: calc(75% - 6px); right: auto; }
-.way-places > .learn-papol.lounge-tip { min-width: 100%; box-sizing: border-box; }
-.way-places > .learn-papol.lounge-tip::before { left: calc(8.25rem - 6px); }
-.way-places > .learn-papol.nook-tip::before { left: calc(2.75rem - 6px); }
+.way-places > .learn-papol.lounge-tip::before { left: calc(3.5rem - 4px); }
+.way-places > .learn-papol.nook-tip::before { left: calc(1.25rem - 6px); }
 /* The card saying Papol's mark is the way back from a jacket, hung from
    the mark at the bar's left end, its notch under the middle of the mark. */
 .way-bar { position: relative; }
@@ -6028,26 +6024,25 @@ ${talkStyles}
 
 /* A person in a line: face, name, affiliation, and what there is to say
    or do about them at the row's end. */
-/* The member's two places, My nook and Lounge, as one switch beside
-   Papol's mark, as the Mac app has it in its sidebar: the place the member
-   is in is the raised half, and the other half leads to the other place,
-   the Lounge's with the gold dot when a friend has news. The halves are
-   equal, so nothing moves as the member goes from one to the other. */
+/* The member's two places, My nook and Lounge, as one small switch beside
+   Papol's mark: two glyphs, a house and people, so the bar's left end
+   stays light. The place the member is in is the raised half, and the
+   other half leads to the other place, the Lounge's with the gold dot at
+   its corner when a friend has news. */
 .way-places {
-  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; gap: 2px; flex: none; box-sizing: border-box; width: 11rem;
+  position: relative; display: inline-flex; gap: 2px; flex: none;
   padding: 2px; border-radius: calc(var(--chrome-radius) + 2px); background: var(--chrome-selected);
 }
 .way a.way-place {
-  display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 5px 4px;
-  border-radius: var(--chrome-radius); color: var(--ink-soft); font: 500 var(--fs-sm)/1.5 var(--font-ui);
+  position: relative; display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2rem;
+  border-radius: var(--chrome-radius); color: var(--ink-faint);
   transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
 }
-.way a.way-place .way-place-word { padding-block: calc((1lh - 1cap) / 2); text-box: trim-both cap alphabetic; }
-.way a.way-place svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.way a.way-place svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .way a.way-place:hover { color: var(--accent); }
 .way a.way-place:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .way a.way-place[aria-current] { background: var(--card); box-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.14); color: var(--ink); }
-.way a.way-place > .news-dot { margin-left: -1px; }
+.way a.way-place > .news-dot { position: absolute; top: 4px; right: 3px; margin: 0; }
 
 /* A message in the Inbox that has an answer or a place: said under it. */
 .notification-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3) calc(var(--space-2) + 14px + var(--space-2)); }

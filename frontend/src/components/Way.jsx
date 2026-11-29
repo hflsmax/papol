@@ -17,8 +17,9 @@ export const ROOM = 'Lounge';
 export const ROOM_PATH = '/lounge';
 
 // The one bar over a signed-in member's pages on the web. On the left,
-// Papol's mark and beside it the member's two places as one switch, My nook
-// and Lounge: the place they are in is the raised half, the other half
+// Papol's mark and beside it the member's two places as one small switch
+// of two glyphs, a house for My nook and people for the Lounge, each named
+// when pointed at: the place they are in is the raised half, the other half
 // leads to the other place and, for the Lounge, wears the gold dot when it
 // has news (and, until the member has been told, a card saying friends'
 // news is there: LoungeTip.jsx). Then the page's trail. On the right what
@@ -54,13 +55,11 @@ export function WayBar({ user, route, trail = [], from = null, inLounge = route.
               itself: Safari drew the SVG's gradient P as solid black. */}
           <a className="way-mark" href={appPath(inLounge ? ROOM_PATH : '/')} title={inLounge ? ROOM : 'My nook'} onClick={jacketTip ? () => setFeatureState(JACKET_TIP, true) : undefined}><img src={appPath('/apple-touch-icon.png')} alt="Papol" width="28" height="28" /></a>
           <span className="way-places" role="group" aria-label="My places">
-            <a className="way-place" href={appPath('/')} aria-current={inLounge ? undefined : 'true'} title={inLounge ? 'Go to my nook' : 'My nook'} onClick={inLounge ? () => setFeatureState(NOOK_TIP, true) : undefined}>
+            <a className="way-place" href={appPath('/')} aria-current={inLounge ? undefined : 'true'} aria-label="My nook" title={inLounge ? 'Go to my nook' : 'My nook'} onClick={inLounge ? () => setFeatureState(NOOK_TIP, true) : undefined}>
               <Glyph name="nook" />
-              <span className="way-place-word">My nook</span>
             </a>
-            <a className="way-place" href={appPath(ROOM_PATH)} aria-current={inLounge ? 'true' : undefined} title={inLounge ? ROOM : `Go to the ${ROOM}`}>
+            <a className="way-place" href={appPath(ROOM_PATH)} aria-current={inLounge ? 'true' : undefined} aria-label={roomNews && !inLounge ? `${ROOM}, with news` : ROOM} title={inLounge ? ROOM : `Go to the ${ROOM}`}>
               <Glyph name="room" />
-              <span className="way-place-word">{ROOM}</span>
               {roomNews && !inLounge && <NewsDot />}
             </a>
             {user && <LoungeTip here={inLounge} />}

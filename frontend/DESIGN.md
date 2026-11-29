@@ -248,8 +248,9 @@ sidebar, toolbar and document windows.
   nothing behind it; the rail and "Papol" are the way home. The member is in
   one of two places, their nook or the Lounge (the Lounge itself, a thread,
   someone else's nook, a paper or board opened from the Lounge), and the bar
-  follows: beside Papol's mark a switch names both, "My nook" and "Lounge",
-  with the place they are in as its raised half. That half, like the mark,
+  follows: beside Papol's mark a small switch of two glyphs stands for both,
+  a house for "My nook" and people for "Lounge" (each named when pointed
+  at), with the place they are in as its raised half. That half, like the mark,
   leads to the top of the place they are in, and the other half to the other
   place. A thread, and a paper or board opened from the Lounge, stays in the
   Lounge (a thread under the Lounge's own title): its jacket takes the rows' place beside the Lounge's own rail
