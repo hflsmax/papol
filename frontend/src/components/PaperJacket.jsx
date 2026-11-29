@@ -2,13 +2,13 @@ import React, { useContext, useState, useEffect, useRef } from 'react';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
-  addToNook, pdfFileName, pdfHref, reextractPaperMetadata,
+  addToNook, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
 } from '../../../shared/api/papers.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import {
   createSharable, leanSharable, revokeSharable, sharableHref,
 } from '../../../shared/api/sharables.js';
-import { copyText, nativeBlobUrl, nativeDataActive } from '../../../shared/nativeData.js';
+import { copyText, nativeBlobBytes, nativeBlobUrl, nativeDataActive } from '../../../shared/nativeData.js';
 import { paperName } from '../../../shared/paperName.js';
 import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
@@ -105,6 +105,7 @@ export default function PaperJacket({
   const [isAddingToNook, setIsAddingToNook] = useState(false);
   const [isExtractingMetadata, setIsExtractingMetadata] = useState(false);
   const [metadataExtractStatus, setMetadataExtractStatus] = useState('Reading PDF…');
+  const [savingPdf, setSavingPdf] = useState(false);
   // What the reading found, offered for the user to take field by field
   // (metadataReview.js): `{ candidates, which, chosen }`, or null.
   const [metadataFound, setMetadataFound] = useState(null);
@@ -574,12 +575,7 @@ export default function PaperJacket({
   const localPdf = nativeDataActive() && hasEntry && Boolean(paper.sha256);
   const saveLocalPdf = async () => {
     try {
-      const href = await nativeBlobUrl(paper.sha256, 'application/pdf');
-      const link = document.createElement('a');
-      link.href = href;
-      link.download = pdfFileName(paper);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+      savePdfBytes(await nativeBlobBytes(paper.sha256), paper);
     } catch (err) {
       const message = err?.message || String(err);
       if (/blob is not available offline|pdf is not available in the local replica/i.test(message)) {
@@ -588,6 +584,23 @@ export default function PaperJacket({
         setError(`PDF download failed: ${message}`);
         onReportableError?.(err, 'downloading a PDF from My Nook');
       }
+    }
+  };
+  // A copy hosted at another origin (the bucket) cannot be named by a link,
+  // and a link to it opens the PDF in the browser. Its bytes are fetched
+  // and saved under the paper's title instead.
+  const hostedPdf = !localPdf && /^https?:/.test(pdfHref(paper) || '');
+  const saveHostedPdf = async () => {
+    if (savingPdf) return;
+    setSavingPdf(true);
+    try {
+      const response = await fetch(pdfHref(paper));
+      if (!response.ok) throw new Error(`error ${response.status}`);
+      savePdfBytes(await response.arrayBuffer(), paper);
+    } catch (err) {
+      setError(`PDF download failed: ${err?.message || err}`);
+    } finally {
+      setSavingPdf(false);
     }
   };
 
@@ -931,24 +944,22 @@ export default function PaperJacket({
               </div>
             )}
             {/* Leaves with a copy of the PDF, saved under the paper's title
-                (Papol macOS puts it in Downloads). A copy hosted elsewhere
-                cannot be named from here, so it opens in a new tab instead
-                of taking the user away from Papol. */}
+                (Papol macOS puts it in Downloads), wherever the copy is
+                kept: this Mac's store, Papol's own origin, or the bucket. */}
             {paper.file_path && (
               <a
                 className="button"
                 href={pdfHref(paper)}
                 download={pdfFileName(paper)}
+                aria-busy={savingPdf || undefined}
                 onClick={(event) => {
-                  if (!localPdf) return;
+                  if (!localPdf && !hostedPdf) return;
                   event.preventDefault();
-                  saveLocalPdf();
+                  if (localPdf) saveLocalPdf();
+                  else saveHostedPdf();
                 }}
-                {...(pdfHref(paper).startsWith('http')
-                  ? { target: '_blank', rel: 'noopener noreferrer' }
-                  : {})}
               >
-                Download
+                {savingPdf ? 'Downloading…' : 'Download'}
               </a>
             )}
             {hasEntry && (

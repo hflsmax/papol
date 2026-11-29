@@ -23,7 +23,7 @@ import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
 import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, whoMarked, withProject } from './project.js';
 import { listProjects } from '../../shared/api/projects.js';
-import { listShelves, updatePaper } from '../../shared/api/papers.js';
+import { listShelves, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ThingBar from './ThingBar.jsx';
 import { selectionBarPlace } from './selectionBar.js';
@@ -5164,14 +5164,25 @@ export default function App() {
                       rel="noreferrer"
                     >{paperInfo?.doi || paper.doi ? 'DOI' : 'Page'}</a>
                   )}
-                  {/* The file itself, at its own address, in a tab of its
-                      own: from there the browser reads, saves or prints it. */}
-                  {!source?.openedFile && !(DESKTOP && MAC) && (
+                  {/* A copy of the file to keep, saved under the paper's
+                      title: the bytes the viewer already holds, so nothing
+                      is fetched twice and the Mac app can save it too. Until
+                      they are here the link is the file's own address. */}
+                  {!source?.openedFile && (doc || !(DESKTOP && MAC)) && (
                     <a
                       className="ref-link"
                       href={pdfHref(paper)}
+                      download={pdfFileName({ title: paperInfo?.title || paper.title })}
                       target="_blank"
                       rel="noreferrer"
+                      title="Download this PDF"
+                      onClick={(event) => {
+                        if (!doc) return;
+                        event.preventDefault();
+                        doc.getData()
+                          .then((bytes) => savePdfBytes(bytes, { title: paperInfo?.title || paper.title }))
+                          .catch((err) => setError(`PDF download failed: ${err?.message || err}`));
+                      }}
                     >PDF</a>
                   )}
                 </div>
