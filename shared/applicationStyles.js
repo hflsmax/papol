@@ -6094,6 +6094,7 @@ ${talkStyles}
 .room-suggestion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: minmax(34px, auto) auto; align-content: start; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-suggestion .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-suggestion-who { display: grid; min-width: 0; }
+.room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
 .room-suggestion-why { grid-column: 1 / -1; align-self: start; color: var(--ink-soft); font: 400 var(--fs-xs)/1.45 var(--font-ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
