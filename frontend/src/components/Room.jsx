@@ -13,7 +13,7 @@ import { ReactionTally } from '../../../shared/ui/Reactions.jsx';
 import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
-import { loadFriends, useFriends } from '../friendsStore';
+import { friendActs, loadFriends, useFriends } from '../friendsStore';
 import { RatingSummary } from './Rating';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
@@ -321,6 +321,39 @@ export function peopleHeading(requests, suggested) {
   return requests ? 'Friend requests' : 'People you may know';
 }
 
+// Someone who asked, as a card in the row: laid out as a suggested
+// person's is, with the two answers where that one has its friend button
+// and its cross. Accept is said in a word; Not now is the cross, since it
+// does here what the cross does beside it: takes the card away and tells
+// them nothing.
+function Request({ request, onError }) {
+  const { user } = request;
+  const [busy, setBusy] = useState(false);
+  const answer = (act) => async () => {
+    if (busy) return;
+    setBusy(true);
+    onError(null);
+    // Answered, the card is gone with the request; only a refusal leaves it to be pressed again.
+    try { await act(user.uuid); } catch (err) { onError(err.message); setBusy(false); }
+  };
+  return (
+    <li className="room-suggestion room-request">
+      <Face user={user} />
+      <span className="room-suggestion-who">
+        <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+        {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
+      </span>
+      <span className="friend-button" data-relation="asked">
+        <button type="button" className="primary friend-accept" disabled={busy} onClick={answer(friendActs.accept)}>Accept</button>
+      </span>
+      <button type="button" className="room-suggestion-hide room-request-not-now" disabled={busy} title={`Not now: ${first(user)} is not told`} aria-label={`Not now: do not accept ${user.display_name}`} onClick={answer(friendActs.decline)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+      </button>
+      <span className="room-suggestion-why">{requestReason(request)}</span>
+    </li>
+  );
+}
+
 // How many people the row holds; the next come up as these go.
 const SUGGESTED = 3;
 
@@ -368,20 +401,7 @@ function Suggestions({ currentUser, requests }) {
       <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(requests.length, suggested.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
-        {requests.map((request) => {
-          const { user } = request;
-          return (
-            <li key={user.uuid} className="room-suggestion room-request">
-              <Face user={user} />
-              <span className="room-suggestion-who">
-                <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
-                {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
-              </span>
-              <span className="room-suggestion-why">{requestReason(request)}</span>
-              <FriendButton user={user} currentUser={currentUser} />
-            </li>
-          );
-        })}
+        {requests.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
         {suggested.map((suggestion) => {
           const { user } = suggestion;
           return (
