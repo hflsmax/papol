@@ -308,6 +308,43 @@ export function suggestionReason(suggestion) {
   return said ? said[0].toUpperCase() + said.slice(1) : '';
 }
 
+// What we both keep on show, in a line: how someone asked can tell who
+// is asking.
+export function requestReason(request) {
+  const count = request.common?.length ?? 0;
+  return count ? `${count} ${count === 1 ? 'paper' : 'papers'} in common` : '';
+}
+
+// Those who asked to be friends and still wait, above the people to ask:
+// the page about friends is where an answer is looked for. Each is a
+// card as a suggestion's is, with the two buttons their nook and the
+// Inbox give, so an answer here is the same answer there, and takes the
+// card with it.
+function Requests({ currentUser, requests }) {
+  if (!requests.length) return null;
+  return (
+    <section className="room-suggested room-requests" aria-labelledby="room-requests">
+      <h3 id="room-requests" className="room-suggested-head">Friend requests</h3>
+      <ul className="room-suggestions">
+        {requests.map((request) => {
+          const { user } = request;
+          return (
+            <li key={user.uuid} className="room-suggestion room-request">
+              <Face user={user} />
+              <span className="room-suggestion-who">
+                <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+                {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
+              </span>
+              <FriendButton user={user} currentUser={currentUser} />
+              {requestReason(request) && <span className="room-suggestion-why">{requestReason(request)}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // How many people are suggested at once; the next come up as these go.
 const SUGGESTED = 3;
 
@@ -512,6 +549,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} onStarted={onStarted} />}
+          {room && !chosen && <Requests currentUser={currentUser} requests={friends?.requests ?? []} />}
           {room && !chosen && <Suggestions currentUser={currentUser} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
