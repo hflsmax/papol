@@ -3719,6 +3719,28 @@ function smallCapsAsLabel(at: Flow["at"], start: number, end: number, rule: Name
   return most(label.map((k) => smallCapital(rule.set!, k))) && most(mention);
 }
 
+// The colour a stretch of a line is printed in: that of most of its
+// letters, where they are not black (page.ts, layout.colour).
+function colourOf(line: Line, start: number, end: number): string | undefined {
+  const count = new Map<string | undefined, number>();
+  let letters = 0;
+  for (let i = start; i < end; i += 1) {
+    const ref = line.chars[i];
+    if (!ref || ref.run < 0 || !/[\p{L}\d]/u.test(line.text[i] ?? "")) continue;
+    const color = line.runs[ref.run].colors?.[ref.at];
+    count.set(color, (count.get(color) ?? 0) + 1);
+    letters += 1;
+  }
+  for (const [color, n] of count) if (color && n * 2 > letters) return color;
+  return undefined;
+}
+// The colour a rule's name is printed in at its label.
+function labelColour(rule: Rule): string | undefined {
+  const label = rule.labels[0];
+  const from = label ? label.text.indexOf(rule.name) : -1;
+  return from < 0 ? undefined : colourOf(label, from, from + rule.name.length);
+}
+
 function* mentionsIn(text: string, rules: Named[], at?: Flow["at"], linking = false): Generator<{ index: number; length: number; nameStart: number; nameEnd: number; bracketed: boolean; printed: string; rule: number }> {
   if (!rules.length) return;
   const order = rules.map((r, i) => i).sort((a, b) => rules[b].name.length - rules[a].name.length);
@@ -4949,7 +4971,14 @@ export function findRuleMentions(flow: Flow, rules: Map<string, Rule>, layout: L
     // or the first where it comes before them all.
     const named = byName.get(keyOf(fold(all[m.rule].name)))!;
     const here = place(at.line.page, at.line.top);
-    const rule = named.filter((r) => place(r.caption.page, r.caption.top) <= here).pop() ?? named[0];
+    // Printed in a colour one of them alone is labelled in, it names that
+    // one wherever it stands (Relax! sets its choreographies in blue and
+    // its networks in orange, each with a (commute), and cites each in
+    // its colour).
+    const colour = named.length > 1 ? colourOf(at.line, at.char, at.char + (m.nameEnd - m.nameStart)) : undefined;
+    const coloured = colour ? named.filter((r) => labelColour(r) === colour) : [];
+    const byColour = coloured.length === 1;
+    const rule = byColour ? coloured[0] : named.filter((r) => place(r.caption.page, r.caption.top) <= here).pop() ?? named[0];
     // A word only from running text, a line mostly in the text's face:
     // "[Response]" in a listing is a list type, not the law.
     if ((rule.shape === "word" || rule.shape === "title" || rule.shape === "spaced" || rule.shape === "symbol" || rule.shape === "short") && !inText(at, m.nameEnd - m.nameStart, faceOf(rule.labels[0]), type)) continue;
@@ -4962,7 +4991,7 @@ export function findRuleMentions(flow: Flow, rules: Map<string, Rule>, layout: L
     // subscript a line of its own).
     const within = (b: (typeof boxes)[number]) => b.page === rule.page && b.x >= rule.x - 1e-3 && b.y >= rule.y - 1e-3 && b.x + b.w <= rule.x + rule.w + 1e-3 && b.y + b.h <= rule.y + rule.h + 1e-3;
     if (boxes.length && boxes.every(within)) continue;
-    for (const box of boxes) links.push({ float: rule.key, label: flow.text.slice(from, to), ...box });
+    for (const box of boxes) links.push({ float: rule.key, label: flow.text.slice(from, to), ...box, ...(byColour ? { byColour } : {}) });
     trace.add(RULE_MENTION.id, boxes[0]?.page ?? 0, m.printed, boxes);
   }
   return links;

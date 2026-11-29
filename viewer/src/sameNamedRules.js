@@ -2,7 +2,10 @@
 // its choreographies and again for the prophecy relation, and the analyzer
 // can only guess which one a mention means. The telescope at such a mention
 // shows every rule by the name, in reading order, one under another, each
-// tagged with its page; a press on one goes to it.
+// tagged with its page; a press on one goes to it. Where the paper prints
+// each of them in a colour of its own and the mention in one of those (its
+// choreographies' blue), the analyzer does know, and the telescope shows
+// that one alone (references.js).
 
 // A rule's name as a reader tells names apart: case, brackets and math
 // letters aside ("(Commute)" is "commute").

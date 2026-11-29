@@ -104,6 +104,28 @@ test("a glyph its name calls a letter is that letter where the ToUnicode says pu
   assert.deepEqual(run.smallCaps, [false, false, false, false, true, true, true, true, true]);
 });
 
+test("a character is in the colour its glyph is filled with, black aside (layout.colour, Relax! page 18)", async () => {
+  // "by (commute) and": the name in the choreographies' blue, set inside a
+  // save that the restore after it ends, the words around it black.
+  const OPS = { setFont: 1, showText: 2, setFillRGBColor: 3, save: 4, restore: 5 };
+  const glyphs = (text) => [...text].map((c) => ({ unicode: c, width: c === " " ? 250 : 500 }));
+  const page = {
+    view: [0, 0, 600, 800],
+    commonObjs: { get: () => ({ name: "AAAAAB+LinLibertineT" }) },
+    getTextContent: async () => ({ items: [{ str: "by (commute) and", transform: [10, 0, 0, 10, 50, 700], width: 72.5, height: 10, fontName: "F1" }] }),
+    getOperatorList: async () => ({
+      fnArray: [OPS.setFillRGBColor, OPS.setFont, OPS.showText, OPS.save, OPS.setFillRGBColor, OPS.showText, OPS.restore, OPS.showText],
+      argsArray: [["#000000"], ["F1", 10], [glyphs("by ")], null, ["#0073c0"], [glyphs("(commute)")], null, [glyphs(" and")]],
+    }),
+  };
+  const [run] = (await readPage(page, 18, OPS)).runs;
+  assert.equal(run.text, "by (commute) and");
+  assert.deepEqual(run.colors, [...Array(3).fill(undefined), ...Array(9).fill("#0073c0"), ...Array(4).fill(undefined)]);
+  // A page all in black keeps no colours.
+  const black = { ...page, getOperatorList: async () => ({ fnArray: [OPS.setFont, OPS.showText], argsArray: [["F1", 10], [glyphs("by (commute) and")]] }) };
+  assert.equal((await readPage(black, 18, OPS)).runs[0].colors, undefined);
+});
+
 test("glyphs keep their widths at the size drawn and the blanks take the slack (Concurrent Incorrectness Separation Logic, page 15)", () => {
   // "; // RD-Lock" measured 44.6pt at 8.9664pt: stretching every glyph
   // put the R a point right of where it is printed, at 108.1 for 107.0.
