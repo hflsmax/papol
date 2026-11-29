@@ -132,6 +132,28 @@ test('a section link lands on its heading at the top of the window, not centred 
   assert.deepEqual(overlays.links.map((l) => [l.kind, l.label, l.spot]), [['section', '2.1', { page: 2, y: 0.3, kind: 'section', box: { x: 0.09, y: 0.3, w: 0.3, h: 0.015 } }]]);
 });
 
+test('a name two rules go by shows both, and the one its colour names alone', async () => {
+  // Relax! (ICFP 25): (commute) for choreographies on p. 8, in blue, and
+  // for networks on p. 18, in orange. Lemma 4.8, on p. 18, cites the
+  // choreographies' in blue; the abstract's "commute" is black.
+  const doc = { getPage: async () => ({ getAnnotations: async () => [] }) };
+  const rule = (uuid, page, y) => ({ uuid, kind: 'rule', label: 'commute', page, x: 0.3, y, w: 0.5, h: 0.03 });
+  const analysis = {
+    references: [],
+    citations: [],
+    floats: [rule('r27', 8, 0.57), rule('r50', 18, 0.22)],
+    links: [
+      { float_uuid: 'r27', label: '(commute)', page: 18, x: 0.7, y: 0.3, w: 0.1, h: 0.015, by_colour: true },
+      { float_uuid: 'r50', label: 'commute', page: 18, x: 0.2, y: 0.5, w: 0.1, h: 0.015 },
+    ],
+  };
+
+  const { links: [coloured, black] } = await pageOverlays(doc, 18, analysis);
+  assert.equal(coloured.spot.page, 8);
+  assert.equal(coloured.named, undefined);
+  assert.deepEqual(black.named.map((spot) => spot.page), [8, 18]);
+});
+
 // A Nature page: the publisher links only the first number of a
 // superscript marker, and only the number of a figure mention.
 function natureLinks() {

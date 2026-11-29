@@ -50,6 +50,9 @@ export interface Float extends Box {
 export interface DocumentLink extends Box {
   float: string; // the float's key
   label: string; // what is printed, e.g. "2a"
+  // A rule's name that more than one rule goes by, printed in the colour
+  // this one alone is labelled in: it means this one, and no other.
+  byColour?: boolean;
 }
 
 export interface Analysis { references: Reference[]; citations: Citation[]; floats: Float[]; links: DocumentLink[] }

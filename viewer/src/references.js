@@ -119,13 +119,15 @@ export async function pageOverlays(doc, pageNumber, analysis, terms = []) {
   // A statement's is the line it opens on, or the whole of it where the
   // analyzer read a definition whole.
   const spotOf = (float) => ({ page: float.page, y: float.y, kind: float.kind, box: (STATEMENTS.has(float.kind) && float.whole) || { x: float.x, y: float.y, w: float.w, h: float.h } });
-  // A name more than one rule goes by shows each of them (sameNamedRules.js).
+  // A name more than one rule goes by shows each of them (sameNamedRules.js),
+  // unless the mention is printed in the colour of one alone: then it is
+  // that one's, and only that one shows.
   const shared = sharedNames(analysis?.floats || []);
   const analyzedLinks = (analysis?.links || [])
     .filter((link) => link.page === pageNumber && floats.has(link.float_uuid))
     .map((link) => {
       const float = floats.get(link.float_uuid);
-      const named = float.kind === 'rule' ? shared.get(ruleName(float.label)) : null;
+      const named = float.kind === 'rule' && !link.by_colour ? shared.get(ruleName(float.label)) : null;
       const spot = spotOf(float);
       return {
         kind: float.kind,

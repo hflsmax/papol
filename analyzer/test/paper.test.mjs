@@ -541,6 +541,34 @@ describe("the paper", () => {
     }
   });
 
+  it("links a name two rules go by to the one labelled in the mention's colour", async () => {
+    // Two laws named (swap): the first page's in blue, the second's in
+    // orange. On the second page, under its own, "(swap)" in blue is the
+    // first page's; in black it is the last one before it.
+    const blue = "0 0.45 0.75 rg", orange = "1 0.36 0.19 rg", black = "0 g";
+    const label = (colour) => `${colour} BT /F1 10 Tf 189 500 Td ((swap)) Tj ET ${black}`;
+    const pdf = writtenPdfPages([
+      [
+        [60, 740, "The first calculus has one law, used by the rule (swap) below."],
+        [100, 500, "a ; b = b ; a"],
+        label(blue),
+      ],
+      [
+        [60, 740, "The second calculus has its own law of the name."],
+        [100, 500, "p | q = q | p"],
+        label(orange),
+        `BT /F1 10 Tf 60 440 Td (Lemma 2 holds only by the rule ) Tj ${blue} ((swap)) Tj ${black} ( of the first calculus,) Tj ET`,
+        [60, 425, "while the rule (swap) is all Lemma 3 needs."],
+      ],
+    ]);
+    const body = (await analyzeWithRules(pdf)).analysis;
+    const rules = body.floats.filter((f) => f.kind === "rule").sort((a, b) => a.page - b.page);
+    assert.deepEqual(rules.map((f) => [f.label, f.page]), [["swap", 1], ["swap", 2]]);
+    const [first, second] = rules;
+    const mentions = body.links.filter((l) => rules.some((r) => r.key === l.float)).map((l) => [l.page, Math.round(l.y * 800), l.float, Boolean(l.byColour)]);
+    assert.deepEqual(mentions, [[1, 52, first.key, false], [2, 352, first.key, true], [2, 367, second.key, false]]);
+  });
+
   it("links a name in the case its label is set in, not the same word in the text's lowercase", async () => {
     // A law named "(DUAL)" in capitals: "the rule DUAL" cites it, and so
     // does "(dual)" set off in italic, but "the rule is exactly the dual
