@@ -6095,16 +6095,16 @@ ${talkStyles}
 .room-suggestion .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-suggestion-who { display: grid; min-width: 0; }
 /* Someone who asked: the name has the first line whole, and the two answers stand under it, beside what we share. */
-/* Two to a line, where the people to ask are three: an answer is two buttons wide. */
-.room-requests .room-suggestions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Someone who asked: the name has the first line whole, then that they asked, then the two answers. */
+.room-request { grid-template-rows: minmax(34px, auto) auto auto; }
 .room-request .room-suggestion-who { grid-column: 2 / -1; }
-.room-request .friend-button { grid-row: 2; grid-column: 3 / -1; justify-self: end; }
-.room-request .room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
+.room-request .friend-button { grid-column: 1 / -1; justify-self: start; margin-top: var(--space-1); }
+.room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
 .room-suggestion-why { grid-column: 1 / -1; align-self: start; color: var(--ink-soft); font: 400 var(--fs-xs)/1.45 var(--font-ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .room-suggestion-hide:hover, .room-suggestion-hide:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--ink-soft); }
-@media (max-width: 900px) { .room-suggestions, .room-requests .room-suggestions { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
+@media (max-width: 900px) { .room-suggestions { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
 .room-nook-link { margin-left: var(--space-4); color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); letter-spacing: 0; text-decoration: none; }
 .room-nook-link:hover, .room-nook-link:focus-visible { color: var(--accent); }
 /* The card and its head are the nook's table and its column names. */

@@ -308,53 +308,34 @@ export function suggestionReason(suggestion) {
   return said ? said[0].toUpperCase() + said.slice(1) : '';
 }
 
-// What we both keep on show, in a line: how someone asked can tell who
-// is asking.
+// Why someone who asked has a card: that they asked, and what we both
+// keep on show, so the asked can tell who is asking.
 export function requestReason(request) {
   const count = request.common?.length ?? 0;
-  return count ? `${count} ${count === 1 ? 'paper' : 'papers'} in common` : '';
+  return `Asked to be friends${count ? ` · ${count} ${count === 1 ? 'paper' : 'papers'} in common` : ''}`;
 }
 
-// Those who asked to be friends and still wait, above the people to ask:
-// the page about friends is where an answer is looked for. Each is a
-// card as a suggestion's is, with the two buttons their nook and the
-// Inbox give, so an answer here is the same answer there, and takes the
-// card with it.
-function Requests({ currentUser, requests }) {
-  if (!requests.length) return null;
-  return (
-    <section className="room-suggested room-requests" aria-labelledby="room-requests">
-      <h3 id="room-requests" className="room-suggested-head">Friend requests</h3>
-      <ul className="room-suggestions">
-        {requests.map((request) => {
-          const { user } = request;
-          return (
-            <li key={user.uuid} className="room-suggestion room-request">
-              <Face user={user} />
-              <span className="room-suggestion-who">
-                <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
-                {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
-              </span>
-              <FriendButton user={user} currentUser={currentUser} />
-              {requestReason(request) && <span className="room-suggestion-why">{requestReason(request)}</span>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+// What the row of people is called: by who is in it.
+export function peopleHeading(requests, suggested) {
+  if (requests && suggested) return 'Friend requests and people you may know';
+  return requests ? 'Friend requests' : 'People you may know';
 }
 
-// How many people are suggested at once; the next come up as these go.
+// How many people the row holds; the next come up as these go.
 const SUGGESTED = 3;
 
-// People to ask, above the news: who they are, what we share if anything,
-// the friend button, and Not interested, which takes them out for good.
-// They are drawn afresh (the server's weighted lot) each time the Lounge
+// People, above the news, in one row. First whoever asked me to be
+// friends and still waits: the page about friends is where an answer is
+// looked for, and theirs is the two buttons their nook and the Inbox
+// give, so an answer here is the same answer there and takes the card
+// with it. Then people to ask, in the places left: who they are, what we
+// share if anything, the friend button, and Not interested, which takes
+// them out for good.
+// Those are drawn afresh (the server's weighted lot) each time the Lounge
 // is opened, so nothing is shown from the last visit. Someone asked keeps
 // their card for a week (the server's rule), so the asking can be taken
 // back where it was done.
-function Suggestions({ currentUser }) {
+function Suggestions({ currentUser, requests }) {
   const [people, setPeople] = useState(null);
   const [error, setError] = useState(null);
 
@@ -376,13 +357,32 @@ function Suggestions({ currentUser }) {
     } catch (err) { setError(err.message); }
   };
 
-  if (!people?.length) return null;
+  // Everyone who asked is shown, however many; the suggested take what
+  // is left of the row, and nobody is in it twice.
+  const suggested = (people ?? [])
+    .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid))
+    .slice(0, Math.max(0, SUGGESTED - requests.length));
+  if (!requests.length && !suggested.length) return null;
   return (
     <section className="room-suggested" aria-labelledby="room-suggested">
-      <h3 id="room-suggested" className="room-suggested-head">People you may know</h3>
+      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(requests.length, suggested.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
-        {people.slice(0, SUGGESTED).map((suggestion) => {
+        {requests.map((request) => {
+          const { user } = request;
+          return (
+            <li key={user.uuid} className="room-suggestion room-request">
+              <Face user={user} />
+              <span className="room-suggestion-who">
+                <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+                {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
+              </span>
+              <span className="room-suggestion-why">{requestReason(request)}</span>
+              <FriendButton user={user} currentUser={currentUser} />
+            </li>
+          );
+        })}
+        {suggested.map((suggestion) => {
           const { user } = suggestion;
           return (
             <li key={user.uuid} className="room-suggestion">
@@ -549,8 +549,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} onStarted={onStarted} />}
-          {room && !chosen && <Requests currentUser={currentUser} requests={friends?.requests ?? []} />}
-          {room && !chosen && <Suggestions currentUser={currentUser} />}
+          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
             <p className="room-empty">The Lounge shows your friends’ activities.</p>
