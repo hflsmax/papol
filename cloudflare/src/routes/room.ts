@@ -16,7 +16,7 @@
 // to. The reader's own threads are in their room, so they read the replies.
 
 import { currentUser, type User } from "../auth";
-import { all, statement, type Row } from "../db";
+import { all, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
 import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
@@ -44,10 +44,14 @@ function ratingsOf(shown: ReturnType<typeof shownFields>) {
   return { expertise: shown.rating_expertise, reading: shown.rating_reading, liking: shown.rating_liking };
 }
 
-// Whether anything in the room is new to this user: something a friend
-// did since they last opened it. Someone asking to be friends is the
-// Inbox's to say, not the room's.
+// Whether anything in the room waits for this user: someone who asked
+// to be friends and has no answer yet, for as long as they have none,
+// or something a friend did since the room was last opened. The Inbox
+// says a request too; the room is where its card is, and the dot is
+// what brings the asked one to it.
 async function hasNews(env: Env, me: User): Promise<{ news: boolean }> {
+  if (await one(env.DB, `SELECT 1 FROM friendships f JOIN users u ON u.uuid = f.asker_uuid AND u.deleted_at IS NULL
+    WHERE f.asked_uuid = ? AND f.state = 'asked' LIMIT 1`, me.uuid)) return { news: true };
   // Asked of the rows themselves, so the dot is lit exactly when a row
   // in the room wears one. Before the first visit nothing is new.
   if (!me.room_seen_at) return { news: false };

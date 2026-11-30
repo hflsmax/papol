@@ -6092,16 +6092,12 @@ ${talkStyles}
 .room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
 .room-suggestion-why { grid-column: 1 / -1; align-self: start; color: var(--ink-soft); font: 400 var(--fs-xs)/1.45 var(--font-ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* Someone who asked: an answer owed, so the card is tinted and edged in
-   the accent among the suggested, says what is asked in a line of its
-   own, and ends in the two answers in words, Accept the wider. */
-.room-request { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(34px, auto) auto auto; border-color: var(--accent-line); background: var(--accent-soft); }
-.room-request-ask { grid-column: 1 / -1; color: var(--ink-soft); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
+   the accent among the suggested, the same size as they are, and its
+   line leads with what is asked. */
+.room-request { border-color: var(--accent-line); background: var(--accent-soft); }
 .room-request-ask strong { color: var(--ink); font-weight: 600; }
-.room-request-acts { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
-.room-request-acts button { padding: calc(5px + var(--cap-room, 0px)) 14px; border-radius: 999px; box-shadow: none; font: 500 var(--fs-sm) var(--font-ui); white-space: nowrap; }
-.room-request-acts .friend-accept { flex: 1; }
-.room-request-acts .friend-not-now { border-color: var(--line-strong); background: var(--card); color: var(--ink-soft); }
-.room-request-acts .friend-not-now:hover:not(:disabled) { color: var(--ink); }
+.room-request-ask .news-dot { margin-right: 2px; vertical-align: middle; }
+.room-request .room-request-not-now:hover, .room-request .room-request-not-now:focus-visible { background: var(--card); }
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .room-suggestion-hide:hover, .room-suggestion-hide:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--ink-soft); }

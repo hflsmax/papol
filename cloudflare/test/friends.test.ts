@@ -353,11 +353,16 @@ describe("the Lounge", () => {
   it("marks what came since it was last opened, and tells the bar", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     expect(await ok("GET", "/api/room/news", { headers: ada.headers })).toEqual({ news: false });
-    // Someone asking is the Inbox's to say: the room has no news of it.
+    // Someone asking lights the bar's dot for as long as they wait, whether or
+    // not the room was opened since: until an answer, the request is news.
     await ok("POST", `/api/friends/${ada.uuid}`, { headers: grace.headers });
-    expect(await ok("GET", "/api/room/news", { headers: ada.headers })).toEqual({ news: false });
+    expect(await ok("GET", "/api/room/news", { headers: ada.headers })).toEqual({ news: true });
+    expect(await ok("GET", "/api/room/news", { headers: grace.headers })).toEqual({ news: false });
+    expect((await call("POST", "/api/room/seen", { headers: ada.headers })).status).toBe(204);
+    expect(await ok("GET", "/api/room/news", { headers: ada.headers })).toEqual({ news: true });
     expect(await room(ada)).not.toHaveProperty("requests");
     await ok("POST", `/api/friends/${grace.uuid}/accept`, { headers: ada.headers });
+    expect(await ok("GET", "/api/room/news", { headers: ada.headers })).toEqual({ news: false });
 
     await exec("UPDATE users SET room_seen_at = ? WHERE uuid = ?", new Date(Date.now() - 60_000).toISOString(), ada.uuid);
     await paperWithCopy(grace, digest("a"), "Old news", { shelfUuid: await defaultShelf(grace) });

@@ -327,12 +327,14 @@ export function peopleHeading(requests, suggested) {
   return requests ? 'Friend requests' : 'People you may know';
 }
 
-// Someone who asked, as a card in the row. It is an answer owed, not a
-// suggestion, and is drawn so: tinted and edged in the accent, what is
-// asked said in a line of its own, and under it the two answers in
-// words, Accept filling the card and Not now beside it. A cross would
-// read as putting the card away; Not now says what it is, and its
-// tooltip that they are not told.
+// Someone who asked, as a card in the row: laid out and sized as a
+// suggested person's is, with the two answers where that one has its
+// friend button and its cross. Accept is said in a word; Not now is the
+// cross, since it does here what the cross does beside it: takes the
+// card away and tells them nothing. It is an answer owed, not a
+// suggestion, so the card alone is tinted and edged in the accent, and
+// its line says what is asked, behind the gold dot that the way into
+// the Lounge wears until the request is answered.
 function Request({ request, onError }) {
   const { user } = request;
   const [busy, setBusy] = useState(false);
@@ -351,13 +353,16 @@ function Request({ request, onError }) {
         <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
         {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
       </span>
-      <span className="room-request-ask">
-        <strong>{requestAsk(request)}</strong>
-        {reason && <span className="room-request-common" title={request.common.map((paper) => paper.title).join('\n')}> · {reason}</span>}
-      </span>
-      <span className="room-request-acts" data-relation="asked">
+      <span className="friend-button" data-relation="asked">
         <button type="button" className="primary friend-accept" disabled={busy} onClick={answer(friendActs.accept)}>Accept</button>
-        <button type="button" className="friend-not-now room-request-not-now" disabled={busy} title={`${first(user)} is not told`} onClick={answer(friendActs.decline)}>Not now</button>
+      </span>
+      <button type="button" className="room-suggestion-hide room-request-not-now" disabled={busy} title={`Not now: ${first(user)} is not told`} aria-label={`Not now: do not accept ${user.display_name}`} onClick={answer(friendActs.decline)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+      </button>
+      <span className="room-suggestion-why room-request-ask">
+        {/* The dot the Lounge wears for a request, on the card it is for. */}
+        <NewsDot /> <strong>{requestAsk(request)}</strong>
+        {reason && <span title={request.common.map((paper) => paper.title).join('\n')}> · {reason}</span>}
       </span>
     </li>
   );
