@@ -423,7 +423,7 @@ button:disabled {
 /* A chip: something small enough to sit in a line, rounded to a pill so
    it reads as an object, not a word of the sentence around it. */
 .chip, .nook-chip, .tag-chip,
-.user-filter, .author-tag {
+.user-filter, .author-tag, .friend-tag {
   display: inline-flex;
   box-shadow: none;
   align-items: center;
@@ -440,7 +440,7 @@ button:disabled {
    New chip families wear .text-chip instead of rebuilding this geometry. */
 .text-chip,
 :where(
-  .chip, .nook-chip, .tag-chip, .user-filter, .author-tag, .badge,
+  .chip, .nook-chip, .tag-chip, .user-filter, .author-tag, .friend-tag, .badge,
   .chip-pop-tag, .nook-effort,
   .project-paper-tag, .project-tag-edit,
   .project-tag-filters > button, .project-tag-filter > button,
