@@ -2566,9 +2566,25 @@ ${inDark([[
 }
 
 .chip-pop-name {
-  display: block;
+  /* The name and the tags after it are one row, each tag centred on the
+     name's line rather than hung from its x-height, which sat them low
+     beside the capitals. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
   font-weight: 600;
   font-size: var(--fs-md);
+}
+
+/* Both tags are one pill: the same height, weight and padding, so they
+   share a centre with each other as well as with the name. */
+.chip-pop-name > .author-tag,
+.chip-pop-name > .friend-tag {
+  margin-left: 0;
+  padding: 3px 7px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .chip-pop-aff {
