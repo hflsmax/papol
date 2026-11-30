@@ -308,11 +308,17 @@ export function suggestionReason(suggestion) {
   return said ? said[0].toUpperCase() + said.slice(1) : '';
 }
 
-// Why someone who asked has a card: that they asked, and what we both
-// keep on show, so the asked can tell who is asking.
+// What a request's card asks, said first and in its own words so the
+// card is not taken for one more suggested person.
+export function requestAsk(request) {
+  return `${first(request.user)} wants to be friends`;
+}
+
+// What we both keep on show, so the asked can tell who is asking: how
+// many papers, and which, for whoever rests on the count.
 export function requestReason(request) {
   const count = request.common?.length ?? 0;
-  return `Asked to be friends${count ? ` · ${count} ${count === 1 ? 'paper' : 'papers'} in common` : ''}`;
+  return count ? `${count} ${count === 1 ? 'paper' : 'papers'} in common` : '';
 }
 
 // What the row of people is called: by who is in it.
@@ -321,11 +327,14 @@ export function peopleHeading(requests, suggested) {
   return requests ? 'Friend requests' : 'People you may know';
 }
 
-// Someone who asked, as a card in the row: laid out as a suggested
-// person's is, with the two answers where that one has its friend button
-// and its cross. Accept is said in a word; Not now is the cross, since it
-// does here what the cross does beside it: takes the card away and tells
-// them nothing.
+// Someone who asked, as a card in the row: laid out and sized as a
+// suggested person's is, with the two answers where that one has its
+// friend button and its cross. Accept is said in a word; Not now is the
+// cross, since it does here what the cross does beside it: takes the
+// card away and tells them nothing. It is an answer owed, not a
+// suggestion, so the card alone is tinted and edged in the accent, and
+// its line says what is asked, behind the gold dot that the way into
+// the Lounge wears until the request is answered.
 function Request({ request, onError }) {
   const { user } = request;
   const [busy, setBusy] = useState(false);
@@ -336,6 +345,7 @@ function Request({ request, onError }) {
     // Answered, the card is gone with the request; only a refusal leaves it to be pressed again.
     try { await act(user.uuid); } catch (err) { onError(err.message); setBusy(false); }
   };
+  const reason = requestReason(request);
   return (
     <li className="room-suggestion room-request">
       <Face user={user} />
@@ -349,7 +359,11 @@ function Request({ request, onError }) {
       <button type="button" className="room-suggestion-hide room-request-not-now" disabled={busy} title={`Not now: ${first(user)} is not told`} aria-label={`Not now: do not accept ${user.display_name}`} onClick={answer(friendActs.decline)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
       </button>
-      <span className="room-suggestion-why">{requestReason(request)}</span>
+      <span className="room-suggestion-why room-request-ask">
+        {/* The dot the Lounge wears for a request, on the card it is for. */}
+        <NewsDot /> <strong>{requestAsk(request)}</strong>
+        {reason && <span title={request.common.map((paper) => paper.title).join('\n')}> · {reason}</span>}
+      </span>
     </li>
   );
 }

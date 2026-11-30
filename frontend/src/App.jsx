@@ -554,8 +554,10 @@ export default function App({ startupUser = null, startupError = null }) {
       .catch(() => {});
   }, [user, route]);
 
-  // Whether the Lounge has anything I have not seen, asked as I move
-  // about. Opening the room answers it: the room says so itself.
+  // Whether the Lounge has anything I have not seen, or a friend request
+  // I have not answered, asked as I move about. Opening the room answers
+  // the first: the room says so itself. A request goes on lighting the
+  // dot each time I leave the room, until it is answered.
   useEffect(() => {
     if (!user) {
       setRoomNews(false);

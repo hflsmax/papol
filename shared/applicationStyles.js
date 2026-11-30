@@ -6091,6 +6091,13 @@ ${talkStyles}
 .room-suggestion-who { display: grid; min-width: 0; }
 .room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
 .room-suggestion-why { grid-column: 1 / -1; align-self: start; color: var(--ink-soft); font: 400 var(--fs-xs)/1.45 var(--font-ui); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Someone who asked: an answer owed, so the card is tinted and edged in
+   the accent among the suggested, the same size as they are, and its
+   line leads with what is asked. */
+.room-request { border-color: var(--accent-line); background: var(--accent-soft); }
+.room-request-ask strong { color: var(--ink); font-weight: 600; }
+.room-request-ask .news-dot { margin-right: 2px; vertical-align: middle; }
+.room-request .room-request-not-now:hover, .room-request .room-request-not-now:focus-visible { background: var(--card); }
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .room-suggestion-hide:hover, .room-suggestion-hide:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--ink-soft); }
