@@ -2520,17 +2520,18 @@ ${inDark([[
   border-radius: 1px;
 }
 
-.author-tag {
-  margin-left: 6px;
-  padding: 0 6px;
+/* What a reader is to the paper or to you, after their name in their
+   card. The two tags are one pill under one rule, so they cannot drift
+   apart in height, weight or type. */
+.author-tag,
+.friend-tag {
+  padding: 3px 7px;
   background: var(--gold-soft);
   border-color: var(--gold-line);
   color: var(--gold-ink);
-  font-family: var(--font-ui);
-  font-size: var(--fs-2xs);
+  font: 600 var(--fs-2xs) var(--font-ui);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  vertical-align: middle;
 }
 
 /* Inline variant of the standard checkbox row, for a rarely-set option
@@ -2566,7 +2567,13 @@ ${inDark([[
 }
 
 .chip-pop-name {
-  display: block;
+  /* The name and the tags after it are one row, each tag centred on the
+     name's line rather than hung from its x-height, which sat them low
+     beside the capitals. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
   font-weight: 600;
   font-size: var(--fs-md);
 }
@@ -6001,18 +6008,6 @@ ${talkStyles}
 .friend-button .friend-not-now { border-color: transparent; background: none; box-shadow: none; color: var(--ink-soft); }
 .friend-error { color: var(--accent); font: 400 var(--fs-xs) var(--font-ui); }
 .their-head .their-friend { margin-left: auto; }
-.friend-tag {
-  margin-left: 6px;
-  padding: 0 6px;
-  border: 1px solid var(--gold-line);
-  border-radius: 999px;
-  background: var(--gold-soft);
-  color: var(--gold-ink);
-  font: 400 var(--fs-2xs) var(--font-ui);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  vertical-align: middle;
-}
 .visibility-badge.friends { color: var(--gold-ink); border-color: var(--gold-line); background: var(--gold-soft); }
 
 /* A person in a line: face, name, affiliation, and what there is to say
