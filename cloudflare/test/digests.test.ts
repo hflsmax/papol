@@ -48,8 +48,8 @@ describe("email held for the day or the week", () => {
     // Tuesday: the daily one, as the email it would have been. The weekly waits.
     emailApi();
     expect(await day(TUESDAY)).toMatchObject({ status: "done", result: JSON.stringify({ sent: true, users: 2, emails: 1 }) });
-    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Ada asks to be friends on Papol"]]);
-    expect(sent()[0].text).toContain("Ada asks to be friends on Papol.");
+    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Ada wants to be friends on Papol"]]);
+    expect(sent()[0].text).toContain("Ada sent you a friend request on Papol.");
     expect(await rows("SELECT DISTINCT user_uuid FROM email_held")).toEqual([{ user_uuid: weekly.uuid }]);
 
     // Sunday evening: the week's, several of a kind as one email, signed
@@ -57,15 +57,15 @@ describe("email held for the day or the week", () => {
     await ask(grace, daily);
     emailApi();
     await day(SUNDAY);
-    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["weekly@example.test", "2 friend requests on Papol"]]);
+    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["weekly@example.test", "2 new friend requests on Papol"]]);
     const text: string = sent()[0].text;
-    expect(text).toContain("Ada asks to be friends on Papol\n\nAda asks to be friends on Papol.");
-    expect(text).toContain("Grace asks to be friends on Papol");
+    expect(text).toContain("Ada wants to be friends on Papol\n\nAda sent you a friend request on Papol.");
+    expect(text).toContain("Grace wants to be friends on Papol");
     expect(text.match(/— Papol/g)).toHaveLength(1);
     expect(await rows("SELECT DISTINCT user_uuid FROM email_held")).toEqual([{ user_uuid: daily.uuid }]);
     emailApi();
     await day(TUESDAY);
-    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Grace asks to be friends on Papol"]]);
+    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Grace wants to be friends on Papol"]]);
     expect(await count("email_held")).toBe(0);
 
     // Nothing held, nothing sent.
@@ -115,7 +115,7 @@ describe("email held for the day or the week", () => {
     await ok("POST", `/api/friends/${grace.uuid}/accept`, { headers: daily.headers });
     emailApi();
     await day(TUESDAY);
-    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Alan asks to be friends on Papol"]]);
+    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Alan wants to be friends on Papol"]]);
     expect(await count("email_held")).toBe(0);
 
     // Everything read: no email, and nothing left held. A weekly one read goes on any day.
@@ -138,7 +138,7 @@ describe("email held for the day or the week", () => {
     await ok("POST", "/api/feedback", { json: { content: "Boxes overlap" } });
     emailApi();
     await day(TUESDAY);
-    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["admin@example.test", "2 Papol feedback reports"]]);
+    expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["admin@example.test", "2 new feedback reports for Papol"]]);
     expect(sent()[0].text).toContain("Papol feedback: Cannot sign in");
     expect(sent()[0].text).toContain("Papol feedback: Boxes overlap");
   });

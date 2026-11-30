@@ -173,9 +173,9 @@ export function inboxRoutes(router: Router) {
     const where = fb.page ? ` (from ${fb.page})` : "";
     const admins = await all<{ uuid: string; email: string; email_frequency: string }>(env.DB, "SELECT uuid, email, email_frequency FROM users WHERE is_admin = 1 AND deleted_at IS NULL");
     const headline = fb.content.split(/\r?\n/)[0].slice(0, limits.text.notification_email_headline);
-    const body = [`Feedback from ${reporter}`, ...(fb.context ? [] : fb.page ? [`Page: ${fb.page}`] : []), "", fb.content, "",
+    const body = [`New feedback from ${reporter}`, ...(fb.context ? [] : fb.page ? [`Page: ${fb.page}`] : []), "", fb.content, "",
       ...(fb.context ? [...feedbackContextLines(fb.context), ""] : []),
-      `Reports are listed on the admin page: ${(await siteUrl(env)).replace(/\/$/, "")}/admin`, "", "— Papol"].join("\n");
+      `See all reports on the admin page: ${(await siteUrl(env)).replace(/\/$/, "")}/admin`, "", "— Papol"].join("\n");
     const statements: D1PreparedStatement[] = [insert(env.DB, "feedback", fb)];
     const wakeups: string[] = [];
     for (const admin of admins) {

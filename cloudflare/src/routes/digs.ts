@@ -159,7 +159,7 @@ async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<vo
   const told = keepers.map((them) => {
     const inInbox = newUuid();
     const mail = queueEmail(env.DB, "friend_dig", them, `${me.display_name} dug a paper in your nook`,
-      [line, "", excerpt(dig.text), "", `Read it: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+      [line, "", `“${excerpt(dig.text)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
     if (mail) mails.push(mail);
     return notice(env, them.uuid, line, "friend_dig", me, link, at, inInbox);
   });
@@ -470,7 +470,7 @@ export function digRoutes(router: Router) {
         // And by email, as often as they chose for replies (emails.ts).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
         const mail = them && queueEmail(env.DB, "dig_reply", them, `${me.display_name} replied in ${whose} on Papol`,
-          [line, "", excerpt(body), "", `Read it: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+          [line, "", `“${excerpt(body)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
       }
     }

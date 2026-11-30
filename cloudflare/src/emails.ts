@@ -40,16 +40,16 @@ interface Choice {
 const EVERY: readonly Frequency[] = ["now", "daily", "weekly", "never"];
 
 const CHOSEN = {
-  friend_request: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} friend requests on Papol` },
+  friend_request: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new friend requests on Papol` },
   // Made on a schedule, not by something happening: there is no "now".
   friend_suggestions: { choices: ["daily", "weekly", "never"], preset: "weekly", admins: false },
   // What friends did in the Lounge since the last (jobs/lounge.ts).
   lounge_activity: { choices: ["daily", "weekly", "never"], preset: "daily", admins: false },
   // A friend dug a paper on a shelf of the reader's nook (routes/digs.ts).
-  friend_dig: { choices: EVERY, preset: "daily", admins: false, many: (count) => `${count} digs by friends on papers in your nook` },
+  friend_dig: { choices: EVERY, preset: "daily", admins: false, many: (count) => `${count} new digs from friends on papers in your nook` },
   // Someone posted in a dig the reader wrote or posted in.
-  dig_reply: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} replies in digs you are in` },
-  feedback_report: { choices: EVERY, preset: "now", admins: true, many: (count) => `${count} Papol feedback reports` },
+  dig_reply: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new replies in digs you’re part of` },
+  feedback_report: { choices: EVERY, preset: "now", admins: true, many: (count) => `${count} new feedback reports for Papol` },
 } satisfies Record<string, Choice>;
 
 export type ChosenEmailKind = keyof typeof CHOSEN;
@@ -89,7 +89,7 @@ export function frequencySql(kind: ChosenEmailKind, users = "users"): string {
 }
 
 export function digestSubject(kind: ChosenEmailKind, count: number): string {
-  return choice(kind).many?.(count) ?? `${count} emails from Papol`;
+  return choice(kind).many?.(count) ?? `${count} updates from Papol`;
 }
 
 // The choices this user has and what each is set to, as their

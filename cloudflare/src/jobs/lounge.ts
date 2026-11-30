@@ -155,16 +155,16 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const base = site.replace(/\/$/, "");
   const shown = items.slice(0, THINGS);
   const left = items.length - shown.length;
-  const intro = "New from your friends in the Lounge:";
+  const intro = "Here’s what your friends have been up to in the Lounge:";
   const rest = left > 0 ? `And ${left} more in the Lounge.` : "";
-  const foot = `Papol sends this once a ${often === "weekly" ? "week" : "day"}, when there is something new in the Lounge.`;
-  const off = "under Preferences on your page";
+  const foot = `You get this email once a ${often === "weekly" ? "week" : "day"} when there’s something new in the Lounge.`;
+  const off = "in your Preferences";
   const said = (line: Item["lines"][number]) => `${line.who} ${line.did}${line.words ? `: “${line.words}”` : ""}`;
   const heading = (item: Item) => `${item.kind ? `${item.kind}: ` : ""}${item.title}`;
   const more = (item: Item) => (item.more > 0 ? `and ${item.more} more` : "");
 
   const body = [
-    `Hello ${to.display_name},`, "", intro, "",
+    `Hi ${to.display_name},`, "", intro, "",
     ...shown.flatMap((item) => [
       heading(item),
       ...(item.about ? [`  ${item.about}`] : []),
@@ -173,7 +173,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
       `  ${base}${item.path}`, "",
     ]),
     ...(rest ? [rest, ""] : []),
-    `Read it all in the Lounge: ${base}/lounge`, "", "— Papol", "",
+    `Catch up in the Lounge: ${base}/lounge`, "", "— Papol", "",
     `${foot} Change how often, or turn it off, ${off}: ${base}/profile`,
   ].join("\n");
 
@@ -183,14 +183,14 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const small = `${STYLE.p}font-size:13px;color:#666666;`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>`
     + `<body style="${STYLE.body}"><div style="${STYLE.sheet}">`
-    + p(`Hello ${escape(to.display_name)},`) + p(escape(intro))
+    + p(`Hi ${escape(to.display_name)},`) + p(escape(intro))
     + shown.map((item) => p(
       `${item.kind ? `<span style="${quiet}">${item.kind}:</span> ` : ""}<strong>${link(`${base}${item.path}`, item.title)}</strong>`
       + (item.about ? `<br><span style="${quiet}">${escape(item.about)}</span>` : "")
       + item.lines.map((line) => `<br>${escape(`${line.who} ${line.did}`)}${line.words ? `: <span style="${quiet}">“${escape(line.words)}”</span>` : ""}`).join("")
       + (more(item) ? `<br><span style="${quiet}">${more(item)}</span>` : ""))).join("")
     + (rest ? p(escape(rest)) : "")
-    + p(`${link(`${base}/lounge`, "Read it all in the Lounge")}.`)
+    + p(`${link(`${base}/lounge`, "Catch up in the Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
     + p(`${escape(foot)} Change how often, or turn it off, ${link(`${base}/profile`, off)}.`, small)

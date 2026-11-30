@@ -28,7 +28,7 @@ describe("becoming friends", () => {
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { friend_request: "daily" } } });
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: alan.headers });
     expect(await count("jobs", "kind = 'send_email'")).toBe(0);
-    expect(await rows("SELECT user_uuid, kind, subject FROM email_held")).toEqual([{ user_uuid: grace.uuid, kind: "friend_request", subject: "Alan asks to be friends on Papol" }]);
+    expect(await rows("SELECT user_uuid, kind, subject FROM email_held")).toEqual([{ user_uuid: grace.uuid, kind: "friend_request", subject: "Alan wants to be friends on Papol" }]);
     // Ada left hers as it was: at once.
     await ok("POST", `/api/friends/${ada.uuid}`, { headers: alan.headers });
     expect((await rows("SELECT payload FROM jobs WHERE kind = 'send_email'")).map((j) => JSON.parse(j.payload as string).to)).toEqual(["ada@example.test"]);
@@ -61,7 +61,7 @@ describe("becoming friends", () => {
     expect(hers.requests).toMatchObject([{ user: { uuid: ada.uuid, display_name: "Ada" }, common: [{ sha256: digest("a"), title: "Both keep this" }] }]);
     expect((await inbox(grace))[0]).toMatchObject({ content: "Ada asks to be friends.", kind: "friend_request", waiting: true, actor: { uuid: ada.uuid }, link: `/u/${ada.uuid}` });
     const mail = (await rows("SELECT payload FROM jobs WHERE kind = 'send_email'")).map((j) => JSON.parse(j.payload as string));
-    expect(mail.map((m) => [m.to, m.subject])).toEqual([["grace@example.test", "Ada asks to be friends on Papol"]]);
+    expect(mail.map((m) => [m.to, m.subject])).toEqual([["grace@example.test", "Ada wants to be friends on Papol"]]);
 
     // Only the one asked accepts.
     expect((await call("POST", `/api/friends/${grace.uuid}/accept`, { headers: ada.headers })).status).toBe(404);
