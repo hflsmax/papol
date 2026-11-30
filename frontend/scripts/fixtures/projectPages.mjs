@@ -408,12 +408,6 @@ function answer(method, path, search, sent = {}) {
     const q = (search.get('q') ?? '').toLowerCase();
     return [mia, ...outsiders].filter((u) => u.display_name.toLowerCase().includes(q));
   }
-  // A request answered from the link in its email: Mia's, by its token.
-  const byLink = path.match(/^\/friend-requests\/[0-9a-f]{64}(\/accept|\/decline)?$/);
-  if (byLink) {
-    if (byLink[1] === '/decline') return { state: 'declined' };
-    return { state: byLink[1] ? 'friends' : 'asked', asker: mia, asked: { display_name: me.display_name }, common: [paperOut(papers[1]), paperOut(papers[2])] };
-  }
   const friendAct = path.match(/^\/friends\/([0-9a-f-]{36})(\/accept|\/decline)?$/);
   if (friendAct) {
     const who = [ana, ben, mia, leo, ...outsiders].find((u) => u.uuid === friendAct[1]);
@@ -713,16 +707,14 @@ function projectFixture(server) {
   });
 }
 
-// The tab is a member's before the app loads (a visitor's, signed out,
-// when the address says ?guest=1): a token where the app keeps
+// The tab is a member's before the app loads: a token where the app keeps
 // it, no Mac banner, and the Lounge's tip already seen unless the address
 // asks for it (?tip=lounge), and likewise the tip on the way back to the
 // nook (?tip=nook) and the tip on the way back from a jacket (?tip=jacket).
 const signIn = () => ({
   name: 'project-fixture-sign-in',
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
-    if (location.search.includes('guest=1')) localStorage.removeItem('papol_token');
-    else localStorage.setItem('papol_token', 'fixture');
+    localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
     if (location.search.includes('tip=lounge')) localStorage.removeItem('papol_learn_lounge');
     else localStorage.setItem('papol_learn_lounge', 'seen');

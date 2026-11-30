@@ -14,7 +14,6 @@ import { claim, claimDue, fail, finish, JobError, payloadOf, wake, type Job } fr
 import { SEND_ANNOUNCEMENT, SEND_EMAIL, sendAnnouncementJob, sendEmailJob } from "./notifications";
 import { SEND_DIGESTS, sendDigestsJob } from "./digests";
 import { LOUNGE_NEWS, loungeNewsJob } from "./lounge";
-import { REMIND_REQUESTS, remindRequestsJob } from "./requests";
 import { SUGGEST_FRIENDS, suggestFriendsJob } from "./suggestions";
 
 export type Handler = (env: Env, payload: Row) => Promise<unknown>;
@@ -28,7 +27,6 @@ export const HANDLERS: Record<string, Handler> = {
   [SUGGEST_FRIENDS]: suggestFriendsJob,
   [SEND_DIGESTS]: sendDigestsJob,
   [LOUNGE_NEWS]: loungeNewsJob,
-  [REMIND_REQUESTS]: remindRequestsJob,
 };
 
 const ERROR_LIMIT = limits.text.job_error;

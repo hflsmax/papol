@@ -11,7 +11,7 @@
 // Two users who each ask the other are friends. Ending a friendship tells
 // nobody.
 
-import { currentUser, newToken, type User } from "../auth";
+import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
@@ -27,7 +27,6 @@ interface Friendship extends Row {
   state: "asked" | "declined" | "dropped" | "friends";
   created_at: string;
   answered_at: string | null;
-  answer_token: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,45 +98,6 @@ async function commonPapers(env: Env, a: string, b: string): Promise<{ sha256: s
   return all<{ sha256: string; title: string }>(env.DB,
     `SELECT p.sha256, p.title FROM papers p
      WHERE ${onPublicShelf("?", "p.sha256")} AND ${onPublicShelf("?", "p.sha256")} ORDER BY p.created_at DESC, p.sha256 LIMIT 20`, a, b);
-}
-
-// The email a request is told by, and the one reminder of it: who asks,
-// and a link that answers it with no session (answer_token), since the
-// one asked is as often signed out as in when they read it. The inbox
-// is still named, for whoever would rather answer there.
-export function requestMail(asker: { display_name: string; affiliation?: string | null }, site: string, token: string, reminder = false): { subject: string; body: string } {
-  const who = `${asker.display_name}${asker.affiliation ? ` (${asker.affiliation})` : ""}`;
-  return {
-    subject: reminder ? `${asker.display_name} is still waiting to be friends on Papol` : `${asker.display_name} wants to be friends on Papol`,
-    body: [
-      reminder ? `${who} sent you a friend request on Papol and is still waiting for your answer.` : `${who} sent you a friend request on Papol.`, "",
-      `Accept it here, no need to sign in: ${site}/friend-request/${token}`, "",
-      `Or answer it in your inbox: ${site}/inbox`, "",
-      ...(reminder ? ["We won’t remind you of this request again.", ""] : []),
-      "— Papol",
-    ].join("\n"),
-  };
-}
-
-// The request a link in its email names, while it waits or once it was
-// accepted, with the two users it is between. Anything else (declined,
-// taken back, a friendship since ended, an account closed) is gone.
-async function requestNamed(env: Env, token: string): Promise<{ request: Friendship; asker: User; asked: User }> {
-  const request = /^[0-9a-f]{64}$/i.test(token) ? await one<Friendship>(env.DB, "SELECT * FROM friendships WHERE answer_token = ?", token.toLowerCase()) : null;
-  const waits = request && (request.state === "asked" || request.state === "friends");
-  const [asker, asked] = waits ? await Promise.all([request.asker_uuid, request.asked_uuid].map((uuid) =>
-    one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid))) : [null, null];
-  if (!request || !asker || !asked) return refuse(404, "This friend request is no longer waiting");
-  return { request, asker, asked };
-}
-
-// What the page a link opens is shown: who asks whom, by what both keep
-// in the open, and whether it still waits. Nothing of the one asked but
-// their name, which the email already said, and no address of either's:
-// the page is read with no session.
-async function requestOut(env: Env, token: string) {
-  const { request, asker, asked } = await requestNamed(env, token);
-  return { state: request.state, asker: { ...userPublic(asker as unknown as Row), email: null }, asked: { display_name: asked.display_name }, common: await commonPapers(env, asked.uuid, asker.uuid) };
 }
 
 // Those who asked this user and still wait for an answer.
@@ -220,12 +180,12 @@ export function friendRoutes(router: Router) {
     } else if (!existing || existing.state === "dropped") {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
-      const token = newToken();
-      const { subject, body } = requestMail(me, site, token);
-      const mail = queueEmail(env.DB, "friend_request", them, subject, body, line);
+      const mail = queueEmail(env.DB, "friend_request", them, `${me.display_name} wants to be friends on Papol`,
+        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} sent you a friend request on Papol.`, "",
+          `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [
         ...(existing ? [statement(env.DB, "DELETE FROM friendships WHERE uuid = ?", existing.uuid)] : []),
-        insert(env.DB, "friendships", { uuid: newUuid(), asker_uuid: me.uuid, asked_uuid: them.uuid, state: "asked", created_at: at, answered_at: null, answer_token: token }),
+        insert(env.DB, "friendships", { uuid: newUuid(), asker_uuid: me.uuid, asked_uuid: them.uuid, state: "asked", created_at: at, answered_at: null }),
         notice(env, them.uuid, `${me.display_name} asks to be friends.`, "friend_request", me, `/u/${me.uuid}`, at, line),
         ...(mail ? [mail.statement] : []),
       ]);
@@ -261,36 +221,6 @@ export function friendRoutes(router: Router) {
       requestGone(env, them.uuid, me.uuid),
     ]);
     return json(await friendsOut(env, me));
-  });
-
-  // A request answered from its email, by whoever holds the link: no
-  // session is asked for, and none is given. Reading it changes nothing,
-  // so a mail scanner that follows the link accepts nobody; the answer
-  // is a press on the page it opens.
-  router.on("GET", "/api/friend-requests/:token", async ({ env, params }) => json(await requestOut(env, params.token)));
-
-  router.on("POST", "/api/friend-requests/:token/accept", async ({ env, params }) => {
-    const { request, asker, asked } = await requestNamed(env, params.token);
-    if (request.state === "asked") {
-      const at = now();
-      await batch(env.DB, [
-        ...befriend(env, request, asker.uuid, asked.uuid, at),
-        requestGone(env, asker.uuid, asked.uuid),
-        notice(env, asker.uuid, `${asked.display_name} accepted your friend request.`, "friend_accepted", asked, `/u/${asked.uuid}`, at),
-      ]);
-    }
-    return json(await requestOut(env, params.token));
-  });
-
-  // Not now, as quiet as it is anywhere.
-  router.on("POST", "/api/friend-requests/:token/decline", async ({ env, params }) => {
-    const { request, asker, asked } = await requestNamed(env, params.token);
-    if (request.state !== "asked") refuse(404, "This friend request is no longer waiting");
-    await batch(env.DB, [
-      statement(env.DB, "UPDATE friendships SET state = 'declined', answered_at = ? WHERE uuid = ?", now(), request.uuid),
-      requestGone(env, asker.uuid, asked.uuid),
-    ]);
-    return json({ state: "declined" });
   });
 
   // Ending a friendship, or taking a request back. Nobody is told.
