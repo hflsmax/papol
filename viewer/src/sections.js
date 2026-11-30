@@ -169,6 +169,76 @@ export function topLevel(sections) {
   return 0;
 }
 
+// "Part I", "Part 2: Methods", "Part Two — Methods": a bookmark that says
+// in so many words that it is a part.
+const NAMED_PART = /^part\s+(\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i;
+
+/**
+ * The sections with a book's parts taken out from over its chapters.
+ *
+ * A book groups its chapters into parts, and its outline files each chapter
+ * under its part. Read as a paper's, that outline has three sections —
+ * "I Neural Networks & Correctness", "II Constraint-Based Verification",
+ * "III Abstraction-Based Verification" — and thirteen subsections, and the
+ * bar draws a hundred and sixty pages as three boxes with the chapters
+ * nowhere on it. But a part is not a section with subsections. It is a
+ * title page between two chapters, and the chapters are what the book is
+ * read by.
+ *
+ * What tells a part from a section is the numbering of what is filed under
+ * it. A section's subsections start again under each section — 1.1, 1.2,
+ * then 2.1 — and a part's chapters run on through the book: 1 to 3 under
+ * the first, 4 to 7 under the second. Not the part's own numeral, which
+ * says nothing: IEEE numbers the sections of every paper I, II, III. A
+ * book whose bookmarks carry no numbers is taken at its word where every
+ * one of the groupings is called "Part …".
+ *
+ * The parts are dropped and everything under them comes up a level, so the
+ * chapters stand beside whatever the book already filed beside its parts —
+ * a preface before the first, a bibliography after the last.
+ */
+export function withoutParts(sections) {
+  const list = sections || [];
+  const top = topLevel(list);
+  // Each entry at the top level with what is filed directly under it.
+  const groups = [];
+  for (const section of list) {
+    const level = section.level ?? 0;
+    if (level === top) groups.push({ head: section, children: [] });
+    else if (level === top + 1 && groups.length) groups[groups.length - 1].children.push(section);
+  }
+  const filled = groups.filter((group) => group.children.length);
+  if (filled.length < 2) return list;
+
+  const chapterNumber = (section) => {
+    const number = section.number ?? headingParts(section.title).number;
+    return /^\d+$/.test(number) ? Number(number) : null;
+  };
+  // The groupings whose children are numbered as chapters, each counting
+  // on from the one before. A grouping with nothing numbered under it — the
+  // appendices, filed under a heading of their own — is no part of the
+  // count and is left as it stands.
+  const numbered = filled
+    .map((group) => ({ ...group, numbers: group.children.map(chapterNumber).filter((number) => number != null) }))
+    .filter((group) => group.numbers.length);
+  const runsOn = numbered.length >= 2 && numbered.every((group, index) => (
+    index === 0 || group.numbers[0] === numbered[index - 1].numbers.at(-1) + 1
+  ));
+  const named = filled.every((group) => NAMED_PART.test(collapseSpace(group.head.title)));
+  if (!runsOn && !named) return list;
+
+  const parts = new Set((runsOn ? numbered : filled).map((group) => group.head));
+  const out = [];
+  let under = false;
+  for (const section of list) {
+    const level = section.level ?? 0;
+    if (level <= top) under = parts.has(section);
+    if (parts.has(section)) continue;
+    out.push(under ? { ...section, level: level - 1 } : section);
+  }
+  return out;
+}
+
 /**
  * The finished list: an id for each section, and the point at which the
  * paper stops being its body and starts being its back matter.
@@ -461,7 +531,7 @@ export async function readSections(doc, { cancelled = () => false, readPrinted =
   // out of what is drawn only after it has passed.
   if (!placed) return null;
   if (!looksLikeContents(placed)) return printed();
-  return { sections: withoutEndMatter(markParts(placed)) };
+  return { sections: withoutEndMatter(markParts(withoutParts(placed))) };
 }
 
 /**
