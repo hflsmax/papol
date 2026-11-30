@@ -6,6 +6,7 @@ import { json, Router } from "./http";
 import { consume, sweep, type Wakeup } from "./jobs/run";
 import { DAILY_CRON, queueDigests, WEEKLY_CRON } from "./jobs/digests";
 import { queueLoungeNews } from "./jobs/lounge";
+import { queueRequestReminders } from "./jobs/requests";
 import { queueSuggestions } from "./jobs/suggestions";
 import { accountRoutes } from "./routes/account";
 import { activityRoutes } from "./routes/activity";
@@ -115,6 +116,8 @@ export default {
       await queueDigests(env, weekly);
       await queueSuggestions(env, weekly);
       await queueLoungeNews(env, weekly);
+      // Once a day is enough: the week's run would find nothing the day's left.
+      if (!weekly) await queueRequestReminders(env);
     } else await sweep(env);
   },
 } satisfies ExportedHandler<Env, Wakeup>;

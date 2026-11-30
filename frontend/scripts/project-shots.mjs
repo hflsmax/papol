@@ -286,6 +286,13 @@ const SHOTS = {
   'phone-room-hover': { path: "/lounge?shell=web", ready: "document.querySelector('.room-row')", then: "const go = () => { const f = document.querySelectorAll('.room-who-face')[2]; if (f) f.focus(); else setTimeout(go, 100); }; go(); return true;", settled: "document.activeElement?.classList.contains('room-who-face')", size: phone },
   'phone-room-dig': { path: "/lounge?shell=web", ready: "document.querySelector('.room-row')", then: "const go = () => { const d = document.querySelectorAll('.room-dig-open')[1]; if (d) d.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.room-said .talk-post')", size: phone },
   'mac-room-hover': { path: "/lounge?shell=desktop", ready: "document.querySelector('.room-row')", then: "const go = () => { const f = document.querySelectorAll('.room-who-face')[2]; if (f) f.focus(); else setTimeout(go, 100); }; go(); return true;", settled: "document.activeElement?.classList.contains('room-who-face')", size: wide },
+  // The link in a friend request's email, followed signed out: who asks
+  // and the two answers, and the same page once Accept was pressed.
+  // Where the email's other link, to the inbox, leaves a visitor: signing in.
+  'inbox-link-signed-out': { path: '/inbox?shell=web&guest=1', ready: "document.querySelector('#auth-password')", size: wide },
+  'friend-request-link': { path: `/friend-request/${'ab'.repeat(32)}?shell=web&guest=1`, ready: "document.querySelector('.friend-request-page .primary')", size: wide },
+  'phone-friend-request-link': { path: `/friend-request/${'ab'.repeat(32)}?shell=web&guest=1`, ready: "document.querySelector('.friend-request-page .primary')", size: phone },
+  'friend-request-link-accepted': { path: `/friend-request/${'ab'.repeat(32)}?shell=web&guest=1`, ready: "document.querySelector('.friend-request-page .primary')", then: "document.querySelector('.friend-request-page .primary').click(); return true;", settled: "document.querySelector('.friend-request-said[role=status]')", size: wide },
   'nook-add-friend': { path: "/u/a1b2c3d4-0000-4000-8000-000000000005?shell=web", ready: "document.querySelector('.friend-add')", size: wide },
   'nook-requested': { path: "/u/a1b2c3d4-0000-4000-8000-000000000005?shell=web", ready: "document.querySelector('.friend-add')", then: "const go = () => { const b = document.querySelector('.friend-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.friend-requested')", size: wide },
   'nook-asked': { path: "/u/a1b2c3d4-0000-4000-8000-000000000004?shell=web", ready: "document.querySelector('.friend-accept')", size: wide },

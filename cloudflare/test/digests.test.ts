@@ -142,4 +142,50 @@ describe("email held for the day or the week", () => {
     expect(sent()[0].text).toContain("Papol feedback: Cannot sign in");
     expect(sent()[0].text).toContain("Papol feedback: Boxes overlap");
   });
+
+  // The reminder job the daily cron queued, run with mail configured.
+  async function remind(scheduledTime = TUESDAY) {
+    const ctx = createExecutionContext();
+    await worker.scheduled(createScheduledController({ cron: scheduledTime === SUNDAY ? WEEKLY_CRON : DAILY_CRON, scheduledTime }), env, ctx);
+    await waitOnExecutionContext(ctx);
+    const queued = await rows<{ uuid: string }>("SELECT uuid FROM jobs WHERE kind = 'remind_friend_requests' AND status = 'queued'");
+    for (const job of queued) await runOne({ ...env, ...configured } as Env, await claim(env.DB, job.uuid, "test") as Job);
+    return queued.length;
+  }
+
+  it("reminds once of a friend request that waited three days, with the link that answers it", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    const quiet = await register("quiet@example.test", "Quiet"), old = await register("old@example.test", "Old"), late = await register("late@example.test", "Late");
+    await choose(quiet, { friend_request: "never" });
+    for (const asked of [grace, quiet, old, late]) await ask(ada, asked);
+    // The week's run reminds nobody, and nothing is due yet on the day's.
+    emailApi();
+    expect(await remind(SUNDAY)).toBe(0);
+    expect(await remind()).toBe(1);
+    expect(calls).toEqual([]);
+
+    // Three days on: Grace, and Old, whose request was made before requests had a link.
+    // Not Quiet, who is never emailed of requests, nor Late, who answered.
+    await exec("UPDATE friendships SET created_at = datetime('now', '-4 days')");
+    await exec("UPDATE friendships SET answer_token = NULL WHERE asked_uuid = ?", old.uuid);
+    await ok("POST", `/api/friends/${ada.uuid}/accept`, { headers: late.headers });
+    const graceToken = (await row<{ answer_token: string }>("SELECT answer_token FROM friendships WHERE asked_uuid = ?", grace.uuid))!.answer_token;
+    emailApi();
+    await remind();
+    expect(sent().map((m) => [m.to[0], m.subject]).sort()).toEqual([
+      ["grace@example.test", "Ada is still waiting to be friends on Papol"], ["old@example.test", "Ada is still waiting to be friends on Papol"]]);
+    const toGrace: string = sent().find((m) => m.to[0] === "grace@example.test").text;
+    expect(toGrace).toContain("Ada sent you a friend request on Papol and is still waiting for your answer.");
+    expect(toGrace).toContain(`/friend-request/${graceToken}\n`);
+    expect(toGrace).toContain("We won’t remind you of this request again.");
+    // Old's link was made for the reminder, and answers the request.
+    const oldToken = sent().find((m) => m.to[0] === "old@example.test").text.match(/\/friend-request\/([0-9a-f]{64})\n/)[1];
+    expect(await ok("POST", `/api/friend-requests/${oldToken}/accept`)).toMatchObject({ state: "friends" });
+
+    // Once: the next day says nothing more to Grace.
+    emailApi();
+    await remind();
+    expect(calls).toEqual([]);
+    expect(await count("friendships", "reminded_at IS NOT NULL")).toBe(2);
+  });
 });

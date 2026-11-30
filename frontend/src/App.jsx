@@ -17,6 +17,7 @@ import { storeCredential } from '../../shared/credentials.js';
 import ProfilePage from './components/ProfilePage';
 import Room from './components/Room';
 import InboxPage from './components/InboxPage';
+import FriendRequestPage from './components/FriendRequestPage';
 import AdminPage from './components/AdminPage';
 import HomePage from './components/HomePage';
 import AboutPage from './components/AboutPage';
@@ -1083,6 +1084,9 @@ export default function App({ startupUser = null, startupError = null }) {
           onOpenProject={(uuid, options) => navigate(`/project/${uuid}`, options)}
           onChanged={() => setProjectsRevision((r) => r + 1)}
         />
+      )}
+      {route.page === 'friend-request' && (
+        <FriendRequestPage key={route.token} token={route.token} currentUser={user} onOpenLounge={() => navigate(ROOM_PATH)} />
       )}
       {!hasWay && route.page === 'inbox' && (
         <InboxPage onUnread={setUnreadCount} />

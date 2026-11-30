@@ -61,6 +61,9 @@ test('a password reset link carries its opaque credential', () => {
   const token = 'ab'.repeat(32);
   assert.deepEqual(parseRoute(`/reset-password/${token}`), { page: 'reset-password', token });
   assert.equal(parseRoute('/reset-password/short').page, 'unknown');
+  // The link a friend request's email carries.
+  assert.deepEqual(parseRoute(`/friend-request/${token.toUpperCase()}`), { page: 'friend-request', token });
+  assert.equal(parseRoute('/friend-request/short').page, 'unknown');
 });
 
 // A name of the wrong shape is not a page. Landing on the home page for a

@@ -48,6 +48,9 @@ export function parseRoute(pathname = window.location.pathname || '/') {
   if (path === '/signin') return { page: 'signin' };
   const resetToken = path.match(/^\/reset-password\/([0-9a-f]{64})\/?$/i)?.[1];
   if (resetToken) return { page: 'reset-password', token: resetToken.toLowerCase() };
+  // The link in a friend request's email: its token answers that request.
+  const requestToken = path.match(/^\/friend-request\/([0-9a-f]{64})\/?$/i)?.[1];
+  if (requestToken) return { page: 'friend-request', token: requestToken.toLowerCase() };
   // The Lounge took the Bazaar's place, and the Bazaar's address still
   // leads there.
   if (path === '/lounge' || path === '/bazaar') return { page: 'room' };

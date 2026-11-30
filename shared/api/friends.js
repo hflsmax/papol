@@ -29,6 +29,21 @@ export function endFriend(userUuid) {
   return request(`/friends/${userUuid}`, { method: 'DELETE' });
 }
 
+// A request answered from the link in its email: the link's token names
+// the request and is the leave to answer it, so none of these needs a
+// session. Each answers with who asks and how the request stands.
+export function readRequestByLink(token) {
+  return request(`/friend-requests/${token}`);
+}
+
+export function acceptRequestByLink(token) {
+  return request(`/friend-requests/${token}/accept`, { method: 'POST' });
+}
+
+export function declineRequestByLink(token) {
+  return request(`/friend-requests/${token}/decline`, { method: 'POST' });
+}
+
 // People to ask to be friends, by name or address.
 export function findPeople(query) {
   return request(`/friends/people?q=${encodeURIComponent(query)}`);

@@ -5770,6 +5770,26 @@ ${talkStyles}
   line-height: 1.45;
 }
 
+/* The page a friend request's emailed link opens: the invitation's card,
+   with who asks at its head and the two answers under what is said. */
+.friend-request-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-4);
+}
+.friend-request-who h2 { margin: 0; }
+.friend-request-who .project-invitation-meta { margin: 0; }
+.friend-request-face {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  font-size: var(--fs-lg);
+}
+.friend-request-said { margin: 0; font-size: var(--fs-md); line-height: 1.45; }
+.friend-request-page .project-invitation-note { margin: var(--space-2) 0 var(--space-4); }
+.friend-request-not-now { margin-top: var(--space-2); }
+
 .project-picker { width: 290px; }
 .project-picker .share-menu-heading { margin-top: var(--space-1); margin-bottom: var(--space-1); }
 .project-picker-why { margin-bottom: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }

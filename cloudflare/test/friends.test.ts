@@ -119,6 +119,48 @@ describe("becoming friends", () => {
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
   });
 
+  it("is answered from the link in its email, signed out, by a press and not by reading", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
+    await exec("UPDATE users SET affiliation = 'Analytical Engines' WHERE uuid = ?", ada.uuid);
+    await paperWithCopy(ada, digest("a"), "Both keep this", { shelfUuid: await defaultShelf(ada) });
+    await ok("POST", `/api/papers/${name("a")}/add-to-nook`, { headers: grace.headers, json: {} });
+    await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
+    const body: string = JSON.parse((await row<{ payload: string }>("SELECT payload FROM jobs WHERE kind = 'send_email'"))!.payload).body;
+    const token = body.match(/\/friend-request\/([0-9a-f]{64})\n/)![1];
+    expect(body).toContain("Accept it here, no need to sign in: ");
+    expect(body).toContain("/inbox");
+
+    // Reading it, with no session, says who asks and changes nothing.
+    expect(await ok("GET", `/api/friend-requests/${token}`)).toEqual({
+      state: "asked", asked: { display_name: "Grace" }, common: [{ sha256: digest("a"), title: "Both keep this" }],
+      asker: { uuid: ada.uuid, display_name: "Ada", affiliation: "Analytical Engines", avatar_path: null, email: null },
+    });
+    expect((await friends(grace)).friends).toEqual([]);
+    for (const wrong of ["f".repeat(64), "short", grace.uuid]) expect((await call("GET", `/api/friend-requests/${wrong}`)).status, wrong).toBe(404);
+
+    // The press accepts: friends, the inbox line gone, Ada told. Pressed again, the same.
+    expect(await ok("POST", `/api/friend-requests/${token}/accept`)).toMatchObject({ state: "friends", asker: { uuid: ada.uuid } });
+    expect((await friends(grace)).friends).toMatchObject([{ user: { uuid: ada.uuid } }]);
+    expect((await inbox(grace)).some((n: any) => n.kind === "friend_request")).toBe(false);
+    expect((await inbox(ada))[0]).toMatchObject({ content: "Grace accepted your friend request.", kind: "friend_accepted", actor: { uuid: grace.uuid } });
+    expect(await ok("POST", `/api/friend-requests/${token}/accept`)).toMatchObject({ state: "friends" });
+    expect((await inbox(ada)).filter((n: any) => n.kind === "friend_accepted")).toHaveLength(1);
+    expect(await ok("GET", `/api/friend-requests/${token}`)).toMatchObject({ state: "friends" });
+    // Accepted, it is not then declined; and the link dies with the friendship.
+    expect((await call("POST", `/api/friend-requests/${token}/decline`)).status).toBe(404);
+    await ok("DELETE", `/api/friends/${ada.uuid}`, { headers: grace.headers });
+    expect((await call("GET", `/api/friend-requests/${token}`)).status).toBe(404);
+
+    // Not now from the link is the quiet Not now, and the link is then spent.
+    await ok("POST", `/api/friends/${grace.uuid}`, { headers: alan.headers });
+    const second = (await row<{ answer_token: string }>("SELECT answer_token FROM friendships WHERE asker_uuid = ?", alan.uuid))!.answer_token;
+    expect(await ok("POST", `/api/friend-requests/${second}/decline`)).toEqual({ state: "declined" });
+    expect(await friends(alan)).toMatchObject({ friends: [], sent: [grace.uuid] });
+    expect((await inbox(alan)).some((n: any) => n.kind === "friend_accepted")).toBe(false);
+    expect((await inbox(grace)).some((n: any) => n.kind === "friend_request")).toBe(false);
+    for (const act of ["", "/accept", "/decline"]) expect((await call(act ? "POST" : "GET", `/api/friend-requests/${second}${act}`)).status).toBe(404);
+  });
+
   it("happens at once when each has asked the other", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
