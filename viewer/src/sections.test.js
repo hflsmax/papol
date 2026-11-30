@@ -18,6 +18,7 @@ import {
   readSections,
   topLevel,
   withoutEndMatter,
+  withoutParts,
 } from './sections.js';
 
 test('an outline flattens in reading order, each entry at its own depth', () => {
@@ -436,4 +437,95 @@ test('the two ends of a paper are known by name', () => {
   for (const title of ['References', 'Bibliography', '8 References', 'Works Cited'])
     assert.equal(isBibliography(title), true, title);
   for (const title of ['Reference frames', 'Related Work']) assert.equal(isBibliography(title), false, title);
+});
+
+test('a book is read by its chapters, not by the parts they are filed under', () => {
+  // Albarghouthi, Introduction to Neural Network Verification: three parts,
+  // the chapters numbered straight through them, the bibliography filed
+  // under the last part because nothing closed it.
+  const book = [
+    { level: 0, title: 'I Neural Networks & Correctness' },
+    { level: 1, number: '1', title: 'A New Beginning' },
+    { level: 2, number: '1.1', title: 'It Starts With Turing' },
+    { level: 1, number: '2', title: 'Neural Networks as Graphs' },
+    { level: 0, title: 'II Constraint-Based Verification' },
+    { level: 1, number: '3', title: 'Logics and Satisfiability' },
+    { level: 2, number: '3.1', title: 'Propositional Logic' },
+    { level: 0, title: 'III Abstraction-Based Verification' },
+    { level: 1, number: '4', title: 'Neural Interval Abstraction' },
+    { level: 1, number: '', title: 'Bibliography' },
+    { level: 0, title: 'Appendices' },
+    { level: 1, number: 'A', title: 'Proofs' },
+  ];
+  assert.deepEqual(withoutParts(book).map((section) => [section.level, section.number ?? '', section.title]), [
+    [0, '1', 'A New Beginning'],
+    [1, '1.1', 'It Starts With Turing'],
+    [0, '2', 'Neural Networks as Graphs'],
+    [0, '3', 'Logics and Satisfiability'],
+    [1, '3.1', 'Propositional Logic'],
+    [0, '4', 'Neural Interval Abstraction'],
+    [0, '', 'Bibliography'],
+    [0, '', 'Appendices'],
+    [1, 'A', 'Proofs'],
+  ]);
+});
+
+test('what a book files beside its parts stands beside its chapters', () => {
+  const book = [
+    { level: 0, title: 'Preface' },
+    { level: 0, title: 'Part One: Foundations' },
+    { level: 1, title: 'Sets' },
+    { level: 1, title: 'Maps' },
+    { level: 0, title: 'Part Two: Structures' },
+    { level: 1, title: 'Groups' },
+    { level: 0, title: 'Index' },
+  ];
+  assert.deepEqual(withoutParts(book).map((section) => [section.level, section.title]), [
+    [0, 'Preface'], [0, 'Sets'], [0, 'Maps'], [0, 'Groups'], [0, 'Index'],
+  ]);
+});
+
+test('a paper keeps its sections, whatever numerals they wear', () => {
+  // Subsections start again under each section.
+  const paper = [
+    { level: 0, number: '1', title: 'Introduction' },
+    { level: 1, number: '1.1', title: 'Motivation' },
+    { level: 0, number: '2', title: 'Method' },
+    { level: 1, number: '2.1', title: 'Setup' },
+  ];
+  assert.equal(withoutParts(paper), paper);
+  // IEEE: Roman sections, lettered subsections.
+  const ieee = [
+    { level: 0, title: 'I. Introduction' },
+    { level: 1, title: 'A. Motivation' },
+    { level: 0, title: 'II. Method' },
+    { level: 1, title: 'A. Setup' },
+    { level: 1, title: 'B. Training' },
+  ];
+  assert.equal(withoutParts(ieee), ieee);
+  // Unnumbered throughout, and nothing calls itself a part.
+  const plain = [
+    { level: 0, title: 'Results' },
+    { level: 1, title: 'Accuracy' },
+    { level: 0, title: 'Discussion' },
+    { level: 1, title: 'Limits' },
+  ];
+  assert.equal(withoutParts(plain), plain);
+});
+
+test('a book read from its outline comes back as chapters', async () => {
+  const entry = (title, page, items = []) => ({ title, dest: [page - 1, { name: 'XYZ' }, 0, 700, null], items });
+  const doc = {
+    numPages: 60,
+    getOutline: async () => [
+      entry('I Foundations', 3, [entry('1 Sets', 4), entry('2 Maps', 12)]),
+      entry('II Structures', 20, [entry('3 Groups', 21), entry('4 Rings', 40), entry('Bibliography', 55)]),
+    ],
+    getPageIndex: async (index) => index,
+    getPage: async () => ({ view: [0, 0, 600, 800] }),
+  };
+  const { sections } = await readSections(doc);
+  assert.deepEqual(sections.map((section) => [section.level, section.number, section.title, section.page]), [
+    [0, '1', 'Sets', 4], [0, '2', 'Maps', 12], [0, '3', 'Groups', 21], [0, '4', 'Rings', 40], [0, '', 'Bibliography', 55],
+  ]);
 });
