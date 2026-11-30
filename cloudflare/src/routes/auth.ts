@@ -108,7 +108,7 @@ export function authRoutes(router: Router) {
       const resetUrl = `${(await siteUrl(env)).replace(/\/$/, "")}/reset-password/${encodeURIComponent(token)}`;
       const mail = queueEmail(
         env.DB, "password_reset", user, "Reset your Papol password",
-        `Hello ${user.display_name},\n\nUse this link to choose a new Papol password:\n\n${resetUrl}\n\nThis link expires in one hour and can be used once. If you did not ask for it, you can ignore this email.`,
+        `Hi ${user.display_name},\n\nSomeone asked to reset the password for your Papol account. If that was you, choose a new one here:\n\n${resetUrl}\n\nThe link works once and expires in an hour. If it wasn’t you, you can ignore this email and your password will stay the same.\n\n— Papol`,
       );
       await batch(env.DB, [
         statement(env.DB, "UPDATE password_resets SET used_at = ? WHERE user_uuid = ? AND used_at IS NULL", at, user.uuid),

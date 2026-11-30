@@ -72,7 +72,7 @@ describe("the email of the Lounge", () => {
 
     const hers = to(ada);
     expect(hers).toMatchObject({ from: "papol@example.test", subject: "New in the Lounge from Alan and Grace <b>Hopper</b>" });
-    expect(hers.text).toContain("Hello Ada,");
+    expect(hers.text).toContain("Hi Ada,");
     // Her own thread, by what her friends said in it: not that she started it, nor her own reply.
     expect(hers.text).toContain([
       "Thread: Split a poster session?",
@@ -84,8 +84,8 @@ describe("the email of the Lounge", () => {
     expect(hers.text).not.toContain("started it");
     // The paper, under its title, by its short name.
     expect(hers.text).toContain(`Attention at depth\n  Grace <b>Hopper</b> added it: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
-    expect(hers.text).toContain("Read it all in the Lounge: https://papol.io/lounge");
-    expect(hers.text).toContain("Papol sends this once a day, when there is something new in the Lounge. Change how often, or turn it off, under Preferences on your page: https://papol.io/profile");
+    expect(hers.text).toContain("Catch up in the Lounge: https://papol.io/lounge");
+    expect(hers.text).toContain("You get this email once a day when there’s something new in the Lounge. Change how often, or turn it off, in your Preferences: https://papol.io/profile");
     // Other people's words are words in the HTML, never markup.
     expect(hers.html).toContain(`<a href="https://papol.io/thread/${thread}"`);
     expect(hers.html).toContain("Grace &lt;b&gt;Hopper&lt;/b&gt; replied");
@@ -192,7 +192,7 @@ describe("the email of the Lounge", () => {
     emailApi();
     await sunday();
     expect(sent().map((m) => m.to[0])).toEqual(["alan@example.test"]);
-    expect(sent()[0].text).toContain("Papol sends this once a week, when there is something new in the Lounge.");
+    expect(sent()[0].text).toContain("You get this email once a week when there’s something new in the Lounge.");
     // Back to every day, Ada is told of the last day.
     await ok("PUT", "/api/auth/profile", { headers: ada.headers, json: { emails: { lounge_activity: "daily" } } });
     emailApi();

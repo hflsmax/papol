@@ -53,14 +53,14 @@ export function suggestionMail(to: { email: string; display_name: string }, sugg
   const one = suggestions.length === 1;
   const name = (s: Suggestion) => String(s.user.display_name);
   const subject = one ? `${name(suggestions[0])} is on Papol too` : "People you may know on Papol";
-  const intro = one ? "Someone you may know:" : "People you may know:";
-  const foot = `Papol sends this once a ${often === "daily" ? "day" : "week"}, when there is someone new to suggest.`;
-  const off = "under Preferences on your page";
+  const intro = one ? "Here’s someone you may know on Papol:" : "Here are some people you may know on Papol:";
+  const foot = `You get this email once a ${often === "daily" ? "day" : "week"} when there’s someone new to suggest.`;
+  const off = "in your Preferences";
   const nook = (s: Suggestion) => `${base}/u/${s.user.uuid}`;
   const where = (s: Suggestion) => (s.user.affiliation ? ` (${s.user.affiliation})` : "");
 
   const body = [
-    `Hello ${to.display_name},`, "", intro, "",
+    `Hi ${to.display_name},`, "", intro, "",
     ...suggestions.flatMap((s) => [`- ${name(s)}${where(s)}`, `  ${reasonOf(s)}.`, `  ${nook(s)}`, ""]),
     `See everyone suggested, and ask them, in the Lounge: ${base}/lounge`, "", "— Papol", "",
     `${foot} Turn it off ${off}: ${base}/profile`,
@@ -71,7 +71,7 @@ export function suggestionMail(to: { email: string; display_name: string }, sugg
   const quiet = `${STYLE.p}font-size:13px;color:#666666;`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>`
     + `<body style="${STYLE.body}"><div style="${STYLE.sheet}">`
-    + p(`Hello ${escape(to.display_name)},`) + p(escape(intro))
+    + p(`Hi ${escape(to.display_name)},`) + p(escape(intro))
     + suggestions.map((s) => p(
       `<strong>${link(nook(s), name(s))}</strong>${escape(where(s))}<br>`
       + `<span style="color:#555555;">${escape(reasonOf(s))}.</span>`)).join("")

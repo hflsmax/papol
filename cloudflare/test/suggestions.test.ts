@@ -262,10 +262,10 @@ describe("the weekly email of people to ask", () => {
     expect(sent().map((m) => m.to[0]).sort()).toEqual(["ada@example.test", "grace@example.test"]);
     const hers = sent().find((m) => m.to[0] === "ada@example.test");
     expect(hers).toMatchObject({ from: "papol@example.test", subject: "Grace <b>Hopper</b> is on Papol too" });
-    expect(hers.text).toContain("Hello Ada,");
+    expect(hers.text).toContain("Hi Ada,");
     expect(hers.text).toContain("- Grace <b>Hopper</b> (Yale)\n  In Control Lab with you.\n  https://papol.io/u/" + grace.uuid);
     expect(hers.text).toContain("https://papol.io/lounge");
-    expect(hers.text).toContain("Turn it off under Preferences on your page: https://papol.io/profile");
+    expect(hers.text).toContain("Turn it off in your Preferences: https://papol.io/profile");
     // Someone else's name is words in the HTML, never markup.
     expect(hers.html).toContain(`<a href="https://papol.io/u/${grace.uuid}"`);
     expect(hers.html).toContain("Grace &lt;b&gt;Hopper&lt;/b&gt;");
@@ -307,13 +307,13 @@ describe("the weekly email of people to ask", () => {
     emailApi();
     await tuesday();
     expect(sent().map((m) => m.to[0])).toEqual(["edsger@example.test"]);
-    expect(sent()[0].text).toContain("Papol sends this once a day, when there is someone new to suggest.");
+    expect(sent()[0].text).toContain("You get this email once a day when there’s someone new to suggest.");
     // Sunday evening's writes to the weekly, and not to the daily.
     emailApi();
     await sunday();
     expect(sent().map((m) => m.to[0])).toEqual(["grace@example.test"]);
     expect(sent()[0].text).not.toContain("Edsger");
-    expect(sent()[0].text).toContain("Papol sends this once a week");
+    expect(sent()[0].text).toContain("You get this email once a week");
     expect(await count("friend_suggestions", "user_uuid = ? AND mailed_at IS NOT NULL", ada.uuid)).toBe(0);
     // Back to weekly, the next Sunday evening writes to her.
     await ok("PUT", "/api/auth/profile", { headers: ada.headers, json: { emails: { friend_suggestions: "weekly" } } });
