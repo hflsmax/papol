@@ -537,7 +537,7 @@ button:disabled {
    content. The word the switch and the pin already used, now the word for
    every stripped control; hover repainting stays each member's business. */
 .bare,
-.switch-toggle, .paper-browser-toggle, .tag-input, .rating-clear,
+.switch-toggle, .paper-browser-toggle, .tag-input,
 .back-button, .icon-button,
 .notification-toggle, .board-booklet-spine,
 .board-group-more, .board-group-arrange button, .board-notice button,

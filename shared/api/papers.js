@@ -319,9 +319,6 @@ export async function getPaper(name) {
         // read from; a copy on no shelf has nothing standing behind it.
         is_public: nook.shelves.some((shelf) => shelf.uuid === copy.shelf_uuid && shelf.is_public),
         is_author: Boolean(copy.is_author),
-        rating_expertise: copy.rating_expertise,
-        rating_reading: copy.rating_reading,
-        rating_liking: copy.rating_liking,
         ...Object.fromEntries(FIELD_VISIBILITY.map((field) => [field, Boolean(copy[field])])),
         tags: nook.copy_tags.filter((link) => link.copy_uuid === copy.uuid)
           .map((link) => nook.tags.find((tag) => tag.uuid === link.tag_uuid)).filter(Boolean),
@@ -392,7 +389,7 @@ async function localCopyUuid(uuid) {
 export async function updatePaper(uuid, data) {
   const localFields = new Set([
     'summary', 'shelf_uuid', 'tag_uuids',
-    'rating_expertise', 'rating_reading', 'rating_liking', 'pinned', ...FIELD_VISIBILITY,
+    'pinned', ...FIELD_VISIBILITY,
   ]);
   if (nativeDataActive() && Object.keys(data).every((key) => localFields.has(key))) {
     const copyUuid = await localCopyUuid(uuid);

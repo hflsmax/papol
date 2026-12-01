@@ -73,7 +73,7 @@ async function pdfOf(paper) {
   return { bytes: freshPdf(`${paper.title} ${randomBytes(3).toString('hex')}`), pages: 1 };
 }
 
-// Uploaded by `by`, into their nook with their ratings and thought.
+// Uploaded by `by`, into their nook with their thought.
 async function upload(by, paper, copy = {}) {
   const { bytes, pages } = await pdfOf(paper);
   const name = `${paper.arxiv}.pdf`;
@@ -95,11 +95,11 @@ const keep = (who, paper) => who.as('POST', `/api/papers/${paper.name}/add-to-no
 
 console.log('papers');
 const [attention, resnet, bert, adam, ddpm] = [
-  await upload(dana, PAPERS[0], { rating_expertise: 4, rating_reading: 5, rating_liking: 5, thought: 'The paper that made attention the whole model.' }),
-  await upload(dana, PAPERS[1], { rating_expertise: 3, rating_reading: 4, rating_liking: 4 }),
-  await upload(ana, PAPERS[2], { rating_expertise: 4, rating_reading: 3, rating_liking: 4 }),
-  await upload(ben, PAPERS[3], { rating_expertise: 2, rating_reading: 4, rating_liking: 3 }),
-  await upload(chen, PAPERS[4], { rating_expertise: 5, rating_reading: 4, rating_liking: 5 }),
+  await upload(dana, PAPERS[0], { thought: 'The paper that made attention the whole model.' }),
+  await upload(dana, PAPERS[1]),
+  await upload(ana, PAPERS[2]),
+  await upload(ben, PAPERS[3]),
+  await upload(chen, PAPERS[4]),
 ];
 for (const [who, paper] of [[ana, attention], [ben, attention], [chen, attention], [dana, bert], [ben, bert], [dana, adam], [dana, ddpm], [ana, resnet]]) {
   await keep(who, paper);

@@ -11,9 +11,6 @@ export interface UserEntry {
   user: ReturnType<typeof userPublic>;
   is_author: boolean;
   thought: string | null;
-  rating_expertise: number | null;
-  rating_reading: number | null;
-  rating_liking: number | null;
   summary: string | null;
   tags: { uuid: string; name: string }[];
 }
@@ -38,8 +35,8 @@ async function shownCopies(db: D1Database, digests: string[], { join = "", where
   if (!digests.length) return shown;
   const rows = await all<Row>(
     db,
-    `SELECT c.uuid, c.paper_sha256, c.is_author, c.thought, c.rating_expertise, c.rating_reading, c.rating_liking, c.summary,
-            c.thought_public, c.ratings_public, c.summary_public, c.tags_public,
+    `SELECT c.uuid, c.paper_sha256, c.is_author, c.thought, c.summary,
+            c.thought_public, c.summary_public, c.tags_public,
             u.uuid AS user_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
      FROM copies c ${join} JOIN users u ON u.uuid = c.user_uuid
      WHERE c.deleted_at IS NULL AND c.kept ${where} AND c.paper_sha256 IN (${digests.map(() => "?").join(",")})
@@ -96,9 +93,6 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       thought: personal?.thought ?? null,
       is_public: copy ? copy.is_public : null,
       is_author: copy ? Boolean(copy.is_author) : null,
-      rating_expertise: personal?.rating_expertise ?? null,
-      rating_reading: personal?.rating_reading ?? null,
-      rating_liking: personal?.rating_liking ?? null,
       users: shown.get(paper.sha256 as string) ?? [],
       tags: copy ? tags.get(copy.uuid as string) ?? [] : [],
       shelf_uuid: copy?.shelf_uuid ?? null,

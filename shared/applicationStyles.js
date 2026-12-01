@@ -1626,121 +1626,6 @@ ${inDark([[
   font-style: normal;
 }
 
-/* ---------- Ratings ---------- */
-
-.rating-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 10px 0;
-}
-
-.rating-summary.compact {
-  gap: 4px 16px;
-  margin: 6px 0 0;
-}
-
-.rating-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.rating-label {
-  font-size: var(--fs-xs);
-  color: var(--ink-soft);
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
-}
-
-.rating-dots {
-  letter-spacing: 2px;
-  font-size: var(--fs-2xs);
-  color: var(--accent);
-}
-
-.rating-dots .dot:not(.filled) {
-  color: var(--ink-faint);
-}
-
-.rating-number { display: none; color: var(--accent); font: 600 var(--fs-xs) var(--font-ui); }
-
-.rating-none {
-  color: var(--ink-faint);
-  font-style: italic;
-  font-size: var(--fs-sm);
-}
-
-.rating-tail {
-  display: inline-flex;
-  align-items: center;
-  min-width: 70px;
-  margin-left: 6px;
-}
-
-.rating-clear {
-  padding: 0 2px;
-  font-size: var(--fs-lg);
-  line-height: 1;
-  color: var(--ink-faint);
-}
-
-.rating-clear:hover {
-  border: none;
-  background: none;
-  color: var(--accent);
-}
-
-.rating-inputs {
-  display: grid;
-  gap: 8px;
-}
-
-.rating-input-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rating-input-row .rating-question {
-  font-size: var(--fs-md);
-  color: var(--ink-soft);
-  margin: 0;
-}
-
-.rating-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.rating-button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: var(--fs-sm);
-}
-
-.rating-button.selected {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink-inverse);
-}
-
-.rating-button.none {
-  border-style: dashed;
-  color: var(--ink-faint);
-}
-
-.rating-button.none.selected {
-  background: var(--ink-soft);
-  border-color: var(--ink-soft);
-  border-style: solid;
-  color: var(--ink-inverse);
-}
-
 .visibility-badge {
   border-color: currentColor;
   margin-left: 8px;
@@ -1999,44 +1884,6 @@ ${inDark([[
   color: var(--ink-soft);
   font-size: var(--fs-xs);
   font-weight: 700;
-}
-
-.inline-ratings {
-  margin: 10px 0;
-}
-
-/* On the paper page the three rating controls sit side by side on one
-   row to keep the first panel short. Each cell stacks its label over
-   the buttons so nothing wraps mid-row. The tint says who sees them
-   (.vis-public, .vis-private). */
-.inline-ratings .rating-inputs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 18px;
-  padding: 8px 12px;
-  background: var(--vis-soft, var(--green-soft));
-  border-radius: var(--radius);
-}
-
-.inline-ratings .rating-input-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-
-.inline-ratings .rating-button {
-  width: 25px;
-  height: 25px;
-  font-size: var(--fs-xs);
-}
-
-.inline-ratings .rating-tail {
-  min-width: 0;
-}
-
-@media (max-width: 760px) {
-  .inline-ratings .rating-inputs {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ---------- Paper detail ---------- */
@@ -2607,11 +2454,6 @@ ${inDark([[
   margin-bottom: 6px;
 }
 
-.chip-pop-name + .rating-summary,
-.chip-pop-aff + .rating-summary {
-  margin-top: 6px;
-}
-
 .chip-pop {
   display: none;
   position: absolute;
@@ -2634,18 +2476,6 @@ ${inDark([[
 
 .chip-pop {
   z-index: 30;
-}
-
-.chip-pop .rating-summary {
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-}
-
-.chip-pop .rating-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
 }
 
 .summary {
@@ -4473,7 +4303,7 @@ a.button:hover {
   margin: 10px 0;
 }
 
-/* Tinted by who sees it, as the ratings are. */
+/* Tinted by who sees it. */
 .inline-thought-text {
   margin: 0;
   padding: 8px 12px;
@@ -4537,7 +4367,6 @@ a.button:hover {
 }
 
 /* Every field of a jacket is headed alike. */
-.inline-ratings > h4,
 .inline-thought > h4,
 .paper-notes h4 {
   margin: 0 0 8px;
@@ -5124,10 +4953,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   .nook .paper-meta { margin-top: 3px; font-size: var(--fs-xs); line-height: 1.45; }
   .nook .row-users { max-width: 74px; gap: 4px; padding-top: 0; flex-wrap: wrap; justify-content: flex-end; }
   .nook .row-users .mini-avatar { width: 32px; height: 32px; }
-  .nook .rating-summary.compact { flex-wrap: nowrap; gap: 10px; margin-top: 8px; white-space: nowrap; }
-  .nook .rating-summary.compact .rating-item { gap: 4px; }
-  .nook .rating-summary.compact .rating-dots { display: none; }
-  .nook .rating-summary.compact .rating-number { display: inline; }
 
   /* Back button gets its own row above the auth card instead of being
      squeezed into the sliver beside it */
@@ -5176,12 +5001,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   .form-row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .rating-input-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
   }
 
   .form-actions {
@@ -6166,7 +5985,7 @@ ${talkStyles}
 .room-person:hover, .room-person:focus-visible { color: var(--accent); text-decoration: underline; }
 .room-pop .room-lines { gap: var(--space-2); margin: 0; }
 .room-pop .room-did { color: var(--ink-soft); font-weight: 500; }
-.room-pop .room-words, .room-pop .room-ratings, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
+.room-pop .room-words, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
 .room-pop .room-posts { display: block; margin: 2px 0 0; }
 .room-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
 .room-who:hover .room-pop, .room-who:focus-within .room-pop, .room-who.is-held .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
@@ -6183,7 +6002,6 @@ ${talkStyles}
 .room-said b { color: var(--ink); font-weight: 600; }
 .room-said time { margin-left: var(--space-2); color: var(--ink-faint); font-size: var(--fs-xs); white-space: nowrap; }
 .room-words { margin-left: var(--space-2); color: var(--ink); font: italic 400 var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
-.room-ratings { display: inline-block; margin-left: var(--space-2); line-height: 1; vertical-align: baseline; }
 /* A dig's words are its door: pressed, the dig opens under them. */
 .room-dig-open { display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .room-dig-open:hover:not(:disabled) { background: none; }

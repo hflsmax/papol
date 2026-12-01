@@ -5,7 +5,6 @@ import { uploadProgressView } from '../../../shared/api/files.js';
 import {
   awaitPaperReading, createPaper, discardPaperImport, listShelves, listTags, uploadPaper,
 } from '../../../shared/api/papers.js';
-import { RatingInput } from './Rating';
 import TagPicker from './TagPicker';
 import { nativeDataActive } from '../../../shared/nativeData.js';
 import { isPdfFile } from '../../../shared/fileDrop.js';
@@ -172,9 +171,6 @@ export default function PaperUpload({
         thought: '',
         shelf_uuid: shelfData.find((shelf) => shelf.is_default)?.uuid || shelfData[0]?.uuid || '',
         is_author: false,
-        rating_expertise: null,
-        rating_reading: null,
-        rating_liking: null,
       });
       editedFields.current = new Set();
       setSelectedTags([]);
@@ -237,10 +233,6 @@ export default function PaperUpload({
     setFormData((current) => refillUnedited(current, editedFields.current, published));
   };
 
-  const handleRatingChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }));
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Saved as it stands: a reading still on its way is dropped, and the
@@ -266,9 +258,6 @@ export default function PaperUpload({
         ...savedFile(extractedData, known, useKnown),
         shelf_uuid: shelves.find((shelf) => String(shelf.uuid) === String(formData.shelf_uuid))?.uuid,
         is_author: !!formData.is_author,
-        rating_expertise: formData.rating_expertise,
-        rating_reading: formData.rating_reading,
-        rating_liking: formData.rating_liking,
         tag_uuids: selectedTags.map((tag) => tag.uuid),
       });
 
@@ -468,13 +457,6 @@ export default function PaperUpload({
                 maxLength={appLimits.text.paper_thought}
                 placeholder="Your public one-line reason for keeping this paper"
               />
-            </div>
-          </div>}
-
-          {!localImport && <div className="form-group upload-public-field">
-            <div className="form-label">Public ratings</div>
-            <div className="upload-public-card">
-              <RatingInput values={formData} onChange={handleRatingChange} />
             </div>
           </div>}
 
