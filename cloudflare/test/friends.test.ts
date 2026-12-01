@@ -51,7 +51,7 @@ describe("becoming friends", () => {
     expect((await call("POST", `/api/friends/${ada.uuid}`, { headers: ada.headers })).status).toBe(400);
     expect((await call("POST", `/api/friends/${uuid()}`, { headers: ada.headers })).status).toBe(404);
     const asked = await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
-    expect(asked).toMatchObject({ friends: [], sent: [grace.uuid], requests: [] });
+    expect(asked).toMatchObject({ friends: [], sent: [grace.uuid], sent_people: [{ user: { uuid: grace.uuid, display_name: "Grace" }, asked_at: expect.any(String) }], requests: [] });
     // Asking twice is asking once.
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
     expect(await count("friendships")).toBe(1);
@@ -67,6 +67,7 @@ describe("becoming friends", () => {
     expect((await call("POST", `/api/friends/${grace.uuid}/accept`, { headers: ada.headers })).status).toBe(404);
     const accepted = await ok("POST", `/api/friends/${ada.uuid}/accept`, { headers: grace.headers });
     expect(accepted).toMatchObject({ friends: [{ user: { uuid: ada.uuid } }], requests: [], sent: [] });
+    expect((await friends(ada)).sent_people).toEqual([]);
     expect((await friends(ada)).friends).toMatchObject([{ user: { uuid: grace.uuid } }]);
     // The request leaves her inbox; Ada hears it was accepted.
     expect((await inbox(grace)).some((n: any) => n.kind === "friend_request")).toBe(false);
@@ -378,7 +379,7 @@ describe("the Lounge", () => {
     expect((await room(ada)).rows.some((r: any) => r.is_new)).toBe(false);
   });
 
-  it("says when a thought or a rating changed, and not when a copy only moved", async () => {
+  it("says when a thought changed, and not when a copy only moved", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     await paperWithCopy(grace, digest("a"), "Long kept", { shelfUuid: await defaultShelf(grace) });
@@ -389,12 +390,12 @@ describe("the Lounge", () => {
     // A move between shelves is not news.
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { is_author: true } });
     expect(await papers()).toEqual([]);
-    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "Better on a second reading", rating_liking: 5 } });
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "Better on a second reading" } });
     const [changed] = await papers();
-    expect(changed.lines.map((l: any) => [l.did, l.words ?? null, l.ratings?.liking ?? null]).sort()).toEqual([["rated", null, 5], ["thought", "Better on a second reading", null]]);
-    // Ratings kept private say nothing.
-    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { ratings_public: false } });
-    expect((await papers())[0].lines.map((l: any) => l.did)).toEqual(["thought"]);
+    expect(changed.lines.map((l: any) => [l.did, l.words ?? null])).toEqual([["thought", "Better on a second reading"]]);
+    // A thought kept private says nothing.
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought_public: false } });
+    expect(await papers()).toEqual([]);
   });
 
   it("gives a thought written days after the adding its own line and its own dot", async () => {

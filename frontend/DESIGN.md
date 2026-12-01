@@ -134,7 +134,7 @@ Scale (use the nearest step, never a bespoke rem value):
 | `--fs-3xl` | 1.5rem | Brand wordmark |
 | `--fs-hero` | 2.1rem | Home hero only |
 
-Section kickers ("Your ratings", "My thought", mini-titles) are
+Section kickers (mini-titles) are
 `font-variant: small-caps` with slight letter-spacing at `--fs-sm`/`--fs-xs`.
 
 ## Shape
@@ -191,10 +191,9 @@ Section kickers ("Your ratings", "My thought", mini-titles) are
 - The board compacts its toolbar at 700px and scales canvas affordances against
   zoom. Screen-space targets must remain usable even while board content is
   transformed.
-- A paper's jacket at 560px is one column of full-width rows: the shelf
-  fills its row with the pin and the bin at its end, the actions are two
-  equal columns (the first of an odd number takes a row to itself), and a
-  menu opens under the whole block, as wide as it. A tip card under
+- A paper's jacket at 560px is one column of full-width rows: the actions
+  are one line of equal glyph buttons, the shelf fills its row, and a menu opens under the whole block, as wide
+  as it. A tip card under
   the bar's mark takes a line of its own above the title instead of lying
   over it.
 - At 640px the floating Feedback button becomes the last word of the page's
@@ -317,11 +316,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
 
 - **Navigator** — the viewer's navigation, and the only kind it has: the
   paper drawn across `.viewer-bar`, in the room the spacer used to hold —
-  to length, evened out enough that every section can be read. Nothing opens. It is 40px tall — all the room the desktop title
-  bar has to give — and centred in the bar, in three lanes at one scale: a
-  7px lane of subsection ticks over the strip, the 18px strip of sections,
-  and a 15px lane of anchors under it (strip to lower lane is
-  six parts to five). What the paper says
+  to length, evened out enough that every section can be read. Nothing opens. Its frame is always 36px tall — inside the room
+  the desktop title bar has to give — so the bar keeps one height with or
+  without marks, and the map is centred in it, in three lanes at one scale: a
+  10px lane of subsection ticks over the strip, the 16px strip of sections,
+  and a 10px lane of anchors under it (strip to lower lane is
+  eight parts to five). What the paper says
   about itself stands above the strip and what the reader has put on it
   hangs below. A lane with nothing in it takes no room, except that the
   upper one is kept whenever there are marks below: it is also what sets
@@ -520,7 +520,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Panel** — `.panel`: white card, `--line` border, `--radius`.
 - **Tinted card** — `--radius`, compact padding, tinted by visibility:
   `--green-soft` for public fields and `--accent-soft` for private ones.
-  Thought, ratings, summary and tags are either, by the user's choice, and
+  Thought and summary are either, by the user's choice, and
   take the tint through `.vis-public` / `.vis-private` on their block;
   notes are always private. The tint matches the field's visibility badge,
   so a user can tell at a glance who sees what without reading the badges.
@@ -532,7 +532,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   communicates who can see its value. Apply the matching ink colour to the
   field label as a secondary cue.
 - **Visibility badge** — `public` (green-soft) / `private` (accent-soft)
-  chip beside a *heading* ("My ratings", "Summary"). A control that states
+  chip beside a *heading* ("My thought", "Summary"). A control that states
   its own meaning in a full sentence takes the tint alone — appending a
   badge to a sentence reads as if the word belongs to it. Where the user
   chooses, the badge is the switch (`VisibilityChip.jsx`, `.visibility-toggle`):
@@ -542,11 +542,25 @@ is a dig: one person's writing about one thing, under the one spade pin.
   listed. A user who authored the paper gets `.author`: squared off and
   gold, so the role reads by shape as well as colour and never depends on
   colour alone.
+- **A jacket's top** — one row, the same on the web, a phone and the Mac:
+  the actions (Read, Download, Edit, Share, Add to project), each a glyph in
+  a square button named by its `title` and `aria-label`, Read the one filled;
+  then where the paper is filed, the shelf in the app's own dropdown and the
+  tags in the app's own tag box, with no label. The pin and the bin sit
+  at the far end of the paper's title line, before Lounge on the web bar. The row wraps where it must, and on a phone it
+  is three lines: the actions, the shelf, the tags. Who else
+  keeps the paper follows on a quiet line. Only a tag's "×" removes it. This
+  row is the exception to "a labelled button is the default": its five
+  actions are on every jacket, and their words crowded what the jacket is
+  for. "Add to my nook", the one step a paper not kept waits on, keeps its
+  words.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
   button's colour, `--ink-faint` at rest. Add `.danger-icon` for a
   destructive one: red at rest, on a red tint on hover — a destructive
-  control should not wait for a hover to say so. It must always carry both a
+  control should not wait for a hover to say so. The one exception is a
+  jacket's bin, `.is-quiet`: grey beside the pin, red under the pointer, and
+  it asks before it removes. It must always carry both a
   `title` and an `aria-label`: an icon has no name of its own. Use it only
   where the surrounding context makes the action obvious and space is
   genuinely tight — a labelled button is the default.
@@ -703,11 +717,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
 ## Voice
 
 Labels that *name* the user's own content say **my**: "My nook",
-"My ratings", "My thought", "My expertise", "Add to my nook".
+"Add to my nook". The one exception is the
+thought, whose label asks its question instead: "Why it matters".
 
 Prose that *speaks to* the user says **you/your**: placeholders ("Your
-one-line take on this paper"), warnings ("your changes apply to this paper
-for every user"), confirmations ("Your ratings and notes will be
+one-line reason for keeping this paper"), warnings ("your changes apply to this paper
+for every user"), confirmations ("Your annotations will be
 deleted"), empty states, and notices.
 
 The test: if it is a heading or a button naming a thing that belongs to the
@@ -738,9 +753,9 @@ Two traps worth naming, both hit in practice:
   with an explicit label where space permits, and the same flask alone in
   compact navigation. Its tooltip always says that the feature may change.
 
-- Public content sits above a panel's separator and is tinted green;
-  private content (summary, notes) sits below it, tinted blue, badged
-  `private`.
+- Public content is tinted green; private content (summary, notes) is
+  tinted blue and badged `private`. On a jacket the fields follow one
+  another with no line between them.
 - Vertical compactness is a feature: prefer header actions and
   on-request composers over always-visible inputs.
 - Vertical spacing belongs to the row, not to the text inside it. Where a

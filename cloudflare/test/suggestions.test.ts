@@ -69,9 +69,13 @@ describe("people to ask", () => {
     expect(left).toHaveLength(6);
     for (let i = 0; i < 4; i += 1) expect((await suggested(ada)).map((s: any) => s.user.uuid)).not.toContain(gone.user.uuid);
 
-    // Someone I asked leads every draw, so the asking can be taken back.
+    // Someone I asked is in no later draw either, and the draw is still full.
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
-    for (let i = 0; i < 4; i += 1) expect((await names(ada))[0]).toBe("Grace");
+    for (let i = 0; i < 4; i += 1) {
+      const drawn = await names(ada);
+      expect(drawn).not.toContain("Grace");
+      expect(drawn).toHaveLength(6);
+    }
   });
 
   it("are likelier a friend of a friend than a stranger, though a stranger may still be drawn", async () => {
@@ -153,35 +157,25 @@ describe("people to ask", () => {
     await ok("POST", `/api/friends/${ada.uuid}`, { headers: declined.headers });
     await ok("POST", `/api/friends/${declined.uuid}/decline`, { headers: ada.headers });
     await ok("PUT", "/api/auth/profile", { headers: unfindable.headers, json: { findable: false } });
-    // Whoever she asked keeps their card for now, so she can take it back there.
-    expect(await names(ada)).toEqual(["Asked", "Open"]);
-    // Whoever she said Not now to still sees her card as asked, and learns nothing from it.
-    expect(await names(declined)).toContain("Ada");
-    expect(await names(asking)).toContain("Ada");
+    expect(await names(ada)).toEqual(["Open"]);
+    // Whoever asked her is not suggested her either, whatever she answered.
+    expect(await names(declined)).not.toContain("Ada");
+    expect(await names(asking)).not.toContain("Ada");
     // Someone who cannot be found is still suggested people.
     expect(await names(unfindable)).toContain("Open");
   });
 
-  it("keep someone I asked for a week, whatever they answered, and let me take it back", async () => {
+  it("drop someone I asked at once, whatever comes of the request", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await project(ada, "Control Lab", grace);
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
-    expect(await names(ada)).toEqual(["Grace"]);
+    expect(await names(ada)).toEqual([]);
     // The one asked is not suggested the asker: the request is in her inbox.
     expect(await names(grace)).toEqual([]);
-    // A quiet Not now changes nothing she can see.
+    // A quiet Not now, or taking it back, does not bring her card again.
     await ok("POST", `/api/friends/${ada.uuid}/decline`, { headers: grace.headers });
-    expect(await names(ada)).toEqual(["Grace"]);
-    await ok("DELETE", `/api/friends/${grace.uuid}`, { headers: ada.headers });
-    expect(await names(ada)).toEqual(["Grace"]);
-    // After a week the card goes; accepted, it goes at once.
-    await exec("UPDATE friendships SET created_at = ?", new Date(Date.now() - 8 * 24 * 3600_000).toISOString());
     expect(await names(ada)).toEqual([]);
-    const edsger = await register("edsger@example.test", "Edsger");
-    await project(ada, "Second Lab", edsger);
-    await ok("POST", `/api/friends/${edsger.uuid}`, { headers: ada.headers });
-    expect(await names(ada)).toEqual(["Edsger"]);
-    await ok("POST", `/api/friends/${ada.uuid}/accept`, { headers: edsger.headers });
+    await ok("DELETE", `/api/friends/${grace.uuid}`, { headers: ada.headers });
     expect(await names(ada)).toEqual([]);
   });
 

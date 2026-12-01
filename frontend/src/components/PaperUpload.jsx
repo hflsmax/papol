@@ -5,12 +5,10 @@ import { uploadProgressView } from '../../../shared/api/files.js';
 import {
   awaitPaperReading, createPaper, discardPaperImport, listShelves, listTags, uploadPaper,
 } from '../../../shared/api/papers.js';
-import { RatingInput } from './Rating';
 import TagPicker from './TagPicker';
 import { nativeDataActive } from '../../../shared/nativeData.js';
 import { isPdfFile } from '../../../shared/fileDrop.js';
 import appLimits from '../../../shared/appLimits.js';
-import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { isReportableUploadError } from '../../../shared/uploadError.js';
 import { readIdentifier } from '../pdfIdentifier.js';
 import { droppedFolder, severalPdfs } from '../agentFolder.js';
@@ -171,12 +169,8 @@ export default function PaperUpload({
       setFormData({
         ...reviewFields({ title: titleFromFilename(file.name) }),
         thought: '',
-        summary: '',
         shelf_uuid: shelfData.find((shelf) => shelf.is_default)?.uuid || shelfData[0]?.uuid || '',
         is_author: false,
-        rating_expertise: null,
-        rating_reading: null,
-        rating_liking: null,
       });
       editedFields.current = new Set();
       setSelectedTags([]);
@@ -239,10 +233,6 @@ export default function PaperUpload({
     setFormData((current) => refillUnedited(current, editedFields.current, published));
   };
 
-  const handleRatingChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }));
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     // Saved as it stands: a reading still on its way is dropped, and the
@@ -265,13 +255,9 @@ export default function PaperUpload({
         year: formData.year ? parseInt(formData.year) : null,
         doi: formData.doi || null,
         thought: formData.thought || null,
-        summary: formData.summary || null,
         ...savedFile(extractedData, known, useKnown),
         shelf_uuid: shelves.find((shelf) => String(shelf.uuid) === String(formData.shelf_uuid))?.uuid,
         is_author: !!formData.is_author,
-        rating_expertise: formData.rating_expertise,
-        rating_reading: formData.rating_reading,
-        rating_liking: formData.rating_liking,
         tag_uuids: selectedTags.map((tag) => tag.uuid),
       });
 
@@ -433,47 +419,34 @@ export default function PaperUpload({
             />
           </div>
 
-          <div className="form-group upload-private-field upload-shelf-field">
-            <label htmlFor="upload-paper-shelf">Shelf</label>
-            <div className="shelf-select upload-shelf-select">
-              <select id="upload-paper-shelf" name="shelf_uuid" value={formData.shelf_uuid} onChange={handleInputChange}>
-                {shelves.map((shelf) => (
-                  <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-                ))}
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+          <div className="form-row upload-shelf-tags">
+            <div className="form-group upload-private-field upload-shelf-field">
+              <label htmlFor="upload-paper-shelf">Shelf</label>
+              <div className="shelf-select upload-shelf-select">
+                <select id="upload-paper-shelf" name="shelf_uuid" value={formData.shelf_uuid} onChange={handleInputChange}>
+                  {shelves.map((shelf) => (
+                    <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
+                  ))}
+                </select>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+              </div>
             </div>
-          </div>
 
-          <div className="form-group upload-private-field">
-            <label htmlFor="upload-paper-tags">Private tags</label>
-            <TagPicker
-              id="upload-paper-tags"
-              available={availableTags}
-              onAvailableChange={setAvailableTags}
-              selected={selectedTags}
-              onSelectedChange={setSelectedTags}
-              onError={(err) => showError(err, 'creating a tag for an imported PDF')}
-            />
-          </div>
-
-          <div className="form-group upload-private-field upload-private-summary">
-            <label htmlFor="upload-paper-summary">Private summary</label>
-            <div className="upload-private-card">
-              <MarkdownField
-                id="upload-paper-summary"
-                aria-label="Private summary"
-                name="summary"
-                value={formData.summary}
-                onChange={handleInputChange}
-                rows={4}
-                placeholder="Your private summary of this paper"
+            <div className="form-group upload-private-field">
+              <label htmlFor="upload-paper-tags">Private tags</label>
+              <TagPicker
+                id="upload-paper-tags"
+                available={availableTags}
+                onAvailableChange={setAvailableTags}
+                selected={selectedTags}
+                onSelectedChange={setSelectedTags}
+                onError={(err) => showError(err, 'creating a tag for an imported PDF')}
               />
             </div>
           </div>
 
           {!localImport && <div className="form-group upload-public-field upload-public-thought">
-            <label htmlFor="upload-paper-thought">One-sentence thought</label>
+            <label htmlFor="upload-paper-thought">Why it matters</label>
             <div className="upload-public-card">
               <input
                 id="upload-paper-thought"
@@ -482,15 +455,8 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your public one-line take on this paper"
+                placeholder="Your public one-line reason for keeping this paper"
               />
-            </div>
-          </div>}
-
-          {!localImport && <div className="form-group upload-public-field">
-            <div className="form-label">Public ratings</div>
-            <div className="upload-public-card">
-              <RatingInput values={formData} onChange={handleRatingChange} />
             </div>
           </div>}
 

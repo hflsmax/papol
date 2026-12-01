@@ -14,7 +14,6 @@ import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
 import HintPop from './HintPop';
 import Avatar from './Avatar';
-import { RatingInput } from './Rating';
 import ReaderPop from './ReaderPop';
 import ProjectPicker from './ProjectPicker';
 import VisibilityChip from './VisibilityChip';
@@ -26,6 +25,7 @@ import { authorList } from '../paperFormat';
 import { applyChanges, foundFields, metadataCandidates, metadataChanges } from '../metadataReview.js';
 import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
+import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { VISIBILITY_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -223,6 +223,7 @@ export default function PaperJacket({
       journal: paper.journal || '',
       year: paper.year || '',
       doi: paper.doi || '',
+      is_author: paper.is_author === true,
     });
     setMetadataFound(null);
     setEditMode('metadata');
@@ -234,10 +235,10 @@ export default function PaperJacket({
     setEditData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // The ratings are patched into the replica and read back from it. is_author
+  // A field of the copy is patched into the replica and read back from it. is_author
   // is not a field this device may write, so its saved value returns only from
   // the service, and the reload would redraw the box the user just ticked.
-  const handleInlineRating = async (key, value) => {
+  const handleInlineField = async (key, value) => {
     setError(null);
     try {
       const saved = await updatePaper(paper.sha256, { [key]: value });
@@ -247,13 +248,14 @@ export default function PaperJacket({
     }
   };
 
-  // Each of thought, ratings, summary and tags is public or private on its
-  // own; the chip beside its heading turns it the other way.
+  // Each of thought and summary is public or private on its own; the
+  // chip beside its heading turns it the other way. Tags are always
+  // private and have no chip.
   const visibilityChip = (field) => (
     <VisibilityChip
       shown={paper[field]}
       onDisplay={paper.is_public}
-      onToggle={() => handleInlineRating(field, !paper[field])}
+      onToggle={() => handleInlineField(field, !paper[field])}
     />
   );
   const tint = (field) => (paper[field] ? 'vis-public' : 'vis-private');
@@ -386,7 +388,7 @@ export default function PaperJacket({
   };
 
   const handleDelete = async () => {
-    if (!(await confirmAction('Remove this paper from your nook? Your ratings and annotations will be deleted. This cannot be undone.', { confirmLabel: 'Remove', destructive: true }))) return;
+    if (!(await confirmAction('Remove this paper from your nook? Your annotations will be deleted. This cannot be undone.', { confirmLabel: 'Remove', destructive: true }))) return;
     try {
       await deletePaper(paper.sha256);
     } catch (err) {
@@ -422,6 +424,9 @@ export default function PaperJacket({
         journal: editData.journal || null,
         year: editData.year ? parseInt(editData.year) : null,
         doi: editData.doi || null,
+        // Whether I am an author is my copy's, not the paper's: sent only
+        // when I keep the paper and changed it.
+        ...(hasEntry && editData.is_author !== (paper.is_author === true) ? { is_author: editData.is_author } : {}),
       });
 
       setEditMode(null);
@@ -606,27 +611,31 @@ export default function PaperJacket({
 
   // What is the member's own about the paper: its shelf, its removal, and
   // whether they wrote it.
-  const shelfControls = hasEntry && (
-    <div className="detail-toggle">
-      <span className="hint-anchor paper-shelf-picker">
-        <label htmlFor="paper-shelf">Shelf:</label>
-        <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
-          {shelves.map((shelf) => (
-            <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-          ))}
-        </select>
-        {toggleWarning && (
-          <HintPop
-            text={toggleWarning}
-            onClose={() => setToggleWarning(null)}
-          />
-        )}
-      </span>
+  const shelfPicker = hasEntry && (
+    <span className="hint-anchor paper-shelf-picker" title="Shelf">
+      <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
+      <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
+        {shelves.map((shelf) => (
+          <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
+        ))}
+      </select>
+      {toggleWarning && (
+        <HintPop
+          text={toggleWarning}
+          onClose={() => setToggleWarning(null)}
+        />
+      )}
+    </span>
+  );
+  // The pin and the bin, beside the paper's title. The bin is grey until
+  // the pointer is on it.
+  const ownTools = hasEntry && (
+    <>
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
-        className="icon-button danger-icon"
+        className="icon-button danger-icon is-quiet"
         onClick={handleDelete}
-        title="Remove this paper from my nook — my ratings and annotations go with it"
+        title="Remove this paper from my nook — my annotations go with it"
         aria-label="Remove from my nook"
       >
         <svg
@@ -646,24 +655,104 @@ export default function PaperJacket({
           <path d="M6.7 6.6v5.2M9.3 6.6v5.2" />
         </svg>
       </button>
+    </>
+  );
+  const titleTools = hasEntry && <span className="detail-toggle own-tools title-tools">{ownTools}</span>;
+  // The tags sit beside the shelf: both say where the paper is filed. They
+  // carry no label: the # and the field's own words say what they are.
+  const tagsField = hasEntry && (
+    <section className="paper-tags" aria-label="Tags">
+      <div className="tag-editor-card">
+        <div className="tag-picker">
+          <div className="tag-editor">
+            {paper.tags.map((tag) => (
+              // Only the "×" removes: a tag is not taken off by a stray tap on its name.
+              <span className="tag-chip selected" key={tag.uuid}>
+                <span className="cap-text">{tag.name}</span>
+                <button
+                  type="button"
+                  className="tag-chip-x"
+                  onClick={async () => {
+                    await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
+                    loadPaper();
+                  }}
+                  title="Remove tag from this paper"
+                  aria-label={`Remove tag ${tag.name}`}
+                >×</button>
+              </span>
+            ))}
+            <input
+              className="tag-input"
+              value={tagDraft}
+              placeholder="Add a tag…"
+              aria-label="Add a tag"
+              onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
+              onBlur={() => setTagMenuOpen(false)}
+              onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setTagMenuOpen(false);
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                if (tagSuggestions.length === 1) {
+                  attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
+                } else if (tagQuery && !tagExists) {
+                  createTag(tagDraft.trim())
+                    .then(attachTag)
+                    .catch((err) => setError(err.message));
+                }
+              }}
+            />
+          </div>
+          {tagMenuOpen && (
+            <div className="tag-dropdown">
+              {tagSuggestions.length > 0 && <div className="tag-dropdown-label">Your tags</div>}
+              {tagSuggestions.map((tag) => (
+                <button type="button" key={tag.uuid} onMouseDown={(e) => e.preventDefault()} onClick={() => attachTag(tag).catch((err) => setError(err.message))}>
+                  <span className="tag-option-mark">#</span>
+                  <span>{tag.name}</span>
+                  <span className="tag-option-hint">Add</span>
+                </button>
+              ))}
+              {tagQuery && !tagExists && (
+                <button type="button" className="tag-create-option" onMouseDown={(e) => e.preventDefault()} onClick={async () => {
+                  try { await attachTag(await createTag(tagDraft.trim())); } catch (err) { setError(err.message); }
+                }}>
+                  <span className="tag-create-mark">+</span>
+                  <span>Create <strong>{tagDraft.trim()}</strong></span>
+                </button>
+              )}
+              {!tagQuery && tagSuggestions.length === 0 && <span className="tag-empty">All of your tags are already on this paper.</span>}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+  // Who else keeps the paper.
+  const nooksRow = currentUser && paper && paper.also_read_by.length > 0 && (
+    <div className="nooks-row">
+      <span className="nooks-label">
+        In {paper.also_read_by.length}{' '}
+        {paper.also_read_by.length === 1 ? 'nook' : 'nooks'}:
+      </span>
+      <div className="title-chips">
+        {[...paper.also_read_by].sort((a, b) => Number(isFriend(b.user.uuid)) - Number(isFriend(a.user.uuid))).map((entry) => (
+          <a
+            key={entry.user.uuid}
+            className={
+              entry.is_author
+                ? 'avatar-chip has-pop mini author'
+                : 'avatar-chip has-pop mini'
+            }
+            href={appPath(`/u/${entry.user.uuid}`)}
+          >
+            <Avatar user={entry.user} className="mini-avatar" />
+            <ReaderPop entry={entry} isYou={Boolean(currentUser) && entry.user.uuid === currentUser.uuid} isFriend={isFriend(entry.user.uuid)} />
+          </a>
+        ))}
+      </div>
     </div>
   );
-  const authorCheck = hasEntry && (
-    <label
-      className="checkbox-row inline"
-      title="Marks your chip on this paper as an author"
-    >
-      <input
-        type="checkbox"
-        checked={paper.is_author === true}
-        onChange={(e) =>
-          handleInlineRating('is_author', e.target.checked)
-        }
-      />
-      <span>I am an author</span>
-    </label>
-  );
-
   return (
     <div className="paper-jacket">
       {/* Editing the details takes over the page, and its Cancel is the
@@ -762,6 +851,16 @@ export default function PaperJacket({
               value={editData.authors}
               onChange={handleEditChange}
             />
+            {hasEntry && (
+              <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
+                <input
+                  type="checkbox"
+                  checked={editData.is_author === true}
+                  onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
+                />
+                <span>I am an author</span>
+              </label>
+            )}
           </div>
 
           <div className="form-row">
@@ -848,8 +947,8 @@ export default function PaperJacket({
                     )}
                   </div>
                 </div>
+                {titleTools}
               </InWay>
-              {hasEntry && <div className="paper-own-row">{authorCheck}{shelfControls}</div>}
               {paper.doi && (
                 <div className="metadata">
                   <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">
@@ -862,14 +961,11 @@ export default function PaperJacket({
             <>
               <div className="detail-title-row">
                 <h2><PaperTitle title={paper.title} /></h2>
-                {shelfControls}
+                {titleTools}
               </div>
               {authors.length > 0 && (
                 <div className="detail-authors-row">
                   <p className="authors">{authors.join(', ')}</p>
-                  {/* Sits level with the names it refers to, however many lines
-                      they run to — as the display controls do with the title. */}
-                  {authorCheck}
                 </div>
               )}
               <div className="metadata">
@@ -889,185 +985,198 @@ export default function PaperJacket({
             </>
           )}
 
-          <div className="paper-actions">
-            {/* Reading does not wait for the paper to be taken: the viewer
-                opens one that is not yet theirs all the same, to read and
-                to dig, with the nook on offer in its bar (on the Mac, as a
-                lean link). Until it is theirs, adding it is the step that
-                carries the weight. */}
-            {currentUser && viewerHref() && (
-              <a
-                className={hasEntry ? 'button primary' : 'button'}
-                href={viewerHref()}
-                data-document
-                onClick={(event) => {
-                  if (!onRead || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-                  event.preventDefault();
-                  openViewer();
-                }}
-              >
-                Read
-              </a>
-            )}
-            {!currentUser && (
-              <div className="share-control" ref={readControlRef}>
-                <button
-                  type="button"
-                  className="primary"
-                  aria-expanded={readMenuOpen}
-                  aria-haspopup="menu"
-                  onClick={() => setReadMenuOpen((open) => !open)}
-                >
-                  Read <span aria-hidden="true">▾</span>
-                </button>
-                {readMenuOpen && (
-                  <div className="share-menu read-menu" role="menu">
-                    <a
-                      role="menuitem"
-                      href={pdfHref(paper)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <strong>Read PDF directly</strong>
-                      <span>Open the original PDF in your browser.</span>
-                    </a>
-                    <a
-                      role="menuitem"
-                      href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
-                      title="Sign in to use the built-in viewer"
-                    >
-                      <strong>Use built-in viewer</strong>
-                      <span>Sign in required — continue to sign in.</span>
-                    </a>
-                  </div>
-                )}
-              </div>
-            )}
-            {/* Leaves with a copy of the PDF, saved under the paper's title
-                (Papol macOS puts it in Downloads), wherever the copy is
-                kept: this Mac's store, Papol's own origin, or the bucket. */}
-            {paper.file_path && (
-              <a
-                className="button"
-                href={pdfHref(paper)}
-                download={pdfFileName(paper)}
-                aria-busy={savingPdf || undefined}
-                onClick={(event) => {
-                  if (!localPdf && !hostedPdf) return;
-                  event.preventDefault();
-                  if (localPdf) saveLocalPdf();
-                  else saveHostedPdf();
-                }}
-              >
-                {savingPdf ? 'Downloading…' : 'Download'}
-              </a>
-            )}
-            {hasEntry && (
-              <button onClick={startMetadataEdit}>Edit</button>
-            )}
-            {currentUser && !hasEntry && (
-              /* The actual next step, so it carries the weight. */
-              <button className="primary" onClick={handleAddToNook} disabled={isAddingToNook}>
-                {isAddingToNook ? 'Adding to nook…' : 'Add to my nook'}
-              </button>
-            )}
-            {currentUser && canShareThisPdf && (
-              <div className="share-control" ref={shareControlRef}>
-                <button
-                  type="button"
-                  aria-expanded={shareOpen}
-                  aria-haspopup="menu"
-                  onClick={() => {
-                    setPaperLink(null);
-                    setShareOpen((open) => !open);
+          {/* One row: the actions, as glyphs, and where the paper is filed,
+              its shelf and tags. Who else keeps it follows under them. */}
+          <div className="paper-actions-row">
+            <div className="paper-actions">
+              {/* Reading does not wait for the paper to be taken: the viewer
+                  opens one that is not yet theirs all the same, to read and
+                  to dig, with the nook on offer in its bar (on the Mac, as a
+                  lean link). Until it is theirs, adding it is the step that
+                  carries the weight. */}
+              {currentUser && viewerHref() && (
+                <a
+                  className={hasEntry ? 'button primary glyph-action' : 'button glyph-action'}
+                  href={viewerHref()}
+                  aria-label="Read"
+                  title="Read"
+                  data-document
+                  onClick={(event) => {
+                    if (!onRead || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                    event.preventDefault();
+                    openViewer();
                   }}
                 >
-                  Share <span aria-hidden="true">▾</span>
+                  <ActionGlyph name="read" />
+                </a>
+              )}
+              {!currentUser && (
+                <div className="share-control" ref={readControlRef}>
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-expanded={readMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setReadMenuOpen((open) => !open)}
+                  >
+                    Read <span aria-hidden="true">▾</span>
+                  </button>
+                  {readMenuOpen && (
+                    <div className="share-menu read-menu" role="menu">
+                      <a
+                        role="menuitem"
+                        href={pdfHref(paper)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <strong>Read PDF directly</strong>
+                        <span>Open the original PDF in your browser.</span>
+                      </a>
+                      <a
+                        role="menuitem"
+                        href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
+                        title="Sign in to use the built-in viewer"
+                      >
+                        <strong>Use built-in viewer</strong>
+                        <span>Sign in required — continue to sign in.</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Leaves with a copy of the PDF, saved under the paper's title
+                  (Papol macOS puts it in Downloads), wherever the copy is
+                  kept: this Mac's store, Papol's own origin, or the bucket. */}
+              {paper.file_path && (
+                <a
+                  className="button glyph-action"
+                  href={pdfHref(paper)}
+                  download={pdfFileName(paper)}
+                  aria-label={savingPdf ? 'Downloading…' : 'Download'}
+                  title={savingPdf ? 'Downloading…' : 'Download'}
+                  aria-busy={savingPdf || undefined}
+                  onClick={(event) => {
+                    if (!localPdf && !hostedPdf) return;
+                    event.preventDefault();
+                    if (localPdf) saveLocalPdf();
+                    else saveHostedPdf();
+                  }}
+                >
+                  <ActionGlyph name="download" />
+                </a>
+              )}
+              {hasEntry && (
+                <button className="glyph-action" aria-label="Edit details" title="Edit details" onClick={startMetadataEdit}><ActionGlyph name="edit" /></button>
+              )}
+              {currentUser && !hasEntry && (
+                /* The actual next step, so it carries the weight. */
+                <button className="primary" onClick={handleAddToNook} disabled={isAddingToNook}>
+                  {isAddingToNook ? 'Adding to nook…' : 'Add to my nook'}
                 </button>
-                {shareOpen && (
-                  <div className="share-menu share-links-menu" role="menu">
-                    {/* What sharing a paper means here: the PDF itself,
-                        opened in Papol's viewer by whoever is given the
-                        link. One link, whether or not the user's annotations
-                        travel on it. */}
-                    <div className="share-menu-section">
-                      <span className="share-menu-heading">This PDF</span>
-                      {paper.sharable_uuid ? (
-                        <>
-                          <p className="share-note">
-                            Opens in Papol’s viewer, with your anchors, paint and
-                            clips on it.
-                          </p>
-                          <div className="share-link-row">
-                            <input
-                              id="menu-share-url"
-                              aria-label="Link to this PDF"
-                              ref={menuReadingUrlRef}
-                              value={sharableHref(paper.sharable_uuid)}
-                              readOnly
-                              onFocus={(event) => event.target.select()}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => copyLink(sharableHref(paper.sharable_uuid), 'menu-reading')}
-                            >
-                              {copyLabel('menu-reading')}
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <p className="share-note">
-                            A read-only link that opens this PDF in Papol’s viewer.
-                          </p>
-                          {/* The one decision worth making here, named by what
-                              it gives away rather than by what we call it. */}
-                          <label className="share-annotations-choice">
-                            <input
-                              type="checkbox"
-                              checked={shareIncludesAnnotations}
-                              onChange={(event) => {
-                                setPaperLink(null);
-                                setShareIncludesAnnotations(event.target.checked);
-                              }}
-                            />
-                            Include my anchors, paint and clips
-                          </label>
-                          {/* Without the annotations there is nothing of theirs to
-                              create: the PDF has a link, and this is the
-                              user taking hold of it to pass on. With them,
-                              a reading of their own is made. */}
-                          <button
-                            type="button"
-                            onClick={handleShareReading}
-                            disabled={isSharingReading}
-                          >
-                            {isSharingReading
-                              ? (shareIncludesAnnotations ? 'Making a link…' : 'Copying…')
-                              : (shareIncludesAnnotations ? 'Create a link' : paperLinkLabel())}
-                          </button>
-                          {paperLink && (
+              )}
+              {currentUser && canShareThisPdf && (
+                <div className="share-control" ref={shareControlRef}>
+                  <button
+                    type="button"
+                    className="glyph-action"
+                    aria-label="Share"
+                    title="Share"
+                    aria-expanded={shareOpen}
+                    aria-haspopup="menu"
+                    onClick={() => {
+                      setPaperLink(null);
+                      setShareOpen((open) => !open);
+                    }}
+                  >
+                    <ActionGlyph name="share" />
+                  </button>
+                  {shareOpen && (
+                    <div className="share-menu share-links-menu" role="menu">
+                      {/* What sharing a paper means here: the PDF itself,
+                          opened in Papol's viewer by whoever is given the
+                          link. One link, whether or not the user's annotations
+                          travel on it. */}
+                      <div className="share-menu-section">
+                        <span className="share-menu-heading">This PDF</span>
+                        {paper.sharable_uuid ? (
+                          <>
+                            <p className="share-note">
+                              Opens in Papol’s viewer, with your anchors, paint and
+                              clips on it.
+                            </p>
                             <div className="share-link-row">
                               <input
                                 id="menu-share-url"
                                 aria-label="Link to this PDF"
                                 ref={menuReadingUrlRef}
-                                value={paperLink}
+                                value={sharableHref(paper.sharable_uuid)}
                                 readOnly
                                 onFocus={(event) => event.target.select()}
                               />
+                              <button
+                                type="button"
+                                onClick={() => copyLink(sharableHref(paper.sharable_uuid), 'menu-reading')}
+                              >
+                                {copyLabel('menu-reading')}
+                              </button>
                             </div>
-                          )}
-                        </>
-                      )}
+                          </>
+                        ) : (
+                          <>
+                            <p className="share-note">
+                              A read-only link that opens this PDF in Papol’s viewer.
+                            </p>
+                            {/* The one decision worth making here, named by what
+                                it gives away rather than by what we call it. */}
+                            <label className="share-annotations-choice">
+                              <input
+                                type="checkbox"
+                                checked={shareIncludesAnnotations}
+                                onChange={(event) => {
+                                  setPaperLink(null);
+                                  setShareIncludesAnnotations(event.target.checked);
+                                }}
+                              />
+                              Include my anchors, paint and clips
+                            </label>
+                            {/* Without the annotations there is nothing of theirs to
+                                create: the PDF has a link, and this is the
+                                user taking hold of it to pass on. With them,
+                                a reading of their own is made. */}
+                            <button
+                              type="button"
+                              onClick={handleShareReading}
+                              disabled={isSharingReading}
+                            >
+                              {isSharingReading
+                                ? (shareIncludesAnnotations ? 'Making a link…' : 'Copying…')
+                                : (shareIncludesAnnotations ? 'Create a link' : paperLinkLabel())}
+                            </button>
+                            {paperLink && (
+                              <div className="share-link-row">
+                                <input
+                                  id="menu-share-url"
+                                  aria-label="Link to this PDF"
+                                  ref={menuReadingUrlRef}
+                                  value={paperLink}
+                                  readOnly
+                                  onFocus={(event) => event.target.select()}
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-            {hasEntry && (
-              <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
-            )}
+                  )}
+                </div>
+              )}
+              {hasEntry && (
+                <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
+              )}
+            </div>
+            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}</div>}
+            {tagsField}
           </div>
 
           {/* A link out is a state of this paper, not an item in a menu.
@@ -1142,38 +1251,15 @@ export default function PaperJacket({
             </p>
           )}
 
-          {currentUser && paper.also_read_by.length > 0 && (
-            <div className="nooks-row">
-              <span className="nooks-label">
-                In {paper.also_read_by.length}{' '}
-                {paper.also_read_by.length === 1 ? 'nook' : 'nooks'}:
-              </span>
-              <div className="title-chips">
-                {[...paper.also_read_by].sort((a, b) => Number(isFriend(b.user.uuid)) - Number(isFriend(a.user.uuid))).map((entry) => (
-                  <a
-                    key={entry.user.uuid}
-                    className={
-                      entry.is_author
-                        ? 'avatar-chip has-pop mini author'
-                        : 'avatar-chip has-pop mini'
-                    }
-                    href={appPath(`/u/${entry.user.uuid}`)}
-                  >
-                    <Avatar user={entry.user} className="mini-avatar" />
-                    <ReaderPop entry={entry} isYou={Boolean(currentUser) && entry.user.uuid === currentUser.uuid} isFriend={isFriend(entry.user.uuid)} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
+          {nooksRow}
 
 
           {hasEntry && (
-            <div className={`inline-ratings ${tint('ratings_public')}`}>
-              <h4 className="kicker">
-                My ratings
+            <div className={`inline-thought ${tint('thought_public')}`}>
+              <h4>
+                Why it matters
                 <span className="visibility-lesson-anchor">
-                  {visibilityChip('ratings_public')}
+                  {visibilityChip('thought_public')}
                   {learnVisibility && (
                     <span ref={learnVisibilityRef} className="learn-papol" role="dialog" aria-labelledby="learn-visibility-title">
                       <span className="learn-papol-kicker">Tip</span>
@@ -1185,16 +1271,6 @@ export default function PaperJacket({
                     </span>
                   )}
                 </span>
-              </h4>
-              <RatingInput values={paper} onChange={handleInlineRating} />
-            </div>
-          )}
-
-          {hasEntry && (
-            <div className={`inline-thought ${tint('thought_public')}`}>
-              <h4 className="kicker">
-                My thought
-                {visibilityChip('thought_public')}
                 {!editingThought && paper.thought && (
                   <button
                     className="link-button summary-edit"
@@ -1215,7 +1291,7 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your one-line take on this paper"
+                    placeholder="Your one-line reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setEditingThought(false);
@@ -1240,7 +1316,7 @@ export default function PaperJacket({
                     setEditingThought(true);
                   }}
                 >
-                  Add a one-sentence thought
+                  Why did you add it to your nook?
                 </button>
               )}
             </div>
@@ -1249,9 +1325,9 @@ export default function PaperJacket({
         </div>
       )}
 
-      {/* Below the separator, what the user keeps of the paper: summary,
+      {/* Next, what the user keeps of the paper: summary,
           tags and their dig. The dig is theirs alone; summary and tags, like
-          the thought and ratings above, are whichever their chip says. */}
+          the thought above, are whichever their chip says. */}
       {hasEntry && editMode !== 'metadata' && (
         <div className="paper-notes">
           <div className={`summary-block ${tint('summary_public')}`}>
@@ -1309,73 +1385,6 @@ export default function PaperJacket({
               </button>
             )}
           </div>
-
-          <section className={`paper-tags ${tint('tags_public')}`} aria-labelledby="paper-tags-title">
-            <h4 id="paper-tags-title">
-              Tags
-              {visibilityChip('tags_public')}
-            </h4>
-            <div className="tag-editor-card">
-              <div className="tag-picker">
-                <div className="tag-editor">
-                  {paper.tags.map((tag) => (
-                    <button
-                      type="button"
-                      className="tag-chip selected"
-                      key={tag.uuid}
-                      onClick={async () => {
-                        await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
-                        loadPaper();
-                      }}
-                      title="Remove tag from this paper"
-                    >{tag.name} ×</button>
-                  ))}
-                  <input
-                    className="tag-input"
-                    value={tagDraft}
-                    placeholder="Add a tag…"
-                    aria-label="Add a tag"
-                    onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
-                    onBlur={() => setTagMenuOpen(false)}
-                    onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setTagMenuOpen(false);
-                      if (e.key !== 'Enter') return;
-                      e.preventDefault();
-                      if (tagSuggestions.length === 1) {
-                        attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
-                      } else if (tagQuery && !tagExists) {
-                        createTag(tagDraft.trim())
-                          .then(attachTag)
-                          .catch((err) => setError(err.message));
-                      }
-                    }}
-                  />
-                </div>
-                {tagMenuOpen && (
-                  <div className="tag-dropdown">
-                    {tagSuggestions.length > 0 && <div className="tag-dropdown-label">Your tags</div>}
-                    {tagSuggestions.map((tag) => (
-                      <button type="button" key={tag.uuid} onMouseDown={(e) => e.preventDefault()} onClick={() => attachTag(tag).catch((err) => setError(err.message))}>
-                        <span className="tag-option-mark">#</span>
-                        <span>{tag.name}</span>
-                        <span className="tag-option-hint">Add</span>
-                      </button>
-                    ))}
-                    {tagQuery && !tagExists && (
-                      <button type="button" className="tag-create-option" onMouseDown={(e) => e.preventDefault()} onClick={async () => {
-                        try { await attachTag(await createTag(tagDraft.trim())); } catch (err) { setError(err.message); }
-                      }}>
-                        <span className="tag-create-mark">+</span>
-                        <span>Create <strong>{tagDraft.trim()}</strong></span>
-                      </button>
-                    )}
-                    {!tagQuery && tagSuggestions.length === 0 && <span className="tag-empty">All of your tags are already on this paper.</span>}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
 
           {yourDig}
 

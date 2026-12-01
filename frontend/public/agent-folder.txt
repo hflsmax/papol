@@ -56,7 +56,7 @@ for its details itself; the DOI, arXiv id and title here are used only
 where the PDF says nothing, and never replace what Papol already knows
 about a paper.
 
-Do not put shelves, tags, ratings or anything else in papol.json: the
+Do not put shelves, tags or anything else in papol.json: the
 reader decides where papers go, and anything else is ignored.
 
 A folder with no papol.json works too: every PDF in it is listed.

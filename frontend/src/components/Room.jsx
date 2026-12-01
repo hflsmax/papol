@@ -14,7 +14,6 @@ import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
 import { friendActs, loadFriends, useFriends } from '../friendsStore';
-import { RatingSummary } from './Rating';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
 import ThreadComposer from './ThreadComposer';
@@ -23,15 +22,6 @@ import { KINDS, narrowed, setLounge, useLounge } from '../loungeStore';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
-
-// Ratings as the dots, only those given.
-function Ratings({ ratings }) {
-  return (
-    <span className="room-ratings">
-      <RatingSummary compact paper={{ rating_expertise: ratings.expertise, rating_reading: ratings.reading, rating_liking: ratings.liking }} />
-    </span>
-  );
-}
 
 // What someone did with a paper, in a line: their face, the act, their
 // words if they wrote any, and when. A dig or a post in one opens the dig
@@ -42,9 +32,8 @@ function Line({ line, title, currentUser, onOpen }) {
   const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
   const did = line.did === 'added' ? 'added it'
       : line.did === 'thought' ? 'thought'
-        : line.did === 'rated' ? 'rated it'
-          : line.did === 'dug' ? `dug${place}`
-            : `posted in ${whose} dig${place}`;
+        : line.did === 'dug' ? `dug${place}`
+          : `posted in ${whose} dig${place}`;
   const words = line.words && (
     <span className="room-words">“{line.words}”</span>
   );
@@ -59,7 +48,6 @@ function Line({ line, title, currentUser, onOpen }) {
             {line.dig.post_count > 0 && <span className="room-posts">{line.dig.post_count} {line.dig.post_count === 1 ? 'post' : 'posts'}</span>}
           </button>
         ) : words}
-        {line.ratings && <Ratings ratings={line.ratings} />}
         {open && (
           <TalkCard
             inline single conversation tucked only projectUuid={null} dig={line.dig.uuid}
@@ -379,12 +367,16 @@ const SUGGESTED = 3;
 // share if anything, the friend button, and Not interested, which takes
 // them out for good.
 // Those are drawn afresh (the server's weighted lot) each time the Lounge
-// is opened, so nothing is shown from the last visit. Someone asked keeps
-// their card for a week (the server's rule), so the asking can be taken
-// back where it was done.
-function Suggestions({ currentUser, requests }) {
+// is opened, so nothing is shown from the last visit. Someone asked from
+// here leaves the row as someone sent away does, and the next comes up in
+// their place: the row is of people yet to ask, and a request is taken
+// back on their nook.
+function Suggestions({ currentUser, requests, sent }) {
   const [people, setPeople] = useState(null);
   const [error, setError] = useState(null);
+  // Another draw, of which only who is not here yet comes up behind
+  // those who are, so the others stay where they are.
+  const fill = (drawn) => setPeople((now) => [...(now ?? []), ...drawn.filter((s) => !(now ?? []).some((have) => have.user.uuid === s.user.uuid))]);
 
   useEffect(() => {
     let active = true;
@@ -396,18 +388,27 @@ function Suggestions({ currentUser, requests }) {
     setError(null);
     const without = (list) => list.filter((s) => s.user.uuid !== user.uuid);
     // Gone at once, and the others stay where they are: the answer is
-    // another draw, of which only who is not here yet comes up behind them.
+    // another draw.
     setPeople(without);
-    try {
-      const drawn = await hideSuggestion(user.uuid);
-      setPeople((now) => [...now, ...without(drawn).filter((s) => !now.some((have) => have.user.uuid === s.user.uuid))]);
-    } catch (err) { setError(err.message); }
+    try { fill(without(await hideSuggestion(user.uuid))); } catch (err) { setError(err.message); }
   };
+
+  // Whoever I asked from here is gone as soon as the request is sent,
+  // and another draw fills the place they left.
+  const asked = (people ?? []).filter((s) => sent.includes(s.user.uuid)).map((s) => s.user.uuid).join(' ');
+  useEffect(() => {
+    if (!asked) return undefined;
+    let active = true;
+    const waiting = (s) => !sent.includes(s.user.uuid);
+    setPeople((now) => now.filter(waiting));
+    getSuggestions().then((drawn) => { if (active) fill(drawn.filter(waiting)); }).catch(() => {});
+    return () => { active = false; };
+  }, [asked]);
 
   // Everyone who asked is shown, however many; the suggested take what
   // is left of the row, and nobody is in it twice.
   const suggested = (people ?? [])
-    .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid))
+    .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && !sent.includes(s.user.uuid))
     .slice(0, Math.max(0, SUGGESTED - requests.length));
   if (!requests.length && !suggested.length) return null;
   return (
@@ -521,6 +522,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
 
   const rows = room?.rows ?? [];
   const mine = friends?.friends ?? [];
+  const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to.
   const who = mine.some((f) => f.user.uuid === pick.who) ? pick.who : '';
   const chosen = mine.find((f) => f.user.uuid === who)?.user;
@@ -558,6 +560,28 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                 ))}
               </ul>
             </section>
+            {/* Whom I asked and who has not accepted: each leads to their
+                nook, and the button beside them takes the request back. */}
+            {waiting.length > 0 && (
+              <section className="desk-rail-part room-sent" aria-labelledby="room-sent">
+                <div className="desk-rail-head">
+                  <h3 id="room-sent">Requests sent</h3>
+                  <span className="desk-count">{waiting.length}</span>
+                </div>
+                <ul className="room-found">
+                  {waiting.map(({ user }) => (
+                    <li key={user.uuid}>
+                      <Face user={user} />
+                      <span className="room-found-who">
+                        <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+                        {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
+                      </span>
+                      <FriendButton user={user} currentUser={currentUser} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="desk-rail-part" aria-labelledby="room-kinds">
               <div className="desk-rail-head"><h3 id="room-kinds">Show</h3></div>
               <ul className="desk-rail-list">
@@ -583,7 +607,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} onStarted={onStarted} />}
-          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} />}
+          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
             <p className="room-empty">The Lounge shows your friends’ activities.</p>

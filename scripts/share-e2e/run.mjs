@@ -167,10 +167,10 @@ try {
   console.log("\n== The sharer's own Share menu ==");
   await browser.signIn({ token: fx.sharer.token, accountUuid: fx.sharer.uuid, origin: fx.base });
   await browser.navigate(`${fx.base}/paper/${fx.paper_name}`);
-  await browser.waitFor("document.body.innerText.includes('Share')",
+  await browser.waitFor("document.querySelector('.paper-actions button[aria-label=\"Share\"]')",
     { timeout: 25_000, what: 'the paper page' });
   const opened = await browser.evaluate(`
-    const hit = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('Share'));
+    const hit = document.querySelector('.paper-actions button[aria-label="Share"]');
     if (!hit) return false;
     hit.click();
     return true;`);

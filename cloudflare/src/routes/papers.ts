@@ -124,7 +124,7 @@ async function ownShelf(env: Env, user: User, shelfUuid: unknown): Promise<Row |
 }
 
 const METADATA_FIELDS = ["title", "authors", "journal", "year", "doi"] as const;
-const PERSONAL_FIELDS = ["summary", "thought", "rating_expertise", "rating_reading", "rating_liking", "is_public", "is_author", "pinned", ...FIELD_VISIBILITY] as const;
+const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", ...FIELD_VISIBILITY] as const;
 
 export function paperRoutes(router: Router) {
   // The indexes asked about the identifier the browser read off a PDF's
@@ -203,9 +203,6 @@ export function paperRoutes(router: Router) {
     const summary = check.string("summary", data.summary, { optional: true });
     const initialComment = check.string("initial_comment", data.initial_comment, { max: limits.text.dig_post, optional: true });
     const discard = check.string("discard_file_path", data.discard_file_path, { pattern: PDF_FILE, optional: true });
-    for (const field of ["rating_expertise", "rating_reading", "rating_liking"]) {
-      check.integer(field, data[field], { min: limits.ratings.min, max: limits.ratings.max, optional: true });
-    }
     check.done();
     const digest = filePath.slice(0, 64);
     let paper = await one<Paper>(env.DB, "SELECT * FROM papers WHERE sha256 = ? AND deleted_at IS NULL", digest);
@@ -226,7 +223,7 @@ export function paperRoutes(router: Router) {
       ...(removed ?? {}),
       uuid: removed?.uuid ?? newUuid(), paper_sha256: paper.sha256, user_uuid: user.uuid, shelf_uuid: shelf.uuid as string,
       summary: summary ?? null, thought: thought ?? null, is_author: data.is_author ? 1 : 0,
-      rating_expertise: data.rating_expertise ?? null, rating_reading: data.rating_reading ?? null, rating_liking: data.rating_liking ?? null,
+      rating_expertise: null, rating_reading: null, rating_liking: null,
       ...NEW_COPY_VISIBILITY, pinned: 0, kept: 1,
       created_at: removed && !joinsNook(removed) ? removed.created_at : at, updated_at: at, revision: removed?.revision ?? 0, deleted_at: null,
     };

@@ -151,7 +151,7 @@ Everything Papol holds about you, as of {date}.
 
   profile.json        Your account: name, email, affiliation, when you joined.
   nook.json           The papers in your nook, with your ratings, your private
-                      summaries and your public one-line thoughts.
+                      summaries and your one-line reasons for keeping them.
   anchors.json        Every place you marked on a page.
   digs.json           What you wrote about a paper or a place on it outside
                       any project.

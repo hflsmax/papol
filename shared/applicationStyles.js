@@ -193,9 +193,49 @@ ${commonStyles}
 @media (max-width: 560px) {
   .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
 }
-.paper-own-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
-.paper-own-row > .detail-toggle { margin-left: auto; }
-.paper-own-row > .checkbox-row.inline { margin: 0; }
+/* A kept paper's jacket opens on one row: the actions, each a glyph in a
+   square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
+   its own under them. */
+.paper-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.paper-info > .paper-actions-row:first-child { margin-top: 0; }
+.paper-actions-row > .paper-actions { flex: none; gap: var(--space-2); margin: 0; }
+.paper-actions-row > .paper-actions > * { flex: none; }
+/* An action known by its glyph: named by its title and its aria-label. */
+.paper-jacket .paper-actions .glyph-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; width: 42px; min-width: 0; height: 34px; padding: 0; }
+.paper-actions-row > .paper-actions > :not(.glyph-action):not(.share-control) { width: auto; }
+.paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* The pin and the bin sit beside the paper's title, in the bar on the web
+   and in the pane on the Mac: they are about the paper, not one of the
+   things done with it. */
+#way-slot:has(> .title-tools) { flex-wrap: nowrap; }
+#way-slot > .title-tools { margin-left: auto; align-self: center; }
+@media (max-width: 560px) { #way-slot > .title-tools { align-self: flex-start; } }
+.title-tools { flex: none; gap: var(--space-1); }
+.title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* Here the bin waits in grey beside the pin and reddens under the pointer. */
+.icon-button.danger-icon.is-quiet { color: var(--ink-faint); }
+.icon-button.danger-icon.is-quiet:hover:not(:disabled),
+.icon-button.danger-icon.is-quiet:focus-visible { color: var(--red); }
+/* The top is one block: the fields under it start after a wider gap. */
+.paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
+.paper-jacket .paper-info > .inline-thought { margin-top: var(--space-4); }
+.paper-jacket .paper-info > .nooks-row + .inline-thought { margin-top: var(--space-3); }
+.paper-actions-row > .paper-tags { flex: 1 1 10rem; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 24rem); margin: 0; }
+.paper-actions-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
+/* The tags are the app's own tag box, as tall as the shelf's dropdown and
+   bordered as it is, led by a "#". Only a chip's "×" removes it. */
+.paper-actions-row > .paper-tags .tag-editor { min-height: 34px; border-color: var(--line-strong); }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 7px; }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip:hover { border-color: var(--accent-line); color: var(--accent-strong); }
+.paper-actions-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
+.paper-actions-row > .paper-tags .tag-chip-x:hover:not(:disabled),
+.paper-actions-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
+.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; padding: 4px 2px 2px; }
+/* One line for every word in the row: the shelf's name, a tag's and the
+   tag field's are the same size, each nudged so its capitals centre on the
+   boxes' middle (a select and an input centre their line box, which sits
+   the capitals a pixel or two high). */
+.paper-actions-row .paper-shelf-picker select { padding-top: 7px; padding-bottom: 5px; font-size: var(--fs-sm); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -1096,7 +1136,7 @@ button.full-width {
 }
 
 .upload-review-form .tag-editor {
-  min-height: 32px;
+  min-height: 36px;
 }
 
 .upload-review-form .form-actions {
@@ -1269,8 +1309,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .upload-private-field > label { color: var(--accent); }
 .upload-shelf-select { position: relative; padding: 6px; border-radius: var(--radius); background: var(--accent-soft); }
 .upload-shelf-select svg { right: 16px; }
-.upload-private-summary :is(textarea, .md-field) { display: block; background: var(--card); border-color: var(--accent-line); }
-.upload-private-summary :is(textarea, .md-field):focus { border-color: var(--accent); }
+/* The shelf and the tags share a row: the shelf's name is short, the tags take the rest. */
+.upload-shelf-tags { grid-template-columns: minmax(200px, 1fr) 2fr; align-items: start; }
 .upload-public-field > label { color: var(--green-ink); }
 .upload-public-card { padding: 8px 12px; background: var(--green-soft); border-radius: var(--radius); }
 .upload-public-thought input { background: var(--card); border-color: var(--green-line); }
@@ -1282,10 +1322,6 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .tag-editor .tag-chip:hover { border-color: var(--red); color: var(--red); }
 .tag-editor .tag-input { flex: 1 1 10rem; width: auto; min-width: 8rem; padding: 3px 2px;font-size: var(--fs-sm); }
 .tag-editor .tag-input:focus { outline: 0; box-shadow: none; }
-.paper-tags.vis-public .tag-editor-card { background: var(--vis-soft); }
-.paper-tags.vis-public .tag-editor { border-color: var(--vis-line); }
-.paper-tags.vis-public .tag-editor:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.paper-tags.vis-public .tag-editor .tag-chip { border-color: var(--vis-line); color: var(--vis-ink); }
 .tag-dropdown { position: absolute; z-index: 20; top: calc(100% + 3px); left: 0; right: 0; overflow: hidden; padding: 3px; border-color: var(--accent-line); font-family: var(--font-ui); }
 .tag-dropdown-label { padding: 4px 8px 2px; color: var(--ink-faint); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .tag-dropdown button { display: flex; width: 100%; gap: 7px; align-items: center;border-radius: var(--radius);text-align: left; padding: 6px 8px; font-size: var(--fs-sm); --cap-room: 0px; }
@@ -1351,9 +1387,13 @@ ${inDark([[
 .shelf-palette button:hover, .shelf-palette button:focus-visible { background: var(--paper); }
 .shelf-palette button.active { color: var(--ink); font-weight: 600; }
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
+/* The shelf a paper is on: the app's own dropdown, as tall as the actions
+   beside it and bordered as they are. */
+/* In a form the tag box is the one bordered field; what is typed in it has
+   no border of its own. */
+.form-group .tag-editor .tag-input { padding: 3px 2px; border: 0; background: none; box-shadow: none; }
 .paper-shelf-picker { display: inline-flex; align-items: center; gap: 6px; }
-.paper-shelf-picker label { color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
-.paper-shelf-picker select { max-width: 12rem; padding: 5px 30px 5px 7px; border: 1px solid var(--line-strong); border-radius: var(--radius); background-color: var(--card); color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
+.paper-shelf-picker select { max-width: 13rem; min-height: 34px; padding: 5px 30px 5px 10px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
 
 .search-bar {
   margin-bottom: 12px;
@@ -1602,121 +1642,6 @@ ${inDark([[
   font-style: normal;
 }
 
-/* ---------- Ratings ---------- */
-
-.rating-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 10px 0;
-}
-
-.rating-summary.compact {
-  gap: 4px 16px;
-  margin: 6px 0 0;
-}
-
-.rating-item {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.rating-label {
-  font-size: var(--fs-xs);
-  color: var(--ink-soft);
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
-}
-
-.rating-dots {
-  letter-spacing: 2px;
-  font-size: var(--fs-2xs);
-  color: var(--accent);
-}
-
-.rating-dots .dot:not(.filled) {
-  color: var(--ink-faint);
-}
-
-.rating-number { display: none; color: var(--accent); font: 600 var(--fs-xs) var(--font-ui); }
-
-.rating-none {
-  color: var(--ink-faint);
-  font-style: italic;
-  font-size: var(--fs-sm);
-}
-
-.rating-tail {
-  display: inline-flex;
-  align-items: center;
-  min-width: 70px;
-  margin-left: 6px;
-}
-
-.rating-clear {
-  padding: 0 2px;
-  font-size: var(--fs-lg);
-  line-height: 1;
-  color: var(--ink-faint);
-}
-
-.rating-clear:hover {
-  border: none;
-  background: none;
-  color: var(--accent);
-}
-
-.rating-inputs {
-  display: grid;
-  gap: 8px;
-}
-
-.rating-input-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rating-input-row .rating-question {
-  font-size: var(--fs-md);
-  color: var(--ink-soft);
-  margin: 0;
-}
-
-.rating-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.rating-button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: var(--fs-sm);
-}
-
-.rating-button.selected {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--ink-inverse);
-}
-
-.rating-button.none {
-  border-style: dashed;
-  color: var(--ink-faint);
-}
-
-.rating-button.none.selected {
-  background: var(--ink-soft);
-  border-color: var(--ink-soft);
-  border-style: solid;
-  color: var(--ink-inverse);
-}
-
 .visibility-badge {
   border-color: currentColor;
   margin-left: 8px;
@@ -1746,12 +1671,10 @@ ${inDark([[
 
 /* Beside a jacket's heading the chip is centred on the heading's capitals,
    whatever the font: the heading says how tall its capitals are, the chip
-   is cut to its own, and it is raised by half the difference. Small caps
-   stand about four fifths as tall. */
+   is cut to its own, and it is raised by half the difference. */
 @property --row-cap { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
   .paper-jacket h4 { --row-cap: 1cap; }
-  .paper-jacket h4.kicker { --row-cap: 0.8cap; }
   .paper-jacket h4 .visibility-badge {
     display: inline-block;
     padding-block: 3.5px;
@@ -1979,44 +1902,6 @@ ${inDark([[
   font-weight: 700;
 }
 
-.inline-ratings {
-  margin: 10px 0;
-}
-
-/* On the paper page the three rating controls sit side by side on one
-   row to keep the first panel short. Each cell stacks its label over
-   the buttons so nothing wraps mid-row. The tint says who sees them
-   (.vis-public, .vis-private). */
-.inline-ratings .rating-inputs {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 18px;
-  padding: 8px 12px;
-  background: var(--vis-soft, var(--green-soft));
-  border-radius: var(--radius);
-}
-
-.inline-ratings .rating-input-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-
-.inline-ratings .rating-button {
-  width: 25px;
-  height: 25px;
-  font-size: var(--fs-xs);
-}
-
-.inline-ratings .rating-tail {
-  min-width: 0;
-}
-
-@media (max-width: 760px) {
-  .inline-ratings .rating-inputs {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* ---------- Paper detail ---------- */
 
 .back-button {
@@ -2089,10 +1974,6 @@ ${inDark([[
 .detail-authors-row .authors {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.detail-authors-row .checkbox-row {
-  flex: none;
 }
 
 .detail-toggle {
@@ -2585,11 +2466,6 @@ ${inDark([[
   margin-bottom: 6px;
 }
 
-.chip-pop-name + .rating-summary,
-.chip-pop-aff + .rating-summary {
-  margin-top: 6px;
-}
-
 .chip-pop {
   display: none;
   position: absolute;
@@ -2612,18 +2488,6 @@ ${inDark([[
 
 .chip-pop {
   z-index: 30;
-}
-
-.chip-pop .rating-summary {
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-}
-
-.chip-pop .rating-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
 }
 
 .summary {
@@ -2710,13 +2574,18 @@ ${inDark([[
    first of an odd number taking a row to itself, so none is left alone
    beside a gap; and a menu opens under the whole block, as wide as it. */
 @media (max-width: 560px) {
-  .paper-own-row { gap: var(--space-3); }
-  .paper-own-row > .detail-toggle { flex: 1 1 100%; margin-left: 0; gap: var(--space-2); }
-  .paper-own-row .paper-shelf-picker { flex: 1; min-width: 0; gap: var(--space-2); }
-  .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: var(--fs-sm); }
-  .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
-  /* The bin's glyph, not its touch area, ends on the panel's right edge. */
-  .paper-own-row .detail-toggle > .icon-button:last-child { margin-right: -10px; }
+  .paper-actions-row { gap: var(--space-3) var(--space-2); }
+  .paper-actions-row > .paper-filing { flex: 1 1 100%; gap: var(--space-2); }
+  .paper-actions-row > .paper-tags { flex: 1 1 100%; max-width: none; }
+  .paper-actions-row > .paper-tags .tag-editor { min-height: 40px; }
+  .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
+  /* Sixteen pixels in a field is what keeps iOS from zooming the page when
+     the field is focused. */
+  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
+  .title-tools { flex-direction: column; gap: 0; }
+  .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
@@ -2736,6 +2605,10 @@ ${inDark([[
     font-size: var(--fs-sm);
   }
   .paper-jacket .paper-actions .share-menu { left: 0; right: 0; width: auto; }
+  /* A kept paper's actions are one line of glyphs, each an equal share of it. */
+  .paper-jacket .paper-actions-row > .paper-actions { flex: 1 1 100%; display: flex; margin-top: 0; }
+  .paper-jacket .paper-actions-row > .paper-actions > * { flex: 1 1 0; }
+  .paper-jacket .paper-actions-row > .paper-actions .glyph-action { display: grid; width: 100%; height: 44px; }
 }
 
 .share-control {
@@ -4433,8 +4306,10 @@ a.button:hover {
   padding: 0 6px;
 }
 
-.paper-notes {
-  margin-top: 14px;
+.paper-notes { margin-top: 14px; }
+/* A dig on a paper not kept follows the paper's own details, so a line
+   parts them; a kept paper's fields run on with no line between. */
+.paper-notes-unkept {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
@@ -4443,7 +4318,7 @@ a.button:hover {
   margin: 10px 0;
 }
 
-/* Tinted by who sees it, as the ratings are. */
+/* Tinted by who sees it. */
 .inline-thought-text {
   margin: 0;
   padding: 8px 12px;
@@ -4506,6 +4381,8 @@ a.button:hover {
   color: var(--vis-ink, var(--accent));
 }
 
+/* Every field of a jacket is headed alike. */
+.inline-thought > h4,
 .paper-notes h4 {
   margin: 0 0 8px;
 }
@@ -5091,10 +4968,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   .nook .paper-meta { margin-top: 3px; font-size: var(--fs-xs); line-height: 1.45; }
   .nook .row-users { max-width: 74px; gap: 4px; padding-top: 0; flex-wrap: wrap; justify-content: flex-end; }
   .nook .row-users .mini-avatar { width: 32px; height: 32px; }
-  .nook .rating-summary.compact { flex-wrap: nowrap; gap: 10px; margin-top: 8px; white-space: nowrap; }
-  .nook .rating-summary.compact .rating-item { gap: 4px; }
-  .nook .rating-summary.compact .rating-dots { display: none; }
-  .nook .rating-summary.compact .rating-number { display: inline; }
 
   /* Back button gets its own row above the auth card instead of being
      squeezed into the sliver beside it */
@@ -5143,12 +5016,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   .form-row {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-
-  .rating-input-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
   }
 
   .form-actions {
@@ -5966,6 +5833,9 @@ ${talkStyles}
   /* A paper opened from the Lounge on a narrow window: the paper alone,
      the bar's step back above it. */
   .room.has-jacket .desk-rail { display: none; }
+  /* The same in the nook: a jacket on a narrow window is the paper alone,
+     without the projects, shelves and boards. The mark leads back to them. */
+  .nook-desk:has(.paper-jacket) .desk-rail { display: none; }
   .desk-main { order: -1; }
   .desk-filter { position: static; flex-wrap: wrap; padding: 0; margin-bottom: var(--space-3); }
   /* The top of a phone: a project is one line, its faces at the right; the
@@ -6133,7 +6003,7 @@ ${talkStyles}
 .room-person:hover, .room-person:focus-visible { color: var(--accent); text-decoration: underline; }
 .room-pop .room-lines { gap: var(--space-2); margin: 0; }
 .room-pop .room-did { color: var(--ink-soft); font-weight: 500; }
-.room-pop .room-words, .room-pop .room-ratings, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
+.room-pop .room-words, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
 .room-pop .room-posts { display: block; margin: 2px 0 0; }
 .room-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
 .room-who:hover .room-pop, .room-who:focus-within .room-pop, .room-who.is-held .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
@@ -6150,7 +6020,6 @@ ${talkStyles}
 .room-said b { color: var(--ink); font-weight: 600; }
 .room-said time { margin-left: var(--space-2); color: var(--ink-faint); font-size: var(--fs-xs); white-space: nowrap; }
 .room-words { margin-left: var(--space-2); color: var(--ink); font: italic 400 var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
-.room-ratings { display: inline-block; margin-left: var(--space-2); line-height: 1; vertical-align: baseline; }
 /* A dig's words are its door: pressed, the dig opens under them. */
 .room-dig-open { display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .room-dig-open:hover:not(:disabled) { background: none; }
