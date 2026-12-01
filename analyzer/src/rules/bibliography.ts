@@ -265,14 +265,14 @@ function scannedStarts(block: Line[], from: number): { lines: Line[]; starts: St
       const beside = marked.has(line);
       const gapped = i > 0 && line.baseline - prev.baseline > leading + 0.25 * size;
       const opens = i === 0 && (!prev || (/[.)]\s*$/.test(prev.text) && /^[\p{Lu}\d"“‘'\[]/u.test(line.text.trim())));
-      if (label > 0 || beside || gapped || opens) {
+      if (label !== 0 || beside || gapped || opens) {
         const number = from + starts.length;
         if (label > 0 || beside) labelled += 1;
         if (label > 0) {
           const read = /^\[(\d{1,3})[1lI|\]]$/.exec(line.text.slice(0, label).trim());
           if (read && Number(read[1]) !== number) agreeing = false;
         }
-        starts.push({ at, number, label: null, prefix: label, rule: ENTRY_SCANNED });
+        starts.push({ at, number, label: null, prefix: Math.max(label, 0), rule: ENTRY_SCANNED });
       }
       at += 1;
     });
@@ -294,6 +294,10 @@ function labelLength(line: Line, edge: number): number {
   }
   const label = line.text.slice(0, n).trim();
   if (!label || label.length > 6 || /\s/.test(label)) return 0;
+  // The edge through a word is a hanging indent's, an entry set out by
+  // its author's name ("Br|ooks, R. E."): it begins an entry and is no
+  // label to take off it.
+  if (n < line.text.length && line.text[n] !== " " && line.text[n - 1] !== " ") return -1;
   while (n < line.text.length && line.text[n] === " ") n += 1;
   return n;
 }
