@@ -10,7 +10,6 @@ import TagPicker from './TagPicker';
 import { nativeDataActive } from '../../../shared/nativeData.js';
 import { isPdfFile } from '../../../shared/fileDrop.js';
 import appLimits from '../../../shared/appLimits.js';
-import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { isReportableUploadError } from '../../../shared/uploadError.js';
 import { readIdentifier } from '../pdfIdentifier.js';
 import { droppedFolder, severalPdfs } from '../agentFolder.js';
@@ -171,7 +170,6 @@ export default function PaperUpload({
       setFormData({
         ...reviewFields({ title: titleFromFilename(file.name) }),
         thought: '',
-        summary: '',
         shelf_uuid: shelfData.find((shelf) => shelf.is_default)?.uuid || shelfData[0]?.uuid || '',
         is_author: false,
         rating_expertise: null,
@@ -265,7 +263,6 @@ export default function PaperUpload({
         year: formData.year ? parseInt(formData.year) : null,
         doi: formData.doi || null,
         thought: formData.thought || null,
-        summary: formData.summary || null,
         ...savedFile(extractedData, known, useKnown),
         shelf_uuid: shelves.find((shelf) => String(shelf.uuid) === String(formData.shelf_uuid))?.uuid,
         is_author: !!formData.is_author,
@@ -433,41 +430,28 @@ export default function PaperUpload({
             />
           </div>
 
-          <div className="form-group upload-private-field upload-shelf-field">
-            <label htmlFor="upload-paper-shelf">Shelf</label>
-            <div className="shelf-select upload-shelf-select">
-              <select id="upload-paper-shelf" name="shelf_uuid" value={formData.shelf_uuid} onChange={handleInputChange}>
-                {shelves.map((shelf) => (
-                  <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-                ))}
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+          <div className="form-row upload-shelf-tags">
+            <div className="form-group upload-private-field upload-shelf-field">
+              <label htmlFor="upload-paper-shelf">Shelf</label>
+              <div className="shelf-select upload-shelf-select">
+                <select id="upload-paper-shelf" name="shelf_uuid" value={formData.shelf_uuid} onChange={handleInputChange}>
+                  {shelves.map((shelf) => (
+                    <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
+                  ))}
+                </select>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+              </div>
             </div>
-          </div>
 
-          <div className="form-group upload-private-field">
-            <label htmlFor="upload-paper-tags">Private tags</label>
-            <TagPicker
-              id="upload-paper-tags"
-              available={availableTags}
-              onAvailableChange={setAvailableTags}
-              selected={selectedTags}
-              onSelectedChange={setSelectedTags}
-              onError={(err) => showError(err, 'creating a tag for an imported PDF')}
-            />
-          </div>
-
-          <div className="form-group upload-private-field upload-private-summary">
-            <label htmlFor="upload-paper-summary">Private summary</label>
-            <div className="upload-private-card">
-              <MarkdownField
-                id="upload-paper-summary"
-                aria-label="Private summary"
-                name="summary"
-                value={formData.summary}
-                onChange={handleInputChange}
-                rows={4}
-                placeholder="Your private summary of this paper"
+            <div className="form-group upload-private-field">
+              <label htmlFor="upload-paper-tags">Private tags</label>
+              <TagPicker
+                id="upload-paper-tags"
+                available={availableTags}
+                onAvailableChange={setAvailableTags}
+                selected={selectedTags}
+                onSelectedChange={setSelectedTags}
+                onError={(err) => showError(err, 'creating a tag for an imported PDF')}
               />
             </div>
           </div>

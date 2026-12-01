@@ -1269,8 +1269,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .upload-private-field > label { color: var(--accent); }
 .upload-shelf-select { position: relative; padding: 6px; border-radius: var(--radius); background: var(--accent-soft); }
 .upload-shelf-select svg { right: 16px; }
-.upload-private-summary :is(textarea, .md-field) { display: block; background: var(--card); border-color: var(--accent-line); }
-.upload-private-summary :is(textarea, .md-field):focus { border-color: var(--accent); }
+/* The shelf and the tags share a row: the shelf's name is short, the tags take the rest. */
+.upload-shelf-tags { grid-template-columns: minmax(200px, 1fr) 2fr; align-items: start; }
 .upload-public-field > label { color: var(--green-ink); }
 .upload-public-card { padding: 8px 12px; background: var(--green-soft); border-radius: var(--radius); }
 .upload-public-thought input { background: var(--card); border-color: var(--green-line); }
