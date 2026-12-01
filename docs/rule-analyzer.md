@@ -87,7 +87,13 @@ gone.
   `cloudflare/src/papers/ocr.ts`): on the library's five scans it changed
   no heading, reference, citation, figure or rule, only how a formula in
   a sentence is spelt, at four times the price a page. The rules
-  `inference.ts` finds on a scanned page are dropped.
+  `inference.ts` finds on a scanned page are dropped. A scan may also
+  number its rules where another names them: "(1)" to "(9)" down a page,
+  each heading its own lines, cited as "rule (4)" or "rules (2) and (3)".
+  Such a count is kept as rules only where it runs from (1), is three or
+  more long, and reaches as far as the highest number the text cites as a
+  rule, so an equation's number and a worked example's "(1)(2)(3)" are
+  not rules; a number links only where the text calls it a rule.
 - `latex.ts` — a formula as Google's math OCR writes it, as the text the
   rules read: `\tau^{\prime}` is "τ′", a fraction its numerator, a slash
   and its denominator. Google runs a command into the letters after it
@@ -118,7 +124,14 @@ gone.
   the mentions of each ("Section 2.1", "Sections 3 and 4", "§3";
   `mention.section`). A section is stored as a float of kind `section`
   whose box is its heading, and the viewer takes a link to it to the top
-  of the window, as the PDF's own section links do.
+  of the window, as the PDF's own section links do. On a scanned page a
+  size is a guess and bold is often lost, so a heading is told by how it
+  is set (`section.scanned`, `scannedTitle`): short of its column's width
+  and clear of the lines above it, with a neighbour only in its own
+  column counted as beside it. A title run on over its first paragraph
+  with no gap below ("Ryle's Notion of Theory") is one too where it is
+  set in Title Case, clear above or at the head of its column, and the
+  text follows at the page's own leading.
 - `statements.ts` — theorems, lemmas, definitions and proofs: where each
   opens (`statement.lead`), kept as a float whose box is that line, for the
   Navigator to mark. A definition is also read whole (`statement.whole`,
