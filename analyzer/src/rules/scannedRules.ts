@@ -55,6 +55,12 @@ const xAt = (line: Line, char: number, end = false): number => {
 // aside ("(var) Γ ⊢ x (const) Γ ⊢ c (app)" is a row of three rules).
 const prose = (text: string) => (alike(text).replace(NAME, " ").match(/(?<![\p{L}\d])[a-z]{3,}(?![\p{L}\d])/gu) ?? []).length >= 3;
 
+// A name the sentence round it cites, on a line that is no running text
+// by its words: a small word before it ("Thus by (trans)" ending a line
+// of symbols), a clause closed after it ("(H4)." ending a sentence on a
+// line of its own).
+const inSentence = (text: string, start: number, end: number) => /^\s*[.,;:]/.test(text.slice(end)) || /(?<![\p{L}\d])[a-z]{2,}\s*$/u.test(alike(text.slice(0, start)));
+
 function namesIn(text: string): { name: string; start: number; end: number }[] {
   const folded = alike(text);
   return [...folded.matchAll(NAME)].map((m) => ({ name: m.groups!.name, start: m.index!, end: m.index! + m[0].length })).filter((n) => !NO_NAME.test(n.name));
@@ -65,14 +71,14 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
   const none = { rules: [], links: [], pages };
   if (!pages.size) return none;
   // The names set as labels: in brackets, on a line that is no running
-  // text, with no mark of punctuation closing a clause after them.
+  // text, and that no sentence round them cites.
   const labels: Label[] = [];
   for (const page of layout.pages) {
     if (!pages.has(page.number)) continue;
     for (const line of page.lines) {
       if (line.furniture || skip.has(line) || prose(line.text)) continue;
       for (const n of namesIn(line.text)) {
-        if (/^\s*[.,;:]/.test(line.text.slice(n.end)) || STATED.test(line.text.slice(0, n.start))) continue;
+        if (inSentence(line.text, n.start, n.end) || STATED.test(line.text.slice(0, n.start))) continue;
         labels.push({ line, ...n, x0: xAt(line, n.start), x1: xAt(line, n.end - 1, true), middle: (line.top + line.bottom) / 2 });
       }
     }
@@ -83,7 +89,9 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
   for (const flow of flows) {
     for (const n of namesIn(flow.text)) {
       const at = flow.at[n.start];
-      if (!at || !pages.has(at.line.page) || !prose(at.line.text) || labels.some((l) => l.line === at.line && l.start === at.char)) continue;
+      if (!at || !pages.has(at.line.page) || labels.some((l) => l.line === at.line && l.start === at.char)) continue;
+      if (!prose(at.line.text) && !inSentence(at.line.text, at.char, at.char + (n.end - n.start))) continue;
+      if (STATED.test(at.line.text.slice(0, at.char))) continue;
       cited.set(n.name, [...cited.get(n.name) ?? [], { flow, ...n }]);
     }
   }

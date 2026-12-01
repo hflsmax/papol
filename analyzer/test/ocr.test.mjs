@@ -222,6 +222,8 @@ test("a scan's rules are read from their names in brackets, and the text cites t
       "says of the structure of the derivation of the judgment and",
       "interactive agents which we formalize in the language itself",
     ]),
+    // A sentence's end on a line of symbols, and one on a line of its own.
+    line("Āk (u) = u. Thus by (const)", RIGHT, top + 130), line("(A1).", RIGHT, top + 144),
     line("(types)", RIGHT, top + 220), line("τ ::= t | b", RIGHT + 70, top + 220),
     line("(labels)", RIGHT, top + 234), line("l ::= i | i:l", RIGHT + 70, top + 234),
   ];
@@ -234,7 +236,7 @@ test("a scan's rules are read from their names in brackets, and the text cites t
   assert.ok((a3.x + a3.w) * WIDTH > RIGHT + 120 + 20);
   assert.ok((variable.x + variable.w) * WIDTH <= constant.x * WIDTH + 5 && constant.x > variable.x);
   const cited = analysis.links.filter((l) => found.some((f) => f.key === l.float)).map((l) => [l.label, found.find((f) => f.key === l.float).label]);
-  assert.deepEqual(cited, [["(A1)", "(A1)"], ["(A3)", "(A3)"], ["(var)", "(var)"]]);
+  assert.deepEqual(cited, [["(A1)", "(A1)"], ["(A3)", "(A3)"], ["(var)", "(var)"], ["(const)", "(const)"], ["(A1)", "(A1)"]]);
 });
 
 // A PDF as pdf.js hands it over, each page drawing one picture over itself
