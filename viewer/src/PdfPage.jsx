@@ -21,6 +21,7 @@ import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import { memberInk } from './project.js';
 import { darkPagesShown, subscribeDarkPages } from '../../shared/theme.js';
 import ThingBar from './ThingBar.jsx';
+import { telescopeHolds } from './telescope.js';
 
 /**
  * One rendered page, plus the pins that live on it.
@@ -142,11 +143,7 @@ const boxHolds = (box, x, y) => (
 );
 
 // What a PDF link says it does, for its tooltip and its label.
-// The telescope: how long a rule's name is under the pointer before its rule shows, and
-// how long the pointer is off both before the rule goes.
-const TELESCOPE_AFTER_MS = 150;
 const EMPTY_TERMS = [];
-const LET_GO_AFTER_MS = 200;
 
 const linkTitle = (link) => {
   if (link.href) return link.href;
@@ -172,7 +169,7 @@ const boxStyle = (box) => ({
 
 // `telescope` is a clip of a named rule shown while its name is under the
 // pointer, not kept: the pointer may come onto it (`hold`), and pressed,
-// it leads to the rule. A clip's source may be on another page than the
+// it leads to the rule. Dragged, it is kept where it is let go (`keep`). A clip's source may be on another page than the
 // clip sits on (`source.page`): a rule brought to where it is cited.
 function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onChange, onCommit, onRemove, onSelect, onSend }) {
   const rootRef = useRef(null);
@@ -404,6 +401,12 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     event.stopPropagation();
     const gesture = gestureRef.current;
     gestureRef.current = null;
+    // A telescope dragged is kept where it is let go, as a clip locked to
+    // the page it is on.
+    if (telescope && gesture && draggedRef.current) {
+      telescope.keep(clip, gesture.lastFrame);
+      return;
+    }
     if (gesture?.kind === 'move' && rootRef.current) {
       setLiveFrame(draggedRef.current ? gesture.lastFrame : gesture.frame);
       rootRef.current.style.transform = '';
@@ -527,12 +530,12 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       // move, so here it is simply part of the page — picked out, with a
       // project on, only to say whose it is.
       title={telescope ? undefined : readOnly ? (clip.user ? `${clip.user.display_name}’s clipped view` : 'A clipped view of this paper') : 'Drag clipped view'}
-      onPointerDown={readOnly ? undefined : (event) => begin(event, 'move')}
-      onPointerMove={readOnly ? undefined : move}
-      onPointerUp={readOnly ? undefined : finish}
-      onPointerCancel={readOnly ? undefined : finish}
-      onPointerEnter={telescope ? () => telescope.hold(true) : undefined}
-      onPointerLeave={telescope ? () => telescope.hold(false) : undefined}
+      onPointerDown={readOnly && !telescope ? undefined : (event) => begin(event, 'move')}
+      onPointerMove={readOnly && !telescope ? undefined : move}
+      onPointerUp={readOnly && !telescope ? undefined : finish}
+      onPointerCancel={readOnly && !telescope ? undefined : finish}
+      onPointerEnter={telescope ? (event) => telescope.hold(true, event) : undefined}
+      onPointerLeave={telescope ? (event) => telescope.hold(false, event) : undefined}
       onClick={readOnly && !project && !telescope ? undefined : (event) => {
         event.stopPropagation();
         if (!draggedRef.current) onSelect();
@@ -578,6 +581,7 @@ function PdfPage({
   onShowTelescope,
   onLetGoTelescope,
   onKeepTelescope,
+  onDragTelescope,
   telescope = null,
   terms = EMPTY_TERMS,
   onSelectAnchor,
@@ -690,22 +694,40 @@ function PdfPage({
   // The PDF's own links: "see Section 3", "Figure 4", a URL in a footnote.
   const [links, setLinks] = useState([]);
   const [hoveredLink, setHoveredLink] = useState(-1);
-  // The telescope: a rule's name under the pointer shows the rule beside it after a
-  // moment; the pointer gone from the name, and not onto the rule, lets
-  // it go after another. One timer serves both: whichever comes last wins.
-  const telescopeTimerRef = useRef(null);
+  // The telescope: a rule's name under the pointer shows the rule beside it
+  // at once; the pointer gone from the name, and not onto the rule, lets it
+  // go at once. Nothing waits. The pointer reaches the rule over the gap
+  // between the two, which counts as the name (telescopeHolds).
   const overTelescopeRef = useRef(false);
-  useEffect(() => {
+  // The name whose rule is shown, where the pointer is in the gap between them.
+  const heldLink = (x, y) => (
+    telescope?.link && telescopeHolds(telescope.link, telescope.clips.map(({ clip }) => clip.frame), x, y)
+      ? links.indexOf(telescope.link)
+      : -1
+  );
+  // Shown as the pointer comes onto the name, and not again while it stays:
+  // a rule let go by Escape or a press stays gone.
+  useLayoutEffect(() => {
     const link = hoveredLink >= 0 ? links[hoveredLink] : null;
-    clearTimeout(telescopeTimerRef.current);
-    if (telescopes(link)) telescopeTimerRef.current = setTimeout(() => onShowTelescope(link, pageNumber, linkTitle(link)), TELESCOPE_AFTER_MS);
-    else if (telescope && !overTelescopeRef.current) telescopeTimerRef.current = setTimeout(() => onLetGoTelescope(), LET_GO_AFTER_MS);
-    return () => clearTimeout(telescopeTimerRef.current);
-  }, [hoveredLink, telescope]);
-  const holdTelescope = (over) => {
+    if (telescopes(link)) onShowTelescope(link, pageNumber, linkTitle(link));
+    else if (telescope && !overTelescopeRef.current) onLetGoTelescope();
+  }, [hoveredLink]);
+  useLayoutEffect(() => {
+    // A rule taken away under the pointer never saw it leave.
+    if (!telescope) overTelescopeRef.current = false;
+  }, [telescope]);
+  const holdTelescope = (over, event) => {
     overTelescopeRef.current = over;
-    clearTimeout(telescopeTimerRef.current);
-    if (!over) telescopeTimerRef.current = setTimeout(() => onLetGoTelescope(), LET_GO_AFTER_MS);
+    if (over) return;
+    // Off the rule and back onto its name, or the gap before it: the move
+    // that follows says so, and the rule stays.
+    const box = holderRef.current?.getBoundingClientRect();
+    if (box?.width && box.height && telescope?.link) {
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      if (boxHolds(telescope.link, x, y) || heldLink(x, y) >= 0) return;
+    }
+    onLetGoTelescope();
   };
   // The drag lives in a ref, because pointermove fires faster than React
   // re-renders and a stale `moved` flag would read a drag as a click. The
@@ -2181,7 +2203,8 @@ function PdfPage({
         const cite = citations.findIndex((c) => citationHolds(c, x, y));
         setHoveredCitation(cite);
         // Where a box is both a citation and a link, the card wins.
-        setHoveredLink(cite >= 0 ? -1 : links.findIndex((link) => boxHolds(link, x, y)));
+        const over = cite >= 0 ? -1 : links.findIndex((link) => boxHolds(link, x, y));
+        setHoveredLink(cite >= 0 || over >= 0 ? over : heldLink(x, y));
       }}
       onPointerLeave={() => {
         overRef.current = false;
@@ -2643,7 +2666,7 @@ function PdfPage({
           clip={clip}
           doc={doc}
           readOnly
-          telescope={{ ...telescope, tag, hold: holdTelescope }}
+          telescope={{ ...telescope, tag, hold: holdTelescope, keep: (kept, frame) => onDragTelescope(kept, frame) }}
           selected={false}
           onSelect={() => onFollowLink(spot)}
         />

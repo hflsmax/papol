@@ -2281,8 +2281,8 @@ export default function App() {
     return shown;
   };
   const showTelescope = (link, page, title) => {
-    setTelescope((shown) => (shown?.spot === link.spot && shown.page === page ? shown : {
-      page, title, spot: link.spot,
+    setTelescope((shown) => (shown?.link === link && shown.page === page ? shown : {
+      page, title, spot: link.spot, link,
       clips: telescopeOf(link, page).map(({ spot, tag, source, frame }, i) => ({ spot, tag, clip: { uuid: `telescope-${i}`, page, source, frame, floating: false } })),
     }));
   };
@@ -2290,6 +2290,12 @@ export default function App() {
   const keepTelescope = (link, page) => {
     setTelescope(null);
     for (const { source, frame } of telescopeOf(link, page)) createClip({ page, source, frame, floating: false });
+  };
+  // A telescope dragged off its mention is kept where it is let go: a clip
+  // of the rule, locked to the page as any new clip is.
+  const dragTelescope = (clip, frame) => {
+    setTelescope(null);
+    createClip({ page: clip.page, source: clip.source, frame, floating: false });
   };
   useEffect(() => {
     if (!telescope) return undefined;
@@ -4372,6 +4378,7 @@ export default function App() {
   const pageShowTelescope = useEvent(showTelescope);
   const pageLetGoTelescope = useEvent(letGoTelescope);
   const pageKeepTelescope = useEvent(keepTelescope);
+  const pageDragTelescope = useEvent(dragTelescope);
   const pageSelectAnchor = useEvent(pointAtAnchor);
   const pageMoveAnchor = useEvent(moveAnchor);
   const pageDrawStroke = useEvent(drawStroke);
@@ -5347,6 +5354,7 @@ export default function App() {
               onShowTelescope={pageShowTelescope}
               onLetGoTelescope={pageLetGoTelescope}
               onKeepTelescope={pageKeepTelescope}
+              onDragTelescope={pageDragTelescope}
               telescope={telescope?.page === n ? telescope : null}
               onSelectAnchor={pageSelectAnchor}
               onMoveAnchor={pageMoveAnchor}
