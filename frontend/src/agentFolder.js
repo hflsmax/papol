@@ -112,11 +112,12 @@ export async function identifierFor(printed, entry) {
   } catch {
     found = null;
   }
-  const titleBlock = found?.title_block ? { title_block: found.title_block } : {};
+  // And a scan's pages, which the upload sends on as they are.
+  const titleBlock = { ...(found?.title_block ? { title_block: found.title_block } : {}), ...(found?.scanned_pages ? { scanned_pages: found.scanned_pages } : {}) };
   if (found && (found.doi || found.arxiv_id)) return found;
   if (entry?.doi) return { doi: entry.doi, ...titleBlock };
   if (entry?.arxiv_id) return { arxiv_id: entry.arxiv_id, ...titleBlock };
-  return found?.title_block ? titleBlock : null;
+  return found?.title_block || found?.scanned_pages ? titleBlock : null;
 }
 
 // ---------------------------------------------------------------- the folder

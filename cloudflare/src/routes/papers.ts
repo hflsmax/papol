@@ -29,6 +29,8 @@ async function dropUnreferenced(env: Env, filePath: string): Promise<boolean> {
   if (await one(env.DB, "SELECT 1 FROM papers WHERE file_path = ?", filePath)) return false;
   if (await one(env.DB, "SELECT 1 FROM jobs WHERE status IN ('queued', 'running') AND json_extract(payload, '$.file_path') = ?", filePath)) return false;
   await env.FILES.delete(`${UPLOADS}${filePath}`);
+  // And a scan's better words with it, where they were fetched.
+  await env.FILES.delete(ocr.ocrKey(filePath.slice(0, 64)));
   return true;
 }
 
@@ -167,6 +169,10 @@ export function paperRoutes(router: Router) {
     if (!uploadedName.toLowerCase().endsWith(".pdf")) refuse(400, "Only PDF files are allowed");
     const digest = filePath.slice(0, 64);
     if (!(await env.FILES.head(paperKey(digest)))) refuse(404, "PDF file not found");
+    // A scan, by what the browser saw of its pages: its better words are
+    // sent for now (papers/ocr.ts), to be there when it is first opened.
+    // A hint, as the identifier is: one that names no pages starts nothing.
+    if (data.scanned_pages !== undefined) await ocr.wordsFor(env, digest, async () => user, async () => data.scanned_pages).catch(() => null);
     if (knownDoi) {
       const existing = await knownVersion(env.DB, knownDoi, digest);
       return json({ job: null, file_path: filePath, sha256: digest, ...(existing ? { existing } : {}) });
@@ -271,23 +277,9 @@ export function paperRoutes(router: Router) {
   // paper, as the PDF is; only somebody signed in sets a reading going.
   router.on("POST", "/api/papers/:name/ocr", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
-    if (await env.FILES.head(ocr.ocrKey(paper.sha256))) return json({ status: "ready", url: ocr.ocrUrl(env, paper.sha256) });
-    const user = await optionalUser(request, env);
-    if (!user || !ocr.configured(env)) return json({ status: "none" });
-    const key = `${ocr.KIND}:${paper.sha256}`;
-    const last = await one<{ status: string; created_at: string }>(env.DB, "SELECT status, created_at FROM jobs WHERE \"key\" = ? ORDER BY created_at DESC LIMIT 1", key);
-    if (last && (last.status === "queued" || last.status === "running")) return json({ status: "pending" });
-    if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 24 * 60 * 60 * 1000) return json({ status: "failed" });
-    const pages = ocr.pagesAsked((await readJson<Row>(request).catch(() => ({} as Row))).pages);
-    if (!pages) refuse(422, "pages must be the scanned pages' numbers");
-    const object = await env.FILES.head(paperKey(paper.sha256));
-    if (!object) refuse(404, "PDF for this paper is missing");
-    if (object.size > ocr.MAX_BYTES) return json({ status: "none" });
-    if ((await ocr.pagesThisMonth(env.DB)) + pages.length > ocr.MONTHLY_PAGES) return json({ status: "none" });
-    const job = enqueue(env.DB, ocr.KIND, { sha256: paper.sha256, pages }, { key, userUuid: user.uuid });
-    await batch(env.DB, [job.statement]);
-    await wake(env, [job.uuid]);
-    return json({ status: "pending" });
+    const asked = await ocr.wordsFor(env, paper.sha256, () => optionalUser(request, env), async () => (await readJson<Row>(request).catch(() => ({} as Row))).pages);
+    if (!asked) refuse(422, "pages must be the scanned pages' numbers");
+    return json(asked);
   });
 
   // Update a paper. Personal fields apply to the viewer's own copy;

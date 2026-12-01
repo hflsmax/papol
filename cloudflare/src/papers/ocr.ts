@@ -6,8 +6,10 @@
 // The PDF is never changed: its digest is its name. What is kept is a
 // second object, `uploads/<sha256>.ocr.json`, written once.
 //
-// The viewer is what knows a paper is a scan (layout.scanned), and which
-// of its pages are: it asks `POST /api/papers/:name/ocr` with those page
+// The browser is what knows a paper is a scan (layout.scanned), and which
+// of its pages are. An upload says so as it is sent (`scanned_pages` on
+// `POST /api/papers/uploaded`, from shared/printed.js), so the words are
+// sent for before the paper is first opened; and the viewer asks `POST /api/papers/:name/ocr` with those page
 // numbers. The answer is the words' address when they are kept, or that
 // they are on their way, and then a job (`ocr_paper`) is what fetches
 // them: the scanned pages, fifteen to a request, which is what Google's
@@ -25,9 +27,10 @@
 import { Buffer } from "node:buffer";
 
 import limits from "../../../config/app_limits.json";
-import { one, type Row } from "../db";
+import type { User } from "../auth";
+import { batch, one, type Row } from "../db";
 import { fileUrl, paperKey, UPLOADS } from "../files";
-import { JobError } from "../jobs/queue";
+import { enqueue, JobError, wake } from "../jobs/queue";
 
 export const KIND = "ocr_paper";
 export const VERSION = 1;
@@ -79,6 +82,35 @@ export async function pagesThisMonth(db: D1Database, at = new Date()): Promise<n
     KIND, since,
   );
   return row?.pages ?? 0;
+}
+
+export type Asked = { status: "ready"; url: string } | { status: "pending" | "failed" | "none" };
+
+// A paper's better words, asked for: where they are kept ("ready"), that
+// they are being fetched ("pending"), that the last try failed and is not
+// made again for a day ("failed"), or that there are none to be had
+// ("none": nobody signed in, the feature off, the PDF too large or the
+// month's pages spent). Asking is what sets the reading going, for the
+// pages named. The user and the pages are fetched only when they are
+// needed. Null when a reading would start but the pages are not page
+// numbers.
+export async function wordsFor(env: Env, sha256: string, who: () => Promise<User | null>, named: () => Promise<unknown>): Promise<Asked | null> {
+  if (await env.FILES.head(ocrKey(sha256))) return { status: "ready", url: ocrUrl(env, sha256) };
+  const user = await who();
+  if (!user || !configured(env)) return { status: "none" };
+  const key = `${KIND}:${sha256}`;
+  const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', key);
+  if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
+  if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 24 * 60 * 60 * 1000) return { status: "failed" };
+  const pages = pagesAsked(await named());
+  if (!pages) return null;
+  const object = await env.FILES.head(paperKey(sha256));
+  if (!object || object.size > MAX_BYTES) return { status: "none" };
+  if ((await pagesThisMonth(env.DB)) + pages.length > MONTHLY_PAGES) return { status: "none" };
+  const job = enqueue(env.DB, KIND, { sha256, pages }, { key, userUuid: user.uuid });
+  await batch(env.DB, [job.statement]);
+  await wake(env, [job.uuid]);
+  return { status: "pending" };
 }
 
 // ---------------------------------------------------------------- Google

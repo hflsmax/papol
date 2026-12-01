@@ -366,6 +366,13 @@ export interface PdfPage {
   getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[] }>;
 }
 
+// What a page draws, and how large it is, without its text: enough to say
+// whether it is a scan (layout.scanned), and much the cheaper to ask.
+export async function readDrawn(page: Pick<PdfPage, "view" | "getOperatorList">, OPS: Record<string, number>): Promise<Pick<Page, "width" | "height" | "drawn">> {
+  const [left, bottom, right, top] = page.view;
+  return { width: right - left, height: top - bottom, drawn: drawnOn(await page.getOperatorList(), OPS, page.view) };
+}
+
 export async function readPage(page: PdfPage, number: number, OPS: Record<string, number>): Promise<Page> {
   const [left, bottom, right, top] = page.view;
   const content = await page.getTextContent();

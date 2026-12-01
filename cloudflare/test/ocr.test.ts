@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { KIND, MONTHLY_PAGES, ocrKey, pagesAsked, pagesOf, pagesThisMonth } from "../src/papers/ocr";
 import type { Wakeup } from "../src/jobs/run";
-import { call, exec, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
+import { call, exec, ok, paperWithCopy, register, row, rows, sha256, uuid, type Account, type Json } from "./helpers";
 
 async function woken(id: string) {
   const batch = createMessageBatch<Wakeup>("papol-jobs", [{ id: uuid(), timestamp: new Date(), body: { job: id }, attempts: 1 }]);
@@ -131,6 +131,38 @@ describe("a scanned paper read again", () => {
       const fetched = await call("GET", ready.url);
       expect(fetched.status).toBe(200);
       expect((await fetched.json<Json>()).pages.length).toBe(17);
+    } finally {
+      Object.assign(env, { GOOGLE_OCR_KEY: undefined, GOOGLE_OCR_PROCESSOR: undefined });
+    }
+  });
+
+  it("is sent for by the upload itself, when the browser saw a scan", async () => {
+    const account = await register();
+    const service = await serviceAccount();
+    Object.assign(env, { GOOGLE_OCR_KEY: service.json, GOOGLE_OCR_PROCESSOR: PROCESSOR });
+    try {
+      // The bytes are in, and no paper is saved yet.
+      const bytes = `%PDF-1.4 ${uuid()}`;
+      const digest = await sha256(bytes);
+      await env.FILES.put(`uploads/${digest}.pdf`, bytes, { httpMetadata: { contentType: "application/pdf" } });
+      vi.stubGlobal("fetch", async () => new Response("{}", { status: 503 }));
+      const told = (pages: unknown) => ok("POST", "/api/papers/uploaded", { headers: account.headers, json: { file_path: `${digest}.pdf`, uploaded_name: "scan.pdf", scanned_pages: pages } });
+      // Pages that are no page numbers start nothing, and refuse nothing.
+      await told(["one"]);
+      expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
+      await told([1, 2, 3]);
+      await told([1, 2, 3]);
+      const jobs = await rows<Json>("SELECT uuid, payload, user_uuid FROM jobs WHERE \"key\" = ?", `${KIND}:${digest}`);
+      expect(jobs.length).toBe(1);
+      expect(JSON.parse(jobs[0].payload)).toEqual({ sha256: digest, pages: [1, 2, 3] });
+      expect(jobs[0].user_uuid).toBe(account.uuid);
+
+      google(service, []);
+      await woken(jobs[0].uuid);
+      expect(await env.FILES.head(ocrKey(digest))).not.toBeNull();
+      // Saved, the paper's words are there on its first opening.
+      await paperWithCopy(account, digest, "A scanned paper");
+      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
     } finally {
       Object.assign(env, { GOOGLE_OCR_KEY: undefined, GOOGLE_OCR_PROCESSOR: undefined });
     }

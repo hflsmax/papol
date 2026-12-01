@@ -11,10 +11,10 @@ import * as esbuild from "esbuild";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(os.tmpdir(), `papol-rules-ocr-${process.pid}.mjs`);
 await esbuild.build({
-  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages } from "./ocr"; export { buildLines } from "./layout";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
+  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages, scannedPagesIn } from "./ocr"; export { buildLines } from "./layout";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
   outfile: out, bundle: true, platform: "node", format: "esm", logLevel: "error",
 });
-const { analyzePages, lineRuns, withOcr, scannedPages, buildLines } = await import(pathToFileURL(out).href);
+const { analyzePages, lineRuns, withOcr, scannedPages, scannedPagesIn, buildLines } = await import(pathToFileURL(out).href);
 
 const WIDTH = 612, HEIGHT = 792, LEFT = 40, RIGHT = 320, MEASURE = 250, LEADING = 10.3, SIZE = 9;
 const rowsOf = (page) => buildLines(page).map((runs) => runs.map((run) => run.text).join(" | "));
@@ -204,4 +204,41 @@ test("a bracket set against a letter or inside another is the paper's notation, 
   const { analysis } = analyzePages(withOcr(scan(), ocrPaper(notation)));
   assert.deepEqual(analysis.citations.map((c) => c.label), ["[2]", "[1, 3]", "[4]", "[4]"]);
   assert.deepEqual(analysis.citations[1].keys, ["b0", "b2"]);
+});
+
+// A PDF as pdf.js hands it over, each page drawing one picture over itself
+// (a scan) or nothing.
+const OPS = { save: 1, restore: 2, transform: 3, paintImageXObject: 4 };
+function pdf(scans) {
+  const asked = [];
+  return {
+    asked,
+    numPages: scans.length,
+    getPage: async (number) => {
+      asked.push(number);
+      return {
+        view: [0, 0, WIDTH, HEIGHT],
+        getOperatorList: async () => (scans[number - 1]
+          ? { fnArray: [OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore], argsArray: [[], [WIDTH, 0, 0, HEIGHT, 0, 0], ["img"], []] }
+          : { fnArray: [], argsArray: [] }),
+      };
+    },
+  };
+}
+
+test("a PDF about to be sent is a scan by what its pages draw, and a printed one is left after its first pages", async () => {
+  assert.deepEqual(await scannedPagesIn(pdf([true, true, true, true, true]), OPS), [1, 2, 3, 4, 5]);
+  // A printed cover before the scan is no scan itself.
+  assert.deepEqual(await scannedPagesIn(pdf([false, true, true, true, true]), OPS), [2, 3, 4, 5]);
+  const printed = pdf([false, false, false, false, false, false, false, true]);
+  assert.deepEqual(await scannedPagesIn(printed, OPS), []);
+  assert.deepEqual(printed.asked, [1, 2, 3]);
+  // A printed paper with a few pictures of pages in it is not sent.
+  assert.deepEqual(await scannedPagesIn(pdf([true, true, false, false, false, false]), OPS), []);
+  // Out of time, the rest is taken to go on as the paper began.
+  let clock = 0;
+  const slow = pdf([true, true, true, true, true, true]);
+  assert.deepEqual(await scannedPagesIn(slow, OPS, { budgetMs: 10, now: () => (clock += 4) }), [1, 2, 3, 4, 5, 6]);
+  assert.ok(slow.asked.length < 6);
+  assert.deepEqual(await scannedPagesIn(pdf(Array(301).fill(true)), OPS), []);
 });

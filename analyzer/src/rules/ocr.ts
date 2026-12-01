@@ -12,7 +12,7 @@
 // paper (sizesOf), a box being drawn none too exactly.
 
 import { scannedPage } from "./layout";
-import type { Page, Run } from "./page";
+import { readDrawn, type Page, type PdfDocument, type PdfPage, type Run } from "./page";
 
 // A word the next follows with no space between says so with a fourth entry.
 export type OcrWord = [text: string, x0: number, x1: number, glued?: 1];
@@ -124,4 +124,23 @@ export function withOcr(pages: Page[], ocr: Ocr | null | undefined): Page[] {
 export function scannedPages(pages: Page[]): number[] {
   const scanned = pages.filter((page) => scannedPage(page)).map((page) => page.number);
   return scanned.length * 2 >= pages.length ? scanned : [];
+}
+
+// The same, asked of a PDF before it is sent (shared/printed.js), so its
+// better words can be sent for the moment it is: only what each page
+// draws is read. A paper whose first pages are no scans is none, and is
+// left at that. One whose reading runs past `budgetMs` is taken to go on
+// as it began, the pages not reached being scans too.
+export async function scannedPagesIn(doc: PdfDocument, OPS: Record<string, number>, { first = 3, budgetMs = 6000, most = 300, now = () => Date.now() } = {}): Promise<number[]> {
+  const count = doc.numPages;
+  if (!count || count > most) return [];
+  const started = now();
+  const scanned: number[] = [];
+  const isScan = async (number: number) => scannedPage(await readDrawn(await doc.getPage(number) as PdfPage, OPS));
+  for (let number = 1; number <= count; number += 1) {
+    if (number === Math.min(first, count) + 1 && scanned.length * 2 < number - 1) return [];
+    if (number > first && now() - started > budgetMs) { for (let rest = number; rest <= count; rest += 1) scanned.push(rest); break; }
+    if (await isScan(number)) scanned.push(number);
+  }
+  return scanned.length * 2 >= count ? scanned : [];
 }

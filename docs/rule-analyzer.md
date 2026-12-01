@@ -49,7 +49,10 @@ gone.
   only a real difference (a title, small print) left. The viewer asks for the words when a library paper is
   mostly scans (`scannedPages`), reads the paper from its own text
   meanwhile, and reads it again when the words are in
-  (`viewer/src/paperReading.js`). Off without the Worker's two Google
+  (`viewer/src/paperReading.js`). An upload sends for them sooner: the
+  browser says which pages are scans as it sends the PDF
+  (`scannedPagesIn`, by what each page draws; `shared/printed.js`), and
+  the job is queued there and then. Off without the Worker's two Google
   secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
   month.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each

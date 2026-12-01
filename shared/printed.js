@@ -13,14 +13,23 @@ import { identifierInDocument } from './identifiers.js';
 // The rules are loaded with the first PDF read, not with the page.
 const rules = () => import('../analyzer/src/rules/header.ts');
 
-// `{ doi }` or `{ arxiv_id }` with `title_block`, or null when the pages
-// print neither. `OPS` is the PDF.js build's operator list table.
+// A scan's pages, by number: what the upload sends along so that Papol can
+// have them read by a better eye at once (the Worker's papers/ocr.ts).
+// Empty for a paper that is no scan, and for one that could not be asked.
+const scannedIn = (pdf, OPS) => import('../analyzer/src/rules/ocr.ts')
+  .then(({ scannedPagesIn }) => scannedPagesIn(pdf, OPS))
+  .catch(() => []);
+
+// `{ doi }` or `{ arxiv_id }` with `title_block`, and `scanned_pages` for
+// a scan, or null when the pages print none of it and are no scan. `OPS`
+// is the PDF.js build's operator list table.
 export async function printedInDocument(pdf, OPS) {
-  const [identifier, titleBlock] = await Promise.all([
+  const [identifier, titleBlock, scanned] = await Promise.all([
     identifierInDocument(pdf),
     rules().then(({ readHeader }) => readHeader(pdf, OPS)).catch(() => null),
+    scannedIn(pdf, OPS),
   ]);
   const read = titleBlock && Object.values(titleBlock).some((value) => (Array.isArray(value) ? value.length : value)) ? titleBlock : null;
-  if (!identifier && !read) return null;
-  return { ...(identifier || {}), ...(read ? { title_block: read } : {}) };
+  if (!identifier && !read && !scanned.length) return null;
+  return { ...(identifier || {}), ...(read ? { title_block: read } : {}), ...(scanned.length ? { scanned_pages: scanned } : {}) };
 }
