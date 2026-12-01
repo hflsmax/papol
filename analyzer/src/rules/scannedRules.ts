@@ -165,19 +165,21 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
     }
     pieces.sort((a, b) => a.x0 - b.x0);
     const box = { x0: label.x0, x1: label.x1, top: label.line.top, bottom: label.line.bottom };
-    let taken = 0, formulated = false;
+    let taken = 0, formulated = false, until = Infinity;
     for (const piece of pieces) {
       // A formula read whole is the rule: only what stands hard by it
       // follows (a side condition), not the next column's equations.
       const blank = formulated ? AFTER * label.line.size : taken ? BLANK * label.line.size : FIRST * page.width;
-      if (piece.named || piece.x0 - box.x1 > blank) break;
+      // The next rule's name ends this one, clear of its box.
+      if (piece.named) { until = piece.x0 - 2 * PAD; break; }
+      if (piece.x0 - box.x1 > blank) break;
       box.x1 = Math.max(box.x1, piece.x1); box.top = Math.min(box.top, piece.top); box.bottom = Math.max(box.bottom, piece.bottom);
       taken += 1; formulated ||= piece.formal;
     }
     const rule: Rule = {
       key: `rs${rules.length}`, kind: "rule", label: `(${label.name})`, caption: label.line, page: page.number,
       x: Math.max(0, box.x0 - PAD) / page.width, y: Math.max(0, box.top - PAD) / page.height,
-      w: (Math.min(page.width, box.x1 + PAD) - Math.max(0, box.x0 - PAD)) / page.width, h: (Math.min(page.height, box.bottom + PAD) - Math.max(0, box.top - PAD)) / page.height,
+      w: (Math.min(page.width, Math.max(label.x1, Math.min(box.x1, until)) + PAD) - Math.max(0, box.x0 - PAD)) / page.width, h: (Math.min(page.height, box.bottom + PAD) - Math.max(0, box.top - PAD)) / page.height,
       name: label.name, shape: "short", bracketed: true, category: "beside", labels: [label.line],
     } as Rule;
     rules.push(rule);
