@@ -60,10 +60,30 @@ rendered_page() {
   esac
 }
 
+# The same, asked again when the application did not run. Straight after a
+# deploy a page's scripts are not always in before the browser's time is up,
+# and the page that misses differs from run to run: /signin on one, /learn on
+# the next, with nothing wrong with either. A link that is really dead is
+# dead every time it is opened, so one that runs on a later try was only
+# slow. A page that ran and chose the wrong page is an answer, and is not
+# asked again.
+TRIES="${LINK_TRIES:-3}"
+settled_page() {
+  local actual try=1
+  while :; do
+    actual="$(rendered_page "$1")"
+    case "$actual" in shell|-) ;; *) break ;; esac
+    [ "$try" -ge "$TRIES" ] && break
+    try=$((try + 1))
+    sleep "${LINK_PAUSE:-5}"
+  done
+  printf '%s' "$actual"
+}
+
 failed=0
 check() {
   local path="$1" expected="$2" actual
-  actual="$(rendered_page "$BASE$path")"
+  actual="$(settled_page "$BASE$path")"
   case "$actual" in
     "$expected") printf '    ok    %s → %s\n' "$path" "$expected" ;;
     shell) printf '    DEAD  %s was served but never ran\n' "$path"; failed=1 ;;
@@ -79,7 +99,7 @@ printf '\nOpening Papol'\''s links at %s\n' "$BASE"
 # does not render, nothing below means anything: the browser is not reaching a
 # working application, and saying "every link is dead" would be this check
 # describing its own footing rather than Papol's.
-home="$(rendered_page "$BASE/")"
+home="$(settled_page "$BASE/")"
 if [ "$home" != home ]; then
   case "$home" in
     shell) printf '\n    The home page was served but never ran.\n' >&2 ;;
