@@ -151,7 +151,9 @@ const BARE = process.env.PAPOL_FIXTURE_BARE === '1';
 
 function answer(method, path, search) {
   if (ocrBytes && method === 'POST' && path === `/papers/${PAPER.slice(0, 32)}/ocr`) return { status: 'ready', url: '/uploads/scan.ocr.json' };
-  if (path === '/auth/me') return { ...me, is_admin: false, email: 'dana@example.org' };
+  // PAPOL_FIXTURE_ADMIN=1: the reader is an admin, whom the gear offers
+  // debug mode (debug-shots.mjs).
+  if (path === '/auth/me') return { ...me, is_admin: process.env.PAPOL_FIXTURE_ADMIN === '1', email: 'dana@example.org' };
   if (NOT_KEPT && path === `/viewer/${PAPER}`) return REFUSED;
   if (BARE && path === `/viewer/${PAPER}`) return { ...paper, anchors: [] };
   if (BARE && path === `/papers/${PAPER.slice(0, 32)}/annotations` && method === 'GET') return [];
