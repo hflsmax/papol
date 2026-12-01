@@ -522,6 +522,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
 
   const rows = room?.rows ?? [];
   const mine = friends?.friends ?? [];
+  const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to.
   const who = mine.some((f) => f.user.uuid === pick.who) ? pick.who : '';
   const chosen = mine.find((f) => f.user.uuid === who)?.user;
@@ -559,6 +560,28 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                 ))}
               </ul>
             </section>
+            {/* Whom I asked and who has not accepted: each leads to their
+                nook, and the button beside them takes the request back. */}
+            {waiting.length > 0 && (
+              <section className="desk-rail-part room-sent" aria-labelledby="room-sent">
+                <div className="desk-rail-head">
+                  <h3 id="room-sent">Requests sent</h3>
+                  <span className="desk-count">{waiting.length}</span>
+                </div>
+                <ul className="room-found">
+                  {waiting.map(({ user }) => (
+                    <li key={user.uuid}>
+                      <Face user={user} />
+                      <span className="room-found-who">
+                        <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+                        {user.affiliation && <span className="room-found-where">{user.affiliation}</span>}
+                      </span>
+                      <FriendButton user={user} currentUser={currentUser} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <section className="desk-rail-part" aria-labelledby="room-kinds">
               <div className="desk-rail-head"><h3 id="room-kinds">Show</h3></div>
               <ul className="desk-rail-list">

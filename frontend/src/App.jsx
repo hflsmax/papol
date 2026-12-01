@@ -687,7 +687,7 @@ export default function App({ startupUser = null, startupError = null }) {
   }) : [];
   const desktopGroups = desktopNavigation({
     user, route, unreadCount, projects: myProjects, nook: nookState.nook, listing: desktopListing,
-    mode: loungeMode ? 'lounge' : 'nook', lounge, friends: friends?.friends ?? [], onPickLounge: pickLounge,
+    mode: loungeMode ? 'lounge' : 'nook', lounge, friends: friends?.friends ?? [], sent: friends?.sent_people ?? [], onPickLounge: pickLounge,
   });
   useDesktopShortcuts({ groups: desktopGroups, modes: desktopModeItems, onNavigate: navigate });
 

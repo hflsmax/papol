@@ -51,7 +51,7 @@ describe("becoming friends", () => {
     expect((await call("POST", `/api/friends/${ada.uuid}`, { headers: ada.headers })).status).toBe(400);
     expect((await call("POST", `/api/friends/${uuid()}`, { headers: ada.headers })).status).toBe(404);
     const asked = await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
-    expect(asked).toMatchObject({ friends: [], sent: [grace.uuid], requests: [] });
+    expect(asked).toMatchObject({ friends: [], sent: [grace.uuid], sent_people: [{ user: { uuid: grace.uuid, display_name: "Grace" }, asked_at: expect.any(String) }], requests: [] });
     // Asking twice is asking once.
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
     expect(await count("friendships")).toBe(1);
@@ -67,6 +67,7 @@ describe("becoming friends", () => {
     expect((await call("POST", `/api/friends/${grace.uuid}/accept`, { headers: ada.headers })).status).toBe(404);
     const accepted = await ok("POST", `/api/friends/${ada.uuid}/accept`, { headers: grace.headers });
     expect(accepted).toMatchObject({ friends: [{ user: { uuid: ada.uuid } }], requests: [], sent: [] });
+    expect((await friends(ada)).sent_people).toEqual([]);
     expect((await friends(ada)).friends).toMatchObject([{ user: { uuid: grace.uuid } }]);
     // The request leaves her inbox; Ada hears it was accepted.
     expect((await inbox(grace)).some((n: any) => n.kind === "friend_request")).toBe(false);

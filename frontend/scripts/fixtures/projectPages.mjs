@@ -304,7 +304,7 @@ const friendDig = {
 };
 const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, phase: 'digging', subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
 const paperOut = (p) => ({ sha256: p.sha256, title: p.title, authors: p.authors, year: p.year, journal: p.journal });
-const friendState = () => ({ friends: [{ user: ana, since: daysAgo(30) }, { user: ben, since: daysAgo(12) }], requests: [{ user: mia, asked_at: hoursAgo(4), common: [paperOut(papers[1]), paperOut(papers[2])] }], sent: [] });
+const friendState = () => ({ friends: [{ user: ana, since: daysAgo(30) }, { user: ben, since: daysAgo(12) }], requests: [{ user: mia, asked_at: hoursAgo(4), common: [paperOut(papers[1]), paperOut(papers[2])] }], sent: [], sent_people: [] });
 let friendsNow = friendState();
 const suggestionState = () => [
   { user: leo, project_count: 1, projects: [{ uuid: PROJECT, name: project.name }], mutual_count: 2 },
@@ -415,9 +415,10 @@ function answer(method, path, search, sent = {}) {
     const asked = friendsNow.requests.find((r) => r.user.uuid === friendAct[1]);
     if (friendAct[2] === '/accept' && asked) friendsNow.friends.push({ user: asked.user, since: hoursAgo(0) });
     if (friendAct[2]) friendsNow.requests = friendsNow.requests.filter((r) => r !== asked);
-    else if (method === 'POST' && who) friendsNow.sent.push(who.uuid);
+    else if (method === 'POST' && who) { friendsNow.sent.push(who.uuid); friendsNow.sent_people.unshift({ user: who, asked_at: hoursAgo(0) }); }
     else if (method === 'DELETE') {
       friendsNow.sent = friendsNow.sent.filter((uuid) => uuid !== friendAct[1]);
+      friendsNow.sent_people = friendsNow.sent_people.filter((s) => s.user.uuid !== friendAct[1]);
       friendsNow.friends = friendsNow.friends.filter((f) => f.user.uuid !== friendAct[1]);
     }
     return friendsNow;
