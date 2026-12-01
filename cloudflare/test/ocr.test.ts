@@ -118,18 +118,18 @@ describe("a scanned paper read again", () => {
       expect(asked[0].authorization).toBe("Bearer token-1");
       expect(atob(asked[0].content)).toBe(bytes);
       expect(asked[0].fieldMask).toBe("text,pages.pageNumber,pages.lines,pages.tokens");
-      // Formulas are read as formulas.
-      expect(asked[0].math).toEqual({ premiumFeatures: { enableMathOcr: true } });
+      // The plain reading: math OCR is not asked for (MATH in papers/ocr.ts).
+      expect(asked[0].math).toBeUndefined();
 
       const kept = await (await env.FILES.get(ocrKey(digest)))!.json<Json>();
-      expect(kept.version).toBe(2);
+      expect(kept.version).toBe(1);
       expect(kept.pages.map((p: Json) => p.number)).toEqual(pages);
       expect(kept.pages[16].lines).toEqual([{ box: [0.1, 0.1, 0.3, 0.12], words: [["Page", 0.1, 0.2], ["17", 0.22, 0.3]] }]);
 
       // Kept words are anyone's who can open the paper, and are fetched
       // from where the answer says.
       const ready = await ask(null, digest, []);
-      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr2.json` });
+      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
       const fetched = await call("GET", ready.url);
       expect(fetched.status).toBe(200);
       expect((await fetched.json<Json>()).pages.length).toBe(17);
@@ -164,7 +164,7 @@ describe("a scanned paper read again", () => {
       expect(await env.FILES.head(ocrKey(digest))).not.toBeNull();
       // Saved, the paper's words are there on its first opening.
       await paperWithCopy(account, digest, "A scanned paper");
-      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr2.json` });
+      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
     } finally {
       Object.assign(env, { GOOGLE_OCR_KEY: undefined, GOOGLE_OCR_PROCESSOR: undefined });
     }

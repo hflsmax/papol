@@ -40,8 +40,10 @@ const reread = (name: string) => name[0] + name.slice(1).replace(/[lI]/g, "1").r
 // between them); how wide a blank the rule's row may have, in sizes, and
 // how far its first piece may stand from the name, in the page's width;
 // and how wide once a formula read whole is in it; how far apart, in
-// sizes, two names of one figure stand at most.
-const REACH = 1.15, BLANK = 9, AFTER = 3, FIRST = 0.35, FIGURE = 8, PAD = 2;
+// sizes, two names of one figure stand at most; how far over or under
+// the row a line stacked on it may stand off it, and how far from the
+// name's middle at most.
+const REACH = 1.15, BLANK = 9, AFTER = 3, FIRST = 0.35, FIGURE = 8, PAD = 2, STACK = 0.8, TALLEST = 4;
 
 // Where a line reaches down the page: by the box a better eye drew round
 // it where it gave one, a fraction standing taller than the line's size
@@ -123,10 +125,11 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
   // one figure with one the text cites: "(types)" and "(labels)" heading
   // a grammar's rows are cited by no one.
   const kept = new Set<Label>();
+  const figureOf = new Map<Label, Label[]>();
   for (const number of pages) {
     const here = labels.filter((l) => l.line.page === number).sort((a, b) => a.middle - b.middle);
     let figure: Label[] = [];
-    const close = () => { if (figure.some((l) => cited.has(l.name))) for (const l of figure) kept.add(l); figure = []; };
+    const close = () => { if (figure.some((l) => cited.has(l.name))) for (const l of figure) { kept.add(l); figureOf.set(l, figure); } figure = []; };
     for (const l of here) {
       const last = figure[figure.length - 1];
       if (last && l.middle - last.middle > FIGURE * Math.max(l.line.size, last.line.size)) close();
@@ -139,8 +142,9 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
   const rules: Rule[] = [];
   const byName = new Map<string, Rule[]>();
   const all = [...kept].sort((a, b) => a.line.page - b.line.page || a.middle - b.middle || a.x0 - b.x0);
-  for (const label of all) {
+  const measure = (label: Label, strict: boolean) => {
     const page = layout.pages[label.line.page - 1];
+    const gutter = guttered.get(page.number);
     const reach = REACH * Math.min(label.line.size, layout.bodySize);
     // What is set level with the name and after it: the rest of its own
     // line, and the lines beside it, each up to the next name.
@@ -173,9 +177,54 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
       // The next rule's name ends this one, clear of its box.
       if (piece.named) { until = piece.x0 - 2 * PAD; break; }
       if (piece.x0 - box.x1 > blank) break;
+      // Over the gutter between the page's columns only hard by: what
+      // stands level in the next column is another figure's.
+      if (strict && gutter && box.x1 <= gutter[0] && piece.x0 >= gutter[1] && piece.x0 - box.x1 > AFTER * label.line.size) break;
       box.x1 = Math.max(box.x1, piece.x1); box.top = Math.min(box.top, piece.top); box.bottom = Math.max(box.bottom, piece.bottom);
       taken += 1; formulated ||= piece.formal;
     }
+    // What is stacked on the row: a line hard over or under what is
+    // taken, across it, and nearer this name than any other, is the
+    // rule's too (a conclusion set a little low under its bar), a line
+    // of running text aside.
+    const from = label.x1;
+    for (let grown = taken > 0; grown;) {
+      grown = false;
+      for (const line of page.lines) {
+        if (line.furniture || skip.has(line) || line === label.line || prose(line.text) || others.some((o) => o.line === line)) continue;
+        const r = reachOf(line);
+        const middle = (r.top + r.bottom) / 2;
+        if (r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5) continue;
+        const gap = Math.max(r.top - box.bottom, box.top - r.bottom);
+        const across = Math.min(line.x1, box.x1) - Math.max(line.x0, from);
+        if (gap > STACK * label.line.size || across < 0.5 * Math.min(line.x1 - line.x0, box.x1 - from)) continue;
+        if (line.x0 < from - label.line.size || line.x1 > Math.min(box.x1, until) + BLANK * label.line.size) continue;
+        const away = Math.abs(middle - label.middle);
+        if (away > TALLEST * label.line.size || others.some((o) => Math.abs(middle - o.middle) < away)) continue;
+        box.x1 = Math.max(box.x1, line.x1); box.top = Math.min(box.top, r.top); box.bottom = Math.max(box.bottom, r.bottom);
+        grown = true;
+      }
+    }
+    return { box, until };
+  };
+  // The blank between a two-column page's columns, by its running text.
+  const guttered = new Map<number, [number, number]>();
+  for (const page of layout.pages) {
+    if (!pages.has(page.number)) continue;
+    const text = page.lines.filter((l) => !l.furniture && prose(l.text));
+    const left = text.filter((l) => l.x1 < page.width * 0.52), right = text.filter((l) => l.x0 > page.width * 0.48);
+    if (left.length < 3 || right.length < 3) continue;
+    const from = Math.max(...left.map((l) => l.x1)), to = Math.min(...right.map((l) => l.x0));
+    if (to - from > 0.5 * layout.bodySize) guttered.set(page.number, [from, to]);
+  }
+  // A figure set across both columns is known by a rule of its own that
+  // reaches over the gutter with no such blank; in one, a row broken by
+  // a misreading may still reach over it ("(H4) [ … Ĥ").
+  const strictly = new Map(all.map((label) => [label, measure(label, true)]));
+  const across = (label: Label) => { const g = guttered.get(label.line.page); return Boolean(g) && strictly.get(label)!.box.x1 > g![1]; };
+  for (const label of all) {
+    const page = layout.pages[label.line.page - 1];
+    const { box, until } = (figureOf.get(label) ?? []).some(across) ? measure(label, false) : strictly.get(label)!;
     const rule: Rule = {
       key: `rs${rules.length}`, kind: "rule", label: `(${label.name})`, caption: label.line, page: page.number,
       x: Math.max(0, box.x0 - PAD) / page.width, y: Math.max(0, box.top - PAD) / page.height,

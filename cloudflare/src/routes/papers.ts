@@ -30,8 +30,7 @@ async function dropUnreferenced(env: Env, filePath: string): Promise<boolean> {
   if (await one(env.DB, "SELECT 1 FROM jobs WHERE status IN ('queued', 'running') AND json_extract(payload, '$.file_path') = ?", filePath)) return false;
   await env.FILES.delete(`${UPLOADS}${filePath}`);
   // And a scan's better words with it, where they were fetched.
-  await env.FILES.delete(ocr.ocrKey(filePath.slice(0, 64)));
-  await env.FILES.delete(ocr.firstOcrKey(filePath.slice(0, 64)));
+  await env.FILES.delete(ocr.ocrKeys(filePath.slice(0, 64)));
   return true;
 }
 

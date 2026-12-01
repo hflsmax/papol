@@ -38,7 +38,7 @@ gone.
   Google's reading of a scan (`cloudflare/src/papers/ocr.ts`: an
   `ocr_paper` job sends the scanned pages to Document AI, fifteen a
   request, and keeps each page's lines and words beside the PDF as
-  `uploads/<sha256>.ocr2.json`, read with math OCR on), the viewer gives the rules those words as
+  `uploads/<sha256>.ocr.json`), the viewer gives the rules those words as
   the page's runs in place of the text the scanner's OCR left in the PDF
   (`withOcr`). Each of Google's lines is one run — its words with the
   spaces Google read between them, every character placed inside its own
@@ -67,8 +67,14 @@ gone.
   with its formulas as formulas, each formula's own box: Google's math
   OCR returns a rule as one `\frac`, premises, bar and conclusion in one
   box, where the row alone lost (embed)'s conclusion and ran (trans) into
-  the next column's equations. The rules `inference.ts` finds on a
-  scanned page are dropped.
+  the next column's equations. Both are now read right from the plain
+  words as well: a line stacked hard over or under the row is the rule's,
+  and a row does not jump the gutter between a page's columns unless its
+  figure is set across both. So math OCR is off (`MATH` in
+  `cloudflare/src/papers/ocr.ts`): on the library's five scans it changed
+  no heading, reference, citation, figure or rule, only how a formula in
+  a sentence is spelt, at four times the price a page. The rules
+  `inference.ts` finds on a scanned page are dropped.
 - `latex.ts` — a formula as Google's math OCR writes it, as the text the
   rules read: `\tau^{\prime}` is "τ′", a fraction its numerator, a slash
   and its denominator. Google runs a command into the letters after it

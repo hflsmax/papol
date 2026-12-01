@@ -33,11 +33,16 @@ import { fileUrl, paperKey, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 
 export const KIND = "ocr_paper";
-// The reading's second form: Google reads formulas as formulas (its math
-// OCR, a premium feature of the same processor), and a formula says so
-// with where it stands down the page.
-export const VERSION = 2;
-export const ENGINE = "google-document-ocr-math";
+// Whether Google reads formulas as formulas (its math OCR, a premium
+// feature of the same processor: each formula one word in LaTeX with its
+// own box). Off: tried on the library's five scans, it changed no heading,
+// citation, figure or rule the rules find from the plain reading, only how
+// a formula in a sentence is spelt, and costs four times the page. The
+// reading with it on is the second form, kept under its own name, so a
+// paper is read again when this changes.
+export const MATH = false;
+export const VERSION = MATH ? 2 : 1;
+export const ENGINE = MATH ? "google-document-ocr-math" : "google-document-ocr";
 
 // Google's online door takes fifteen pages a request.
 export const PAGES_PER_REQUEST = 15;
@@ -52,13 +57,13 @@ const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 // "pages.lines.layout".
 const FIELDS = "text,pages.pageNumber,pages.lines,pages.tokens";
 
-// Kept under the form's number, so a paper read in an older form is read
-// again in this one.
+// Kept under the form's number where it is not the first, so a paper read
+// in one form is read again in the other.
 export function ocrKey(sha256: string): string {
-  return `${UPLOADS}${sha256}.ocr${VERSION}.json`;
+  return `${UPLOADS}${sha256}.ocr${VERSION === 1 ? "" : VERSION}.json`;
 }
-// Where the first form was kept, without a number.
-export const firstOcrKey = (sha256: string): string => `${UPLOADS}${sha256}.ocr.json`;
+// Every name a paper's words may be kept under, for when it is dropped.
+export const ocrKeys = (sha256: string): string[] => [`${UPLOADS}${sha256}.ocr.json`, `${UPLOADS}${sha256}.ocr2.json`];
 
 // Where the kept words are fetched from: the bucket, or the Worker's own
 // route to the same key.
@@ -252,7 +257,7 @@ async function readPages(env: Env, token: string, content: Uint8Array, pages: nu
   const name = env.GOOGLE_OCR_PROCESSOR!;
   const location = PROCESSOR.exec(name)?.[1];
   if (!location) throw new JobError("GOOGLE_OCR_PROCESSOR is not a processor's name (projects/…/locations/…/processors/…)");
-  const tail = `","mimeType":"application/pdf"},"fieldMask":${JSON.stringify(FIELDS)},"processOptions":${JSON.stringify({ individualPageSelector: { pages }, ocrConfig: { premiumFeatures: { enableMathOcr: true } } })}}`;
+  const tail = `","mimeType":"application/pdf"},"fieldMask":${JSON.stringify(FIELDS)},"processOptions":${JSON.stringify({ individualPageSelector: { pages }, ...(MATH ? { ocrConfig: { premiumFeatures: { enableMathOcr: true } } } : {}) })}}`;
   const response = await fetch(`https://${location}-documentai.googleapis.com/v1/${name}:process`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json; charset=utf-8" },

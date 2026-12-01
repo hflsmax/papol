@@ -283,6 +283,31 @@ test("a rule read with its formula as a formula is boxed by the formula's own bo
   assert.equal(analysis.links.filter((l) => found.some((f) => f.key === l.float)).length, 2);
 });
 
+test("a rule read from plain words keeps the conclusion stacked under its row and stays in its column (rule.scan.box)", () => {
+  let at = 0;
+  const rules = (top) => {
+    at = top;
+    return [
+      // A conclusion set a hair too low to be level with the name.
+      line("(embed)", LEFT, top + 12), line("Γ ⊢ e : τ' Γ ⊢ τ' ≤ τ", LEFT + 60, top + 8), line("Γ ⊢ [e] : Δ(τ)", LEFT + 75, top + 22.6),
+      // Another figure's equation level with a rule, in the next column.
+      line("(trans)", LEFT, top + 60), line("Δ ⊢ τ' ≤ τ'' Δ ⊢ τ'' ≤ τ'", LEFT + 150, top + 60), line("erase(c) = c", RIGHT + 2, top + 60),
+      ...paragraph(RIGHT, top + 100, [
+        "The rule (embed) uses the relation to make sure that each",
+        "type is known and by (trans) it follows that the judgment",
+        "says of the structure of the derivation of the judgment and",
+        "interactive agents which we formalize in the language itself",
+      ]),
+    ];
+  };
+  const { analysis } = analyzePages(withOcr(scan(), ocrPaper(rules)));
+  const found = analysis.floats.filter((f) => f.kind === "rule");
+  assert.deepEqual(found.map((f) => f.label), ["(embed)", "(trans)"]);
+  const [embed, trans] = found.map((f) => ({ x0: f.x * WIDTH, x1: (f.x + f.w) * WIDTH, top: f.y * HEIGHT, bottom: (f.y + f.h) * HEIGHT }));
+  assert.ok(embed.bottom >= at + 22.6, JSON.stringify(embed));
+  assert.ok(trans.x1 > LEFT + 200 && trans.x1 < RIGHT - 10, JSON.stringify(trans));
+});
+
 // A PDF as pdf.js hands it over, each page drawing one picture over itself
 // (a scan) or nothing.
 const OPS = { save: 1, restore: 2, transform: 3, paintImageXObject: 4 };
