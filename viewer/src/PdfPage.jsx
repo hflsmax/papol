@@ -400,19 +400,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     event.stopPropagation();
     const gesture = gestureRef.current;
     gestureRef.current = null;
-    // A telescope dragged is kept where it is let go, as a clip that floats
-    // with the viewport: its frame as a fraction of the reading pane.
-    if (telescope && gesture && draggedRef.current && rootRef.current) {
-      const element = rootRef.current.getBoundingClientRect();
-      const pane = rootRef.current.closest('.pages').getBoundingClientRect();
-      const w = Math.min(0.9, element.width / pane.width);
-      const h = Math.min(0.9, element.height / pane.height);
-      telescope.keep(clip, {
-        x: Math.min(1 - w, Math.max(0, (element.left - pane.left) / pane.width)),
-        y: Math.min(1 - h, Math.max(0, (element.top - pane.top) / pane.height)),
-        w,
-        h,
-      });
+    // A telescope dragged is kept where it is let go, as a clip locked to
+    // the page it is on.
+    if (telescope && gesture && draggedRef.current) {
+      telescope.keep(clip, gesture.lastFrame);
       return;
     }
     if (gesture?.kind === 'move' && rootRef.current) {

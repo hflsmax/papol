@@ -2270,10 +2270,10 @@ export default function App() {
     for (const { source, frame } of telescopeOf(link, page)) createClip({ page, source, frame, floating: false });
   };
   // A telescope dragged off its mention is kept where it is let go: a clip
-  // of the rule that floats with the viewport.
+  // of the rule, locked to the page as any new clip is.
   const dragTelescope = (clip, frame) => {
     setTelescope(null);
-    createClip({ page: clip.page, source: clip.source, frame, floating: true });
+    createClip({ page: clip.page, source: clip.source, frame, floating: false });
   };
   useEffect(() => {
     if (!telescope) return undefined;
