@@ -193,51 +193,41 @@ ${commonStyles}
 @media (max-width: 560px) {
   .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
 }
-.paper-own-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
-.form-group > .checkbox-row.inline.author-check { margin-top: var(--space-2); }
-/* A kept paper's jacket opens on two rows that share both edges: the
-   actions, with the pin and the bin at their far end; then where the paper
-   is filed (shelf, tags). Who else keeps it has a quiet line of its own
-   under them. */
-.paper-actions-row { display: flex; align-items: flex-end; gap: var(--space-4); }
-.paper-actions-row > .paper-actions { flex: 1; min-width: 0; }
-/* The actions keep their even width while there is room and give it up,
-   down to their words, before any of them wraps. */
-.paper-actions-row > .paper-actions > * { flex: 0 1 7.5rem; min-width: max-content; }
-.paper-actions-row > .paper-actions > .button,
-.paper-actions-row > .paper-actions > button { width: auto; }
-.paper-actions-row > .paper-actions > * > button { width: 100%; }
-.paper-info > .paper-actions-row:first-child > .paper-actions { margin-top: 0; }
+/* A kept paper's jacket opens on one row: the actions, each a glyph in a
+   square button; where the paper is filed, its shelf and its tags; and at
+   the far end the pin and the bin. Who else keeps it has a quiet line of
+   its own under them. */
+.paper-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.paper-info > .paper-actions-row:first-child { margin-top: 0; }
+.paper-actions-row > .paper-actions { flex: none; gap: var(--space-2); margin: 0; }
+.paper-actions-row > .paper-actions > * { flex: none; }
+/* An action known by its glyph: named by its title and its aria-label. */
+.paper-jacket .paper-actions .glyph-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; width: 42px; min-width: 0; height: 34px; padding: 0; }
+.paper-actions-row > .paper-actions > :not(.glyph-action):not(.share-control) { width: auto; }
+.paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* The pin and the bin are squares as tall as the actions; the bin's glyph,
    not its square, ends on the panel's right edge. */
 .paper-actions-row > .own-tools { margin-left: auto; margin-right: -8px; gap: var(--space-2); }
 .paper-jacket .own-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; }
-/* A link among the actions is centred by its capitals as the buttons are
-   (see --cap-room), so every label sits on one line. */
-@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
-  @media (min-width: 561px) { .paper-jacket .paper-actions > a.button { --cap-room: calc((1lh - 1cap) / 2); padding-block: calc(6px + var(--cap-room)); text-box: trim-both cap alphabetic; } }
-}
 .own-tools-narrow { display: none; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
 .icon-button.danger-icon.is-quiet { color: var(--ink-faint); }
 .icon-button.danger-icon.is-quiet:hover:not(:disabled),
 .icon-button.danger-icon.is-quiet:focus-visible { color: var(--red); }
-/* The top is one block: its rows sit close, and the fields under it start
-   after a wider gap. */
-.paper-actions-row + .paper-own-row { justify-content: flex-start; margin: var(--space-3) 0 0; }
+/* The top is one block: the fields under it start after a wider gap. */
 .paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
 .paper-jacket .paper-info > .inline-thought { margin-top: var(--space-5); }
-.paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 28rem); margin: 0; }
-.paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
+.paper-actions-row > .paper-tags { flex: 1 1 10rem; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 24rem); margin: 0; }
+.paper-actions-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
 /* The tags are the app's own tag box, as tall as the shelf's dropdown and
    bordered as it is, led by a "#". Only a chip's "×" removes it. */
-.paper-own-row > .paper-tags .tag-editor { min-height: 34px; border-color: var(--line-strong); }
-.paper-own-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 7px; }
-.paper-own-row > .paper-tags .tag-editor .tag-chip:hover { border-color: var(--accent-line); color: var(--accent-strong); }
-.paper-own-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
-.paper-own-row > .paper-tags .tag-chip-x:hover:not(:disabled),
-.paper-own-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
-.paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
+.paper-actions-row > .paper-tags .tag-editor { min-height: 34px; border-color: var(--line-strong); }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 7px; }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip:hover { border-color: var(--accent-line); color: var(--accent-strong); }
+.paper-actions-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
+.paper-actions-row > .paper-tags .tag-chip-x:hover:not(:disabled),
+.paper-actions-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
+.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -2586,22 +2576,21 @@ ${inDark([[
    first of an odd number taking a row to itself, so none is left alone
    beside a gap; and a menu opens under the whole block, as wide as it. */
 @media (max-width: 560px) {
-  .paper-own-row { gap: var(--space-3); }
-  .paper-own-row > .detail-toggle { flex: 1 1 100%; margin-left: 0; gap: var(--space-2); }
-  .paper-actions-row { display: block; }
+  .paper-actions-row { gap: var(--space-3) var(--space-2); }
+  .paper-actions-row > .paper-filing { flex: 1 1 100%; gap: var(--space-2); }
   .paper-actions-row > .own-tools { display: none; }
   .own-tools-narrow { display: contents; }
-  .paper-own-row > .paper-tags { flex: 1 1 100%; }
-  .paper-own-row > .paper-tags .tag-editor { min-height: 40px; }
-  .paper-own-row .paper-shelf-picker { flex: 1; min-width: 0; gap: var(--space-2); }
+  .paper-actions-row > .paper-tags { flex: 1 1 100%; max-width: none; }
+  .paper-actions-row > .paper-tags .tag-editor { min-height: 40px; }
+  .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
   /* Sixteen pixels in a field is what keeps iOS from zooming the page when
      the field is focused. */
-  .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
-  .paper-own-row > .paper-tags .tag-editor .tag-input { font-size: 16px; }
-  .paper-own-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-editor .tag-input { font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
+  .paper-actions-row .paper-filing .icon-button, .paper-actions-row .paper-filing .pin-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
   /* The bin's glyph, not its touch area, ends on the panel's right edge. */
-  .paper-own-row .detail-toggle > .icon-button:last-child { margin-right: -10px; }
+  .paper-actions-row .paper-filing .icon-button:last-child { margin-right: -10px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
@@ -2621,6 +2610,10 @@ ${inDark([[
     font-size: var(--fs-sm);
   }
   .paper-jacket .paper-actions .share-menu { left: 0; right: 0; width: auto; }
+  /* A kept paper's actions are one line of glyphs, each an equal share of it. */
+  .paper-jacket .paper-actions-row > .paper-actions { flex: 1 1 100%; display: flex; margin-top: 0; }
+  .paper-jacket .paper-actions-row > .paper-actions > * { flex: 1 1 0; }
+  .paper-jacket .paper-actions-row > .paper-actions .glyph-action { display: grid; width: 100%; height: 44px; }
 }
 
 .share-control {

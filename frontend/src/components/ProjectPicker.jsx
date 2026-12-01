@@ -1,3 +1,4 @@
+import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import React, { useRef, useState } from 'react';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import { addPaperToProject, createProject, listProjects } from '../../../shared/api/projects.js';
@@ -79,8 +80,8 @@ export default function ProjectPicker({ paper, onThought }) {
 
   return (
     <div className="share-control" ref={ref}>
-      <button type="button" aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
-        Add to project <span aria-hidden="true">▾</span>
+      <button type="button" className="glyph-action" aria-label="Add to project" title="Add to project" aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
+        <ActionGlyph name="project" />
       </button>
       {open && (
         <div className="share-menu project-picker" role="menu">

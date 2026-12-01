@@ -25,6 +25,7 @@ import { authorList } from '../paperFormat';
 import { applyChanges, foundFields, metadataCandidates, metadataChanges } from '../metadataReview.js';
 import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
+import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { VISIBILITY_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -984,8 +985,9 @@ export default function PaperJacket({
             </>
           )}
 
-          {/* The actions lead; at their far end, the pin and the bin. Under
-              them, where the paper is filed and who else keeps it. */}
+          {/* One row: the actions, as glyphs; where the paper is filed, its
+              shelf and tags; and at the far end, the pin and the bin. Who
+              else keeps it follows under them. */}
           <div className="paper-actions-row">
             <div className="paper-actions">
               {/* Reading does not wait for the paper to be taken: the viewer
@@ -995,8 +997,10 @@ export default function PaperJacket({
                   carries the weight. */}
               {currentUser && viewerHref() && (
                 <a
-                  className={hasEntry ? 'button primary' : 'button'}
+                  className={hasEntry ? 'button primary glyph-action' : 'button glyph-action'}
                   href={viewerHref()}
+                  aria-label="Read"
+                  title="Read"
                   data-document
                   onClick={(event) => {
                     if (!onRead || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -1004,7 +1008,7 @@ export default function PaperJacket({
                     openViewer();
                   }}
                 >
-                  Read
+                  <ActionGlyph name="read" />
                 </a>
               )}
               {!currentUser && (
@@ -1046,9 +1050,11 @@ export default function PaperJacket({
                   kept: this Mac's store, Papol's own origin, or the bucket. */}
               {paper.file_path && (
                 <a
-                  className="button"
+                  className="button glyph-action"
                   href={pdfHref(paper)}
                   download={pdfFileName(paper)}
+                  aria-label={savingPdf ? 'Downloading…' : 'Download'}
+                  title={savingPdf ? 'Downloading…' : 'Download'}
                   aria-busy={savingPdf || undefined}
                   onClick={(event) => {
                     if (!localPdf && !hostedPdf) return;
@@ -1057,11 +1063,11 @@ export default function PaperJacket({
                     else saveHostedPdf();
                   }}
                 >
-                  {savingPdf ? 'Downloading…' : 'Download'}
+                  <ActionGlyph name="download" />
                 </a>
               )}
               {hasEntry && (
-                <button onClick={startMetadataEdit}>Edit</button>
+                <button className="glyph-action" aria-label="Edit details" title="Edit details" onClick={startMetadataEdit}><ActionGlyph name="edit" /></button>
               )}
               {currentUser && !hasEntry && (
                 /* The actual next step, so it carries the weight. */
@@ -1073,6 +1079,9 @@ export default function PaperJacket({
                 <div className="share-control" ref={shareControlRef}>
                   <button
                     type="button"
+                    className="glyph-action"
+                    aria-label="Share"
+                    title="Share"
                     aria-expanded={shareOpen}
                     aria-haspopup="menu"
                     onClick={() => {
@@ -1080,7 +1089,7 @@ export default function PaperJacket({
                       setShareOpen((open) => !open);
                     }}
                   >
-                    Share <span aria-hidden="true">▾</span>
+                    <ActionGlyph name="share" />
                   </button>
                   {shareOpen && (
                     <div className="share-menu share-links-menu" role="menu">
@@ -1167,17 +1176,15 @@ export default function PaperJacket({
                 <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
               )}
             </div>
-            {hasEntry && <div className="detail-toggle own-tools">{ownTools}</div>}
-          </div>
-          {hasEntry && (
-            <div className="paper-own-row">
-              <div className="detail-toggle">
+            {hasEntry && (
+              <div className="detail-toggle paper-filing">
                 {shelfPicker}
                 <span className="own-tools-narrow">{ownTools}</span>
               </div>
-              {tagsField}
-            </div>
-          )}
+            )}
+            {tagsField}
+            {hasEntry && <div className="detail-toggle own-tools">{ownTools}</div>}
+          </div>
 
           {/* A link out is a state of this paper, not an item in a menu.
               It stays on the page so that nothing the user does to the
