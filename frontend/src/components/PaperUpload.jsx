@@ -473,7 +473,7 @@ export default function PaperUpload({
           </div>
 
           {!localImport && <div className="form-group upload-public-field upload-public-thought">
-            <label htmlFor="upload-paper-thought">One-sentence thought</label>
+            <label htmlFor="upload-paper-thought">How it matters</label>
             <div className="upload-public-card">
               <input
                 id="upload-paper-thought"
@@ -482,7 +482,7 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your public one-line take on this paper"
+                placeholder="Your public one-line reason for keeping this paper"
               />
             </div>
           </div>}

@@ -134,7 +134,7 @@ Scale (use the nearest step, never a bespoke rem value):
 | `--fs-3xl` | 1.5rem | Brand wordmark |
 | `--fs-hero` | 2.1rem | Home hero only |
 
-Section kickers ("Your ratings", "My thought", mini-titles) are
+Section kickers ("My ratings", "How it matters", mini-titles) are
 `font-variant: small-caps` with slight letter-spacing at `--fs-sm`/`--fs-xs`.
 
 ## Shape
@@ -703,10 +703,11 @@ is a dig: one person's writing about one thing, under the one spade pin.
 ## Voice
 
 Labels that *name* the user's own content say **my**: "My nook",
-"My ratings", "My thought", "My expertise", "Add to my nook".
+"My ratings", "My expertise", "Add to my nook". The one exception is the
+thought, whose label asks its question instead: "How it matters".
 
 Prose that *speaks to* the user says **you/your**: placeholders ("Your
-one-line take on this paper"), warnings ("your changes apply to this paper
+one-line reason for keeping this paper"), warnings ("your changes apply to this paper
 for every user"), confirmations ("Your ratings and notes will be
 deleted"), empty states, and notices.
 

@@ -1193,7 +1193,7 @@ export default function PaperJacket({
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
               <h4 className="kicker">
-                My thought
+                How it matters
                 {visibilityChip('thought_public')}
                 {!editingThought && paper.thought && (
                   <button
@@ -1215,7 +1215,7 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your one-line take on this paper"
+                    placeholder="Your one-line reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setEditingThought(false);
@@ -1240,7 +1240,7 @@ export default function PaperJacket({
                     setEditingThought(true);
                   }}
                 >
-                  Add a one-sentence thought
+                  Say how it matters
                 </button>
               )}
             </div>
