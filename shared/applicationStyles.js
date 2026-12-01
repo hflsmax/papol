@@ -219,9 +219,21 @@ ${commonStyles}
    few words more, with no tinted card round it. */
 .paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 28rem); margin: 0; }
 .paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
-.paper-own-row > .paper-tags .tag-editor { min-height: 32px; border-color: var(--line-strong); }
-.paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
-.paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-soft); }
+/* No box: the tags are written out as words, each behind its "#", and the
+   next one is typed after the last. A line under them shows only while
+   one is being typed. */
+.paper-own-row > .paper-tags .tag-editor { align-items: baseline; min-height: 32px; padding: 0; gap: 4px var(--space-2); border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; }
+.paper-own-row > .paper-tags .tag-editor:focus-within { border-bottom-color: var(--accent); box-shadow: none; }
+.paper-own-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 0; border: 0; background: none; color: var(--ink-soft); --cap-room: 0px; }
+.paper-own-row > .paper-tags .tag-editor .tag-chip:hover,
+.paper-own-row > .paper-tags .tag-editor .tag-chip:focus-visible { color: var(--red); }
+.paper-own-row > .paper-tags .tag-chip-x { margin-left: 4px; color: var(--ink-faint); opacity: 0; }
+.paper-own-row > .paper-tags .tag-chip:hover .tag-chip-x,
+.paper-own-row > .paper-tags .tag-chip:focus-visible .tag-chip-x { color: inherit; opacity: 1; }
+@media (hover: none) { .paper-own-row > .paper-tags .tag-chip-x { opacity: 1; } }
+.paper-own-row > .paper-tags .tag-add-mark { margin-right: calc(1px - var(--space-2)); }
+.paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; padding: 3px 0; border: 0; background: none; }
+.paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-faint); }
 /* In the Mac jacket the tags' row follows the journal's line. */
 .metadata + .paper-own-row { margin-top: var(--space-2); }
 .app:has(.nook-desk) .way { gap: 0; }
@@ -1375,9 +1387,13 @@ ${inDark([[
 .shelf-palette button:hover, .shelf-palette button:focus-visible { background: var(--paper); }
 .shelf-palette button.active { color: var(--ink); font-weight: 600; }
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
-.paper-shelf-picker { display: inline-flex; align-items: center; gap: 6px; }
-.paper-shelf-picker label { color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
-.paper-shelf-picker select { max-width: 12rem; padding: 5px 30px 5px 7px; border: 1px solid var(--line-strong); border-radius: var(--radius); background-color: var(--card); color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
+/* The shelf a paper is on, as a pill led by the shelf's dot. */
+.paper-shelf-picker { display: inline-flex; align-items: center; gap: 0; padding-left: 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-sunken); }
+.paper-shelf-picker:hover { border-color: var(--line-strong); }
+.paper-shelf-picker:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.paper-shelf-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-faint); }
+.paper-shelf-picker select { max-width: 12rem; padding: 5px 28px 5px 7px; border: 0; border-radius: 999px; background-color: transparent; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
+.paper-shelf-picker select:focus { outline: 0; box-shadow: none; }
 
 .search-bar {
   margin-bottom: 12px;

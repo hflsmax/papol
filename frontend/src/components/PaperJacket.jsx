@@ -611,8 +611,10 @@ export default function PaperJacket({
   // What is the member's own about the paper: its shelf, its removal, and
   // whether they wrote it.
   const shelfPicker = hasEntry && (
-    <span className="hint-anchor paper-shelf-picker">
-      <label htmlFor="paper-shelf">Shelf:</label>
+    <span className="hint-anchor paper-shelf-picker" title="Shelf">
+      {/* The shelf is known by its dot, as in the list of shelves. */}
+      <span className="paper-shelf-dot" style={{ background: shelves.find((shelf) => shelf.uuid === paper.shelf_uuid)?.color }} aria-hidden="true" />
+      <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
       <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
         {shelves.map((shelf) => (
           <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
@@ -670,7 +672,6 @@ export default function PaperJacket({
       <div className="tag-editor-card">
         <div className="tag-picker">
           <div className="tag-editor">
-            <span className="tag-option-mark" aria-hidden="true">#</span>
             {paper.tags.map((tag) => (
               <button
                 type="button"
@@ -681,8 +682,10 @@ export default function PaperJacket({
                   loadPaper();
                 }}
                 title="Remove tag from this paper"
-              >{tag.name} ×</button>
+                aria-label={`Remove tag ${tag.name}`}
+              ><span className="tag-option-mark" aria-hidden="true">#</span>{tag.name}<span className="tag-chip-x" aria-hidden="true">×</span></button>
             ))}
+            <span className="tag-option-mark tag-add-mark" aria-hidden="true">#</span>
             <input
               className="tag-input"
               value={tagDraft}
