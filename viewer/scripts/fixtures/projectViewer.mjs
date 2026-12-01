@@ -25,6 +25,10 @@ const ben = user(BEN, 'Ben Hall', 'Leiden Observatory');
 // paper with named rules, for telescope-shots.mjs): PAPOL_FIXTURE_PDF names it.
 const pdfFile = process.env.PAPOL_FIXTURE_PDF || fileURLToPath(new URL('../../../frontend/scripts/fixtures/attention.pdf', import.meta.url));
 const pdfBytes = readFileSync(pdfFile);
+// PAPOL_FIXTURE_OCR names a scan's pages as a better eye read them (the
+// file the Worker keeps beside a scanned PDF): the paper's better words are
+// then ready when the viewer asks (scan-text-smoke.mjs).
+const ocrBytes = process.env.PAPOL_FIXTURE_OCR ? readFileSync(process.env.PAPOL_FIXTURE_OCR) : null;
 export const PAPER = 'f1'.repeat(32);
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
@@ -146,6 +150,7 @@ const REFUSED = Symbol('refused');
 const BARE = process.env.PAPOL_FIXTURE_BARE === '1';
 
 function answer(method, path, search) {
+  if (ocrBytes && method === 'POST' && path === `/papers/${PAPER.slice(0, 32)}/ocr`) return { status: 'ready', url: '/uploads/scan.ocr.json' };
   if (path === '/auth/me') return { ...me, is_admin: false, email: 'dana@example.org' };
   if (NOT_KEPT && path === `/viewer/${PAPER}`) return REFUSED;
   if (BARE && path === `/viewer/${PAPER}`) return { ...paper, anchors: [] };
@@ -235,6 +240,11 @@ function answer(method, path, search) {
 
 function viewerFixture(server) {
   server.middlewares.use('/uploads', (req, res) => {
+    if (ocrBytes && req.url.split('?')[0].endsWith('.ocr.json')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(ocrBytes);
+      return;
+    }
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Length', pdfBytes.length);
     res.end(pdfBytes);

@@ -66,6 +66,7 @@ import { STRIP_RATIO } from './ink';
 import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
+import { ocrTextPages, withOcrText } from './ocrText';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
@@ -957,6 +958,9 @@ export default function App() {
   // when the user is done with the card the anchor opened.
   const toolBefore = useRef(null);
   const [analysis, setAnalysis] = useState(null);
+  // A scan's pages as a better eye read them, { doc, pages, helpers }: the
+  // text its pages are given to select and search (ocrText.js).
+  const [ocrText, setOcrText] = useState(null);
   // The terms the reader defined in this paper (definedTerms.js): each a
   // link to its definition wherever it is printed. Papol keeps them; only a
   // paper the reader keeps has any.
@@ -1484,6 +1488,7 @@ export default function App() {
     setSections([]);
     setPaperReading(null);
     setAnalysis(null);
+    setOcrText(null);
   }, [doc]);
 
   // The paper read, once the document is open: its headings, and its
@@ -1511,6 +1516,17 @@ export default function App() {
       }).finally(() => { if (!cancelled) setPaperReading(null); });
       return reading;
     };
+    // A scan read from better words has them laid over its pages too, in
+    // place of the text the scanner left: what is selected, copied and
+    // searched is then what was read.
+    const layWords = (paperRead) => {
+      paperRead.words?.then(async (ocr) => {
+        const pages = ocrTextPages(ocr, paperRead.scanned);
+        if (cancelled || !pages) return;
+        const [pdfjs, { plain }] = await Promise.all([pdfjsReady, import('../../analyzer/src/rules/latex.ts')]);
+        if (!cancelled) setOcrText({ doc, pages, helpers: { plain, normalize: pdfjs.normalizeUnicode } });
+      }).catch(() => {});
+    };
     const start = () => {
       if (cancelled) return;
       readSections(doc, {
@@ -1529,11 +1545,13 @@ export default function App() {
         .then((paperRead) => {
           if (cancelled || !paperRead) return;
           setAnalysis(paperRead.analysis);
+          layWords(paperRead);
           // A scan's better words came in while it was open: read again,
           // its contents too.
           paperRead.better?.then((better) => {
             if (cancelled || !better) return;
             setAnalysis(better.analysis);
+            layWords(better);
             readSections(doc, { cancelled: () => cancelled, readPrinted: () => better.headings })
               .then((sectionsRead) => { if (!cancelled && sectionsRead) setSections(sectionsRead.sections); })
               .catch(() => {});
@@ -1557,14 +1575,18 @@ export default function App() {
   // finder is made when search is first opened, reads the text on its first
   // query, and is kept for the rest of this document's session.
   useEffect(() => {
-    if (!doc || !searchOpen || searchFinder?.doc === doc) return undefined;
+    const words = ocrText?.doc === doc ? ocrText : null;
+    // A finder made before a scan's better words came in read the PDF's
+    // own text: it is made again, and the query asked again of it.
+    if (!doc || !searchOpen || (searchFinder?.doc === doc && searchFinder.words === words)) return undefined;
     let cancelled = false;
     Promise.all([pdfjsReady, pdfViewerReady()])
       .then(([pdfjs, viewer]) => {
         if (cancelled) return;
         setSearchFinder({
           doc,
-          finder: createPdfFinder(doc, {
+          words,
+          finder: createPdfFinder(withOcrText(doc, words?.pages, words?.helpers), {
             EventBus: viewer.EventBus,
             PDFFindController: viewer.PDFFindController,
             normalizeUnicode: pdfjs.normalizeUnicode,
@@ -1578,7 +1600,7 @@ export default function App() {
         setError(`PDF search failed: ${e.message}`);
       });
     return () => { cancelled = true; };
-  }, [doc, searchOpen, searchFinder]);
+  }, [doc, searchOpen, searchFinder, ocrText]);
 
   useEffect(() => () => searchFinder?.finder.destroy(), [searchFinder]);
 
@@ -5317,6 +5339,7 @@ export default function App() {
               anchors={anchorsByPage.get(n) || EMPTY_INK}
               activeAnchorUuid={anchorsByPage.get(n)?.some((anchor) => anchor.uuid === activeAnchorUuid) ? activeAnchorUuid : null}
               analysis={analysis}
+              ocrText={ocrText?.doc === doc && ocrText.pages.has(n) ? ocrText : null}
               terms={terms}
               openReferenceUuid={openReferencePage === n ? openCite?.referenceUuid ?? null : null}
               onOpenReference={pageOpenReference}
