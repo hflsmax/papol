@@ -660,7 +660,10 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
     if (scannedPage(page) && found.length && found.every((f) => f.kind === "figure") && !extents.some((e) => e.fixed)) {
       const captions = paragraphs.map((p) => union(p.map(rectOf)));
       const own = new Set(paragraphs.flat());
-      const labels = ground.pieces.filter((p) => p.text);
+      // (A page read turned upright has no running head along its top: a
+      // label there, taken for one, is a label still.)
+      const heads: Rect[] = page.turned ? page.lines.filter((l) => l.furniture).map(rectOf) : [];
+      const labels: Rect[] = [...ground.pieces.filter((p) => p.text), ...heads];
       const beside = (c: Rect) => labels.some((p) => p.y1 > c.y0 - type.leading && p.y0 < c.y1 + type.leading && (p.x0 >= c.x1 || p.x1 <= c.x0));
       if (!ground.bounds.some((l) => !own.has(l)) && captions.every(beside)) {
         const middle = (r: Rect) => (r.y0 + r.y1) / 2;
@@ -669,7 +672,7 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
           const from = at > 0 ? (middle(captions[down[at - 1]]) + middle(captions[i])) / 2 : -Infinity;
           const to = at < down.length - 1 ? (middle(captions[i]) + middle(captions[down[at + 1]])) / 2 : Infinity;
           const mine = labels.filter((p) => middle(p) >= from && middle(p) < to);
-          mine.forEach((p) => taken.add(p));
+          for (const p of mine) if (ground.pieces.includes(p as Piece)) taken.add(p as Piece);
           explain?.(`page ${page.number} figure ${found[i].number}, a plate: ${mine.length} labels`);
           extents[i] = { rect: union([captions[i], ...mine]), rule: FLOAT_SIDE.id, fixed: true };
         });
