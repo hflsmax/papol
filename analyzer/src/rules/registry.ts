@@ -790,6 +790,14 @@ export const CITE_BRACKET = rule({
   matches: ["shown in [12], and", "[1, 4–6]", "[3-5]", "[12, p. 4]", "[40; 41]", "[18, Section 3]"],
   rejects: ["[a]", "[Knu84]", "[x, y]", "[0.5, 1]"],
 });
+export const CITE_BRACKET_RANGE = rule({
+  id: "citation.bracket-range", stage: "citation",
+  summary: "Two bracketed numbers joined by a dash, [12]–[17], are one marker citing every entry from the first to the last, where the second is the greater and each entry between exists.",
+  why: "IEEE's own style brackets each end of a range: \"[12]–[17].\" and \"[18]–[20];\" cited only their first and last entries, and the eight between were cited nowhere (Pinzani, Gogioso and Coecke on closed timelike curves, 2019).",
+  pattern: /\[\s*(?<from>\d{1,4})\s*\]\s*[-–—]\s*\[\s*(?<to>\d{1,4})\s*\]/,
+  matches: ["scientist [12]–[17].", "mechanics [18]–[20]; see", "[1]-[4]", "[20], [37]–[39] and", "curves [1]–\n[4]."],
+  rejects: ["[12], [17]", "[12] and [17]", "[12–17]", "[a]–[c]", "x[1] − y[2]"],
+});
 // A digit as OCR may read it: itself, "l", "I" or "|" for 1, "O" for 0.
 const SCANNED_ITEM = "[\\dlIO|](?:\\.?[\\dlIO|]){0,2}";
 export const CITE_BRACKET_SCANNED = rule({

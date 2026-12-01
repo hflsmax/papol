@@ -284,6 +284,34 @@ describe("the paper", () => {
     }
   });
 
+  it("reads a range bracketed at each end, [2]–[5], as one citation of every entry in it", async () => {
+    const pdf = writtenPdf([
+      // An en dash is \\261 in a standard font's own encoding.
+      "BT /F1 10 Tf 60 740 Td (Mechanisms were studied before [2]\\261[5]. Cells came later [1], [3]-[4];) Tj ET",
+      "BT /F1 10 Tf 60 725 Td (none of [5]\\261[2], [4]\\261[9], [3] and [5], or [1] \\261) Tj ET",
+      [60, 710, "[2] is a range, but the last is one broken over a line."],
+      [60, 300, "References", 12],
+      [60, 280, "[1] Alexandra Ion. 2016. Metamaterial Mechanisms. In Proc. UIST."],
+      [60, 265, "[2] Ludwig Wall. 2017. Digital Mechanical Metamaterials. In Proc. CHI."],
+      [60, 250, "[3] Robert Kovacs. 2018. Trussformer. In Proc. CHI."],
+      [60, 235, "[4] Stefanie Mueller. 2014. WirePrint. In Proc. UIST."],
+      [60, 220, "[5] Patrick Baudisch. 2019. Kyub. In Proc. CHI."],
+    ]);
+    const { analysis, trace } = await analyzeWithRules(pdf);
+    assert.deepEqual(analysis.citations.map((c) => [c.label.replace(/\s+/g, " "), c.keys, c.boxes.length]), [
+      ["[2]\u2013[5]", ["b1", "b2", "b3", "b4"], 1],
+      ["[1]", ["b0"], 1],
+      ["[3]-[4]", ["b2", "b3"], 1],
+      // Backwards, or to an entry the paper does not list: each end alone.
+      ["[5]", ["b4"], 1], ["[2]", ["b1"], 1],
+      ["[4]", ["b3"], 1],
+      ["[3]", ["b2"], 1], ["[5]", ["b4"], 1],
+      // "[1] –" ends one line and "[2]" starts the next: a box for each.
+      ["[1] \u2013 [2]", ["b0", "b1"], 2],
+    ]);
+    assert.equal(trace.items.filter((t) => t.rule === "citation.bracket-range").length, 3);
+  });
+
   it("reads titleless physics references as authors, venue and year", async () => {
     const pdf = writtenPdf([
       [60, 740, "The mechanism follows earlier work [1]."],
