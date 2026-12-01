@@ -649,15 +649,14 @@ export default function PaperJacket({
       </button>
     </div>
   );
-  // The tags sit beside the shelf: both say where the paper is filed.
+  // The tags sit beside the shelf: both say where the paper is filed. They
+  // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
-    <section className="paper-tags" aria-labelledby="paper-tags-title">
-      <h4 id="paper-tags-title">
-        Tags:
-      </h4>
+    <section className="paper-tags" aria-label="Tags">
       <div className="tag-editor-card">
         <div className="tag-picker">
           <div className="tag-editor">
+            <span className="tag-option-mark" aria-hidden="true">#</span>
             {paper.tags.map((tag) => (
               <button
                 type="button"
