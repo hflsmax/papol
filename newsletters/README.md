@@ -27,4 +27,4 @@ Sending is the owner's. How a letter is drafted is in
 | [2026-09-30-telescoping](2026-09-30-telescoping/letter.md) | Telescoping: named inference rules on hover, click and ⌘ click (PRs #358, #359, #362) |
 | [2026-11-22-friends](2026-11-22-friends/letter.md) | Friends and the Lounge, framed as who sees what (PR #545) |
 | [2026-11-25-dark-mode](2026-11-25-dark-mode/letter.md) | Dark mode for PDF pages in the viewer (PR #602) |
-| [2026-12-01-scanned-papers](2026-12-01-scanned-papers/letter.md) | Scanned papers: sections, references, figures and rules work on a scan (PR #658) |
+| [2026-12-01-scanned-papers](2026-12-01-scanned-papers/letter.md) | Scanned papers: OCR brings Papol's navigation to scans (PR #658) |
