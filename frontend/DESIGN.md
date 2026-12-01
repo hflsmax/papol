@@ -553,12 +553,6 @@ is a dig: one person's writing about one thing, under the one spade pin.
   actions are on every jacket, and their words crowded what the jacket is
   for. "Add to my nook", the one step a paper not kept waits on, keeps its
   words.
-- **Entry signs** — a box where a shelf is chosen has the shelf glyph
-  (`ShelfGlyph`, books standing on a shelf) before it and a box where tags
-  are entered has "#", outside the box, both `--ink-soft` at the same gap, in the forms where a paper is
-  filed: the upload form, a folder's review. A jacket's row has neither:
-  its boxes follow a line of glyphs already, and say what they are by what
-  they hold.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
   button's colour, `--ink-faint` at rest. Add `.danger-icon` for a

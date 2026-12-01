@@ -17,7 +17,6 @@ import {
   rowTitle,
 } from '../agentFolder.js';
 import TagPicker from './TagPicker';
-import ShelfGlyph from './ShelfGlyph';
 
 // A folder of papers an agent gathered (USER_STORIES.md §2c, the format
 // in agentFolder.js). Three steps in one panel: how it works and the
@@ -344,7 +343,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
           <div className="form-group">
             <label htmlFor="folder-shelf">Shelf</label>
             <div className="shelf-select upload-shelf-select">
-                <ShelfGlyph />
               <select id="folder-shelf" value={shelfUuid} disabled={saving} onChange={(event) => setShelfUuid(event.target.value)}>
                 {shelves.map((shelf) => (
                   <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>

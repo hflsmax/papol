@@ -1389,16 +1389,6 @@ ${inDark([[
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
 /* The shelf a paper is on: the app's own dropdown, as tall as the actions
    beside it and bordered as they are. */
-/* A box where a shelf or tags are entered has its sign before it, outside
-   the box: books on a shelf, or "#". The two signs are one grey, one size
-   and one gap from their box. */
-.shelf-glyph { flex: none; color: var(--ink-soft); }
-.shelf-select { display: flex; align-items: center; gap: 6px; }
-.shelf-select > select { flex: 1; }
-.shelf-select svg.shelf-glyph { position: static; transform: none; stroke: currentColor; stroke-width: 1.5; }
-.tag-editor-card:has(> .tag-box-mark) { display: flex; align-items: center; gap: 6px; }
-.tag-editor-card > .tag-picker { flex: 1; min-width: 0; }
-.tag-box-mark { flex: none; width: 16px; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-md); text-align: center; }
 /* In a form the tag box is the one bordered field; what is typed in it has
    no border of its own. */
 .form-group .tag-editor .tag-input { padding: 3px 2px; border: 0; background: none; box-shadow: none; }

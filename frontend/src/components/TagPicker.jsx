@@ -23,7 +23,6 @@ export default function TagPicker({ id, available, onAvailableChange, selected, 
 
   return (
     <div className="tag-editor-card upload-tag-editor">
-      <span className="tag-option-mark tag-box-mark" aria-hidden="true">#</span>
       <div className="tag-picker">
         <div className="tag-editor">
           {selected.map((tag) => (
