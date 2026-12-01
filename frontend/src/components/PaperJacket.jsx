@@ -648,6 +648,75 @@ export default function PaperJacket({
       </button>
     </div>
   );
+  // The tags sit beside the shelf: both say where the paper is filed.
+  const tagsField = hasEntry && (
+    <section className={`paper-tags ${tint('tags_public')}`} aria-labelledby="paper-tags-title">
+      <h4 id="paper-tags-title">
+        Tags:
+        {visibilityChip('tags_public')}
+      </h4>
+      <div className="tag-editor-card">
+        <div className="tag-picker">
+          <div className="tag-editor">
+            {paper.tags.map((tag) => (
+              <button
+                type="button"
+                className="tag-chip selected"
+                key={tag.uuid}
+                onClick={async () => {
+                  await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
+                  loadPaper();
+                }}
+                title="Remove tag from this paper"
+              >{tag.name} ×</button>
+            ))}
+            <input
+              className="tag-input"
+              value={tagDraft}
+              placeholder="Add a tag…"
+              aria-label="Add a tag"
+              onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
+              onBlur={() => setTagMenuOpen(false)}
+              onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setTagMenuOpen(false);
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                if (tagSuggestions.length === 1) {
+                  attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
+                } else if (tagQuery && !tagExists) {
+                  createTag(tagDraft.trim())
+                    .then(attachTag)
+                    .catch((err) => setError(err.message));
+                }
+              }}
+            />
+          </div>
+          {tagMenuOpen && (
+            <div className="tag-dropdown">
+              {tagSuggestions.length > 0 && <div className="tag-dropdown-label">Your tags</div>}
+              {tagSuggestions.map((tag) => (
+                <button type="button" key={tag.uuid} onMouseDown={(e) => e.preventDefault()} onClick={() => attachTag(tag).catch((err) => setError(err.message))}>
+                  <span className="tag-option-mark">#</span>
+                  <span>{tag.name}</span>
+                  <span className="tag-option-hint">Add</span>
+                </button>
+              ))}
+              {tagQuery && !tagExists && (
+                <button type="button" className="tag-create-option" onMouseDown={(e) => e.preventDefault()} onClick={async () => {
+                  try { await attachTag(await createTag(tagDraft.trim())); } catch (err) { setError(err.message); }
+                }}>
+                  <span className="tag-create-mark">+</span>
+                  <span>Create <strong>{tagDraft.trim()}</strong></span>
+                </button>
+              )}
+              {!tagQuery && tagSuggestions.length === 0 && <span className="tag-empty">All of your tags are already on this paper.</span>}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
   const authorCheck = hasEntry && (
     <label
       className="checkbox-row inline"
@@ -849,7 +918,7 @@ export default function PaperJacket({
                   </div>
                 </div>
               </InWay>
-              {hasEntry && <div className="paper-own-row">{authorCheck}{shelfControls}</div>}
+              {hasEntry && <div className="paper-own-row">{authorCheck}{tagsField}{shelfControls}</div>}
               {paper.doi && (
                 <div className="metadata">
                   <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">
@@ -1309,73 +1378,6 @@ export default function PaperJacket({
               </button>
             )}
           </div>
-
-          <section className={`paper-tags ${tint('tags_public')}`} aria-labelledby="paper-tags-title">
-            <h4 id="paper-tags-title">
-              Tags
-              {visibilityChip('tags_public')}
-            </h4>
-            <div className="tag-editor-card">
-              <div className="tag-picker">
-                <div className="tag-editor">
-                  {paper.tags.map((tag) => (
-                    <button
-                      type="button"
-                      className="tag-chip selected"
-                      key={tag.uuid}
-                      onClick={async () => {
-                        await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
-                        loadPaper();
-                      }}
-                      title="Remove tag from this paper"
-                    >{tag.name} ×</button>
-                  ))}
-                  <input
-                    className="tag-input"
-                    value={tagDraft}
-                    placeholder="Add a tag…"
-                    aria-label="Add a tag"
-                    onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
-                    onBlur={() => setTagMenuOpen(false)}
-                    onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setTagMenuOpen(false);
-                      if (e.key !== 'Enter') return;
-                      e.preventDefault();
-                      if (tagSuggestions.length === 1) {
-                        attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
-                      } else if (tagQuery && !tagExists) {
-                        createTag(tagDraft.trim())
-                          .then(attachTag)
-                          .catch((err) => setError(err.message));
-                      }
-                    }}
-                  />
-                </div>
-                {tagMenuOpen && (
-                  <div className="tag-dropdown">
-                    {tagSuggestions.length > 0 && <div className="tag-dropdown-label">Your tags</div>}
-                    {tagSuggestions.map((tag) => (
-                      <button type="button" key={tag.uuid} onMouseDown={(e) => e.preventDefault()} onClick={() => attachTag(tag).catch((err) => setError(err.message))}>
-                        <span className="tag-option-mark">#</span>
-                        <span>{tag.name}</span>
-                        <span className="tag-option-hint">Add</span>
-                      </button>
-                    ))}
-                    {tagQuery && !tagExists && (
-                      <button type="button" className="tag-create-option" onMouseDown={(e) => e.preventDefault()} onClick={async () => {
-                        try { await attachTag(await createTag(tagDraft.trim())); } catch (err) { setError(err.message); }
-                      }}>
-                        <span className="tag-create-mark">+</span>
-                        <span>Create <strong>{tagDraft.trim()}</strong></span>
-                      </button>
-                    )}
-                    {!tagQuery && tagSuggestions.length === 0 && <span className="tag-empty">All of your tags are already on this paper.</span>}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
 
           {yourDig}
 

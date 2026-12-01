@@ -196,6 +196,12 @@ ${commonStyles}
 .paper-own-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
 .paper-own-row > .detail-toggle { margin-left: auto; }
 .paper-own-row > .checkbox-row.inline { margin: 0; }
+/* The tags sit in the row beside the shelf, labelled as the shelf is, and
+   take the room the row has left. */
+.paper-own-row > .paper-tags { flex: 1 1 18rem; display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
+.paper-own-row > .paper-tags > h4 { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); }
+.paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 3px; }
+.paper-own-row > .paper-tags .tag-editor { min-height: 30px; }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
