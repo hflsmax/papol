@@ -11,28 +11,40 @@ import * as esbuild from "esbuild";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(os.tmpdir(), `papol-rules-ocr-${process.pid}.mjs`);
 await esbuild.build({
-  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages } from "./ocr";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
+  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages } from "./ocr"; export { buildLines } from "./layout";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
   outfile: out, bundle: true, platform: "node", format: "esm", logLevel: "error",
 });
-const { analyzePages, lineRuns, withOcr, scannedPages } = await import(pathToFileURL(out).href);
+const { analyzePages, lineRuns, withOcr, scannedPages, buildLines } = await import(pathToFileURL(out).href);
 
 const WIDTH = 612, HEIGHT = 792, LEFT = 40, RIGHT = 320, MEASURE = 250, LEADING = 10.3, SIZE = 9;
+const rowsOf = (page) => buildLines(page).map((runs) => runs.map((run) => run.text).join(" | "));
 const strips = () => Array.from({ length: 33 }, (_, i) => ({ x: 0, y: i * 24, w: WIDTH, h: 24, image: true }));
 
-// A printed row as Google gives it: a box round its ink, and its words.
+// A printed row as Google gives it: a box round its ink, drawn `pad`
+// points clear above it as a line of running text's is, and its tokens.
+// A mark of punctuation is a token of its own, abutting the word it
+// follows ("[", "1", "]" and then the entry); a token the next follows
+// with no space says so.
 const TALL = /[A-Z0-9bdfhklt()[\]]/, TAILED = /[gjpqy()[\],;]/;
-function line(text, x, baseline, width = 0) {
+function line(text, x, baseline, width = 0, pad = 0, SIZE = 9) {
   const words = text.split(" ");
   const natural = words.map((w) => w.length * SIZE * 0.38);
   const spare = width ? Math.max(0, width - natural.reduce((a, b) => a + b, 0)) : 0;
   const space = width && words.length > 1 ? spare / (words.length - 1) : SIZE * 0.3;
   let at = x;
-  const placed = words.map((word, i) => {
-    const from = at;
+  const placed = [];
+  words.forEach((word, i) => {
+    const tokens = word.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]*)*|[^\p{L}\p{N}]/gu);
+    const each = natural[i] / word.length;
+    let from = at;
+    tokens.forEach((token, t) => {
+      const to = from + token.length * each;
+      placed.push(t < tokens.length - 1 ? [token, from / WIDTH, to / WIDTH, 1] : [token, from / WIDTH, to / WIDTH]);
+      from = to;
+    });
     at += natural[i] + space;
-    return [word, from / WIDTH, (from + natural[i]) / WIDTH];
   });
-  const top = baseline - SIZE * (TALL.test(text) ? 0.7 : 0.46), bottom = baseline + (TAILED.test(text) ? SIZE * 0.21 : 0);
+  const top = baseline - SIZE * (TALL.test(text) ? 0.7 : 0.46) - pad, bottom = baseline + (TAILED.test(text) ? SIZE * 0.21 : 0);
   return { box: [x / WIDTH, top / HEIGHT, placed[placed.length - 1][2], bottom / HEIGHT], words: placed };
 }
 
@@ -43,7 +55,8 @@ const PROSE = [
   "of a large program a host and its clients or a collection of",
   "interactive agents which we formalize in the language itself",
 ];
-const paragraph = (x, top, lines = PROSE) => lines.map((text, i) => line(text, x, top + i * LEADING, i === lines.length - 1 ? 0 : MEASURE));
+// Running text: each line's box a little clearer of its ink than the last's.
+const paragraph = (x, top, lines = PROSE) => lines.map((text, i) => line(text, x, top + i * LEADING, i === lines.length - 1 ? 0 : MEASURE, 0.4 + 0.4 * (i % 3)));
 
 // What the scanner's own OCR left in the PDF: nothing a rule can use.
 const baked = () => [{ text: "l lntroductlon", x: LEFT, baseline: 60, width: 60, size: 8.88, font: "Arial", bold: false, italic: false }];
@@ -99,13 +112,65 @@ test("a line's size and baseline are worked back from the box round its ink", ()
   }
 });
 
+test("a line is one run: its words with Google's spaces, each character in its own word's box", () => {
+  const given = line("databases [2], and (see p. 3) Abadi-Cardelli", LEFT, 100);
+  assert.deepEqual(given.words.slice(1, 5).map((w) => [w[0], w[3]]), [["[", 1], ["2", 1], ["]", 1], [",", undefined]]);
+  const runs = lineRuns(given, { width: WIDTH, height: HEIGHT });
+  assert.equal(runs.length, 1);
+  const [run] = runs;
+  assert.equal(run.text, "databases [2], and (see p. 3) Abadi-Cardelli");
+  assert.equal(run.whole, true);
+  assert.equal(run.offsets.length, run.text.length + 1);
+  assert.ok(run.offsets.every((at, i) => i === 0 || at >= run.offsets[i - 1]));
+  // The label's box is its three tokens', not a share of the line's width.
+  const at = run.text.indexOf("[2]");
+  assert.ok(Math.abs(run.x + run.offsets[at] - given.words[1][1] * WIDTH) < 0.01);
+  assert.ok(Math.abs(run.x + run.offsets[at + 3] - given.words[3][2] * WIDTH) < 0.01);
+  assert.ok(Math.abs(run.x + run.width - given.words[given.words.length - 1][2] * WIDTH) < 0.01);
+});
+
 test("a scanned page is read from the words kept for it; a printed page keeps its own", () => {
   const printed = { number: 2, width: WIDTH, height: HEIGHT, runs: baked(), drawn: [], text: "" };
   const ocr = { ...ocrPaper(), pages: [ocrPaper().pages[0], { number: 2, lines: [line("Not this", LEFT, 60)] }] };
   const [first, second] = withOcr([...scan(), printed], ocr);
-  assert.ok(first.runs.length > 100 && first.runs.every((run) => run.font === "OCR"));
+  assert.equal(first.runs.length, ocr.pages[0].lines.length);
+  assert.ok(first.runs.every((run) => run.font === "OCR" && run.whole));
   assert.deepEqual(second.runs, printed.runs);
   assert.deepEqual(withOcr(scan(), null), scan());
+});
+
+test("the paper's lines are sized together: the text at one size, a title still larger", () => {
+  const lines = [
+    line("A Title Set Large", LEFT, 60, 0, 0.5, 16),
+    ...paragraph(LEFT, 100),
+    // A short line squeezed into its stack reads small alone.
+    line("of data in 1998.", LEFT, 100 + 5 * LEADING, 0, -1.6),
+    ...paragraph(LEFT, 100 + 6 * LEADING),
+  ];
+  const alone = lines.map((given) => lineRuns(given, { width: WIDTH, height: HEIGHT })[0].size);
+  assert.ok(Math.max(...alone.slice(1)) - Math.min(...alone.slice(1)) > 2, "the boxes disagree");
+  const [page] = withOcr(scan(), { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines }] });
+  const [title, ...text] = page.runs;
+  assert.equal(new Set(text.map((run) => run.size)).size, 1, text.map((run) => run.size).join(" "));
+  // No larger than the leading leaves room for.
+  assert.ok(text[0].size <= LEADING / 1.1 + 0.01 && text[0].size > 0.85 * SIZE, `text at ${text[0].size}`);
+  assert.ok(title.size > 1.4 * text[0].size, `title at ${title.size}`);
+  // And each baseline is still where its line was printed.
+  text.slice(0, 5).forEach((run, i) => assert.ok(Math.abs(run.baseline - (100 + i * LEADING)) < 0.5, `baseline ${run.baseline}`));
+});
+
+test("two lines level across a narrow gutter are two rows; an equation's parts are one", () => {
+  // Fourteen points apart: less than a scan's rows otherwise part at.
+  const columns = [0, 1, 2].flatMap((i) => [
+    line("the left column's line of running text set to", LEFT, 100 + i * LEADING, 200),
+    line("the right column's line beside it, as wide", LEFT + 214, 100 + i * LEADING, 200),
+  ]);
+  const parts = [line("erase(e)", LEFT, 160), line("=", LEFT + 36, 160), line("erase(e')", LEFT + 48, 160)];
+  const [page] = withOcr(scan(), { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines: [...columns, ...parts] }] });
+  const rows = rowsOf(page);
+  assert.equal(rows.length, 7, rows.join("\n"));
+  assert.ok(rows.includes("the left column's line of running text set to") && rows.includes("the right column's line beside it, as wide"));
+  assert.equal(rows[6], "erase(e) | = | erase(e')");
 });
 
 test("only a paper that is mostly scans has scanned pages to send", () => {

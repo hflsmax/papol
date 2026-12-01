@@ -188,9 +188,10 @@ describe("Google's document, as it is kept", () => {
     expect(pagesAsked([0])).toBeNull();
   });
 
-  it("puts each word in the line its text begins in, and counts characters, not UTF-16 units", () => {
-    // A script capital is one character and two units.
-    const text = "\u{1D49C} is\nnext line\n";
+  it("puts each word in the line its text begins in, counts characters, not UTF-16 units, and says which words abut", () => {
+    // A script capital is one character and two units. A comma is a token
+    // of its own, with no space between it and its word.
+    const text = "\u{1D49C} is\nnext, line\n";
     const layout = (from: number, to: number, x0: number, y0: number, x1: number, y1: number) => ({
       layout: { textAnchor: { textSegments: [{ ...(from ? { startIndex: String(from) } : {}), endIndex: String(to) }] }, boundingPoly: { normalizedVertices: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { ...(x0 ? { x: x0 } : {}), y: y1 }] } },
     });
@@ -198,15 +199,15 @@ describe("Google's document, as it is kept", () => {
       text,
       pages: [{
         pageNumber: 4,
-        lines: [layout(0, 5, 0, 0.1, 0.2, 0.12), layout(5, 15, 0, 0.13, 0.3, 0.15)],
-        tokens: [layout(0, 2, 0, 0.1, 0.05, 0.12), layout(2, 5, 0.06, 0.1, 0.2, 0.12), layout(5, 10, 0, 0.13, 0.12, 0.15), layout(10, 15, 0.14, 0.13, 0.3, 0.15)],
+        lines: [layout(0, 5, 0, 0.1, 0.2, 0.12), layout(5, 16, 0, 0.13, 0.3, 0.15)],
+        tokens: [layout(0, 2, 0, 0.1, 0.05, 0.12), layout(2, 5, 0.06, 0.1, 0.2, 0.12), layout(5, 9, 0, 0.13, 0.1, 0.15), layout(9, 11, 0.1, 0.13, 0.12, 0.15), layout(11, 16, 0.14, 0.13, 0.3, 0.15)],
       }],
     });
     expect(pages).toEqual([{
       number: 4,
       lines: [
         { box: [0, 0.1, 0.2, 0.12], words: [["\u{1D49C}", 0, 0.05], ["is", 0.06, 0.2]] },
-        { box: [0, 0.13, 0.3, 0.15], words: [["next", 0, 0.12], ["line", 0.14, 0.3]] },
+        { box: [0, 0.13, 0.3, 0.15], words: [["next", 0, 0.1, 1], [",", 0.1, 0.12], ["line", 0.14, 0.3]] },
       ],
     }]);
   });

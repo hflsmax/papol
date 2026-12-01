@@ -294,7 +294,10 @@ export function buildLines(page: Page): Placed[][] {
           // (Measured in the smaller of the two: a label OCR read large
           // must not widen what counts as a gutter beside it.)
           const em = Math.min(last.size, run.size);
-          if (gap > SCAN_GUTTER * em || (gap > GUTTER * em && !bridged && isGutter(runs, last.x + last.width, run.x, run.baseline, em))) { groups.push({ runs: line }); line = []; }
+          // Two lines read whole are two lines across any gutter: the eye
+          // that read them never runs one over a column's edge.
+          const apart = last.whole && run.whole && (gap > GUTTER * em || (gap > 0.5 * em && isGutter(runs, last.x + last.width, run.x, run.baseline, em)));
+          if (apart || gap > SCAN_GUTTER * em || (gap > GUTTER * em && !bridged && isGutter(runs, last.x + last.width, run.x, run.baseline, em))) { groups.push({ runs: line }); line = []; }
           line.push(run);
           continue;
         }

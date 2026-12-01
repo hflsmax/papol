@@ -134,7 +134,11 @@ export interface GoogleDocument { text?: string; pages?: GooglePage[] }
 
 // What is kept of a page: its lines, each the box Google drew round it and
 // its words with where each begins and ends, all as fractions of the page.
-export type Word = [text: string, x0: number, x1: number];
+// A word is a token of Google's: a mark of punctuation is one of its own.
+// A word the next one follows with no space between them (a comma after
+// its word, the "1" between a label's brackets) says so with a fourth
+// entry, 1.
+export type Word = [text: string, x0: number, x1: number, glued?: 1];
 export interface OcrLine { box: [x0: number, y0: number, x1: number, y1: number]; words: Word[] }
 export interface OcrPage { number: number; lines: OcrLine[] }
 export interface Ocr { version: number; engine: string; pages: OcrPage[] }
@@ -174,13 +178,18 @@ export function pagesOf(document: GoogleDocument): OcrPage[] {
       .filter((token): token is { span: [number, number]; box: [number, number, number, number] } => Boolean(token.span && token.box))
       .sort((a, b) => a.span[0] - b.span[0]);
     for (const token of tokens) {
-      const word = text.slice(token.span[0], token.span[1]).join("").trim();
+      // A token's text runs on through the space after it, when there is one.
+      const raw = text.slice(token.span[0], token.span[1]).join("");
+      const word = raw.trim();
       if (!word) continue;
       while (at < lines.length - 1 && token.span[0] >= lines[at].span[1]) at += 1;
       const line = lines[at];
-      if (line && token.span[0] >= line.span[0] && token.span[0] < line.span[1]) line.words.push([word, token.box[0], token.box[2]]);
+      const kept: Word = /\s$/.test(raw) ? [word, token.box[0], token.box[2]] : [word, token.box[0], token.box[2], 1];
+      if (line && token.span[0] >= line.span[0] && token.span[0] < line.span[1]) line.words.push(kept);
       else alone.push({ box: token.box, words: [[word, token.box[0], token.box[2]]] });
     }
+    // Nothing follows a line's last word.
+    for (const line of lines) if (line.words.length) line.words[line.words.length - 1].length = 3;
     return {
       number: page.pageNumber ?? index + 1,
       lines: [...lines.filter((line) => line.words.length).map(({ box, words }) => ({ box, words })), ...alone],

@@ -29,6 +29,9 @@ export interface Run {
   font: string;
   bold: boolean;
   italic: boolean;
+  // A whole line as a better eye read it, never part of one (ocr.ts): its
+  // neighbour across a gutter is another line.
+  whole?: boolean;
 }
 
 // Something drawn: a path painted or an image, as the box it covers, in

@@ -1,17 +1,21 @@
 // A scanned page's words as a better eye read them (cloudflare/src/papers/ocr.ts):
 // Google's lines, each a box and its words, as fractions of the page. Here
 // they become the runs every rule reads, in place of the runs the scanner's
-// own OCR laid over the picture.
+// own OCR laid over the picture: one run a line, since Google's line is a
+// line of one column and never runs over a gutter (layout.ts keeps two
+// such runs level with each other apart).
 //
 // A line's box is drawn round its ink, so how tall it is depends on what
 // the line spells: one with a capital and a "g" stands taller than one all
 // in "a"s and "n"s. The size and the baseline are worked back from the box
-// by which letters the line has.
+// by which letters the line has, and the sizes are then settled across the
+// paper (sizesOf), a box being drawn none too exactly.
 
 import { scannedPage } from "./layout";
 import type { Page, Run } from "./page";
 
-export type OcrWord = [text: string, x0: number, x1: number];
+// A word the next follows with no space between says so with a fourth entry.
+export type OcrWord = [text: string, x0: number, x1: number, glued?: 1];
 export interface OcrLine { box: [x0: number, y0: number, x1: number, y1: number]; words: OcrWord[] }
 export interface OcrPage { number: number; lines: OcrLine[] }
 export interface Ocr { version: number; engine: string; pages: OcrPage[] }
@@ -25,22 +29,79 @@ const TAILED = /[gjpqy()[\]{}|,;Q]/;
 
 export const OCR_FONT = "OCR";
 
-// One line's words as runs, in the page's points from its top-left.
-export function lineRuns(line: OcrLine, page: { width: number; height: number }): Run[] {
+// What a line's box says of its size, and how far under the baseline the
+// box reaches, as a part of that size.
+function boxSize(line: OcrLine, page: { height: number }): { size: number; below: number } {
   const text = line.words.map((w) => w[0]).join("");
   const above = TALL.test(text) ? ASCENT : X_HEIGHT;
   const below = TAILED.test(text) ? DESCENT : 0;
-  const height = (line.box[3] - line.box[1]) * page.height;
-  if (!(height > 0)) return [];
-  const size = height / (above + below);
-  const baseline = line.box[3] * page.height - below * size;
-  return line.words.filter((w) => w[0] && w[2] > w[1]).map(([word, x0, x1]) => {
-    const width = (x1 - x0) * page.width;
-    return {
-      text: word, x: x0 * page.width, baseline, width, size, font: OCR_FONT, bold: false, italic: false,
-      offsets: Array.from({ length: word.length + 1 }, (_, i) => (i * width) / word.length),
-    };
+  return { size: Math.max(0, (line.box[3] - line.box[1]) * page.height) / (above + below), below };
+}
+
+// One line as a run, in the page's points from its top-left: its words
+// with the spaces Google read between them, and each character placed
+// inside its own word's box. `settled` is the size the paper's lines gave
+// this one together (sizesOf); without it the line's own box is believed.
+export function lineRuns(line: OcrLine, page: { width: number; height: number }, settled?: number): Run[] {
+  const words = line.words.filter((w) => w[0] && w[2] > w[1]);
+  const read = boxSize(line, page);
+  if (!words.length || !(read.size > 0)) return [];
+  const size = settled ?? read.size;
+  const baseline = line.box[3] * page.height - read.below * size;
+  const x = words[0][1] * page.width;
+  let text = "";
+  const offsets: number[] = [];
+  words.forEach(([word, x0, x1, glued], n) => {
+    const from = x0 * page.width - x, width = (x1 - x0) * page.width;
+    for (let i = 0; i < word.length; i += 1) offsets.push(from + (i * width) / word.length);
+    text += word;
+    // The space reaches from this word's end to the next one's start.
+    if (n < words.length - 1 && !glued) { offsets.push(from + width); text += " "; }
   });
+  offsets.push(words[words.length - 1][2] * page.width - x);
+  // Boxes drawn a hair into each other set no character before the last.
+  for (let i = 1; i < offsets.length; i += 1) offsets[i] = Math.max(offsets[i], offsets[i - 1]);
+  return [{ text, x, baseline, width: offsets[offsets.length - 1], size, font: OCR_FONT, bold: false, italic: false, offsets, whole: true }];
+}
+
+// A box is no measure of a size to trust line by line: it is drawn a
+// little clear of the ink, by more in running text than round a line
+// alone, and two lines of one paragraph come out a tenth apart. So the
+// paper's lines are sized together. The text's size is the one most of
+// its characters read at, and no more than its leading allows (text is
+// not set solid: SOLID of the leading at most); every size is scaled as
+// the text's was. A line within NEAR of the text's size is set in it, and
+// so is one within LOOSE of it stacked between lines that are: a short
+// last line, a line of capitals and figures. What is left different is
+// different: a title, a heading set large, a note in small print.
+const SOLID = 1 / 1.1, NEAR = 0.2, LOOSE = 0.4;
+function sizesOf(pages: { page: Page; lines: OcrLine[] }[]): Map<OcrLine, number> {
+  const read = new Map<OcrLine, number>();
+  for (const { page, lines } of pages) for (const line of lines) read.set(line, boxSize(line, page).size);
+  const weighed = [...read].filter(([, size]) => size > 0).map(([line, size]) => [size, line.words.reduce((n, w) => n + w[0].length, 0)]).sort((a, b) => a[0] - b[0]);
+  const settled = new Map<OcrLine, number>();
+  if (!weighed.length) return settled;
+  let half = weighed.reduce((n, s) => n + s[1], 0) / 2, text = weighed[weighed.length - 1][0];
+  for (const [size, weight] of weighed) { half -= weight; if (half <= 0) { text = size; break; } }
+  // The lines set in a stack with each one: the line before it and the
+  // line after, as Google read them, where they share its column and sit
+  // a line's step away.
+  const stacked = (a: OcrLine, b: OcrLine | undefined, height: number): b is OcrLine => Boolean(b)
+    && Math.min(a.box[2], b!.box[2]) - Math.max(a.box[0], b!.box[0]) > 0.5 * Math.min(a.box[2] - a.box[0], b!.box[2] - b!.box[0])
+    && Math.abs(a.box[3] - b!.box[3]) * height > 0.5 * text && Math.abs(a.box[3] - b!.box[3]) * height < 1.5 * text;
+  const steps: number[] = [];
+  for (const { page, lines } of pages) lines.forEach((line, i) => { if (stacked(line, lines[i - 1], page.height)) steps.push((line.box[3] - lines[i - 1].box[3]) * page.height); });
+  steps.sort((a, b) => a - b);
+  const leading = steps.length >= 3 ? steps[Math.floor(steps.length / 2)] : Infinity;
+  const scale = Math.min(1, (SOLID * leading) / text);
+  const body = Math.round(text * scale * 100) / 100;
+  const within = (line: OcrLine, share: number) => Math.abs(read.get(line)! - text) <= share * text;
+  for (const { page, lines } of pages) lines.forEach((line, i) => {
+    const beside = [lines[i - 1], lines[i + 1]].filter((other) => stacked(line, other, page.height));
+    const set = within(line, NEAR) || (within(line, LOOSE) && beside.length > 0 && beside.every((other) => within(other, NEAR)));
+    settled.set(line, set ? body : read.get(line)! * scale);
+  });
+  return settled;
 }
 
 // The pages with their scanned ones read from the words kept for them. A
@@ -49,12 +110,13 @@ export function lineRuns(line: OcrLine, page: { width: number; height: number })
 export function withOcr(pages: Page[], ocr: Ocr | null | undefined): Page[] {
   if (!ocr?.pages?.length) return pages;
   const read = new Map(ocr.pages.map((page) => [page.number, page]));
-  return pages.map((page) => {
-    const found = read.get(page.number);
-    if (!found || !scannedPage(page)) return page;
-    const runs = found.lines.flatMap((line) => lineRuns(line, page));
-    return runs.length ? { ...page, runs } : page;
+  const found = pages.flatMap((page) => {
+    const kept = scannedPage(page) ? read.get(page.number) : undefined;
+    return kept ? [{ page, lines: kept.lines }] : [];
   });
+  const sizes = sizesOf(found);
+  const runs = new Map(found.map(({ page, lines }) => [page, lines.flatMap((line) => lineRuns(line, page, sizes.get(line)))]));
+  return pages.map((page) => (runs.get(page)?.length ? { ...page, runs: runs.get(page)! } : page));
 }
 
 // The pages that are scans, when the paper is one: at least half of it.
