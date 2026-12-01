@@ -235,10 +235,10 @@ function inColumnOf(line: Line, page: Page, type: ReturnType<typeof typeOf>): Li
 // clear above it and below it (or the column's top above it).
 export function scannedTitle(line: Line, page: Page, title: string, type: ReturnType<typeof typeOf>): boolean {
   const letter = title.replace(/[^\p{L}]/gu, "");
-  if (letter.length < 3 || title.includes(",") || line.x1 - line.x0 >= 0.92 * type.measure) return false;
+  if (letter.length < 3 || line.x1 - line.x0 >= 0.92 * type.measure) return false;
   // (A title run on to its paragraph may fill most of its line where it
   // goes on to a second; one set apart all round is well short of it.)
-  const short = line.x1 - line.x0 < 0.75 * type.measure;
+  const short = line.x1 - line.x0 < 0.75 * type.measure && !title.includes(",");
   // Its column, by what stands over and under it: a page's columns are
   // not always where the paper's are (a first page with a box set beside
   // its text, a book's odd and even pages).
@@ -262,8 +262,11 @@ export function scannedTitle(line: Line, page: Page, title: string, type: Return
   // Theory", every word of four letters or more with one).
   const words = text.split(/\s+/);
   const titled = SECTION_UNNUMBERED_NAME.pattern!.test(text)
-    || (words.length >= 2 && words.every((w) => w.replace(/[^\p{L}]/gu, "").length < 4 || /^[^\p{L}]*\p{Lu}/u.test(w)) && words.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w)).length >= 2);
-  return titled && nearestAbove > -Infinity && line.baseline - nearestAbove >= RUN_ON * type.leading && nearestBelow - line.baseline <= 1.25 * type.leading;
+    || (words.length >= 2 && (!title.includes(",") || words.length >= 3) && words.every((w) => w.replace(/[^\p{L}]/gu, "").length < 4 || /^[^\p{L}]*\p{Lu}/u.test(w)) && words.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w)).length >= 2);
+  // (At the head of its column there is nothing to stand clear of: three
+  // words or more in a title's capitals are one there too.)
+  const clearAbove = nearestAbove > -Infinity ? line.baseline - nearestAbove >= RUN_ON * type.leading : words.length >= 3;
+  return titled && clearAbove && nearestBelow - line.baseline <= 1.25 * type.leading;
 }
 // How far under the text above it, in leadings, a heading run on to its
 // paragraph stands at least: more than a paragraph is set off by.
