@@ -358,6 +358,28 @@ test("a scan's heading set clear of the text above it and run on to its paragrap
   assert.deepEqual(headings.map((h) => h.title), ["Introduction", "Programming and the Programmers' Knowledge", "Ryle's Notion of Theory"]);
 });
 
+test("a title in capitals set clear under a scan's references ends them, and the piece after has its headings (bibliography.stop)", () => {
+  const entries = [
+    ["Martin Abadi and Luca Cardelli. Formal parametric poly-", "morphism. In Principles of Programming Languages, 1993."],
+    ["Godmar Back and Jay Lepreau. Java operating systems:", "Design and implementation. Technical report, Utah, 1998."],
+    ["Brian Bershad and Stefan Savage. Extensibility and safety", "in the SPIN operating system. In SOSP, December 1995."],
+    ["KNUTH DONALD. THE ART OF COMPUTER PROGRAMMING,", "volume 1. Addison-Wesley, Reading, 1968."],
+  ];
+  const lines = [line("Introduction", LEFT + 12, 60), ...paragraph(LEFT, 60 + LEADING), ...paragraph(LEFT, 140), line("References", LEFT, 215)];
+  let y = 233;
+  for (const entry of entries) {
+    entry.forEach((text, i) => lines.push(line(text, i === 0 ? LEFT : LEFT + 19, y + i * LEADING, i === 0 ? MEASURE : 0)));
+    y += 2 * LEADING + 4;
+  }
+  lines.push(line('APPLYING "THEORY BUILDING"', LEFT, y + 20), ...paragraph(LEFT, y + 45), ...paragraph(LEFT, y + 110));
+  lines.push(line("The Metaphor as a Theory", RIGHT + 12, 60), ...paragraph(RIGHT, 60 + LEADING), ...paragraph(RIGHT, 140));
+  const { headings, analysis: { references } } = analyzePages(withOcr(scan(), { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines }] }));
+  assert.equal(references.length, 4, JSON.stringify(references.map((r) => r.raw)));
+  assert.ok(/1968/.test(references[3].raw) && !/APPLYING/.test(references[3].raw) && references[3].raw.length < 120, references[3].raw);
+  const titles = headings.map((h) => h.title);
+  assert.ok(titles.includes("The Metaphor as a Theory") && titles.includes('APPLYING "THEORY BUILDING"'), JSON.stringify(titles));
+});
+
 test("a formula in LaTeX is read as the text it prints, a command run into the next letter included (latex.ts)", () => {
   assert.equal(plain(String.raw`\tau^{\prime}`), "τ′");
   assert.equal(plain(String.raw`\frac{\Gamma\vdashH:\{\tau_{h}/t\}\tau}{\Gamma\vdash[H]_{h}^{*}:\tau}`), "Γ⊢H:{τh/t}τ / Γ⊢[H]h*:τ");

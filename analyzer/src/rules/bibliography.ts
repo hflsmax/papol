@@ -43,6 +43,19 @@ function isHeadingLike(line: Line, bodySize: number): boolean {
   return line.bold || line.size >= bodySize * 1.05 || (line.text === line.text.toUpperCase() && /[A-Z]{4}/.test(line.text));
 }
 
+// Two words or more, all in capitals, with no figure and no stop or comma.
+function capitalsTitle(text: string): boolean {
+  const letters = text.replace(/[^\p{L}]/gu, "");
+  return letters.length >= 8 && letters === letters.toUpperCase() && text.length < 60
+    && text.trim().split(/\s+/).length >= 2 && !/[\d.,;:()[\]&]/.test(text);
+}
+// Set clear under the line before it: more than a line and a half down
+// its column, or the first of its column or page.
+function clearUnder(line: Line, previous: Line | null): boolean {
+  if (!previous || previous.page !== line.page || previous.x1 <= line.x0 || previous.x0 >= line.x1 || previous.baseline > line.baseline) return true;
+  return line.baseline - previous.baseline >= 1.5 * Math.max(line.size, previous.size);
+}
+
 // Letter-spaced type read back by OCR comes letter by letter: the heading
 // "R E F E R E N C E S", the name in "(von N e u m a n n , 1966)". Three or
 // more lone letters in a row, a space apart, read as one word.
@@ -57,6 +70,7 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
   const lines = layout.pages.flatMap((p) => p.lines.filter((l) => !l.furniture));
   const out: { lines: Line[]; heading: Line | null }[] = [];
   let current: { lines: Line[]; heading: Line | null } | null = null;
+  let previous: Line | null = null;
   for (const line of lines) {
     const text = unspaced(line.text);
     if (BIB_HEADING.pattern!.test(text) && text.length < 40) {
@@ -70,6 +84,10 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
       // On a scan nothing is bold and a size is a guess: there, such a
       // heading is a short line that ends at no stop.
       || (BIB_STOP.pattern!.test(text) && text.length < 40 && !/[.,;:]\s*$/.test(text) && scannedPage(layout.pages[line.page - 1]))
+      // So is a title in capitals set clear under the list: a piece
+      // printed after the paper ('APPLYING "THEORY BUILDING"'). An entry
+      // in capitals has its stops, commas and year.
+      || (scannedPage(layout.pages[line.page - 1]) && capitalsTitle(text) && clearUnder(line, previous))
       // A section heading ends it too: set well above the list's size, or
       // bold and numbered ("A PROOFS", "B.1 Lemmas") at the text's size.
       || (line.bold && line.size >= layout.bodySize * 1.15 && line.text.length < 80)
@@ -87,6 +105,7 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
       continue;
     }
     current.lines.push(line);
+    previous = line;
   }
   if (current) out.push(current);
   return out.filter((b) => b.lines.length > 0);
