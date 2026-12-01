@@ -184,6 +184,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   const gestureRef = useRef(null);
   const draggedRef = useRef(false);
   const [floatViewport, setFloatViewport] = useState(null);
+  // A mouse resting on a clip brings its bar, as picking it does: the
+  // reader reaches for a clip to do something to it. A finger has no
+  // resting, so on touch the bar still comes with the tap that picks it.
+  const [hovered, setHovered] = useState(false);
   // Pointer movement is local to this one clip. Sending every pixel through
   // App rerendered every PDF page; the shared state only needs the result
   // once the clip is put down.
@@ -496,7 +500,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   // Picked out, a clip wears the bar every picked thing wears: whose it is
   // with a project on, its dig, and — the reader's own — what else can be
   // done to it.
-  const bar = selected && (
+  // Nothing to reach for on a telescope, or on a clip the reader can
+  // neither change nor dig.
+  const reachable = !telescope && !(readOnly && !project);
+  const bar = (selected || (hovered && reachable)) && (
     <ThingBar
       className="clip-bar"
       digs={project}
@@ -536,8 +543,15 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       onPointerMove={readOnly && !telescope ? undefined : move}
       onPointerUp={readOnly && !telescope ? undefined : finish}
       onPointerCancel={readOnly && !telescope ? undefined : finish}
-      onPointerEnter={telescope ? (event) => telescope.hold(true, event) : undefined}
-      onPointerLeave={telescope ? (event) => telescope.hold(false, event) : undefined}
+      onPointerEnter={telescope
+        ? (event) => telescope.hold(true, event)
+        : (event) => { if (event.pointerType === 'mouse') setHovered(true); }}
+      onPointerLeave={telescope ? (event) => telescope.hold(false, event) : () => setHovered(false)}
+      // Used, the bar a resting pointer brought picks its clip, so what it
+      // opened (a dig) stays when the pointer goes.
+      onPointerDownCapture={hovered && !selected && reachable
+        ? (event) => { if (event.target.closest?.('.clip-bar')) onSelect(); }
+        : undefined}
       onClick={readOnly && !project && !telescope ? undefined : (event) => {
         event.stopPropagation();
         if (!draggedRef.current) onSelect();
