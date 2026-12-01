@@ -67,6 +67,9 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
     }
     if (!current) continue;
     const ends = (BIB_STOP.pattern!.test(text) && isHeadingLike(line, layout.bodySize) && line.text.length < 80)
+      // On a scan nothing is bold and a size is a guess: there, such a
+      // heading is a short line that ends at no stop.
+      || (BIB_STOP.pattern!.test(text) && text.length < 40 && !/[.,;:]\s*$/.test(text) && scannedPage(layout.pages[line.page - 1]))
       // A section heading ends it too: set well above the list's size, or
       // bold and numbered ("A PROOFS", "B.1 Lemmas") at the text's size.
       || (line.bold && line.size >= layout.bodySize * 1.15 && line.text.length < 80)

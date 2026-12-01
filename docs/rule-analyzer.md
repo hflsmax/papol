@@ -34,6 +34,19 @@ gone.
   covering it, its text OCR's — is read more loosely (`layout.scanned`):
   OCR sets each word a size or a baseline off its neighbours, so a row
   parts only at a real gutter.
+- `ocr.ts` — a scanned page's words from a better eye. Where Papol holds
+  Google's reading of a scan (`cloudflare/src/papers/ocr.ts`: an
+  `ocr_paper` job sends the scanned pages to Document AI, fifteen a
+  request, and keeps each page's lines and words beside the PDF as
+  `uploads/<sha256>.ocr.json`), the viewer gives the rules those words as
+  the page's runs in place of the text the scanner's OCR left in the PDF
+  (`withOcr`). A line's size and baseline are worked back from the box
+  round its ink. The viewer asks for the words when a library paper is
+  mostly scans (`scannedPages`), reads the paper from its own text
+  meanwhile, and reads it again when the words are in
+  (`viewer/src/paperReading.js`). Off without the Worker's two Google
+  secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
+  month.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each
   found by its caption ("Figure 3:", "Fig. 1 |", a bold "Fig. 1 (a)…") and
   sized by the `float.*` rules out of what the page paints (paths and

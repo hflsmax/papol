@@ -16,6 +16,7 @@ import {
   pdfHref, pdfLoadInput, getViewerPaperInfo, lookUpViewerReference,
   submitFeedback, listBoards, stageBoardExcerpt, stageBoardClip, takeNookNotice,
   getReader, keepNavMarks,
+  betterWords,
 } from './api';
 import { NAV_SHOWN } from './navMarks';
 import { identifierWithin } from '../../shared/identifiers.js';
@@ -1494,6 +1495,8 @@ export default function App() {
   // and is drawn as soon as it is read. Every page is then read, in idle
   // moments too, for the rest; a paper with no outline takes its headings
   // from that same reading.
+  const wordsFor = useRef(null);
+  wordsFor.current = source?.openedFile ? null : (paper?.sha256 ?? null);
   useEffect(() => {
     if (!doc) return undefined;
     let cancelled = false;
@@ -1501,6 +1504,9 @@ export default function App() {
     const read = () => {
       reading ??= readPaper(doc, {
         cancelled: () => cancelled,
+        // A paper in the library that is a scan is read from better words
+        // than its own, where Papol has them or can send for them.
+        words: wordsFor.current ? betterWords(wordsFor.current) : null,
         onProgress: (done) => { if (!cancelled) setPaperReading(done); },
       }).finally(() => { if (!cancelled) setPaperReading(null); });
       return reading;
@@ -1520,7 +1526,19 @@ export default function App() {
         .catch(() => {});
       setAnalysis(READING);
       read()
-        .then((paperRead) => { if (!cancelled && paperRead) setAnalysis(paperRead.analysis); })
+        .then((paperRead) => {
+          if (cancelled || !paperRead) return;
+          setAnalysis(paperRead.analysis);
+          // A scan's better words came in while it was open: read again,
+          // its contents too.
+          paperRead.better?.then((better) => {
+            if (cancelled || !better) return;
+            setAnalysis(better.analysis);
+            readSections(doc, { cancelled: () => cancelled, readPrinted: () => better.headings })
+              .then((sectionsRead) => { if (!cancelled && sectionsRead) setSections(sectionsRead.sections); })
+              .catch(() => {});
+          });
+        })
         // References are an extra. Failing to read them is not worth an
         // error bar over the user's paper.
         .catch(() => { if (!cancelled) setAnalysis(UNREAD); });

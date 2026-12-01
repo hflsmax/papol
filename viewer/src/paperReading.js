@@ -20,34 +20,90 @@ import { keepReading, keptReading } from './readingCache.js';
  * again (readingCache.js): its reading is there at once, with no progress
  * to show.
  *
+ * A scanned paper from the library (`words`: how to ask for its pages'
+ * better words, and fetch them) is read from those words where Papol has
+ * them. Where it has not, the paper is read from its own text now, and
+ * the reading carries `better`: a promise of the reading from the better
+ * words, once they are in, or of null.
+ *
  * Resolves to { headings, analysis }, or null when cancelled.
  */
-export async function readPaper(doc, { cancelled = () => false, onProgress } = {}) {
+export async function readPaper(doc, { cancelled = () => false, onProgress, words = null } = {}) {
   const started = performance.now();
   const kept = await keptReading(doc);
   if (cancelled()) return null;
   if (kept) {
     measure(started, doc, true);
+    // A scan read from its own text may have better words by now.
+    if (words && kept.scanned?.length && !kept.ocr) return { ...kept, better: betterReading(doc, null, kept.scanned, words, cancelled) };
     return kept;
   }
+  onProgress?.(0);
+  const pages = await pagesOf(doc, cancelled, (read, of) => onProgress?.(read / of));
+  if (!pages || cancelled()) return null;
+  const { scannedPages } = await import('../../analyzer/src/rules/ocr.ts');
+  const scanned = words ? scannedPages(pages) : [];
+  const asked = scanned.length ? await words.ask(scanned).catch(() => null) : null;
+  const ocr = asked?.status === 'ready' ? await words.fetch(asked.url).catch(() => null) : null;
+  if (cancelled()) return null;
+  const paper = await readWith(doc, pages, scanned, ocr, cancelled);
+  if (!paper) return null;
+  measure(started, doc, false);
+  if (asked?.status === 'pending') return { ...paper, better: betterReading(doc, pages, scanned, words, cancelled) };
+  return paper;
+}
+
+async function pagesOf(doc, cancelled, onPage) {
   const [{ readPages }, pdfjs] = await Promise.all([
     import('../../analyzer/src/rules/page.ts'),
     pdfjsReady,
   ]);
   if (cancelled()) return null;
-  onProgress?.(0);
-  const pages = await readPages(doc, pdfjs.OPS, {
-    cancelled,
-    pause: idle,
-    onPage: (read, of) => onProgress?.(read / of),
-  });
-  if (!pages || cancelled()) return null;
-  const read = await inWorker(pages, cancelled);
+  return readPages(doc, pdfjs.OPS, { cancelled, pause: idle, onPage });
+}
+
+// The rules' reading of these pages, kept: with a scan's pages read from
+// the words kept for them (`ocr`) where there are any.
+async function readWith(doc, pages, scanned, ocr, cancelled) {
+  const { withOcr } = await import('../../analyzer/src/rules/ocr.ts');
+  const read = await inWorker(ocr ? withOcr(pages, ocr) : pages, cancelled);
   if (!read) return null;
-  const paper = { headings: read.headings, analysis: viewerAnalysis(read.analysis) };
+  const paper = { headings: read.headings, analysis: viewerAnalysis(read.analysis), scanned, ocr: Boolean(ocr) };
   keepReading(doc, paper);
-  measure(started, doc, false);
   return paper;
+}
+
+// How often, and for how long, a scan's better words are waited for once
+// they have been sent for: Google answers a paper in well under a minute.
+export const OCR_WAIT = Object.freeze({ every_ms: 5000, times: 36 });
+
+/**
+ * A scanned paper read again once its pages have been read by a better
+ * eye (cloudflare/src/papers/ocr.ts): the reading the viewer has was made
+ * from the text the scanner's own OCR left in the PDF. Asking is what
+ * sends the pages to be read, when nobody has yet. Resolves to the new
+ * reading, or to null when no better words came: the feature is off, the
+ * paper is nobody's to send, the wait ran out, or the document was closed.
+ */
+async function betterReading(doc, pages, scanned, words, cancelled, wait = OCR_WAIT) {
+  try {
+    for (let tries = 0; tries < wait.times; tries += 1) {
+      const asked = await words.ask(scanned);
+      if (cancelled()) return null;
+      if (asked?.status === 'ready') {
+        const ocr = await words.fetch(asked.url);
+        const read = pages ?? await pagesOf(doc, cancelled);
+        if (!read || cancelled()) return null;
+        return await readWith(doc, read, scanned, ocr, cancelled);
+      }
+      if (asked?.status !== 'pending') return null;
+      await new Promise((resolve) => { window.setTimeout(resolve, wait.every_ms); });
+      if (cancelled()) return null;
+    }
+  } catch {
+    // No better words: the reading the viewer has stands.
+  }
+  return null;
 }
 
 /**

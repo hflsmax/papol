@@ -2,12 +2,13 @@
 // editing it, taking a copy and letting one go, and the PDF itself.
 
 import limits from "../../../config/app_limits.json";
-import { currentUser, type User } from "../auth";
+import { currentUser, optionalUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 import { enqueue, wake } from "../jobs/queue";
 import { copyOf, defaultShelf, keepPaper, paperDetail, paperOr404, requireCopy, type Copy, type Paper, joinsNook } from "../papers/detail";
 import { KIND as EXTRACT, indexedMetadata, knownVersion, reextractedMetadata, type Identifier } from "../papers/extract";
+import * as ocr from "../papers/ocr";
 import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
@@ -259,6 +260,34 @@ export function paperRoutes(router: Router) {
     }
     if (!found) refuse(404, "Metadata was not found");
     return json(found);
+  });
+
+  // A scanned paper's pages, read again by a better eye (papers/ocr.ts).
+  // The viewer names the pages that are scans; it is told where the words
+  // are kept ("ready"), that they are being fetched ("pending"), or that
+  // there are none to be had: the feature is off, the paper too large or
+  // the month's pages spent ("none"), or the last try failed ("failed",
+  // not tried again for a day). Kept words are anyone's who can open the
+  // paper, as the PDF is; only somebody signed in sets a reading going.
+  router.on("POST", "/api/papers/:name/ocr", async ({ request, env, params }) => {
+    const paper = await paperOr404(env.DB, params.name);
+    if (await env.FILES.head(ocr.ocrKey(paper.sha256))) return json({ status: "ready", url: ocr.ocrUrl(env, paper.sha256) });
+    const user = await optionalUser(request, env);
+    if (!user || !ocr.configured(env)) return json({ status: "none" });
+    const key = `${ocr.KIND}:${paper.sha256}`;
+    const last = await one<{ status: string; created_at: string }>(env.DB, "SELECT status, created_at FROM jobs WHERE \"key\" = ? ORDER BY created_at DESC LIMIT 1", key);
+    if (last && (last.status === "queued" || last.status === "running")) return json({ status: "pending" });
+    if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 24 * 60 * 60 * 1000) return json({ status: "failed" });
+    const pages = ocr.pagesAsked((await readJson<Row>(request).catch(() => ({} as Row))).pages);
+    if (!pages) refuse(422, "pages must be the scanned pages' numbers");
+    const object = await env.FILES.head(paperKey(paper.sha256));
+    if (!object) refuse(404, "PDF for this paper is missing");
+    if (object.size > ocr.MAX_BYTES) return json({ status: "none" });
+    if ((await ocr.pagesThisMonth(env.DB)) + pages.length > ocr.MONTHLY_PAGES) return json({ status: "none" });
+    const job = enqueue(env.DB, ocr.KIND, { sha256: paper.sha256, pages }, { key, userUuid: user.uuid });
+    await batch(env.DB, [job.statement]);
+    await wake(env, [job.uuid]);
+    return json({ status: "pending" });
   });
 
   // Update a paper. Personal fields apply to the viewer's own copy;

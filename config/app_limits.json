@@ -7,7 +7,8 @@
     "demo_workspace_mb": 100,
     "proxy_request_mb": 200,
     "local_annotation_mb": 4,
-    "idempotency_response_mb": 5
+    "idempotency_response_mb": 5,
+    "ocr_mb": 20
   },
   "counts": {
     "sync_push_changes": 250,
@@ -21,7 +22,9 @@
     "admin_table_rows": 500,
     "sent_email_pages": 5,
     "bibliography_results": 5,
-    "feedback_trail": 30
+    "feedback_trail": 30,
+    "ocr_pages_per_paper": 300,
+    "ocr_pages_per_month": 1000
   },
   "retention_days": {
     "replay_cache": 90
