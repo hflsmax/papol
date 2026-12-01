@@ -663,9 +663,9 @@ export default function PaperJacket({
   const tagsField = hasEntry && (
     <section className="paper-tags" aria-label="Tags">
       <div className="tag-editor-card">
+        <span className="tag-option-mark tag-box-mark" aria-hidden="true">#</span>
         <div className="tag-picker">
           <div className="tag-editor">
-            <span className="tag-option-mark" aria-hidden="true">#</span>
             {paper.tags.map((tag) => (
               // Only the "×" removes: a tag is not taken off by a stray tap on its name.
               <span className="tag-chip selected" key={tag.uuid}>

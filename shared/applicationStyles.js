@@ -1391,19 +1391,21 @@ ${inDark([[
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
 /* The shelf a paper is on: the app's own dropdown, as tall as the actions
    beside it and bordered as they are. */
-/* A box where a shelf or tags are entered is led by its sign: books on a
-   shelf, or "#". The two signs are one grey and start at one inset. */
-.shelf-glyph { position: absolute; top: 50%; left: 9px; transform: translateY(-50%); color: var(--ink-soft); pointer-events: none; }
-.shelf-select svg.shelf-glyph { right: auto; left: 9px; stroke: currentColor; stroke-width: 1.5; }
-.upload-shelf-select svg.shelf-glyph { left: 15px; }
-.shelf-select select,
-.upload-review-form .form-group .shelf-select select { padding-left: 32px; }
+/* A box where a shelf or tags are entered has its sign before it, outside
+   the box: books on a shelf, or "#". The two signs are one grey, one size
+   and one gap from their box. */
+.shelf-glyph { flex: none; color: var(--ink-soft); }
+.shelf-select { display: flex; align-items: center; gap: 6px; }
+.shelf-select > select { flex: 1; }
+.shelf-select svg.shelf-glyph { position: static; transform: none; stroke: currentColor; stroke-width: 1.5; }
+.tag-editor-card:has(> .tag-box-mark) { display: flex; align-items: center; gap: 6px; }
+.tag-editor-card > .tag-picker { flex: 1; min-width: 0; }
+.tag-box-mark { flex: none; width: 16px; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-md); text-align: center; }
 /* In a form the tag box is the one bordered field; what is typed in it has
-   no border of its own beside the "#". */
+   no border of its own. */
 .form-group .tag-editor .tag-input { padding: 3px 2px; border: 0; background: none; box-shadow: none; }
-.tag-editor > .tag-option-mark { color: var(--ink-soft); }
-.paper-shelf-picker { position: relative; display: inline-flex; align-items: center; }
-.paper-shelf-picker select { max-width: 13rem; min-height: 34px; padding: 5px 30px 5px 32px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
+.paper-shelf-picker { display: inline-flex; align-items: center; gap: 6px; }
+.paper-shelf-picker select { max-width: 13rem; min-height: 34px; padding: 5px 30px 5px 10px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
 
 .search-bar {
   margin-bottom: 12px;

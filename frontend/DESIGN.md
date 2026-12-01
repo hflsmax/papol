@@ -547,9 +547,9 @@ is a dig: one person's writing about one thing, under the one spade pin.
   paper is filed, the shelf in the app's own dropdown and the tags
   in the app's own tag box, with no label; then who else
   keeps it. Only a tag's "×" removes it.
-- **Entry signs** — a box where a shelf is chosen is led by the shelf glyph
-  (`ShelfGlyph`, books standing on a shelf) and a box where tags are entered
-  by "#", both `--ink-soft` at the same inset, wherever the boxes appear: a
+- **Entry signs** — a box where a shelf is chosen has the shelf glyph
+  (`ShelfGlyph`, books standing on a shelf) before it and a box where tags
+  are entered has "#", outside the box, both `--ink-soft` at the same gap, wherever the boxes appear: a
   jacket, the upload form, a folder's review.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
