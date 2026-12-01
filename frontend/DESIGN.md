@@ -134,7 +134,7 @@ Scale (use the nearest step, never a bespoke rem value):
 | `--fs-3xl` | 1.5rem | Brand wordmark |
 | `--fs-hero` | 2.1rem | Home hero only |
 
-Section kickers ("My ratings", "Why it matters", mini-titles) are
+Section kickers (mini-titles) are
 `font-variant: small-caps` with slight letter-spacing at `--fs-sm`/`--fs-xs`.
 
 ## Shape

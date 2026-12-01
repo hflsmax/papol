@@ -1170,7 +1170,7 @@ export default function PaperJacket({
 
           {hasEntry && (
             <div className={`inline-ratings ${tint('ratings_public')}`}>
-              <h4 className="kicker">
+              <h4>
                 My ratings
                 <span className="visibility-lesson-anchor">
                   {visibilityChip('ratings_public')}
@@ -1192,7 +1192,7 @@ export default function PaperJacket({
 
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
-              <h4 className="kicker">
+              <h4>
                 Why it matters
                 {visibilityChip('thought_public')}
                 {!editingThought && paper.thought && (
