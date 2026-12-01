@@ -33,8 +33,11 @@ import { fileUrl, paperKey, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 
 export const KIND = "ocr_paper";
-export const VERSION = 1;
-export const ENGINE = "google-document-ocr";
+// The reading's second form: Google reads formulas as formulas (its math
+// OCR, a premium feature of the same processor), and a formula says so
+// with where it stands down the page.
+export const VERSION = 2;
+export const ENGINE = "google-document-ocr-math";
 
 // Google's online door takes fifteen pages a request.
 export const PAGES_PER_REQUEST = 15;
@@ -49,9 +52,13 @@ const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 // "pages.lines.layout".
 const FIELDS = "text,pages.pageNumber,pages.lines,pages.tokens";
 
+// Kept under the form's number, so a paper read in an older form is read
+// again in this one.
 export function ocrKey(sha256: string): string {
-  return `${UPLOADS}${sha256}.ocr.json`;
+  return `${UPLOADS}${sha256}.ocr${VERSION}.json`;
 }
+// Where the first form was kept, without a number.
+export const firstOcrKey = (sha256: string): string => `${UPLOADS}${sha256}.ocr.json`;
 
 // Where the kept words are fetched from: the bucket, or the Worker's own
 // route to the same key.
@@ -169,8 +176,13 @@ export interface GoogleDocument { text?: string; pages?: GooglePage[] }
 // A word is a token of Google's: a mark of punctuation is one of its own.
 // A word the next one follows with no space between them (a comma after
 // its word, the "1" between a label's brackets) says so with a fourth
-// entry, 1.
-export type Word = [text: string, x0: number, x1: number, glued?: 1];
+// entry, 1 (0 where a later entry needs the place kept). A formula is one
+// word, its text the LaTeX Google read it as, and says where it reaches
+// down the page with a fifth and sixth entry: a fraction stands taller
+// than the line of names beside it.
+export type Word = [text: string, x0: number, x1: number, glued?: 0 | 1, y0?: number, y1?: number];
+// A formula as Google writes one: a command, a script in braces.
+export const FORMULA = /\\[A-Za-z]{2,}|[_^]\{/;
 export interface OcrLine { box: [x0: number, y0: number, x1: number, y1: number]; words: Word[] }
 export interface OcrPage { number: number; lines: OcrLine[] }
 export interface Ocr { version: number; engine: string; pages: OcrPage[] }
@@ -216,12 +228,18 @@ export function pagesOf(document: GoogleDocument): OcrPage[] {
       if (!word) continue;
       while (at < lines.length - 1 && token.span[0] >= lines[at].span[1]) at += 1;
       const line = lines[at];
-      const kept: Word = /\s$/.test(raw) ? [word, token.box[0], token.box[2]] : [word, token.box[0], token.box[2], 1];
+      const glued = !/\s$/.test(raw);
+      const kept: Word = FORMULA.test(word) ? [word, token.box[0], token.box[2], glued ? 1 : 0, token.box[1], token.box[3]]
+        : glued ? [word, token.box[0], token.box[2], 1] : [word, token.box[0], token.box[2]];
       if (line && token.span[0] >= line.span[0] && token.span[0] < line.span[1]) line.words.push(kept);
       else alone.push({ box: token.box, words: [[word, token.box[0], token.box[2]]] });
     }
     // Nothing follows a line's last word.
-    for (const line of lines) if (line.words.length) line.words[line.words.length - 1].length = 3;
+    for (const line of lines) {
+      const last = line.words[line.words.length - 1];
+      if (last && last.length > 4) last[3] = 0;
+      else if (last) last.length = 3;
+    }
     return {
       number: page.pageNumber ?? index + 1,
       lines: [...lines.filter((line) => line.words.length).map(({ box, words }) => ({ box, words })), ...alone],
@@ -234,7 +252,7 @@ async function readPages(env: Env, token: string, content: Uint8Array, pages: nu
   const name = env.GOOGLE_OCR_PROCESSOR!;
   const location = PROCESSOR.exec(name)?.[1];
   if (!location) throw new JobError("GOOGLE_OCR_PROCESSOR is not a processor's name (projects/…/locations/…/processors/…)");
-  const tail = `","mimeType":"application/pdf"},"fieldMask":${JSON.stringify(FIELDS)},"processOptions":${JSON.stringify({ individualPageSelector: { pages } })}}`;
+  const tail = `","mimeType":"application/pdf"},"fieldMask":${JSON.stringify(FIELDS)},"processOptions":${JSON.stringify({ individualPageSelector: { pages }, ocrConfig: { premiumFeatures: { enableMathOcr: true } } })}}`;
   const response = await fetch(`https://${location}-documentai.googleapis.com/v1/${name}:process`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json; charset=utf-8" },

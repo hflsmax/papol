@@ -31,6 +31,7 @@ async function dropUnreferenced(env: Env, filePath: string): Promise<boolean> {
   await env.FILES.delete(`${UPLOADS}${filePath}`);
   // And a scan's better words with it, where they were fetched.
   await env.FILES.delete(ocr.ocrKey(filePath.slice(0, 64)));
+  await env.FILES.delete(ocr.firstOcrKey(filePath.slice(0, 64)));
   return true;
 }
 

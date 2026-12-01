@@ -49,7 +49,7 @@ function documentFor(pages: number[]) {
   return { document: { text, pages: answer } };
 }
 
-interface Asked { url: string; pages: number[]; content: string; fieldMask: string; authorization: string | null }
+interface Asked { url: string; pages: number[]; math: unknown; content: string; fieldMask: string; authorization: string | null }
 
 function google(account: { publicKey: CryptoKey }, asked: Asked[], { status = 200 } = {}) {
   vi.stubGlobal("fetch", async (input: string | URL | Request, init: RequestInit = {}) => {
@@ -63,7 +63,7 @@ function google(account: { publicKey: CryptoKey }, asked: Asked[], { status = 20
       return Response.json({ access_token: "token-1", expires_in: 3600 });
     }
     const body = JSON.parse(await new Response(init.body).text());
-    asked.push({ url, pages: body.processOptions.individualPageSelector.pages, content: body.rawDocument.content, fieldMask: body.fieldMask, authorization: new Headers(init.headers).get("authorization") });
+    asked.push({ url, pages: body.processOptions.individualPageSelector.pages, math: body.processOptions.ocrConfig, content: body.rawDocument.content, fieldMask: body.fieldMask, authorization: new Headers(init.headers).get("authorization") });
     if (status !== 200) return Response.json({ error: { message: "Quota exceeded" } }, { status });
     return Response.json(documentFor(body.processOptions.individualPageSelector.pages));
   });
@@ -118,16 +118,18 @@ describe("a scanned paper read again", () => {
       expect(asked[0].authorization).toBe("Bearer token-1");
       expect(atob(asked[0].content)).toBe(bytes);
       expect(asked[0].fieldMask).toBe("text,pages.pageNumber,pages.lines,pages.tokens");
+      // Formulas are read as formulas.
+      expect(asked[0].math).toEqual({ premiumFeatures: { enableMathOcr: true } });
 
       const kept = await (await env.FILES.get(ocrKey(digest)))!.json<Json>();
-      expect(kept.version).toBe(1);
+      expect(kept.version).toBe(2);
       expect(kept.pages.map((p: Json) => p.number)).toEqual(pages);
       expect(kept.pages[16].lines).toEqual([{ box: [0.1, 0.1, 0.3, 0.12], words: [["Page", 0.1, 0.2], ["17", 0.22, 0.3]] }]);
 
       // Kept words are anyone's who can open the paper, and are fetched
       // from where the answer says.
       const ready = await ask(null, digest, []);
-      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
+      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr2.json` });
       const fetched = await call("GET", ready.url);
       expect(fetched.status).toBe(200);
       expect((await fetched.json<Json>()).pages.length).toBe(17);
@@ -162,7 +164,7 @@ describe("a scanned paper read again", () => {
       expect(await env.FILES.head(ocrKey(digest))).not.toBeNull();
       // Saved, the paper's words are there on its first opening.
       await paperWithCopy(account, digest, "A scanned paper");
-      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
+      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr2.json` });
     } finally {
       Object.assign(env, { GOOGLE_OCR_KEY: undefined, GOOGLE_OCR_PROCESSOR: undefined });
     }
@@ -242,5 +244,28 @@ describe("Google's document, as it is kept", () => {
         { box: [0, 0.13, 0.3, 0.15], words: [["next", 0, 0.1, 1], [",", 0.1, 0.12], ["line", 0.14, 0.3]] },
       ],
     }]);
+  });
+
+  it("keeps a formula as one word that says where it reaches down the page", () => {
+    // "(HinA) \\frac{a}{b}" then "of type \\tau^{\\prime}." as Google's math OCR gives them.
+    const text = "(HinA) \\frac{a}{b}\nof \\tau^{\\prime}.\n";
+    const layout = (from: number, to: number, x0: number, y0: number, x1: number, y1: number) => ({
+      layout: { textAnchor: { textSegments: [{ ...(from ? { startIndex: String(from) } : {}), endIndex: String(to) }] }, boundingPoly: { normalizedVertices: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { ...(x0 ? { x: x0 } : {}), y: y1 }] } },
+    });
+    const pages = pagesOf({
+      text,
+      pages: [{
+        pageNumber: 1,
+        lines: [layout(0, 19, 0.1, 0.1, 0.5, 0.14), layout(19, 37, 0.1, 0.2, 0.4, 0.22)],
+        tokens: [
+          layout(0, 1, 0.1, 0.11, 0.11, 0.13), layout(1, 5, 0.11, 0.11, 0.18, 0.13), layout(5, 7, 0.18, 0.11, 0.19, 0.13), layout(7, 19, 0.25, 0.1, 0.5, 0.14),
+          layout(19, 22, 0.1, 0.2, 0.13, 0.22), layout(22, 35, 0.14, 0.2, 0.2, 0.22), layout(35, 37, 0.2, 0.2, 0.21, 0.22),
+        ],
+      }],
+    });
+    expect(pages[0].lines).toEqual([
+      { box: [0.1, 0.1, 0.5, 0.14], words: [["(", 0.1, 0.11, 1], ["HinA", 0.11, 0.18, 1], [")", 0.18, 0.19], ["\\frac{a}{b}", 0.25, 0.5, 0, 0.1, 0.14]] },
+      { box: [0.1, 0.2, 0.4, 0.22], words: [["of", 0.1, 0.13], ["\\tau^{\\prime}", 0.14, 0.2, 1, 0.2, 0.22], [".", 0.2, 0.21]] },
+    ]);
   });
 });

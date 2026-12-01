@@ -32,6 +32,12 @@ export interface Run {
   // A whole line as a better eye read it, never part of one (ocr.ts): its
   // neighbour across a gutter is another line.
   whole?: boolean;
+  // Where a line read by a better eye reaches down the page, by the box
+  // drawn round it, and the formulas in it, each by its own box: a
+  // fraction stands taller than its line's size says (ocr.ts).
+  top?: number;
+  bottom?: number;
+  formulas?: { x0: number; x1: number; top: number; bottom: number }[];
 }
 
 // Something drawn: a path painted or an image, as the box it covers, in

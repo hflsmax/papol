@@ -38,7 +38,7 @@ gone.
   Google's reading of a scan (`cloudflare/src/papers/ocr.ts`: an
   `ocr_paper` job sends the scanned pages to Document AI, fifteen a
   request, and keeps each page's lines and words beside the PDF as
-  `uploads/<sha256>.ocr.json`), the viewer gives the rules those words as
+  `uploads/<sha256>.ocr2.json`, read with math OCR on), the viewer gives the rules those words as
   the page's runs in place of the text the scanner's OCR left in the PDF
   (`withOcr`). Each of Google's lines is one run — its words with the
   spaces Google read between them, every character placed inside its own
@@ -56,20 +56,25 @@ gone.
   secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
   month.
 - `scannedRules.ts` — a scanned paper's inference rules. A scan draws no
-  bar and its formulas come as OCR misread them, so nothing `inference.ts`
-  goes by is there. What is there is the rule's name in brackets beside
-  it, which the text cites in brackets: "(A3)", "(HinA)", "(embed)". On a
-  scanned page a rule is read from that name where the text cites it or
-  it shares a figure with one the text cites (`rule.scan.label`), its box
-  is the row set level with the name up to the next name
-  (`rule.scan.box`), and a name in brackets in running text links to it,
-  a look-alike misreading included: "(Al)" for (A1), a Greek alpha for an
-  A (`rule.scan.mention`). The rules `inference.ts` finds on a scanned
-  page are dropped. Google's math OCR (a premium option of the same
-  processor) was tried on this: it returns each rule's formula as LaTeX
-  with a `\frac` for the bar, but leaves the names as plain text beside
-  it, misreadings and all, and turns the math in every sentence into
-  LaTeX too; the names decide either way, so the plain reading is kept.
+  bar, so nothing `inference.ts` goes by is there. What is there is the
+  rule's name in brackets beside it, which the text cites in brackets:
+  "(A3)", "(HinA)", "(embed)". On a scanned page a rule is read from that
+  name where the text cites it or it shares a figure with one the text
+  cites (`rule.scan.label`), and a name in brackets in running text links
+  to it, a look-alike misreading included: "(Al)" for (A1), a Greek alpha
+  for an A (`rule.scan.mention`). Its box is the row set level with the
+  name up to the next name (`rule.scan.box`), and where the page was read
+  with its formulas as formulas, each formula's own box: Google's math
+  OCR returns a rule as one `\frac`, premises, bar and conclusion in one
+  box, where the row alone lost (embed)'s conclusion and ran (trans) into
+  the next column's equations. The rules `inference.ts` finds on a
+  scanned page are dropped.
+- `latex.ts` — a formula as Google's math OCR writes it, as the text the
+  rules read: `\tau^{\prime}` is "τ′", a fraction its numerator, a slash
+  and its denominator. Google runs a command into the letters after it
+  (`\mapstoe`), so a command is the longest known one the letters begin
+  with. The kept words mark a formula with where it reaches down the page
+  (a fifth and sixth entry), which `ocr.ts` carries on the line's run.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each
   found by its caption ("Figure 3:", "Fig. 1 |", a bold "Fig. 1 (a)…") and
   sized by the `float.*` rules out of what the page paints (paths and

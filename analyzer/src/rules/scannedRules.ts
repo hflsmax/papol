@@ -39,8 +39,24 @@ const reread = (name: string) => name[0] + name.slice(1).replace(/[lI]/g, "1").r
 // its own (a premise over a conclusion, the name level with the bar
 // between them); how wide a blank the rule's row may have, in sizes, and
 // how far its first piece may stand from the name, in the page's width;
-// how far apart, in sizes, two names of one figure stand at most.
-const REACH = 1.15, BLANK = 9, FIRST = 0.35, FIGURE = 8, PAD = 2;
+// and how wide once a formula read whole is in it; how far apart, in
+// sizes, two names of one figure stand at most.
+const REACH = 1.15, BLANK = 9, AFTER = 3, FIRST = 0.35, FIGURE = 8, PAD = 2;
+
+// Where a line reaches down the page: by the box a better eye drew round
+// it where it gave one, a fraction standing taller than the line's size
+// says.
+const reachOf = (line: Line): { top: number; bottom: number } => {
+  const boxed = line.runs.filter((r) => r.top !== undefined && r.bottom !== undefined);
+  return boxed.length ? { top: Math.min(...boxed.map((r) => r.top!)), bottom: Math.max(...boxed.map((r) => r.bottom!)) } : { top: line.top, bottom: line.bottom };
+};
+// The same for the part of a line between two places across it: by the
+// formulas there, where the line has any.
+const reachBetween = (line: Line, x0: number, x1: number): { top: number; bottom: number } => {
+  const formulas = line.runs.flatMap((r) => r.formulas ?? []).filter((f) => f.x1 > x0 && f.x0 < x1);
+  return formulas.length ? { top: Math.min(line.top, ...formulas.map((f) => f.top)), bottom: Math.max(line.bottom, ...formulas.map((f) => f.bottom)) } : { top: line.top, bottom: line.bottom };
+};
+const formal = (line: Line, x0 = -Infinity, x1 = Infinity) => line.runs.some((r) => (r.formulas ?? []).some((f) => f.x1 > x0 && f.x0 < x1));
 
 interface Label { line: Line; name: string; start: number; end: number; x0: number; x1: number; middle: number }
 
@@ -79,7 +95,8 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
       if (line.furniture || skip.has(line) || prose(line.text)) continue;
       for (const n of namesIn(line.text)) {
         if (inSentence(line.text, n.start, n.end) || STATED.test(line.text.slice(0, n.start))) continue;
-        labels.push({ line, ...n, x0: xAt(line, n.start), x1: xAt(line, n.end - 1, true), middle: (line.top + line.bottom) / 2 });
+        const reach = reachOf(line);
+        labels.push({ line, ...n, x0: xAt(line, n.start), x1: xAt(line, n.end - 1, true), middle: (reach.top + reach.bottom) / 2 });
       }
     }
   }
@@ -127,29 +144,35 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
     const reach = REACH * Math.min(label.line.size, layout.bodySize);
     // What is set level with the name and after it: the rest of its own
     // line, and the lines beside it, each up to the next name.
-    interface Piece { x0: number; x1: number; top: number; bottom: number; named: boolean }
+    interface Piece { x0: number; x1: number; top: number; bottom: number; named: boolean; formal: boolean }
     const pieces: Piece[] = [];
     const others = all.filter((o) => o !== label && o.line.page === label.line.page);
+    const part = (line: Line, x0: number, x1: number): Piece => ({ x0, x1, ...reachBetween(line, x0, x1), named: false, formal: formal(line, x0, x1) });
+    const name = (o: Label): Piece => ({ x0: o.x0, x1: o.x1, top: o.line.top, bottom: o.line.bottom, named: true, formal: false });
     for (const line of page.lines) {
-      if (line.furniture || skip.has(line) || Math.abs((line.top + line.bottom) / 2 - label.middle) > reach) continue;
+      const whole = reachOf(line);
+      if (line.furniture || skip.has(line) || Math.abs((whole.top + whole.bottom) / 2 - label.middle) > reach) continue;
       const names = others.filter((o) => o.line === line).sort((a, b) => a.x0 - b.x0);
       if (line === label.line) {
         const next = names.find((o) => o.x0 >= label.x1);
-        if (label.end < line.text.trimEnd().length && (!next || next.start > label.end)) pieces.push({ x0: label.x1, x1: next ? next.x0 : line.x1, top: line.top, bottom: line.bottom, named: false });
-        if (next) pieces.push({ x0: next.x0, x1: next.x1, top: line.top, bottom: line.bottom, named: true });
+        if (label.end < line.text.trimEnd().length && (!next || next.start > label.end)) pieces.push(part(line, label.x1, next ? next.x0 : line.x1));
+        if (next) pieces.push(name(next));
       } else if (line.x0 >= label.x1 - label.line.size) {
         const first = names[0];
-        if (first && first.x0 > line.x0 + 1) pieces.push({ x0: line.x0, x1: first.x0, top: line.top, bottom: line.bottom, named: false });
-        pieces.push(first ? { x0: first.x0, x1: first.x1, top: line.top, bottom: line.bottom, named: true } : { x0: line.x0, x1: line.x1, top: line.top, bottom: line.bottom, named: false });
+        if (first && first.x0 > line.x0 + 1) pieces.push(part(line, line.x0, first.x0));
+        pieces.push(first ? name(first) : { x0: line.x0, x1: line.x1, ...whole, named: false, formal: formal(line) });
       }
     }
     pieces.sort((a, b) => a.x0 - b.x0);
     const box = { x0: label.x0, x1: label.x1, top: label.line.top, bottom: label.line.bottom };
-    let taken = 0;
+    let taken = 0, formulated = false;
     for (const piece of pieces) {
-      if (piece.named || piece.x0 - box.x1 > (taken ? BLANK * label.line.size : FIRST * page.width)) break;
+      // A formula read whole is the rule: only what stands hard by it
+      // follows (a side condition), not the next column's equations.
+      const blank = formulated ? AFTER * label.line.size : taken ? BLANK * label.line.size : FIRST * page.width;
+      if (piece.named || piece.x0 - box.x1 > blank) break;
       box.x1 = Math.max(box.x1, piece.x1); box.top = Math.min(box.top, piece.top); box.bottom = Math.max(box.bottom, piece.bottom);
-      taken += 1;
+      taken += 1; formulated ||= piece.formal;
     }
     const rule: Rule = {
       key: `rs${rules.length}`, kind: "rule", label: `(${label.name})`, caption: label.line, page: page.number,

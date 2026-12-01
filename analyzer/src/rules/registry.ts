@@ -455,8 +455,8 @@ export const SCAN_RULE_LABEL = rule({
 });
 export const SCAN_RULE_BOX = rule({
   id: "rule.scan.box", stage: "rule",
-  summary: "A scanned rule's box is its name and what is set level with it after it: the lines whose middle is within 1.15 sizes of the name's (the text's size at most), taken left to right up to the next rule's name, a blank wider than nine sizes, or, for the first of them, one wider than 0.35 of the page.",
-  why: "A premise and a conclusion stand a little over and under the name set level with their bar, and the next rule of the row starts at its own name: (HinA) and (Afn) share a row, (var), (const) and (app) one line. A figure sets its names in a column far left of its formulas, and another figure may stand level with it in the next column (the subtyping rules beside the erasure's equations).",
+  summary: "A scanned rule's box is its name and what is set level with it after it: the lines whose middle is within 1.15 sizes of the name's (the text's size at most), taken left to right up to the next rule's name, a blank wider than nine sizes, or, for the first of them, one wider than 0.35 of the page. Where the page was read with its formulas as formulas, a line and a formula reach down the page as far as the boxes drawn round them (a fraction stands taller than its line's size says), and once a formula is in the box a blank wider than three sizes ends it.",
+  why: "A premise and a conclusion stand a little over and under the name set level with their bar, and the next rule of the row starts at its own name: (HinA) and (Afn) share a row, (var), (const) and (app) one line. A figure sets its names in a column far left of its formulas, and another figure may stand level with it in the next column (the subtyping rules beside the erasure's equations). Read by its row alone, (embed) lost the conclusion under its bar and (trans) ran on into the erasure's equations 77 points away; Google's math OCR gives each as one fraction with its own box.",
 });
 export const SCAN_RULE_MENTION = rule({
   id: "rule.scan.mention", stage: "rule",

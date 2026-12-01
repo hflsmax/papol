@@ -11,10 +11,10 @@ import * as esbuild from "esbuild";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(os.tmpdir(), `papol-rules-ocr-${process.pid}.mjs`);
 await esbuild.build({
-  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages, scannedPagesIn } from "./ocr"; export { buildLines } from "./layout";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
+  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages, scannedPagesIn } from "./ocr"; export { buildLines } from "./layout"; export { plain } from "./latex";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
   outfile: out, bundle: true, platform: "node", format: "esm", logLevel: "error",
 });
-const { analyzePages, lineRuns, withOcr, scannedPages, scannedPagesIn, buildLines } = await import(pathToFileURL(out).href);
+const { analyzePages, lineRuns, withOcr, scannedPages, scannedPagesIn, buildLines, plain } = await import(pathToFileURL(out).href);
 
 const WIDTH = 612, HEIGHT = 792, LEFT = 40, RIGHT = 320, MEASURE = 250, LEADING = 10.3, SIZE = 9;
 const rowsOf = (page) => buildLines(page).map((runs) => runs.map((run) => run.text).join(" | "));
@@ -237,6 +237,50 @@ test("a scan's rules are read from their names in brackets, and the text cites t
   assert.ok((variable.x + variable.w) * WIDTH <= constant.x * WIDTH + 5 && constant.x > variable.x);
   const cited = analysis.links.filter((l) => found.some((f) => f.key === l.float)).map((l) => [l.label, found.find((f) => f.key === l.float).label]);
   assert.deepEqual(cited, [["(A1)", "(A1)"], ["(A3)", "(A3)"], ["(var)", "(var)"], ["(const)", "(const)"], ["(A1)", "(A1)"]]);
+});
+
+test("a formula in LaTeX is read as the text it prints, a command run into the next letter included (latex.ts)", () => {
+  assert.equal(plain(String.raw`\tau^{\prime}`), "τ′");
+  assert.equal(plain(String.raw`\frac{\Gamma\vdashH:\{\tau_{h}/t\}\tau}{\Gamma\vdash[H]_{h}^{*}:\tau}`), "Γ⊢H:{τh/t}τ / Γ⊢[H]h*:τ");
+  assert.equal(plain(String.raw`e~e^{\prime}\mapstoe^{\prime\prime}`), "e e′↦e′′");
+  assert.equal(plain(String.raw`\lambdax_{a}:\tau^{\prime}.\hat{H}`), "λxa:τ′.Ĥ");
+  assert.equal(plain(String.raw`(f_{i},x_{i}\notinDom(\Gamma))`), "(fi,xi∉Dom(Γ))");
+  assert.equal(plain(String.raw`[\begin{matrix}A]_{a}&\mapsto&[A^{\prime}]\end{matrix}`), "[ A]a ↦ [A′]");
+});
+
+test("a rule read with its formula as a formula is boxed by the formula's own box (rule.scan.box)", () => {
+  const frac = String.raw`\frac{\Gamma\vdashe:\tau}{\Gamma\vdash[e]:\tau}`;
+  const formula = (x0, x1, y0, y1) => [frac, x0 / WIDTH, x1 / WIDTH, 0, y0 / HEIGHT, y1 / HEIGHT];
+  let at = 0;
+  const rules = (top) => {
+    at = top;
+    // A name on a line of its own beside a fraction three lines tall, and
+    // another figure's equation level with them 50 points on.
+    const named = line("(trans)", RIGHT, top + 60);
+    return [
+      line("(embed)", RIGHT, top + 17),
+      { box: [(RIGHT + 60) / WIDTH, top / HEIGHT, (RIGHT + 160) / WIDTH, (top + 30) / HEIGHT], words: [formula(RIGHT + 60, RIGHT + 160, top, top + 30)] },
+      line("erase(c) = c", RIGHT + 210, top + 17),
+      // A name and its fraction read as one line.
+      { box: [named.box[0], (top + 44) / HEIGHT, (RIGHT + 170) / WIDTH, (top + 76) / HEIGHT], words: [...named.words.map((w) => [w[0], w[1], w[2], 1]).map((w, i, all) => (i === all.length - 1 ? [w[0], w[1], w[2]] : w)), formula(RIGHT + 70, RIGHT + 170, top + 44, top + 76)] },
+      ...paragraph(RIGHT, top + 100, [
+        "The rule (embed) uses the relation to make sure that each",
+        "type is known and by (trans) it follows that the judgment",
+        "says of the structure of the derivation of the judgment and",
+        "interactive agents which we formalize in the language itself",
+      ]),
+    ];
+  };
+  const { analysis } = analyzePages(withOcr(scan(), ocrPaper(rules)));
+  const found = analysis.floats.filter((f) => f.kind === "rule");
+  assert.deepEqual(found.map((f) => f.label), ["(embed)", "(trans)"]);
+  const [embed, trans] = found.map((f) => ({ x0: f.x * WIDTH, x1: (f.x + f.w) * WIDTH, top: f.y * HEIGHT, bottom: (f.y + f.h) * HEIGHT }));
+  // The whole fraction, its conclusion too, and not the equation beyond it.
+  assert.ok(embed.top <= at && embed.bottom >= at + 30, JSON.stringify(embed));
+  assert.ok(embed.x0 <= RIGHT && embed.x1 >= RIGHT + 160 && embed.x1 < RIGHT + 200, JSON.stringify(embed));
+  assert.ok(trans.top <= at + 44 && trans.bottom >= at + 76 && trans.x1 >= RIGHT + 170, JSON.stringify(trans));
+  // No heading is made of a line a formula stands tall in.
+  assert.equal(analysis.links.filter((l) => found.some((f) => f.key === l.float)).length, 2);
 });
 
 // A PDF as pdf.js hands it over, each page drawing one picture over itself
