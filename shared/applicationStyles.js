@@ -203,6 +203,8 @@ ${commonStyles}
 /* An action known by its glyph: named by its title and its aria-label. */
 .paper-jacket .paper-actions .glyph-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; width: 42px; min-width: 0; height: 34px; padding: 0; }
 .paper-actions-row > .paper-actions > :not(.glyph-action):not(.share-control) { width: auto; }
+/* Read is the one action in a word: as tall as the glyphs beside it. */
+.paper-jacket .paper-actions .read-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; height: 34px; padding: 0 var(--space-4); }
 .paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* The pin and the bin sit beside the paper's title, in the bar on the web
    and in the pane on the Mac: they are about the paper, not one of the
@@ -2609,6 +2611,7 @@ ${inDark([[
   .paper-jacket .paper-actions-row > .paper-actions { flex: 1 1 100%; display: flex; margin-top: 0; }
   .paper-jacket .paper-actions-row > .paper-actions > * { flex: 1 1 0; }
   .paper-jacket .paper-actions-row > .paper-actions .glyph-action { display: grid; width: 100%; height: 44px; }
+  .paper-jacket .paper-actions-row > .paper-actions .read-action { display: grid; width: 100%; height: 44px; min-height: 0; padding: 0; }
 }
 
 .share-control {

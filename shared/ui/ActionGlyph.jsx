@@ -19,7 +19,6 @@ export default function ActionGlyph({ name }) {
     discuss: <path d="M7.5 3.5h9a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5H12l-4.2 3.3c-.4.3-1 .03-1-.5v-2.9A5 5 0 0 1 2.5 11.5v-3a5 5 0 0 1 5-5Z" />,
     seen: <><path d="M2.5 12.5l4 4 8-9" /><path d="M10.5 15.5l1 1 8-9" /></>,
     // The actions of a paper's jacket.
-    read: <><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5Z" /><path d="M12 6.5v13" /></>,
     share: <><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" /></>,
     project: <><path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" /><path d="M12 11v5M9.5 13.5h5" /></>,
     edit: <><path d="M5 19h4L19 9l-4-4L5 15Z" /><path d="M13 7l4 4" /></>,
