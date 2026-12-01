@@ -780,6 +780,14 @@ export const CITE_BRACKET_SCANNED = rule({
   matches: ["work [ll], for", "systems [7, 3, 21, this", "security [22, 231. We", "Reynolds [19). Such", "Haskell [IO, 1.51and studied", "F [51.", "proofs [I]. More"],
   rejects: ["[HI;1", "[x, y]", "[Al,’", "[a]"],
 });
+export const CITE_BRACKET_NOTATION = rule({
+  id: "citation.bracket-notation", stage: "citation",
+  summary: "On a page read whole by a better eye (ocr.ts), one bracketed number set against a letter after it, or inside another bracket, is the paper's notation and cites nothing; and a number most of whose lone brackets are so set, twice or more, is notation wherever it stands alone. A list (\"[7, 3, 2]\") is a citation still.",
+  why: "Zdancewic, Grossman and Morrisett (ICFP 99) write an integer embedded in an agent's code as \"[3]fh\" and \"[[3]]int\": read cleanly, thirteen such brackets cited its third and second references, where the scanner's own text had misread every one of them. The spaces are Google's, so a letter set against a bracket is printed so; a PDF's own text can lose a space after a citation.",
+  pattern: /\[\[\d{1,3}\]|\[\d{1,3}\](?:\]|\p{L})/u,
+  matches: ["the file handle [3]fh.", "k-term [[3] to either", "(2) →[hr([[3]]int)]char", "(n) * [3]h"],
+  rejects: ["databases [6], and", "systems [7, 3, 2], this", "Reynolds [19]. Such", "[8] or Volpano"],
+});
 export const CITE_PAREN = rule({
   id: "citation.paren", stage: "citation",
   summary: "Numbers in parentheses, (3), (1, 4–6), cite those entries where the paper cites that way and nothing marks them as an equation's number.",

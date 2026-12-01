@@ -61,7 +61,7 @@ const paragraph = (x, top, lines = PROSE) => lines.map((text, i) => line(text, x
 // What the scanner's own OCR left in the PDF: nothing a rule can use.
 const baked = () => [{ text: "l lntroductlon", x: LEFT, baseline: 60, width: 60, size: 8.88, font: "Arial", bold: false, italic: false }];
 
-function ocrPaper() {
+function ocrPaper(more = () => []) {
   const entries = [
     ["Martin Abadi and Luca Cardelli. Formal parametric poly-", "morphism. In Principles of Programming Languages, 1993."],
     ["Godmar Back and Jay Lepreau. Java operating systems:", "Design and implementation. Technical report, Utah, 1998."],
@@ -96,6 +96,7 @@ function ocrPaper() {
     line("Appendix", RIGHT, y + 12),
     ...paragraph(RIGHT, y + 30),
     ...paragraph(RIGHT, y + 92),
+    ...more(y + 154),
   ];
   return { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines }] };
 }
@@ -189,4 +190,18 @@ test("a scan read from better words has its contents, its references and its cit
   assert.match(analysis.references[0].raw, /^Martin Abadi and Luca Cardelli\. Formal parametric polymorphism\./);
   const cited = Object.fromEntries(analysis.citations.map((c) => [c.label, c.keys.join(",")]));
   assert.deepEqual(cited, { "[2]": "b1", "[1, 3]": "b0,b2", "[4]": "b3" });
+});
+
+test("a bracket set against a letter or inside another is the paper's notation, and so is its number alone (citation.bracket-notation)", () => {
+  // The paper writes the integer 3 embedded in an agent's code as "[3]fh".
+  const notation = (top) => paragraph(RIGHT, top, [
+    "the host passes the file handle [3]fh to the agent and the",
+    "term [[3]]int steps to [3]fh while the agent holds [3] and",
+    "as in the work of Reynolds [4] the proof is by induction on",
+    "the structure of the derivation of the typing judgment and",
+    "interactive agents which we formalize in the language itself",
+  ]);
+  const { analysis } = analyzePages(withOcr(scan(), ocrPaper(notation)));
+  assert.deepEqual(analysis.citations.map((c) => c.label), ["[2]", "[1, 3]", "[4]", "[4]"]);
+  assert.deepEqual(analysis.citations[1].keys, ["b0", "b2"]);
 });

@@ -108,7 +108,11 @@ gone.
   "[3–5]" is one citation of three entries, and "Matsuda et al. 2007"
   broken over a line is one citation with two boxes. On a scanned page a
   bracketed number is also read as OCR may give it ("[ll]", "[22, 231.";
-  `citation.bracket-scanned`).
+  `citation.bracket-scanned`). On a page read from Google's words, a
+  lone bracketed number set against a letter or inside another bracket
+  ("[3]fh", "[[3]]int") is the paper's notation, and so is that number
+  alone wherever most of its brackets are so set
+  (`citation.bracket-notation`).
 - `paper.ts` — the whole, answering `Analysis` and a trace (`analyze.ts`
   reads a file with it, for the scripts and tests).
 - `header.ts` — the title block, for the upload form (`HeaderMetadata`):
