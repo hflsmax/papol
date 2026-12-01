@@ -7,7 +7,7 @@
 // place on a page.
 
 import { least, most } from "./numbers";
-import type { Doc, Drawn, Page, Run } from "./page";
+import type { Doc, Drawn, Page, Run, Turn } from "./page";
 
 export interface Placed extends Run {
   sup: boolean; // raised and smaller than its line: a superscript
@@ -36,7 +36,7 @@ export interface Line {
 export interface Box { page: number; x: number; y: number; w: number; h: number }
 
 export interface Layout {
-  pages: { number: number; width: number; height: number; lines: Line[]; drawn: Drawn[]; twoColumn: boolean }[];
+  pages: { number: number; width: number; height: number; lines: Line[]; drawn: Drawn[]; twoColumn: boolean; turned?: Turn }[];
   bodySize: number;
 }
 
@@ -46,6 +46,9 @@ const SAME_LINE = 0.3;
 // Blank space this wide on one line, in font sizes, is a gutter between
 // columns, not a space between words.
 const GUTTER = 1.4;
+// On a scanned page, where OCR spaces words unevenly, blank space this
+// wide parts a row whatever is above and below it.
+const SCAN_GUTTER = 2.5;
 // A run this much smaller than the line beside it, and raised or lowered
 // within this band of that line's size, is a superscript or a subscript.
 const SCRIPT_SIZE = 0.86;
@@ -216,7 +219,20 @@ function scriptFills(runs: Placed[], left: number, right: number, baseline: numb
   return right - reach <= 0.8 * size;
 }
 
+// A scanned page: pictures cover it — one, or the strips a scanner cut it
+// into — and its text is the layer OCR laid over them (layout.scanned).
+export function scannedPage(page: { drawn: Drawn[]; width: number; height: number }): boolean {
+  let covered = 0;
+  for (const d of page.drawn) {
+    if (!d.image) continue;
+    const w = Math.min(page.width, d.x + d.w) - Math.max(0, d.x), h = Math.min(page.height, d.y + d.h) - Math.max(0, d.y);
+    if (w > 0 && h > 0) covered += w * h;
+  }
+  return covered >= 0.8 * page.width * page.height;
+}
+
 export function buildLines(page: Page): Placed[][] {
+  const scanned = scannedPage(page);
   // An accent some fonts set as a period, larger than the letter it dots
   // and over it (ExoTerra's ẋ and ė: an 11pt "." over 8pt letters), is
   // no text of a line of its own: it would bridge the gap from a formula
@@ -235,7 +251,9 @@ export function buildLines(page: Page): Placed[][] {
   // 8pt) are one word whichever run the baseline happened to open with
   // (layout.small-caps).
   const clusters: Placed[][] = [];
-  const near = (a: Placed, b: Placed) => Math.abs(a.size - b.size) <= 0.25 * Math.max(a.size, b.size);
+  // (A scan's sizes are OCR's guesses: an entry's label read at 13pt
+  // beside its 9pt text is still on its row.)
+  const near = (a: Placed, b: Placed) => Math.abs(a.size - b.size) <= (scanned ? 0.5 : 0.25) * Math.max(a.size, b.size);
   for (const run of runs) {
     const current = clusters[clusters.length - 1];
     const anchor = current?.[0];
@@ -268,6 +286,21 @@ export function buildLines(page: Page): Placed[][] {
         // Comp-Pref, a point lower).
         const shifted = !resized && Math.abs(run.size - last.size) <= 0.03 * size && gap > 0.5 * size
           && Math.abs(run.baseline - last.baseline) > 0.1 * size;
+        // A scan's words wander: OCR sets each where it saw it, a size or a
+        // baseline off its neighbours and any space apart. Its row parts
+        // only at a real gutter, or at more blank than a justified line
+        // leaves (layout.scanned).
+        if (scanned) {
+          // (Measured in the smaller of the two: a label OCR read large
+          // must not widen what counts as a gutter beside it.)
+          const em = Math.min(last.size, run.size);
+          // Two lines read whole are two lines across any gutter: the eye
+          // that read them never runs one over a column's edge.
+          const apart = last.whole && run.whole && (gap > GUTTER * em || (gap > 0.5 * em && isGutter(runs, last.x + last.width, run.x, run.baseline, em)));
+          if (apart || gap > SCAN_GUTTER * em || (gap > GUTTER * em && !bridged && isGutter(runs, last.x + last.width, run.x, run.baseline, em))) { groups.push({ runs: line }); line = []; }
+          line.push(run);
+          continue;
+        }
         const split = (gap > GUTTER * size && !bridged) || (shifted && !scriptFills(runs, last.x + last.width, run.x, run.baseline, size))
           || (gap > 0.5 * size && !bridged && isGutter(runs, last.x + last.width, run.x, run.baseline, size))
           || (gap > size && !bridged && run.text.trim().length > 1 && opensColumn(runs, line[0].x, last.x + last.width, run.x, run.baseline, size))
@@ -336,14 +369,14 @@ export function buildLines(page: Page): Placed[][] {
     merged.add(i);
   });
   const kept = lines.filter((_, i) => !merged.has(i)).map((l) => l.sort((a, b) => a.x - b.x));
-  return joinLabels(kept, runs);
+  return joinLabels(kept, runs, scanned);
 }
 
 // A list's labels are often set in a column of their own: "2" at the left
 // margin and the entry's text a gutter to its right, on one baseline. A
 // line that is only such a label joins the text beside it.
 const LABEL = /^\s*(?:\[?\d{1,4}[.\])]?|[•∙·▪◦–-]|\([a-z0-9]{1,3}\))\s*$/;
-function joinLabels(lines: Placed[][], runs: Placed[]): Placed[][] {
+function joinLabels(lines: Placed[][], runs: Placed[], scanned: boolean): Placed[][] {
   const gone = new Set<number>();
   lines.forEach((label, i) => {
     const text = label.map((r) => r.text).join("");
@@ -380,7 +413,9 @@ function joinLabels(lines: Placed[][], runs: Placed[]): Placed[][] {
       const resized = Math.abs(median(other.map((r) => r.size)) - size) > 0.05 * size;
       if (resized && !other.filter((r) => /[A-Za-z]/.test(r.text)).every((r) => r.bold)) return;
       const gap = least(other.map((r) => r.x)) - x1;
-      if (gap >= 0 && gap <= 6 * size && gap < bestGap) { best = j; bestGap = gap; }
+      // (On a scanned page no further than a gutter is wide: an end-of-proof
+      // box OCR read as "0" at one column's edge is no label of the next.)
+      if (gap >= 0 && gap <= (scanned ? SCAN_GUTTER : 6) * size && gap < bestGap) { best = j; bestGap = gap; }
     });
     if (best < 0) return;
     lines[best].unshift(...label);
@@ -552,7 +587,7 @@ function markFurniture(pages: Layout["pages"], bodySize: number): void {
 export function layout(doc: Doc): Layout {
   const bodySize = bodySizeOf(doc);
   const pages = doc.pages.map((page) => ({
-    number: page.number, width: page.width, height: page.height, twoColumn: false, drawn: page.drawn,
+    number: page.number, width: page.width, height: page.height, twoColumn: false, drawn: page.drawn, ...(page.turned ? { turned: page.turned } : {}),
     lines: buildLines(page).map((runs) => lineOf(runs, page.number, page.drawn)),
   }));
   markFurniture(pages, bodySize);

@@ -2,12 +2,13 @@
 // editing it, taking a copy and letting one go, and the PDF itself.
 
 import limits from "../../../config/app_limits.json";
-import { currentUser, type User } from "../auth";
+import { currentUser, optionalUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 import { enqueue, wake } from "../jobs/queue";
 import { copyOf, defaultShelf, keepPaper, paperDetail, paperOr404, requireCopy, type Copy, type Paper, joinsNook } from "../papers/detail";
 import { KIND as EXTRACT, indexedMetadata, knownVersion, reextractedMetadata, type Identifier } from "../papers/extract";
+import * as ocr from "../papers/ocr";
 import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
@@ -28,6 +29,8 @@ async function dropUnreferenced(env: Env, filePath: string): Promise<boolean> {
   if (await one(env.DB, "SELECT 1 FROM papers WHERE file_path = ?", filePath)) return false;
   if (await one(env.DB, "SELECT 1 FROM jobs WHERE status IN ('queued', 'running') AND json_extract(payload, '$.file_path') = ?", filePath)) return false;
   await env.FILES.delete(`${UPLOADS}${filePath}`);
+  // And a scan's better words with it, where they were fetched.
+  await env.FILES.delete(ocr.ocrKeys(filePath.slice(0, 64)));
   return true;
 }
 
@@ -166,6 +169,10 @@ export function paperRoutes(router: Router) {
     if (!uploadedName.toLowerCase().endsWith(".pdf")) refuse(400, "Only PDF files are allowed");
     const digest = filePath.slice(0, 64);
     if (!(await env.FILES.head(paperKey(digest)))) refuse(404, "PDF file not found");
+    // A scan, by what the browser saw of its pages: its better words are
+    // sent for now (papers/ocr.ts), to be there when it is first opened.
+    // A hint, as the identifier is: one that names no pages starts nothing.
+    if (data.scanned_pages !== undefined) await ocr.wordsFor(env, digest, async () => user, async () => data.scanned_pages).catch(() => null);
     if (knownDoi) {
       const existing = await knownVersion(env.DB, knownDoi, digest);
       return json({ job: null, file_path: filePath, sha256: digest, ...(existing ? { existing } : {}) });
@@ -256,6 +263,20 @@ export function paperRoutes(router: Router) {
     }
     if (!found) refuse(404, "Metadata was not found");
     return json(found);
+  });
+
+  // A scanned paper's pages, read again by a better eye (papers/ocr.ts).
+  // The viewer names the pages that are scans; it is told where the words
+  // are kept ("ready"), that they are being fetched ("pending"), or that
+  // there are none to be had: the feature is off, the paper too large or
+  // the month's pages spent ("none"), or the last try failed ("failed",
+  // not tried again for a day). Kept words are anyone's who can open the
+  // paper, as the PDF is; only somebody signed in sets a reading going.
+  router.on("POST", "/api/papers/:name/ocr", async ({ request, env, params }) => {
+    const paper = await paperOr404(env.DB, params.name);
+    const asked = await ocr.wordsFor(env, paper.sha256, () => optionalUser(request, env), async () => (await readJson<Row>(request).catch(() => ({} as Row))).pages);
+    if (!asked) refuse(422, "pages must be the scanned pages' numbers");
+    return json(asked);
   });
 
   // Update a paper. Personal fields apply to the viewer's own copy;

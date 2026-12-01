@@ -11,9 +11,9 @@
 import { least, most } from "./numbers";
 import type { Entry, Bibliography } from "./bibliography";
 import { normalizeName, unspaced } from "./bibliography";
-import { boxesOf, offsetIn, type Box, type Flow, type Layout, type Line } from "./layout";
+import { boxesOf, offsetIn, scannedPage, type Box, type Flow, type Layout, type Line } from "./layout";
 import {
-  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
+  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_BRACKET_NOTATION, CITE_BRACKET_SCANNED, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
 } from "./registry";
 import type { Trace } from "./trace";
 import type { Citation } from "../../../cloudflare/src/papers/reading";
@@ -50,20 +50,52 @@ function numbered(bibliography: Bibliography): Map<number, Entry> {
 
 const EQUATION_BEFORE = /\b(?:Eqs?|Equations?|equations?|eqs?|Eqn|eqn|Fig|Figs|Figure|Figures|Table|Section|Sec|Step|step|Chapter|Theorem|Lemma|Rule|rule)\.?\s*$/;
 
-function bracketHits(flows: Flow[], byNumber: Map<number, Entry>, size: (p: number) => [number, number]): Hit[] {
+function bracketHits(flows: Flow[], byNumber: Map<number, Entry>, size: (p: number) => [number, number], scanned: (page: number) => boolean, trace: Trace): Hit[] {
   const hits: Hit[] = [];
+  // One number in brackets on a line read whole (ocr.ts), and whether it
+  // is set as the paper's notation is (citation.bracket-notation).
+  const lone: { hit: Hit; number: number; notation: boolean }[] = [];
+  const set = new RegExp(`^(?:${CITE_BRACKET_NOTATION.pattern!.source})`, "u");
   for (const flow of flows) {
     const re = new RegExp(CITE_BRACKET.pattern!.source, "g");
+    const claimed: [number, number][] = [];
     let m: RegExpExecArray | null;
     while ((m = re.exec(flow.text))) {
       const numbers = numbersOf(m.groups!.list);
       if (!numbers?.length || numbers.some((n) => !byNumber.has(n))) continue;
       const boxes = boxesOf(flow, m.index, m.index + m[0].length, size);
       if (!boxes.length) continue;
-      hits.push({ rule: CITE_BRACKET.id, entries: numbers.map((n) => byNumber.get(n)!), label: m[0], boxes, page: boxes[0].page });
+      claimed.push([m.index, m.index + m[0].length]);
+      const hit: Hit = { rule: CITE_BRACKET.id, entries: numbers.map((n) => byNumber.get(n)!), label: m[0], boxes, page: boxes[0].page };
+      hits.push(hit);
+      if (/^\[\s*\d+\s*\]$/.test(m[0]) && flow.at[m.index]?.line?.runs.every((run) => run.whole)) {
+        const from = flow.text[m.index - 1] === "[" ? m.index - 1 : m.index;
+        lone.push({ hit, number: numbers[0], notation: set.test(flow.text.slice(from, m.index + m[0].length + 1).replace(/\s/g, "")) });
+      }
+    }
+    // On a scanned page, what OCR made of one (citation.bracket-scanned):
+    // "[ll]" for [11], "[22, 231." for [22, 23], "[IO, 1.51" for [10, 15].
+    const misread = new RegExp(CITE_BRACKET_SCANNED.pattern!.source, "gu");
+    while ((m = misread.exec(flow.text))) {
+      const from = m.index, to = m.index + m[0].length;
+      const line = flow.at[from]?.line;
+      if (!line || !scanned(line.page) || claimed.some(([a, b]) => from < b && to > a)) continue;
+      const numbers = numbersOf(m.groups!.list.replace(/[lI|]/g, "1").replace(/O/g, "0").replace(/\./g, ""));
+      if (!numbers?.length || numbers.some((n) => !byNumber.has(n))) continue;
+      const boxes = boxesOf(flow, from, to, size);
+      if (!boxes.length) continue;
+      hits.push({ rule: CITE_BRACKET_SCANNED.id, entries: numbers.map((n) => byNumber.get(n)!), label: m[0], boxes, page: boxes[0].page });
     }
   }
-  return hits;
+  // The paper's own brackets, and every lone bracket of a number that is
+  // mostly so set.
+  const dropped = new Set<Hit>();
+  for (const number of new Set(lone.map((l) => l.number))) {
+    const all = lone.filter((l) => l.number === number), notation = all.filter((l) => l.notation);
+    for (const l of notation.length >= 2 && 2 * notation.length > all.length ? all : notation) dropped.add(l.hit);
+  }
+  for (const hit of dropped) trace.add(CITE_BRACKET_NOTATION.id, hit.page, hit.label, hit.boxes);
+  return dropped.size ? hits.filter((hit) => !dropped.has(hit)) : hits;
 }
 
 function parenHits(flows: Flow[], byNumber: Map<number, Entry>, size: (p: number) => [number, number]): Hit[] {
@@ -288,7 +320,7 @@ export function findCitations(layout: Layout, flows: Flow[], bibliography: Bibli
   const ways: Hit[][] = [];
   if (bibliography.numbering === "bracket" || bibliography.numbering === "number") {
     const byNumber = numbered(bibliography);
-    ways.push(bracketHits(flows, byNumber, size), parenHits(flows, byNumber, size), superscriptHits(layout, bibliography.lines, byNumber));
+    ways.push(bracketHits(flows, byNumber, size, (page) => scannedPage(layout.pages[page - 1]), trace), parenHits(flows, byNumber, size), superscriptHits(layout, bibliography.lines, byNumber));
   } else if (bibliography.numbering === "label") {
     ways.push(labelHits(flows, bibliography.entries, size));
   } else {

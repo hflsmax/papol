@@ -136,6 +136,11 @@ path renders the home page: if *that* does not come up, the check is standing
 in the wrong place and has nothing to say about routing. It exits 2 for that,
 and `deploy.sh` steps over a 2 rather than blaming the revision for it.
 
+A page that was served but did not run is opened again, up to three times:
+straight after a deploy a page's scripts are sometimes not in before the
+browser's time is up, a different page each run. A link that is really dead
+stays dead on every try.
+
 Then open one real paper link in a real browser and read it. Not the home page,
 not a link the app just generated for you in the same session — a link from
 before the release, the way a reader holds one.

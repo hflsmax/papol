@@ -11,9 +11,9 @@
 
 import { findBibliography } from "./bibliography";
 import { findFloats, typeOf, type Found } from "./floats";
-import { layout as layOut, type Layout, type Line } from "./layout";
+import { layout as layOut, scannedPage, type Layout, type Line } from "./layout";
 import { readPages, type Page as PdfText, type PdfDocument, type ReadOptions } from "./page";
-import { findSections } from "./sections";
+import { findSections, scannedTitle } from "./sections";
 import { SECTION_CONTENTS_PAGE, SECTION_IN_SEQUENCE, SECTION_RUN_IN_FACE, SECTION_TITLE_WRAPS, SECTION_UNNUMBERED_NAME, SECTION_UNNUMBERED_STYLE } from "./registry";
 import { Trace } from "./trace";
 
@@ -138,7 +138,10 @@ export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<F
   const around = /^(?:abstract|summary|acknowledge?ments?|references|bibliography|literature cited|works cited|appendix(?: [A-Z])?|appendices|supplementary (?:material|information)|data availability|code availability|author contributions|competing interests|funding)[.:]?$/i;
   const named: { page: Page; line: Line }[] = [];
   for (const { page, line, text } of candidates) {
-    if (!SECTION_UNNUMBERED_NAME.pattern!.test(text) || !setApart(line) || line.x1 - line.x0 > 0.8 * type.measure) continue;
+    // (On a scanned page, where nothing reads as bold or larger, set apart
+    // by the space above and below it: section.scanned.)
+    const apart = setApart(line) || (scannedPage(page) && scannedTitle(line, page, text, type));
+    if (!SECTION_UNNUMBERED_NAME.pattern!.test(text) || !apart || line.x1 - line.x0 > 0.8 * type.measure) continue;
     if (numberedSections >= 2 && !around.test(text)) continue;
     const title = text.replace(/[.:]$/, "");
     if (titles.has(title.toLowerCase())) continue;
@@ -154,14 +157,25 @@ export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<F
   // its column ("From experiments to applications"), where a named one must
   // be well short of it.
   if (numberedSections < 2) {
-    const titled = candidates.filter(({ line, text }) => !taken.has(line) && setApart(line) && SECTION_UNNUMBERED_STYLE.pattern!.test(text));
+    // (On a scan with no face to go by, set apart as a named one is there.)
+    // (A scan's faces are the scanner's guesses, word by word: a title
+    // there is in one face throughout, where a term set in bold italic at
+    // the head of its paragraph ends in the text's.)
+    const oneFace = (line: Line) => { const worded = line.runs.filter((r) => /\p{L}/u.test(r.text)); return worded.every((r) => r.bold === worded[0].bold); };
+    const titled = candidates.filter(({ page, line, text }) => !taken.has(line) && (scannedPage(page) ? (setApart(line) && oneFace(line)) || scannedTitle(line, page, text, type) : setApart(line))
+      && SECTION_UNNUMBERED_STYLE.pattern!.test(text));
     const count = (lines: Line[]) => { const c = new Map<string, number>(); for (const l of lines) c.set(styleOf(l), (c.get(styleOf(l)) ?? 0) + 1); return c; };
     const namedCounts = count(named.map((n) => n.line));
     const titledCounts = count(titled.map((t) => t.line));
     const styles = new Set([...namedCounts].filter(([style, n]) => n >= 2 || n + (titledCounts.get(style) ?? 0) >= 3).map(([style]) => style));
     for (const { page, line, text } of titled) {
       if (!styles.has(styleOf(line))) continue;
-      add(page, line, text.replace(/[.:]$/, ""), SECTION_UNNUMBERED_STYLE.id);
+      // A scan's title run on to its paragraph may end on a second line,
+      // short and with no stop, before the paragraph begins.
+      const next = scannedPage(page) && !setApart(line) ? page.lines.filter((l) => !l.furniture && l.column === line.column && l.baseline > line.baseline + 1).sort((a, b) => a.baseline - b.baseline)[0] : undefined;
+      const more = next && next.baseline - line.baseline <= 1.25 * type.leading && next.x1 - next.x0 < 0.5 * type.measure && Math.abs(next.x0 - line.x0) <= line.size
+        && /^\p{Lu}[\p{L}'’-]*(?:\s+[\p{L}'’-]+){0,2}$/u.test(clean(next.text)) ? ` ${clean(next.text)}` : "";
+      add(page, line, text.replace(/[.:]$/, "") + more, SECTION_UNNUMBERED_STYLE.id);
     }
   }
 
@@ -209,6 +223,12 @@ function wrapped(page: Page, heading: Line, headings: Set<Line>, trace: Trace): 
     const worded = next.runs.filter((r) => /\p{L}/u.test(r.text));
     if (!worded.length || worded.some((r) => r.font !== run.font || r.bold !== run.bold || r.italic !== run.italic)) break;
     if (Math.abs(next.size - heading.size) > 0.3 || /[.:]\s+\p{L}/u.test(next.text)) break;
+    // A title in capitals goes on in capitals: a line in small letters
+    // under it is the paragraph it heads, whatever face a scan's words
+    // are read in.
+    const lettersOf = (t: string) => t.replace(/[^\p{L}]/gu, "");
+    if (lettersOf(heading.text.slice(start)).length >= 3 && lettersOf(heading.text.slice(start)) === lettersOf(heading.text.slice(start)).toUpperCase()
+      && lettersOf(next.text) !== lettersOf(next.text).toUpperCase()) break;
     if (Math.abs(next.x0 - titleX) > 2 && Math.abs(next.x0 - heading.x0) > 2) break;
     more.push(clean(next.text));
     last = next;

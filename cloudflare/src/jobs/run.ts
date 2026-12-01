@@ -8,6 +8,7 @@
 import limits from "../../../config/app_limits.json";
 import { batch, one, type Row } from "../db";
 import { extractMetadataJob, KIND as EXTRACT } from "../papers/extract";
+import { KIND as OCR, ocrPaperJob } from "../papers/ocr";
 import { refreshVenuesJob, VENUES } from "../papers/venues";
 import { captureWebpageJob, WEBPAGE } from "./capture";
 import { claim, claimDue, fail, finish, JobError, payloadOf, wake, type Job } from "./queue";
@@ -24,6 +25,7 @@ export const HANDLERS: Record<string, Handler> = {
   [WEBPAGE]: captureWebpageJob,
   [EXTRACT]: extractMetadataJob,
   [VENUES]: refreshVenuesJob,
+  [OCR]: ocrPaperJob,
   [SUGGEST_FRIENDS]: suggestFriendsJob,
   [SEND_DIGESTS]: sendDigestsJob,
   [LOUNGE_NEWS]: loungeNewsJob,

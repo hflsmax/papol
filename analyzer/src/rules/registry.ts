@@ -70,6 +70,11 @@ export const LAYOUT_GUTTER = rule({
   summary: "Blank space between two runs on one baseline, which the lines just above and below also leave blank, is a gutter: the runs are in different columns and never one line.",
   why: "Nature Communications' gutter is narrower than a word space in its headings, so a gutter is recognized by lining up with its neighbours, not by its width.",
 });
+export const LAYOUT_SCANNED = rule({
+  id: "layout.scanned", stage: "layout",
+  summary: "A page pictures cover — one, or the strips a scanner cut it into, four fifths of it together — is scanned, its text the layer OCR laid over them. On it, runs on one baseline are one line whatever their sizes and however the baseline wanders, parting only at blank space two and a half sizes wide, or at a gutter 1.4 sizes wide that the lines above and below leave blank too; a lone label joins the text beside it no further than that; and the page's pictures are no figure's.",
+  why: "OCR sets each word where it saw it: a 1999 ACM paper's lines came in two and three pieces (a size or a baseline apart, or a justified line's wide space taken for a gutter), so its headings were a number and a title on separate lines, its references were sixty-seven fragments, and the scanner's thirty-three strips made every figure the width of the page (Zdancewic, Grossman and Morrisett, ICFP 99).",
+});
 export const LAYOUT_COLUMN = rule({
   id: "layout.column", stage: "layout",
   summary: "Blank space wider than the size (a quad) between two runs on one baseline opens a column where a line just above or below (within two and a half sizes) leaves a blank of the size there too, its text before the blank starting where this line's does and its text after starting where the right run does: a grid. A lone character after the blank stays on the line (\"Interchange 1\" over \"Interchange 2\").",
@@ -229,7 +234,7 @@ export const FLOAT_SIDE = rule({
 });
 export const FLOAT_SCANNED = rule({
   id: "float.scanned", stage: "float",
-  summary: "On a scanned page — one picture covering it, its text laid over — a float with any pieces in its band is the whole band, across its columns, from the bound (or the page's margin) to its caption.",
+  summary: "On a scanned page (layout.scanned) — pictures covering it, its text laid over — a float with any pieces in its band is the whole band, across its columns, from the bound (or the page's margin) to its caption.",
   why: "A scanned drawing's strokes are in the page's picture, where nothing sees them; only its OCR'd labels were pieces, and the box sat inside the drawing (Lamport, Shostak and Pease, Fig. 1).",
 });
 export const FLOAT_CAPTION_OVERLEAF = rule({
@@ -439,6 +444,26 @@ export const RULE_MENTION = rule({
   why: "\"by T-App\", \"rule [LT-IF]\", \"the (BIND) law\", \"the sapp rule\", \"the Jump and Label rules\", \"T FUNC adds\", \"via containConcat\", \"raise, unw-intra-zone, and invoke\" and a proof case headed \"T CONTRACT\" point the reader at the rule; \"[Response]\" in a Haskell listing is a list type, \"case\" in prose is a word, and \"the elements of the pair\" with a rule named pair cited three lines on is prose, \"exactly the dual of\" is not the rule DUAL, and \"sim-vis\" in no-sim-vis-ex-comm is not the rule sim-vis. Relax!'s Lemma 4.8, in italics, cites \"(commute) and (app) reductions\" of its choreographies: in the choreographies' blue, a page after the networks' own (commute), set in orange.",
 });
 
+// A scanned paper's rules, read from their names (scannedRules.ts).
+export const SCAN_RULE_LABEL = rule({
+  id: "rule.scan.label", stage: "rule",
+  summary: "On a scanned page a rule is read from its name: letters and digits in brackets, from a letter, on a line that is no running text (fewer than three words in small letters) with no mark of punctuation closing a clause after it and no word in small letters right before it (\"Thus by (trans)\" ending a line of symbols is the sentence citing a rule). A letter alone or a roman numeral is no name, nor is a statement's own name after its number (\"Lemma 2.3 (Progress)\"), and a capital read in the Greek or Cyrillic alphabet is the Latin one it looks like. Such a name labels a rule where the text cites it in brackets, or where it stands in one figure (within eight sizes down the page) with a name the text cites; a paper has two such or none. The rules read from drawn bars and printed formulas are not kept on a scanned page.",
+  why: "A scan draws no bar and its formulas come as an eye misread them (\"ΓΕΗ: {Th/tr\" for a typing judgement), so nothing the printed rules go by is there; the name is, and the text cites it: Typed Mobile Agents sets (A1) to (A3) and (H1) to (H4) beside its steps and (var), (app), (HinA), (AinH) beside its typing rules, and cites \"rule (A3)\", \"(H4)\", \"other rules such as (var) and (app)\". Google reads its (A3) with a Greek alpha. Its figures of evaluation number their steps (1), (2), (n); its grammar heads rows with (types) and (labels), which no sentence cites; \"(A3). The type of the argument\" opens a line of prose with a citation.",
+  pattern: /(?<![\p{L}\d)\]}])\((?<name>\p{L}[\p{L}\d]{0,11}(?:-[\p{L}\d]{1,8}){0,2})\)/u,
+  matches: ["(A3)", "Agent Steps (A1)", "(HinA) ΓΕΗ", "(embed)", "(var) Γ", "(i-terms)"],
+  rejects: ["(1)", "erase(x)", "Γ(x)", "(t ∉ τ')", "(open:string fh. opena)", "(fi, xi)", "[3]"],
+});
+export const SCAN_RULE_BOX = rule({
+  id: "rule.scan.box", stage: "rule",
+  summary: "A scanned rule's box is its name and what is set level with it after it: the lines whose middle is within 1.15 sizes of the name's (the text's size at most), taken left to right up to the next rule's name, a blank wider than nine sizes, or, for the first of them, one wider than 0.35 of the page. On a two-column page the row does not go over the gutter between the columns across a blank wider than three sizes, unless a rule of the same figure reaches over the gutter without one (the figure is set across both columns). A line stacked on that row is the rule's too: no running text, within 0.8 of a size over or under what is taken, across at least half of it, nearer this name's middle than any other name's and within four sizes of it. Where the page was read with its formulas as formulas, a line and a formula reach down the page as far as the boxes drawn round them (a fraction stands taller than its line's size says), and once a formula is in the box a blank wider than three sizes ends it.",
+  why: "A premise and a conclusion stand a little over and under the name set level with their bar, and the next rule of the row starts at its own name: (HinA) and (Afn) share a row, (var), (const) and (app) one line. A figure sets its names in a column far left of its formulas, and another figure may stand level with it in the next column (the subtyping rules beside the erasure's equations). (embed)'s conclusion sits 10.4 points under its name's middle, a hair past the row, and hard under its premises; the erasure's equations stand 77 points right of (trans), in the next column, while Figure 5, set across both columns, has (H4) read as \"[\" and \"Ĥ\" 65 points apart. Google's math OCR gives each such rule as one fraction with its own box.",
+});
+export const SCAN_RULE_MENTION = rule({
+  id: "rule.scan.mention", stage: "rule",
+  summary: "On a scanned page a rule's name in brackets cites the rule in running text, and on any other line where a word in small letters stands right before it or a mark of punctuation closes a clause after it (\"(H4).\" ending a sentence on a line of its own). Read with an l or an I where the label has a 1, or an O where it has a 0, it cites that label when no rule goes by the name as read. A name more than one rule goes by cites the last so labelled before it, or the first where it comes before them all.",
+  why: "\"Thus, (A3) converts\", \"via rule (A3)\", \"by (trans) it follows\"; Google reads \"Rules (Al) and (H1)\" for (A1). Typed Mobile Agents names (var), (const) and (app) in its two-agent calculus and again in its multiagent one.",
+});
+
 // --------------------------------------------------------------- mentions
 
 export const MENTION_FLOAT = rule({
@@ -493,8 +518,8 @@ export const SECTION_ROMAN = rule({
 });
 export const SECTION_SCANNED = rule({
   id: "section.scanned", stage: "section",
-  summary: "On a scanned page, a numbered title in capitals alone on its row and narrower than the measure is a heading, in place of the bold-or-larger test.",
-  why: "A scan's text layer has no bold and sizes that wander by half a point; the small-caps headings failed, and two run-in list items measured large were taken instead (Lamport, Shostak and Pease).",
+  summary: "On a scanned page — pictures covering it, one or the strips a scanner cut it into — a numbered title alone on its row in its column and narrower than the measure is a heading, in place of the bold-or-larger test, when it is in capitals, or reads as a title (a capital, words, no comma or closing stop, ten words at most) with more than the text's leading clear above and below it. An unnumbered name (\"Abstract\", \"References\") set so is a heading for the contents too.",
+  why: "A scan's text layer has no bold and sizes that wander by half a point; the small-caps headings failed, and two run-in list items measured large were taken instead (Lamport, Shostak and Pease). A 1999 ACM paper's headings are bold in the picture and plain in the text layer, in upper and lower case: it had no contents and no \"Section 2.6\" was a link (Zdancewic, Grossman and Morrisett, ICFP 99).",
 });
 export const SECTION_UNNUMBERED_NAME = rule({
   id: "section.unnumbered-name", stage: "section",
@@ -689,6 +714,11 @@ export const ENTRY_GAP = rule({
   summary: "In an unnumbered list with no indent to go by, a line set below a gap wider than the list's line spacing begins an entry.",
   why: "Some styles separate entries only by space.",
 });
+export const ENTRY_SCANNED = rule({
+  id: "entry.scanned", stage: "entry",
+  summary: "In a scanned list whose numbering does not read in order, a line begins an entry when it starts left of its column's text edge (a label in the margin, whatever OCR made of it), is set further below the line before than the list's leading, or opens a column after a line that closed at a stop. The label is left out of the entry. Where half the entries carry a label and every label that still reads as a bracketed number is its entry's place in the list, the entries are numbered in print order.",
+  why: "OCR read the brackets of a 1999 ACM paper's list as letters and digits (\"[4]\" as \"[41\", \"[6]\" as \"PI\", \"[17]\" as \"u71\") and three labels not at all, so no numbering ran in order, the list was dropped, and no \"[13]\" in the text was a citation (Zdancewic, Grossman and Morrisett, ICFP 99).",
+});
 
 // ------------------------------------------------------------------ fields
 
@@ -759,6 +789,24 @@ export const CITE_BRACKET = rule({
   pattern: new RegExp(`\\[(?<list>\\s*${NUMBER_ITEM}(?:\\s*[,;]\\s*${NUMBER_ITEM})*)(?<locator>\\s*,\\s*(?:p|pp|Sec|Section|Ch|Chap|Chapter|Thm|Theorem|Lemma|Def|Definition|Fig|Figure|Prop|Cor|Example|Ex)\\.?\\s*[\\w.–-]+)?\\s*\\]`),
   matches: ["shown in [12], and", "[1, 4–6]", "[3-5]", "[12, p. 4]", "[40; 41]", "[18, Section 3]"],
   rejects: ["[a]", "[Knu84]", "[x, y]", "[0.5, 1]"],
+});
+// A digit as OCR may read it: itself, "l", "I" or "|" for 1, "O" for 0.
+const SCANNED_ITEM = "[\\dlIO|](?:\\.?[\\dlIO|]){0,2}";
+export const CITE_BRACKET_SCANNED = rule({
+  id: "citation.bracket-scanned", stage: "citation",
+  summary: "On a scanned page, a bracket opening a list of numbers as OCR may read them (\"l\" or \"I\" for 1, \"O\" for 0, a stray stop inside a number), closed by \"]\", by \")\", or by a last \"1\", \"l\" or \"I\" that is the bracket misread (before a space, a stop or a word, never before more of the list), cites those entries.",
+  why: "A 1999 ACM paper's OCR gave \"[ll]\" for [11], \"[7, 3, 21,\" for [7, 3, 2], \"[22, 231.\" for [22, 23], \"[IO, 1.51and\" for [10, 15] and \"[19)\" for [19]: eight of its twenty-five entries were cited only so (Zdancewic, Grossman and Morrisett, ICFP 99).",
+  pattern: new RegExp(`\\[(?<list>${SCANNED_ITEM}(?:\\s*[,;]\\s*${SCANNED_ITEM})*?)(?:[\\])]|[1lI](?=[\\s.,;:)]|\\p{Ll}|$)(?!\\s*[,;]\\s*[\\dlIO|]))`, "u"),
+  matches: ["work [ll], for", "systems [7, 3, 21, this", "security [22, 231. We", "Reynolds [19). Such", "Haskell [IO, 1.51and studied", "F [51.", "proofs [I]. More"],
+  rejects: ["[HI;1", "[x, y]", "[Al,’", "[a]"],
+});
+export const CITE_BRACKET_NOTATION = rule({
+  id: "citation.bracket-notation", stage: "citation",
+  summary: "On a page read whole by a better eye (ocr.ts), one bracketed number set against a letter after it, or inside another bracket, is the paper's notation and cites nothing; and a number most of whose lone brackets are so set, twice or more, is notation wherever it stands alone. A list (\"[7, 3, 2]\") is a citation still.",
+  why: "Zdancewic, Grossman and Morrisett (ICFP 99) write an integer embedded in an agent's code as \"[3]fh\" and \"[[3]]int\": read cleanly, thirteen such brackets cited its third and second references, where the scanner's own text had misread every one of them. The spaces are Google's, so a letter set against a bracket is printed so; a PDF's own text can lose a space after a citation.",
+  pattern: /\[\[\d{1,3}\]|\[\d{1,3}\](?:\]|\p{L})/u,
+  matches: ["the file handle [3]fh.", "k-term [[3] to either", "(2) →[hr([[3]]int)]char", "(n) * [3]h"],
+  rejects: ["databases [6], and", "systems [7, 3, 2], this", "Reynolds [19]. Such", "[8] or Volpano"],
 });
 export const CITE_PAREN = rule({
   id: "citation.paren", stage: "citation",

@@ -89,7 +89,8 @@ export const PAPER_READING_TIMEOUT_MS = 2 * 60 * 1000;
 
 // What a send carries: what the caller read off the PDF's first pages
 // (shared/printed.js), given as a value or a promise of one, or nothing.
-// Answers `{ identifier, titleBlock }`, either of them null.
+// Answers `{ identifier, titleBlock, scannedPages }`, any of them null:
+// the last is a scan's pages, for Papol to have read by a better eye.
 async function printedFor(printed) {
   let found = null;
   try {
@@ -98,7 +99,8 @@ async function printedFor(printed) {
     found = null;
   }
   const identifier = found?.arxiv_id ? { arxiv_id: found.arxiv_id } : found?.doi ? { doi: found.doi } : null;
-  return { identifier, titleBlock: found?.title_block || null };
+  const scannedPages = Array.isArray(found?.scanned_pages) && found.scanned_pages.length ? found.scanned_pages : null;
+  return { identifier, titleBlock: found?.title_block || null, scannedPages };
 }
 
 // How long the indexes are waited for once the bytes are in.
@@ -135,7 +137,7 @@ async function send(file, filename, identifier, onProgress) {
   const found = printedFor(identifier);
   const looked = found.then((given) => lookUp(given.identifier, name, given.titleBlock));
   const stored = await storeFile('paper', file, { name, mime: 'application/pdf', onProgress });
-  const { identifier: given, titleBlock } = await found;
+  const { identifier: given, titleBlock, scannedPages } = await found;
   // Indexes still silent a moment after the bytes are in are left to the
   // job: the form opens now, and says it is reading, rather than after
   // every index's timeout in turn.
@@ -147,6 +149,7 @@ async function send(file, filename, identifier, onProgress) {
     body: JSON.stringify({
       file_path: stored.file_path, uploaded_name: name, identifier: given,
       ...(titleBlock ? { title_block: titleBlock } : {}), ...(known ? { doi: known.doi } : {}),
+      ...(scannedPages ? { scanned_pages: scannedPages } : {}),
     }),
   });
   if (!known) return sent;

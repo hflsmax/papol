@@ -13,6 +13,8 @@ import { findCitations } from "./citations";
 import { findFloats, findMentions } from "./floats";
 import { findFootnoteMarkers, findFootnotes } from "./footnotes";
 import { findRuleMentions, findRules } from "./inference";
+import { unturned } from "./ocr";
+import { findScannedRules } from "./scannedRules";
 import { findSectionMentions, findSections } from "./sections";
 import { findStatementMentions, findStatements } from "./statements";
 import { flowOf, layout as layOut, type Layout, type Line } from "./layout";
@@ -56,6 +58,9 @@ function footLast(lines: Line[], bodySize: number): Line[] {
   return foot.size ? [...lines.filter((l) => !foot.has(l)), ...lines.filter((l) => foot.has(l))] : lines;
 }
 
+// The rules read from print, which the text cites as print does.
+const printedRules = <R extends { key: string }>(rules: Map<string, R>) => new Map([...rules].filter(([, rule]) => !rule.key.startsWith("rs")));
+
 function analyzed(layout: Layout) {
   const trace = new Trace();
   const bibliography = findBibliography(layout, trace);
@@ -67,12 +72,19 @@ function analyzed(layout: Layout) {
   const sections = findSections(layout, bibliography.lines, floats.values(), trace);
   // A section's heading labels no rule ("D Erasure" over the erasure's
   // equations).
-  const rules = findRules(layout, new Set([...bibliography.lines, ...[...sections.values()].map((s) => s.caption)]), flows, trace, floats.values());
+  const unlabelled = new Set([...bibliography.lines, ...[...sections.values()].map((s) => s.caption)]);
+  const rules = findRules(layout, unlabelled, flows, trace, floats.values());
+  // A scanned page's rules are read from their names instead: it draws
+  // no bar, and its formulas are an eye's guess (rule.scan.label).
+  const scanned = findScannedRules(layout, unlabelled, flows, trace);
+  for (const [name, rule] of [...rules]) if (scanned.pages.has(rule.page)) rules.delete(name);
+  for (const rule of scanned.rules) rules.set(`\n${rule.key}`, rule);
   const statements = findStatements(layout, bibliography.lines, floats.values(), trace, new Set([...sections.values()].map((s) => s.caption)));
   const links = flows.flatMap((flow) => [
-    ...findMentions(flow, floats, layout, trace), ...findSectionMentions(flow, sections, layout, trace), ...findRuleMentions(flow, rules, layout, trace),
+    ...findMentions(flow, floats, layout, trace), ...findSectionMentions(flow, sections, layout, trace), ...findRuleMentions(flow, printedRules(rules), layout, trace),
     ...findStatementMentions(flow, statements, layout, trace),
   ]);
+  links.push(...scanned.links);
   const citations = findCitations(layout, flows, bibliography, trace);
   const notes = findFootnotes(layout, trace);
   links.push(...findFootnoteMarkers(layout, notes, citations.flatMap((c) => c.boxes), trace));
@@ -88,6 +100,18 @@ function analyzed(layout: Layout) {
     ].map(({ caption: _, ...float }) => float),
     links,
   };
+  // What was found on a page read turned upright goes back onto the paper
+  // as it is printed (ocr.ts).
+  const turn = new Map(layout.pages.filter((page) => page.turned).map((page) => [page.number, page.turned]));
+  if (turn.size) {
+    analysis.floats = analysis.floats.map((float) => {
+      const back = unturned(float, turn.get(float.page));
+      const whole = (back as { whole?: { x: number; y: number; w: number; h: number } }).whole;
+      return whole ? { ...back, whole: unturned(whole, turn.get(float.page)) } : back;
+    });
+    analysis.links = analysis.links.map((link) => unturned(link, turn.get(link.page)));
+    analysis.citations = analysis.citations.map((cite) => ({ ...cite, boxes: cite.boxes.map((box) => unturned(box, turn.get(box.page))) }));
+  }
   return {
     analysis, trace, bibliographyLines: bibliography.lines, floatValues: floats.values(),
     stats: {

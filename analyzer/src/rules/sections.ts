@@ -7,8 +7,8 @@
 import type { DocumentLink } from "../../../cloudflare/src/papers/reading";
 import { typeOf, type Found } from "./floats";
 import { citedAway } from "./cited";
-import { boxesOf, type Flow, type Layout, type Line } from "./layout";
-import { MENTION_CITED, MENTION_SECTION, SECTION_HEADING, SECTION_HEADING_LEAD, SECTION_HEADING_STYLE, SECTION_NOT_RUNNING_HEAD, SECTION_ROMAN, SECTION_SPLIT_NUMBER } from "./registry";
+import { boxesOf, scannedPage, type Flow, type Layout, type Line } from "./layout";
+import { MENTION_CITED, MENTION_SECTION, SECTION_HEADING, SECTION_HEADING_LEAD, SECTION_HEADING_STYLE, SECTION_NOT_RUNNING_HEAD, SECTION_ROMAN, SECTION_SPLIT_NUMBER, SECTION_UNNUMBERED_NAME } from "./registry";
 import type { Trace } from "./trace";
 
 const keyOf = (number: string) => `section\n${number.toLowerCase()}`;
@@ -61,16 +61,12 @@ export function findSections(layout: Layout, skip: Set<Line>, floats: Iterable<F
     sections.set(keyOf(number), { key: `s${sections.size}`, kind: "section", label: number, caption: line, ...box });
     trace.add(rule, page.number, line.text.slice(0, 80), [box]);
   };
-  // A scanned page is one picture with its text laid over it: the text
+  // A scanned page is pictures with its text laid over them: the text
   // layer has no bold and sizes that wander, so a heading there is a
-  // numbered title in capitals alone on its row, narrower than the
-  // measure (section.scanned).
-  const scanned = (page: Page) => page.drawn.some((d) => d.image && d.w * d.h >= 0.8 * page.width * page.height);
-  const scannedHeading = (line: Line, page: Page, title: string) => {
-    const letter = title.replace(/[^\p{L}]/gu, "");
-    return letter.length >= 3 && letter === letter.toUpperCase() && !title.includes(",") && line.x1 - line.x0 < 0.75 * type.measure
-      && !page.lines.some((o) => o !== line && !o.furniture && Math.abs(o.baseline - line.baseline) <= 2);
-  };
+  // numbered title alone on its row, narrower than the measure, and either
+  // in capitals or reading as a title with space above and below it
+  // (section.scanned).
+  const scannedHeading = (line: Line, page: Page, title: string) => scannedTitle(line, page, title, type);
   const candidates = layout.pages.map((page) => candidatesOn(page, skip, trace));
   // A running head in the page's top margin, level with its folio, names
   // the section it is in; it heads nothing (section.not-running-head).
@@ -84,7 +80,7 @@ export function findSections(layout: Layout, skip: Set<Line>, floats: Iterable<F
       // Mostly bold — the title too, not only a list item's number — or
       // larger than the text by more than the half point the text's size is
       // measured to (layout.ts).
-      const set = scanned(page)
+      const set = scannedPage(page)
         ? scannedHeading(line, page, match.groups.title)
         : letters(line.runs.filter((r) => r.bold)) > letters(line.runs) / 2 || line.size > layout.bodySize + 0.5 || Boolean(setApart?.(line));
       if (!set) continue;
@@ -223,6 +219,58 @@ export function findSections(layout: Layout, skip: Set<Line>, floats: Iterable<F
 }
 
 type Page = Layout["pages"][number];
+
+// The lines of a page in a line's own column of the paper's type: all of
+// them on a page set in one.
+function inColumnOf(line: Line, page: Page, type: ReturnType<typeof typeOf>): Line[] {
+  const middle = (l: Line) => (l.x0 + l.x1) / 2;
+  const column = page.twoColumn && type.columns.length > 1 ? type.columns.find((c) => middle(line) >= c.x0 && middle(line) <= c.x1) : undefined;
+  return page.lines.filter((o) => o !== line && !o.furniture && (!column || (o.x1 > column.x0 && o.x0 < column.x1)));
+}
+
+// On a scanned page, whether a line is set as a heading is (section.scanned):
+// alone on its row in its column and narrower than the measure, and either
+// in capitals, or reading as a title — a capital, words, no comma, no
+// closing stop, ten words at most — with more than the text's leading
+// clear above it and below it (or the column's top above it).
+export function scannedTitle(line: Line, page: Page, title: string, type: ReturnType<typeof typeOf>): boolean {
+  const letter = title.replace(/[^\p{L}]/gu, "");
+  if (letter.length < 3 || line.x1 - line.x0 >= 0.92 * type.measure) return false;
+  // (A title run on to its paragraph may fill most of its line where it
+  // goes on to a second; one set apart all round is well short of it.)
+  const short = line.x1 - line.x0 < 0.75 * type.measure && !title.includes(",");
+  // Its column, by what stands over and under it: a page's columns are
+  // not always where the paper's are (a first page with a box set beside
+  // its text, a book's odd and even pages).
+  const width = (l: Line) => l.x1 - l.x0;
+  const beside = inColumnOf(line, page, type).filter((o) => Math.abs(o.baseline - line.baseline) <= 2);
+  if (beside.some((o) => Math.max(o.x0 - line.x1, line.x0 - o.x1) < 0.8 * line.size)) return false;
+  const column = page.lines.filter((o) => o !== line && !o.furniture && Math.min(o.x1, line.x1) - Math.max(o.x0, line.x0) > 0.5 * Math.min(width(o), width(line)));
+  if (letter === letter.toUpperCase()) return short;
+  const text = title.trim();
+  if (!/^\p{Lu}/u.test(text) || /[.;:!?]$/.test(text) || text.split(/\s+/).length > 10) return false;
+  // Words: a formula's line ("1 XXi:T. ei") is not a title.
+  if (letter.length < 0.8 * text.replace(/[\s’'-]/g, "").length) return false;
+  const clear = 1.3 * type.leading;
+  const above = column.filter((o) => o.baseline < line.baseline - 2), below = column.filter((o) => o.baseline > line.baseline + 2);
+  const nearestAbove = above.length ? Math.max(...above.map((o) => o.baseline)) : -Infinity;
+  const nearestBelow = below.length ? Math.min(...below.map((o) => o.baseline)) : Infinity;
+  if (short && line.baseline - nearestAbove >= clear && nearestBelow - line.baseline >= clear && nearestBelow < Infinity) return true;
+  // Or run on: a magazine sets a heading clear of the text above it and
+  // hard on the paragraph it heads. Its words then say it is one: a
+  // section's common name, or a title's capitals ("Ryle's Notion of
+  // Theory", every word of four letters or more with one).
+  const words = text.split(/\s+/);
+  const titled = SECTION_UNNUMBERED_NAME.pattern!.test(text)
+    || (words.length >= 2 && (!title.includes(",") || words.length >= 3) && words.every((w) => w.replace(/[^\p{L}]/gu, "").length < 4 || /^[^\p{L}]*\p{Lu}/u.test(w)) && words.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w)).length >= 2);
+  // (At the head of its column there is nothing to stand clear of: three
+  // words or more in a title's capitals are one there too.)
+  const clearAbove = nearestAbove > -Infinity ? line.baseline - nearestAbove >= RUN_ON * type.leading : words.length >= 3;
+  return titled && clearAbove && nearestBelow - line.baseline <= 1.25 * type.leading;
+}
+// How far under the text above it, in leadings, a heading run on to its
+// paragraph stands at least: more than a paragraph is set off by.
+const RUN_ON = 1.5;
 
 // A page's lines as headings are looked for in them: each line, except
 // that a line that is only a section number is read with the line level

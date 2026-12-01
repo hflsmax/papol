@@ -17,6 +17,12 @@ interface Secrets {
   // `wrangler dev` needs, since its R2 is a simulation.
   R2_ACCESS_KEY_ID?: string;
   R2_SECRET_ACCESS_KEY?: string;
+  // Google's Document AI, which reads a scanned paper's pages again
+  // (src/papers/ocr.ts): a service account's JSON key, and the name of an
+  // Enterprise Document OCR processor,
+  // `projects/…/locations/…/processors/…`.
+  GOOGLE_OCR_KEY?: string;
+  GOOGLE_OCR_PROCESSOR?: string;
   // "manual" in the suite: wake-ups are handed to the consumer by the
   // test, not sent (src/jobs/queue.ts).
   QUEUE_DELIVERY?: string;

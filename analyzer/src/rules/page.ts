@@ -29,6 +29,15 @@ export interface Run {
   font: string;
   bold: boolean;
   italic: boolean;
+  // A whole line as a better eye read it, never part of one (ocr.ts): its
+  // neighbour across a gutter is another line.
+  whole?: boolean;
+  // Where a line read by a better eye reaches down the page, by the box
+  // drawn round it, and the formulas in it, each by its own box: a
+  // fraction stands taller than its line's size says (ocr.ts).
+  top?: number;
+  bottom?: number;
+  formulas?: { x0: number; x1: number; top: number; bottom: number }[];
 }
 
 // Something drawn: a path painted or an image, as the box it covers, in
@@ -51,7 +60,12 @@ export interface Page {
   // to look for an identifier (shared/identifiers.js): arXiv prints its
   // number up the margin.
   text: string;
+  // A scan printed sideways, read by a better eye the way its words run
+  // (ocr.ts): which edge of the paper the words' tops point to. The page
+  // here is then the page turned upright, as wide as the paper is tall.
+  turned?: Turn;
 }
+export type Turn = "left" | "right" | "down";
 
 export interface Doc {
   pages: Page[];
@@ -361,6 +375,13 @@ export interface PdfPage {
   commonObjs: { get(id: string): unknown };
   getTextContent(): Promise<{ items: unknown[] }>;
   getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[] }>;
+}
+
+// What a page draws, and how large it is, without its text: enough to say
+// whether it is a scan (layout.scanned), and much the cheaper to ask.
+export async function readDrawn(page: Pick<PdfPage, "view" | "getOperatorList">, OPS: Record<string, number>): Promise<Pick<Page, "width" | "height" | "drawn">> {
+  const [left, bottom, right, top] = page.view;
+  return { width: right - left, height: top - bottom, drawn: drawnOn(await page.getOperatorList(), OPS, page.view) };
 }
 
 export async function readPage(page: PdfPage, number: number, OPS: Record<string, number>): Promise<Page> {

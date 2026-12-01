@@ -5,7 +5,7 @@ import { least, most } from "./numbers";
 import type { DocumentLink, Float } from "../../../cloudflare/src/papers/reading";
 import { captionTitle } from "./title";
 import { citedAway } from "./cited";
-import { boxesOf, type Flow, type Layout, type Line } from "./layout";
+import { boxesOf, scannedPage, type Flow, type Layout, type Line } from "./layout";
 import {
   CAPTION_ALONE, CAPTION_LABEL, CAPTION_NOT_WRAPPED, CAPTION_STYLED, FLOAT_CAPTION_OVERLEAF, FLOAT_CAPTION_PARAGRAPH, FLOAT_FIGURE_EXTENT, FLOAT_FRAME, FLOAT_FRONT_MATTER, FLOAT_RULED, FLOAT_RULED_ABOVE, FLOAT_SIDE, FLOAT_TABLE_EXTENT, MENTION_CITED, MENTION_FLOAT,
 } from "./registry";
@@ -62,6 +62,11 @@ export interface Type {
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const quantile = (xs: number[], q: number) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : 0; };
+// How many leadings of blank over a scan's caption are a drawing with no
+// word in it (float.scanned).
+const BLANK_BAND = 4;
+// How far past its labels, in leadings, a plate's drawing reaches.
+const PLATE_PAD = 1.5;
 const sameSize = (a: number, b: number) => Math.abs(a - b) <= 0.03 * b; // a size read off a transform, rounded
 const shareIn = (l: Line, font: string) => {
   const all = l.runs.reduce((n, r) => n + r.text.replace(/\s/g, "").length, 0);
@@ -233,7 +238,11 @@ function graphicsOf(page: Page, type: Type, prose: Set<Line>): (Rect & { image: 
   const area = page.width * page.height;
   const furniture = page.lines.filter((l) => l.furniture);
   const margins = marginsOf(page, type);
+  // A scanned page's pictures are the page itself, whole or in the strips
+  // a scanner cut it into: no figure's own.
+  const scan = scannedPage(page);
   return page.drawn.filter((d: Drawn) => {
+    if (scan && d.image) return false;
     if (d.w * d.h > 0.5 * area || (d.w < 1 && d.h < 1)) return false;
     if (d.x + d.w <= type.text.x0 || d.x >= type.text.x1 || d.y + d.h <= margins.y0 || d.y >= margins.y1) return false;
     const behind = (lines: Iterable<Line>) => [...lines].some((l) => l.x0 >= d.x - 1 && l.x1 <= d.x + d.w + 1 && l.top >= d.y - 1 && l.bottom <= d.y + d.h + 1);
@@ -246,6 +255,7 @@ function graphicsOf(page: Page, type: Type, prose: Set<Line>): (Rect & { image: 
 // or less below; and a second column of it level with its first line, just
 // right of it, when the caption is set smaller than the text (Nature).
 function captionParagraph(first: Line, page: Page, captions: Set<Line>, type: Type): Line[] {
+  const scan = scannedPage(page);
   const column = (start: Line): Line[] => {
     const lines = [start];
     let span = rectOf(start);
@@ -257,7 +267,12 @@ function captionParagraph(first: Line, page: Page, captions: Set<Line>, type: Ty
       // ("with standard Eggbox (red line)").
       const ruled = (l: Line) => page.drawn.some((d) => d.h < 1.5 && d.y >= prev.baseline && d.y <= l.top && d.x < l.x1 && d.x + d.w > l.x0
         && d.w >= 0.5 * (span.x1 - span.x0));
-      const next = page.lines.filter((l) => !l.furniture && !captions.has(l) && !lines.includes(l) && sameSize(l.size, first.size)
+      // (A scan's sizes are guesses, a caption's lines a fifth apart: there
+      // its paragraph is known by its step, each line as far under the
+      // last as the second was under the first.)
+      const step = scan && lines.length > 1 ? lines[1].baseline - lines[0].baseline : 0;
+      const sized = (l: Line) => (scan ? Math.abs(l.size - first.size) <= 0.3 * first.size && (!step || Math.abs(l.baseline - prev.baseline - step) <= 0.2 * step) : sameSize(l.size, first.size));
+      const next = page.lines.filter((l) => !l.furniture && !captions.has(l) && !lines.includes(l) && sized(l)
         && l.baseline > prev.baseline + 0.5 * first.size && l.baseline - prev.baseline <= 1.6 * first.size && across(rectOf(l), span) && !ruled(l));
       if (!next.length) return lines;
       const top = least(next.map((l) => l.baseline));
@@ -404,7 +419,7 @@ function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1:
 // column. However tall, and however much space inside it. A piece that
 // starts there is the float's whole, even where it runs on past the
 // caption (a caption set beside its drawing).
-function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean): { rect: Rect; pieces: Piece[] } {
+function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean): { rect: Rect; pieces: Piece[]; blank?: boolean } {
   const x = acrossOf(caption, own, ground);
   // Mostly in the band: more than half of the piece's own width.
   const inside = (r: Rect) => Math.min(r.x1, x.x1) - Math.max(r.x0, x.x0) > 0.5 * (r.x1 - r.x0) || (r.x0 >= x.x0 - 1 && r.x1 <= x.x1 + 1);
@@ -446,13 +461,19 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
   // strokes are in the picture, where nothing here sees them, and only its
   // labels are pieces. The float is the whole band (float.scanned).
   const page = ground.page;
-  if (pieces.length && page.drawn.some((d) => d.image && d.w * d.h >= 0.8 * page.width * page.height)) {
+  // A drawing with no word in it leaves no piece at all: the band is its
+  // float all the same where it stands blank of text for more than a few
+  // lines (two graphs over "Fig. 6" and "Fig. 7").
+  if (scannedPage(page)) {
     const margins = marginsOf(page, ground.type);
     const fill: Rect = side === "above"
       ? { x0: x.x0, y0: Math.max(limit, margins.y0), x1: x.x1, y1: caption.y1 }
       : { x0: x.x0, y0: caption.y0, x1: x.x1, y1: Math.min(limit, margins.y1) };
-    explain?.(`  scanned: the band ${show(fill)}`);
-    return { rect: union([caption, fill]), pieces };
+    const blank = !pieces.length && !tableOnly && fill.y1 - fill.y0 - (caption.y1 - caption.y0) > BLANK_BAND * ground.type.leading;
+    if (pieces.length || blank) {
+      explain?.(`  scanned: the band ${show(fill)}`);
+      return { rect: union([caption, fill]), pieces, blank };
+    }
   }
   return { rect: pieces.length ? union([caption, ...pieces]) : caption, pieces };
 }
@@ -556,10 +577,10 @@ function extentOf(kind: string, paragraph: Line[], ground: Ground, claimed: Rect
     const ruled = ruledUnder(caption, paragraph, ground, claimed);
     if (ruled) return { ...ruled, fixed: true };
   }
-  const { rect, pieces } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure");
+  const { rect, pieces, blank } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure");
   pieces.forEach((p) => taken.add(p));
   const rule = kind === "figure" ? FLOAT_FIGURE_EXTENT.id : FLOAT_TABLE_EXTENT.id;
-  return { rect, rule: pieces.length ? rule : FLOAT_CAPTION_PARAGRAPH.id, fixed: false };
+  return { rect, rule: pieces.length || blank ? rule : FLOAT_CAPTION_PARAGRAPH.id, fixed: false };
 }
 
 // A float, as a box: its caption and what the caption is of, which a link
@@ -632,6 +653,38 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
       pieces.forEach((p) => taken.add(p));
       const rule = found[i].kind === "figure" ? FLOAT_FIGURE_EXTENT.id : FLOAT_TABLE_EXTENT.id;
       extents[i] = { rect: union([extents[i].rect, rect]), rule: extents[i].rule === FLOAT_CAPTION_PARAGRAPH.id ? rule : extents[i].rule, fixed: false };
+    }
+    // A scan's plate: a page of drawings and no running text, each caption
+    // set beside its drawing, whose labels stand level with it. A band
+    // over the caption is no measure there. Each label is the drawing's
+    // whose caption it is nearest down the page, the page parted halfway
+    // between one caption and the next (float.side).
+    if (scannedPage(page) && found.length && found.every((f) => f.kind === "figure") && !extents.some((e) => e.fixed)) {
+      const captions = paragraphs.map((p) => union(p.map(rectOf)));
+      const own = new Set(paragraphs.flat());
+      // (A page read turned upright has the paper's margins at its sides
+      // and no running head along its top: every line of it that is no
+      // caption is a label, where the pieces leave out what stands in an
+      // upright page's margins.)
+      const labels: Rect[] = page.turned ? page.lines.filter((l) => !own.has(l)).map(rectOf) : ground.pieces.filter((p) => p.text);
+      const beside = (c: Rect) => labels.some((p) => p.y1 > c.y0 - type.leading && p.y0 < c.y1 + type.leading && (p.x0 >= c.x1 || p.x1 <= c.x0));
+      if (!ground.bounds.some((l) => !own.has(l)) && captions.every(beside)) {
+        const middle = (r: Rect) => (r.y0 + r.y1) / 2;
+        const down = found.map((_, i) => i).sort((a, b) => middle(captions[a]) - middle(captions[b]));
+        down.forEach((i, at) => {
+          const from = at > 0 ? (middle(captions[down[at - 1]]) + middle(captions[i])) / 2 : -Infinity;
+          const to = at < down.length - 1 ? (middle(captions[i]) + middle(captions[down[at + 1]])) / 2 : Infinity;
+          const mine = labels.filter((p) => middle(p) >= from && middle(p) < to);
+          for (const p of mine) if (ground.pieces.includes(p as Piece)) taken.add(p as Piece);
+          explain?.(`page ${page.number} figure ${found[i].number}, a plate: ${mine.length} labels`);
+          // (A label stands inside what it names, an oval round it or an
+          // arrow by it: the drawing reaches a line or two past its labels,
+          // and no further than its share of the page.)
+          const inked = union([captions[i], ...mine]), pad = PLATE_PAD * type.leading;
+          const rect = { x0: Math.max(0, inked.x0 - pad), x1: Math.min(page.width, inked.x1 + pad), y0: Math.max(0, from, inked.y0 - pad), y1: Math.min(page.height, to, inked.y1 + pad) };
+          extents[i] = { rect: union([captions[i], rect]), rule: FLOAT_SIDE.id, fixed: true };
+        });
+      }
     }
     // Last, once every float has its bands, a figure whose caption has
     // drawings level with it beyond its columns, with no text between and

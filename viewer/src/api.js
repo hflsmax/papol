@@ -76,6 +76,21 @@ export async function getPaperByPdf(hash) {
   return request(`/viewer/${hash}`);
 }
 
+// A scanned paper's pages as a better eye read them (the Worker's
+// papers/ocr.ts): `ask` says where the words are kept, or that they are
+// being fetched — asking is what sends the pages to be read — and `fetch`
+// brings them.
+export function betterWords(sha256) {
+  return {
+    ask: (pages) => jsonRequest(`/papers/${paperName(sha256)}/ocr`, 'POST', { pages }),
+    fetch: async (url) => {
+      const response = await fetch(url.startsWith('/') ? backendPath(url) : url);
+      if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
+      return response.json();
+    },
+  };
+}
+
 export async function getPaperAnchors(paper) {
   if (nativeDataActive()) {
     return listAnnotations(paper.sha256, { kind: 'anchor' });

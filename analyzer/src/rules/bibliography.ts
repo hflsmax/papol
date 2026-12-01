@@ -2,9 +2,9 @@
 // entry says about the work it names.
 
 import { extractArxivId } from "../../../cloudflare/src/papers/identifiers";
-import { flowOf, type Layout, type Line } from "./layout";
+import { flowOf, scannedPage, type Layout, type Line } from "./layout";
 import {
-  BIB_BIOS, BIB_EDITORIAL, BIB_HEADING, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE,
+  BIB_BIOS, BIB_EDITORIAL, BIB_HEADING, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE, ENTRY_SCANNED,
   FIELD_AUTHORS_INVERTED, FIELD_AUTHORS_YEAR_FIRST, FIELD_DOI, FIELD_TITLE_QUOTED, FIELD_YEAR_AFTER_AUTHORS,
   FIELD_YEAR_ANY, FIELD_YEAR_PAREN, type Rule,
 } from "./registry";
@@ -43,6 +43,19 @@ function isHeadingLike(line: Line, bodySize: number): boolean {
   return line.bold || line.size >= bodySize * 1.05 || (line.text === line.text.toUpperCase() && /[A-Z]{4}/.test(line.text));
 }
 
+// Two words or more, all in capitals, with no figure and no stop or comma.
+function capitalsTitle(text: string): boolean {
+  const letters = text.replace(/[^\p{L}]/gu, "");
+  return letters.length >= 8 && letters === letters.toUpperCase() && text.length < 60
+    && text.trim().split(/\s+/).length >= 2 && !/[\d.,;:()[\]&]/.test(text);
+}
+// Set clear under the line before it: more than a line and a half down
+// its column, or the first of its column or page.
+function clearUnder(line: Line, previous: Line | null): boolean {
+  if (!previous || previous.page !== line.page || previous.x1 <= line.x0 || previous.x0 >= line.x1 || previous.baseline > line.baseline) return true;
+  return line.baseline - previous.baseline >= 1.5 * Math.max(line.size, previous.size);
+}
+
 // Letter-spaced type read back by OCR comes letter by letter: the heading
 // "R E F E R E N C E S", the name in "(von N e u m a n n , 1966)". Three or
 // more lone letters in a row, a space apart, read as one word.
@@ -57,6 +70,7 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
   const lines = layout.pages.flatMap((p) => p.lines.filter((l) => !l.furniture));
   const out: { lines: Line[]; heading: Line | null }[] = [];
   let current: { lines: Line[]; heading: Line | null } | null = null;
+  let previous: Line | null = null;
   for (const line of lines) {
     const text = unspaced(line.text);
     if (BIB_HEADING.pattern!.test(text) && text.length < 40) {
@@ -67,6 +81,13 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
     }
     if (!current) continue;
     const ends = (BIB_STOP.pattern!.test(text) && isHeadingLike(line, layout.bodySize) && line.text.length < 80)
+      // On a scan nothing is bold and a size is a guess: there, such a
+      // heading is a short line that ends at no stop.
+      || (BIB_STOP.pattern!.test(text) && text.length < 40 && !/[.,;:]\s*$/.test(text) && scannedPage(layout.pages[line.page - 1]))
+      // So is a title in capitals set clear under the list: a piece
+      // printed after the paper ('APPLYING "THEORY BUILDING"'). An entry
+      // in capitals has its stops, commas and year.
+      || (scannedPage(layout.pages[line.page - 1]) && capitalsTitle(text) && clearUnder(line, previous))
       // A section heading ends it too: set well above the list's size, or
       // bold and numbered ("A PROOFS", "B.1 Lemmas") at the text's size.
       || (line.bold && line.size >= layout.bodySize * 1.15 && line.text.length < 80)
@@ -84,6 +105,7 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
       continue;
     }
     current.lines.push(line);
+    previous = line;
   }
   if (current) out.push(current);
   return out.filter((b) => b.lines.length > 0);
@@ -180,6 +202,110 @@ function layoutStarts(lines: Line[]): Start[] {
     }
   });
   return starts;
+}
+
+// A scanned list (entry.scanned). OCR reads a bracketed number as it can —
+// "[4]" as "[41", "[6]" as "PI", "[17]" as "u71" — or not at all, so no
+// numbering runs in order; and the layout's regions break a column where a
+// row was read crooked. The list is read by where it is printed instead.
+// Lines are in one column when one is under the other and they overlap
+// across. A column's text edge is where most of its lines start; a line
+// starting left of it carries a label in the margin, and begins an entry.
+// So does a line set further below the one before than the list's leading,
+// and a column's first line after a line that closed its entry at a stop.
+// `prefix` is the label's length, by where its characters are printed. The
+// starts are numbered in print order (`number` 1, 2, 3 …) when the list
+// was a numbered one: half its entries carry a label, and every label that
+// still reads as a bracketed number ("[41": "[4" and a bracket) is its
+// entry's place. Null for a list not set so.
+function scannedStarts(block: Line[], from: number): { lines: Line[]; starts: Start[]; numbered: boolean } | null {
+  if (block.length < 3) return null;
+  const size = median(block.map((l) => l.size));
+  // A label OCR read a size or a baseline off its row is a line of its
+  // own: a short token with its entry's line level with it on its right.
+  // It marks that line and is left out.
+  const marked = new Set<Line>(), labels = new Set<Line>();
+  for (const label of block) {
+    if (!/^\S{1,6}$/.test(label.text.trim())) continue;
+    const beside = block.find((l) => l !== label && l.page === label.page && Math.abs(l.baseline - label.baseline) <= 0.6 * size
+      && l.x0 >= label.x1 - 0.2 * size && l.x0 - label.x1 <= 2 * size && l.text.trim().length > 6);
+    if (beside) { marked.add(beside); labels.add(label); }
+  }
+  const lines = block.filter((l) => !labels.has(l));
+  const under = (a: Line, b: Line) => a.page === b.page && b.baseline > a.baseline - 0.3 * size && Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0;
+  // The columns, each a run of lines one under the other.
+  const columns: Line[][] = [];
+  for (const line of lines) {
+    const current = columns[columns.length - 1];
+    if (current && under(current[current.length - 1], line)) current.push(line);
+    else columns.push([line]);
+  }
+  const steps: number[] = [];
+  for (const column of columns) for (let i = 1; i < column.length; i += 1) {
+    const step = column[i].baseline - column[i - 1].baseline;
+    if (step > 0.5 * size) steps.push(step);
+  }
+  const leading = median(steps);
+  if (!leading) return null;
+  const starts: Start[] = [];
+  let labelled = 0, agreeing = true;
+  let at = 0;
+  for (const column of columns) {
+    // The edge most lines start at, to the point.
+    const counts = new Map<number, number>();
+    for (const l of column) counts.set(Math.round(l.x0), (counts.get(Math.round(l.x0)) ?? 0) + 1);
+    let edge = 0, most = 0;
+    for (const [x, n] of counts) {
+      const around = n + (counts.get(x - 1) ?? 0) + (counts.get(x + 1) ?? 0);
+      if (around > most) { edge = x; most = around; }
+    }
+    column.forEach((line, i) => {
+      const prev = column[i - 1] ?? lines[at - 1];
+      const label = line.x0 < edge - 0.6 * size ? labelLength(line, edge - 0.3 * size) : 0;
+      const beside = marked.has(line);
+      const gapped = i > 0 && line.baseline - prev.baseline > leading + 0.25 * size;
+      const opens = i === 0 && (!prev || (/[.)]\s*$/.test(prev.text) && /^[\p{Lu}\d"“‘'\[]/u.test(line.text.trim())));
+      if (label !== 0 || beside || gapped || opens) {
+        const number = from + starts.length;
+        if (label > 0 || beside) labelled += 1;
+        if (label > 0) {
+          const read = /^\[(\d{1,3})[1lI|\]]$/.exec(line.text.slice(0, label).trim());
+          if (read && Number(read[1]) !== number) agreeing = false;
+        }
+        starts.push({ at, number, label: null, prefix: Math.max(label, 0), rule: ENTRY_SCANNED });
+      }
+      at += 1;
+    });
+  }
+  if (starts.length < 3) return null;
+  return { lines, starts, numbered: agreeing && labelled >= 0.5 * starts.length };
+}
+
+// How much of a line's text is printed left of `edge`, with the space after
+// it: a label set in the margin of its entry. Nothing where the label is
+// more than a short token (the line is simply set further left).
+function labelLength(line: Line, edge: number): number {
+  let n = 0;
+  while (n < line.chars.length) {
+    const c = line.chars[n];
+    const run = c.run >= 0 ? line.runs[c.run] : null;
+    if (run && run.x + (run.offsets?.[c.at] ?? 0) >= edge) break;
+    n += 1;
+  }
+  const label = line.text.slice(0, n).trim();
+  if (!label || label.length > 6 || /\s/.test(label)) return 0;
+  // The edge through a word is a hanging indent's, an entry set out by
+  // its author's name ("Br|ooks, R. E."): it begins an entry and is no
+  // label to take off it.
+  if (n < line.text.length && line.text[n] !== " " && line.text[n - 1] !== " ") return -1;
+  while (n < line.text.length && line.text[n] === " ") n += 1;
+  return n;
+}
+
+function median(values: number[]): number {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
 }
 
 // Some styles (AAAI's, for one) part entries by a space only a little more
@@ -435,16 +561,26 @@ export function findBibliography(layout: Layout, trace: Trace): Bibliography {
       const label = labelStarts(block.lines);
       const best = [bracket, number, bare, label].reduce((a, b) => (b.length > a.length ? b : a));
       let starts: Start[];
+      let listed = block.lines;
       if (best.length >= 3) {
         starts = best;
         numbering = best === bracket ? "bracket" : best === label ? "label" : "number";
         if (numbering !== "label") nextNumber = (starts[starts.length - 1].number ?? 0) + 1;
       } else {
-        starts = layoutStarts(block.lines);
+        // A scanned list is read by where it is printed (entry.scanned),
+        // and numbered in print order where it was a numbered one.
+        const scan = block.lines.every((l) => scannedPage(layout.pages[l.page - 1])) ? scannedStarts(block.lines, nextNumber) : null;
+        if (scan) {
+          listed = scan.lines;
+          starts = scan.numbered ? scan.starts : scan.starts.map((start) => ({ ...start, number: null }));
+          if (scan.numbered) { numbering = "bracket"; nextNumber += starts.length; }
+        } else {
+          starts = layoutStarts(block.lines);
+        }
       }
       starts.forEach((start, i) => {
-        const end = i + 1 < starts.length ? starts[i + 1].at : block.lines.length;
-        let lines = block.lines.slice(start.at, end);
+        const end = i + 1 < starts.length ? starts[i + 1].at : listed.length;
+        let lines = listed.slice(start.at, end);
         // In a two-column last page, a reference can begin at the foot of
         // the left column and continue at the top of the right. Editorial
         // matter above that continuation (for example ACKNOWLEDGMENTS and
@@ -452,7 +588,11 @@ export function findBibliography(layout: Layout, trace: Trace): Bibliography {
         // Bibliography lines keep one type size; omit the intervening page
         // matter instead of splicing it into the printed reference.
         const entrySize = lines[0]?.size ?? 0;
-        lines = lines.filter((line, at) => at === 0 || (Math.abs(line.size - entrySize) < 0.6 && (!line.bold || lines[0].bold)));
+        // (A scan's sizes are OCR's guesses, a point apart line by line.)
+        // (So is a numbered list's on a scan: an entry's second line read a
+        // point smaller than its first is still the entry's.)
+        const apart = lines[0] && scannedPage(layout.pages[lines[0].page - 1]) ? Math.max(0.6, 0.2 * entrySize) : 0.6;
+        if (start.rule !== ENTRY_SCANNED) lines = lines.filter((line, at) => at === 0 || (Math.abs(line.size - entrySize) < apart && (!line.bold || lines[0].bold)));
         const flow = flowOf(lines);
         const raw = flow.text.slice(start.prefix).replace(/\s+/g, " ").trim();
         if (raw.length < 12) return;

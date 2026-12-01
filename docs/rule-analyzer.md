@@ -30,7 +30,76 @@ gone.
   margin column joined to their text), page furniture set aside, and reading
   order by recursive XY-cut. Every page's text becomes one string, a *flow*,
   whose every character still knows where it was printed: rules match text,
-  and their answers are boxes on the page.
+  and their answers are boxes on the page. A scanned page — pictures
+  covering it, its text OCR's — is read more loosely (`layout.scanned`):
+  OCR sets each word a size or a baseline off its neighbours, so a row
+  parts only at a real gutter.
+- `ocr.ts` — a scanned page's words from a better eye. Where Papol holds
+  Google's reading of a scan (`cloudflare/src/papers/ocr.ts`: an
+  `ocr_paper` job sends the scanned pages to Document AI, fifteen a
+  request, and keeps each page's lines and words beside the PDF as
+  `uploads/<sha256>.ocr.json`), the viewer gives the rules those words as
+  the page's runs in place of the text the scanner's OCR left in the PDF
+  (`withOcr`). Each of Google's lines is one line — its words with the
+  spaces Google read between them, every character placed inside its own
+  word's box — and two such lines level with each other across a gutter
+  stay two rows. Google says nothing of bold or italic, which captions
+  ("**Table 1** Structure…"), statements ("*Definition:*") and headings
+  are known by; each word takes its face from the scanner's own layer
+  under it (`facesOf`), and a line is cut into runs where the face
+  changes. A page printed sideways (a plate of figures set along
+  the paper) Google reads turned upright, and the Worker keeps which way
+  (`turned`, from what four lines in five say): the rules read it as
+  the upright page it is, and every box found on it is turned back onto
+  the paper at the end (`unturned`). On a scan a size is a guess, so a
+  caption's paragraph there is followed by its step, a numbered
+  reference keeps a second line read a point smaller, a drawing with no
+  word in it is the blank band over its caption, and on a plate with no
+  running text each label belongs to the caption nearest it down the
+  page (`floats.ts`). A line's size and baseline are worked back from the box
+  round its ink, and the sizes are settled across the paper: the text at
+  the one size most of it read at, a line near that size set in it, and
+  only a real difference (a title, small print) left. The viewer asks for the words when a library paper is
+  mostly scans (`scannedPages`), reads the paper from its own text
+  meanwhile, and reads it again when the words are in
+  (`viewer/src/paperReading.js`). An upload sends for them sooner: the
+  browser says which pages are scans as it sends the PDF
+  (`scannedPagesIn`, by what each page draws; `shared/printed.js`), and
+  the job is queued there and then. Off without the Worker's two Google
+  secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
+  month.
+- `scannedRules.ts` — a scanned paper's inference rules. A scan draws no
+  bar, so nothing `inference.ts` goes by is there. What is there is the
+  rule's name in brackets beside it, which the text cites in brackets:
+  "(A3)", "(HinA)", "(embed)". On a scanned page a rule is read from that
+  name where the text cites it or it shares a figure with one the text
+  cites (`rule.scan.label`), and a name in brackets in running text links
+  to it, a look-alike misreading included: "(Al)" for (A1), a Greek alpha
+  for an A (`rule.scan.mention`). Its box is the row set level with the
+  name up to the next name (`rule.scan.box`), and where the page was read
+  with its formulas as formulas, each formula's own box: Google's math
+  OCR returns a rule as one `\frac`, premises, bar and conclusion in one
+  box, where the row alone lost (embed)'s conclusion and ran (trans) into
+  the next column's equations. Both are now read right from the plain
+  words as well: a line stacked hard over or under the row is the rule's,
+  and a row does not jump the gutter between a page's columns unless its
+  figure is set across both. So math OCR is off (`MATH` in
+  `cloudflare/src/papers/ocr.ts`): on the library's five scans it changed
+  no heading, reference, citation, figure or rule, only how a formula in
+  a sentence is spelt, at four times the price a page. The rules
+  `inference.ts` finds on a scanned page are dropped. A scan may also
+  number its rules where another names them: "(1)" to "(9)" down a page,
+  each heading its own lines, cited as "rule (4)" or "rules (2) and (3)".
+  Such a count is kept as rules only where it runs from (1), is three or
+  more long, and reaches as far as the highest number the text cites as a
+  rule, so an equation's number and a worked example's "(1)(2)(3)" are
+  not rules; a number links only where the text calls it a rule.
+- `latex.ts` — a formula as Google's math OCR writes it, as the text the
+  rules read: `\tau^{\prime}` is "τ′", a fraction its numerator, a slash
+  and its denominator. Google runs a command into the letters after it
+  (`\mapstoe`), so a command is the longest known one the letters begin
+  with. The kept words mark a formula with where it reaches down the page
+  (a fifth and sixth entry), which `ocr.ts` carries on the line's run.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each
   found by its caption ("Figure 3:", "Fig. 1 |", a bold "Fig. 1 (a)…") and
   sized by the `float.*` rules out of what the page paints (paths and
@@ -55,7 +124,14 @@ gone.
   the mentions of each ("Section 2.1", "Sections 3 and 4", "§3";
   `mention.section`). A section is stored as a float of kind `section`
   whose box is its heading, and the viewer takes a link to it to the top
-  of the window, as the PDF's own section links do.
+  of the window, as the PDF's own section links do. On a scanned page a
+  size is a guess and bold is often lost, so a heading is told by how it
+  is set (`section.scanned`, `scannedTitle`): short of its column's width
+  and clear of the lines above it, with a neighbour only in its own
+  column counted as beside it. A title run on over its first paragraph
+  with no gap below ("Ryle's Notion of Theory") is one too where it is
+  set in Title Case, clear above or at the head of its column, and the
+  text follows at the page's own leading.
 - `statements.ts` — theorems, lemmas, definitions and proofs: where each
   opens (`statement.lead`), kept as a float whose box is that line, for the
   Navigator to mark. A definition is also read whole (`statement.whole`,
@@ -75,14 +151,23 @@ gone.
 - `bibliography.ts` — where the bibliography is (under its heading, down to
   a heading that ends it, kept only if it reads as one), where each entry
   begins (numbered, labelled, a hanging indent learned from the list, or
-  gaps), and each entry's fields: DOI, arXiv id, year, authors, title.
+  gaps), and each entry's fields: DOI, arXiv id, year, authors, title. A
+  scanned list whose numbers OCR misread ("[4]" as "[41", "[6]" as "PI")
+  is read by where it is printed, and numbered in print order
+  (`entry.scanned`).
 - `citations.ts` — citation markers: bracketed or parenthesized numbers,
   superscripts, author–year (grouped and narrative), alpha labels. Every way
   is tried, and the paper's way is the one that names the most different
   entries. A marker is answered whole, as one citation: every entry it
   names, in print order, and a box for each line it is printed on — so
   "[3–5]" is one citation of three entries, and "Matsuda et al. 2007"
-  broken over a line is one citation with two boxes.
+  broken over a line is one citation with two boxes. On a scanned page a
+  bracketed number is also read as OCR may give it ("[ll]", "[22, 231.";
+  `citation.bracket-scanned`). On a page read from Google's words, a
+  lone bracketed number set against a letter or inside another bracket
+  ("[3]fh", "[[3]]int") is the paper's notation, and so is that number
+  alone wherever most of its brackets are so set
+  (`citation.bracket-notation`).
 - `paper.ts` — the whole, answering `Analysis` and a trace (`analyze.ts`
   reads a file with it, for the scripts and tests).
 - `header.ts` — the title block, for the upload form (`HeaderMetadata`):
