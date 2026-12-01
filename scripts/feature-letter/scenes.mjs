@@ -88,7 +88,9 @@ const telescoping = {
 export const SCENES = {
   // A scanned paper (PAPOL_FIXTURE_PDF, its kept words in
   // PAPOL_FIXTURE_OCR): the pointer goes between two rules' names on
-  // page 3, and each rule shows under its line.
+  // page 3, and each rule shows under its line. The letter's GIF keeps
+  // only the two rests, cut one to the other (ffmpeg trim 0:1.5 and
+  // 3.1:4.6, concat), so no pointer is seen travelling.
   'scanned-hover': {
     viewport: { width: 1180, height: 760 },
     crop: { x: 580, y: 185, width: 540, height: 290 },
