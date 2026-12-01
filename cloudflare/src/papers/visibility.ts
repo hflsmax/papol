@@ -1,10 +1,11 @@
 // Who sees what of a copy.
 //
 // The shelf says whether a copy is on display at all. Within a copy on
-// display, each of four fields answers for itself: the thought, the
-// ratings, the summary and the tags. A new copy starts as every copy did
-// before the fields had a say — thought and ratings shown, summary and
-// tags kept.
+// display, each of three fields answers for itself: the thought, the
+// ratings and the summary. A new copy starts as every copy did before the
+// fields had a say — thought and ratings shown, summary kept. Tags are
+// their user's alone, always: `tags_public` is still stored and synced,
+// and nothing reads it.
 
 import { type Row } from "../db";
 

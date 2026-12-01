@@ -46,12 +46,11 @@ async function shownCopies(db: D1Database, digests: string[], { join = "", where
      ORDER BY c.created_at, c.uuid`,
     ...binds, ...digests,
   );
-  const tags = await tagsOf(db, rows.filter((row) => row.tags_public).map((row) => row.uuid as string));
   for (const row of rows) {
     const entries = shown.get(row.paper_sha256 as string) ?? [];
     entries.push({
       user: userPublic({ uuid: row.user_uuid, display_name: row.display_name, affiliation: row.affiliation, avatar_path: row.avatar_path, email: row.email, email_public: row.email_public }),
-      is_author: Boolean(row.is_author), ...shownFields(row), tags: tags.get(row.uuid as string) ?? [],
+      is_author: Boolean(row.is_author), ...shownFields(row), tags: [],
     });
     shown.set(row.paper_sha256 as string, entries);
   }
@@ -85,7 +84,7 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
   const digests = [...new Set(listed.map((l) => l.paper.sha256 as string))];
   const [shown, tags] = await Promise.all([
     displayedCopies(db, digests),
-    tagsOf(db, listed.map((l) => l.copy).filter((c) => c && (!hidePrivate || c.tags_public)).map((c) => c!.uuid as string)),
+    tagsOf(db, listed.map((l) => l.copy).filter((c) => c && !hidePrivate).map((c) => c!.uuid as string)),
   ]);
   return listed.map(({ paper, copy }) => {
     const personal = copy && hidePrivate ? shownFields(copy) : copy;

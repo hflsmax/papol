@@ -247,8 +247,9 @@ export default function PaperJacket({
     }
   };
 
-  // Each of thought, ratings, summary and tags is public or private on its
-  // own; the chip beside its heading turns it the other way.
+  // Each of thought, ratings and summary is public or private on its own;
+  // the chip beside its heading turns it the other way. Tags are always
+  // private and have no chip.
   const visibilityChip = (field) => (
     <VisibilityChip
       shown={paper[field]}
@@ -650,10 +651,9 @@ export default function PaperJacket({
   );
   // The tags sit beside the shelf: both say where the paper is filed.
   const tagsField = hasEntry && (
-    <section className={`paper-tags ${tint('tags_public')}`} aria-labelledby="paper-tags-title">
+    <section className="paper-tags" aria-labelledby="paper-tags-title">
       <h4 id="paper-tags-title">
         Tags:
-        {visibilityChip('tags_public')}
       </h4>
       <div className="tag-editor-card">
         <div className="tag-picker">

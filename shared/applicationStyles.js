@@ -1288,10 +1288,6 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .tag-editor .tag-chip:hover { border-color: var(--red); color: var(--red); }
 .tag-editor .tag-input { flex: 1 1 10rem; width: auto; min-width: 8rem; padding: 3px 2px;font-size: var(--fs-sm); }
 .tag-editor .tag-input:focus { outline: 0; box-shadow: none; }
-.paper-tags.vis-public .tag-editor-card { background: var(--vis-soft); }
-.paper-tags.vis-public .tag-editor { border-color: var(--vis-line); }
-.paper-tags.vis-public .tag-editor:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.paper-tags.vis-public .tag-editor .tag-chip { border-color: var(--vis-line); color: var(--vis-ink); }
 .tag-dropdown { position: absolute; z-index: 20; top: calc(100% + 3px); left: 0; right: 0; overflow: hidden; padding: 3px; border-color: var(--accent-line); font-family: var(--font-ui); }
 .tag-dropdown-label { padding: 4px 8px 2px; color: var(--ink-faint); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .tag-dropdown button { display: flex; width: 100%; gap: 7px; align-items: center;border-radius: var(--radius);text-align: left; padding: 6px 8px; font-size: var(--fs-sm); --cap-room: 0px; }
