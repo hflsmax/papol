@@ -229,22 +229,16 @@ ${commonStyles}
 .paper-jacket .paper-info > .inline-thought { margin-top: var(--space-5); }
 .paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 28rem); margin: 0; }
 .paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
-/* No box: the tags are written out as words, each behind its "#", and the
-   next one is typed after the last. A line under them shows only while
-   one is being typed. */
-.paper-own-row > .paper-tags .tag-editor { align-items: baseline; min-height: 32px; padding: 0; gap: 4px var(--space-2); border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; }
-.paper-own-row > .paper-tags .tag-editor:focus-within { border-bottom-color: var(--accent); box-shadow: none; }
-.paper-own-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 0; border: 0; background: none; color: var(--ink-soft); --cap-room: 0px; }
-.paper-own-row > .paper-tags .tag-editor .tag-chip:hover { border: 0; color: var(--ink-soft); }
-.paper-own-row > .paper-tags .tag-chip-x { margin: 0 -4px 0 0; padding: 2px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; opacity: 0; cursor: pointer; --cap-room: 0px; }
-.paper-own-row > .paper-tags .tag-chip:hover .tag-chip-x,
-.paper-own-row > .paper-tags .tag-chip-x:focus-visible { opacity: 1; }
+/* The tags are the app's own tag box, as tall as the shelf's dropdown and
+   bordered as it is, led by a "#". Only a chip's "×" removes it. */
+.paper-own-row > .paper-tags .tag-editor { min-height: 34px; border-color: var(--line-strong); }
+.paper-own-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 7px; }
+.paper-own-row > .paper-tags .tag-editor .tag-chip:hover { border-color: var(--accent-line); color: var(--accent-strong); }
+.paper-own-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
 .paper-own-row > .paper-tags .tag-chip-x:hover:not(:disabled),
 .paper-own-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
-@media (hover: none) { .paper-own-row > .paper-tags .tag-chip-x { opacity: 1; } }
-.paper-own-row > .paper-tags .tag-add-mark { margin-right: calc(1px - var(--space-2)); }
-.paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; padding: 3px 0; border: 0; background: none; }
-.paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-faint); }
+.paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
+.paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-soft); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -1396,13 +1390,10 @@ ${inDark([[
 .shelf-palette button:hover, .shelf-palette button:focus-visible { background: var(--paper); }
 .shelf-palette button.active { color: var(--ink); font-weight: 600; }
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
-/* The shelf a paper is on, as a pill led by the shelf's dot. */
-.paper-shelf-picker { display: inline-flex; align-items: center; gap: 0; padding-left: 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-sunken); }
-.paper-shelf-picker:hover { border-color: var(--line-strong); }
-.paper-shelf-picker:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.paper-shelf-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-faint); }
-.paper-shelf-picker select { max-width: 12rem; padding: 5px 28px 5px 7px; border: 0; border-radius: 999px; background-color: transparent; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
-.paper-shelf-picker select:focus { outline: 0; box-shadow: none; }
+/* The shelf a paper is on: the app's own dropdown, as tall as the actions
+   beside it and bordered as they are. */
+.paper-shelf-picker { display: inline-flex; align-items: center; }
+.paper-shelf-picker select { max-width: 12rem; min-height: 34px; padding: 5px 30px 5px 10px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
 
 .search-bar {
   margin-bottom: 12px;
@@ -2594,7 +2585,7 @@ ${inDark([[
   /* Sixteen pixels in a field is what keeps iOS from zooming the page when
      the field is focused. */
   .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
-  .paper-own-row > .paper-tags .tag-editor :is(.tag-input, .tag-chip, .tag-add-mark) { font-size: 16px; }
+  .paper-own-row > .paper-tags .tag-editor .tag-input { font-size: 16px; }
   .paper-own-row > .paper-tags .tag-chip-x { padding: 8px; }
   .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
   /* The bin's glyph, not its touch area, ends on the panel's right edge. */

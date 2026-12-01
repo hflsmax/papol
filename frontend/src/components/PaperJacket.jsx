@@ -612,8 +612,6 @@ export default function PaperJacket({
   // whether they wrote it.
   const shelfPicker = hasEntry && (
     <span className="hint-anchor paper-shelf-picker" title="Shelf">
-      {/* The shelf is known by its dot, as in the list of shelves. */}
-      <span className="paper-shelf-dot" style={{ background: shelves.find((shelf) => shelf.uuid === paper.shelf_uuid)?.color }} aria-hidden="true" />
       <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
       <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
         {shelves.map((shelf) => (
@@ -665,10 +663,11 @@ export default function PaperJacket({
       <div className="tag-editor-card">
         <div className="tag-picker">
           <div className="tag-editor">
+            <span className="tag-option-mark" aria-hidden="true">#</span>
             {paper.tags.map((tag) => (
               // Only the "×" removes: a tag is not taken off by a stray tap on its name.
               <span className="tag-chip selected" key={tag.uuid}>
-                <span className="tag-option-mark" aria-hidden="true">#</span>{tag.name}
+                {tag.name}
                 <button
                   type="button"
                   className="tag-chip-x"
@@ -681,7 +680,6 @@ export default function PaperJacket({
                 >×</button>
               </span>
             ))}
-            <span className="tag-option-mark tag-add-mark" aria-hidden="true">#</span>
             <input
               className="tag-input"
               value={tagDraft}

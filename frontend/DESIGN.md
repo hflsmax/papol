@@ -544,8 +544,8 @@ is a dig: one person's writing about one thing, under the one spade pin.
   colour alone.
 - **A jacket's top** — the same three rows on the web, a phone and the Mac:
   the actions, with the pin and the bin at their far end; then where the
-  paper is filed, the shelf as a pill led by the shelf's dot and the tags
-  written out behind their "#", with no label and no box; then who else
+  paper is filed, the shelf in the app's own dropdown and the tags
+  in the app's own tag box led by a "#", with no label; then who else
   keeps it. Only a tag's "×" removes it.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
