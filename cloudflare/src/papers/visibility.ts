@@ -1,9 +1,10 @@
 // Who sees what of a copy.
 //
 // The shelf says whether a copy is on display at all. Within a copy on
-// display, each of three fields answers for itself: the thought, the
-// summary and the tags. A new copy starts as every copy did before the
-// fields had a say — thought shown, summary and tags kept.
+// display, each of two fields answers for itself: the thought and the
+// summary. A new copy starts as every copy did before the fields had a
+// say — thought shown, summary kept. Tags are their user's alone, always:
+// `tags_public` is still stored and synced, and nothing reads it.
 // (`ratings_public` is a column from when copies had ratings: still
 // stored and synced, read by nothing.)
 

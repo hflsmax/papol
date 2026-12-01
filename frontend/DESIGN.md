@@ -191,10 +191,9 @@ Section kickers (mini-titles) are
 - The board compacts its toolbar at 700px and scales canvas affordances against
   zoom. Screen-space targets must remain usable even while board content is
   transformed.
-- A paper's jacket at 560px is one column of full-width rows: the shelf
-  fills its row with the pin and the bin at its end, the actions are two
-  equal columns (the first of an odd number takes a row to itself), and a
-  menu opens under the whole block, as wide as it. A tip card under
+- A paper's jacket at 560px is one column of full-width rows: the actions
+  are one line of equal glyph buttons, the shelf fills its row, and a menu opens under the whole block, as wide
+  as it. A tip card under
   the bar's mark takes a line of its own above the title instead of lying
   over it.
 - At 640px the floating Feedback button becomes the last word of the page's
@@ -520,7 +519,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Panel** — `.panel`: white card, `--line` border, `--radius`.
 - **Tinted card** — `--radius`, compact padding, tinted by visibility:
   `--green-soft` for public fields and `--accent-soft` for private ones.
-  Thought, summary and tags are either, by the user's choice, and
+  Thought and summary are either, by the user's choice, and
   take the tint through `.vis-public` / `.vis-private` on their block;
   notes are always private. The tint matches the field's visibility badge,
   so a user can tell at a glance who sees what without reading the badges.
@@ -542,11 +541,25 @@ is a dig: one person's writing about one thing, under the one spade pin.
   listed. A user who authored the paper gets `.author`: squared off and
   gold, so the role reads by shape as well as colour and never depends on
   colour alone.
+- **A jacket's top** — one row, the same on the web, a phone and the Mac:
+  the actions (Read, Download, Edit, Share, Add to project), each a glyph in
+  a square button named by its `title` and `aria-label`, Read the one filled;
+  then where the paper is filed, the shelf in the app's own dropdown and the
+  tags in the app's own tag box, with no label. The pin and the bin sit
+  at the far end of the paper's title line, before Lounge on the web bar. The row wraps where it must, and on a phone it
+  is three lines: the actions, the shelf, the tags. Who else
+  keeps the paper follows on a quiet line. Only a tag's "×" removes it. This
+  row is the exception to "a labelled button is the default": its five
+  actions are on every jacket, and their words crowded what the jacket is
+  for. "Add to my nook", the one step a paper not kept waits on, keeps its
+  words.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
   button's colour, `--ink-faint` at rest. Add `.danger-icon` for a
   destructive one: red at rest, on a red tint on hover — a destructive
-  control should not wait for a hover to say so. It must always carry both a
+  control should not wait for a hover to say so. The one exception is a
+  jacket's bin, `.is-quiet`: grey beside the pin, red under the pointer, and
+  it asks before it removes. It must always carry both a
   `title` and an `aria-label`: an icon has no name of its own. Use it only
   where the surrounding context makes the action obvious and space is
   genuinely tight — a labelled button is the default.

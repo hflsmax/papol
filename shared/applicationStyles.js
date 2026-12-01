@@ -193,9 +193,49 @@ ${commonStyles}
 @media (max-width: 560px) {
   .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
 }
-.paper-own-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
-.paper-own-row > .detail-toggle { margin-left: auto; }
-.paper-own-row > .checkbox-row.inline { margin: 0; }
+/* A kept paper's jacket opens on one row: the actions, each a glyph in a
+   square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
+   its own under them. */
+.paper-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.paper-info > .paper-actions-row:first-child { margin-top: 0; }
+.paper-actions-row > .paper-actions { flex: none; gap: var(--space-2); margin: 0; }
+.paper-actions-row > .paper-actions > * { flex: none; }
+/* An action known by its glyph: named by its title and its aria-label. */
+.paper-jacket .paper-actions .glyph-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; width: 42px; min-width: 0; height: 34px; padding: 0; }
+.paper-actions-row > .paper-actions > :not(.glyph-action):not(.share-control) { width: auto; }
+.paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* The pin and the bin sit beside the paper's title, in the bar on the web
+   and in the pane on the Mac: they are about the paper, not one of the
+   things done with it. */
+#way-slot:has(> .title-tools) { flex-wrap: nowrap; }
+#way-slot > .title-tools { margin-left: auto; align-self: center; }
+@media (max-width: 560px) { #way-slot > .title-tools { align-self: flex-start; } }
+.title-tools { flex: none; gap: var(--space-1); }
+.title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* Here the bin waits in grey beside the pin and reddens under the pointer. */
+.icon-button.danger-icon.is-quiet { color: var(--ink-faint); }
+.icon-button.danger-icon.is-quiet:hover:not(:disabled),
+.icon-button.danger-icon.is-quiet:focus-visible { color: var(--red); }
+/* The top is one block: the fields under it start after a wider gap. */
+.paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
+.paper-jacket .paper-info > .inline-thought { margin-top: var(--space-4); }
+.paper-jacket .paper-info > .nooks-row + .inline-thought { margin-top: var(--space-3); }
+.paper-actions-row > .paper-tags { flex: 1 1 10rem; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 24rem); margin: 0; }
+.paper-actions-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
+/* The tags are the app's own tag box, as tall as the shelf's dropdown and
+   bordered as it is, led by a "#". Only a chip's "×" removes it. */
+.paper-actions-row > .paper-tags .tag-editor { min-height: 34px; border-color: var(--line-strong); }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 7px; }
+.paper-actions-row > .paper-tags .tag-editor .tag-chip:hover { border-color: var(--accent-line); color: var(--accent-strong); }
+.paper-actions-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
+.paper-actions-row > .paper-tags .tag-chip-x:hover:not(:disabled),
+.paper-actions-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
+.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; padding: 4px 2px 2px; }
+/* One line for every word in the row: the shelf's name, a tag's and the
+   tag field's are the same size, each nudged so its capitals centre on the
+   boxes' middle (a select and an input centre their line box, which sits
+   the capitals a pixel or two high). */
+.paper-actions-row .paper-shelf-picker select { padding-top: 7px; padding-bottom: 5px; font-size: var(--fs-sm); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -1096,7 +1136,7 @@ button.full-width {
 }
 
 .upload-review-form .tag-editor {
-  min-height: 32px;
+  min-height: 36px;
 }
 
 .upload-review-form .form-actions {
@@ -1282,10 +1322,6 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .tag-editor .tag-chip:hover { border-color: var(--red); color: var(--red); }
 .tag-editor .tag-input { flex: 1 1 10rem; width: auto; min-width: 8rem; padding: 3px 2px;font-size: var(--fs-sm); }
 .tag-editor .tag-input:focus { outline: 0; box-shadow: none; }
-.paper-tags.vis-public .tag-editor-card { background: var(--vis-soft); }
-.paper-tags.vis-public .tag-editor { border-color: var(--vis-line); }
-.paper-tags.vis-public .tag-editor:focus-within { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-.paper-tags.vis-public .tag-editor .tag-chip { border-color: var(--vis-line); color: var(--vis-ink); }
 .tag-dropdown { position: absolute; z-index: 20; top: calc(100% + 3px); left: 0; right: 0; overflow: hidden; padding: 3px; border-color: var(--accent-line); font-family: var(--font-ui); }
 .tag-dropdown-label { padding: 4px 8px 2px; color: var(--ink-faint); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .tag-dropdown button { display: flex; width: 100%; gap: 7px; align-items: center;border-radius: var(--radius);text-align: left; padding: 6px 8px; font-size: var(--fs-sm); --cap-room: 0px; }
@@ -1351,9 +1387,13 @@ ${inDark([[
 .shelf-palette button:hover, .shelf-palette button:focus-visible { background: var(--paper); }
 .shelf-palette button.active { color: var(--ink); font-weight: 600; }
 .shelf-palette button > span { width: 6px; height: 18px; border-radius: var(--radius-pill); }
+/* The shelf a paper is on: the app's own dropdown, as tall as the actions
+   beside it and bordered as they are. */
+/* In a form the tag box is the one bordered field; what is typed in it has
+   no border of its own. */
+.form-group .tag-editor .tag-input { padding: 3px 2px; border: 0; background: none; box-shadow: none; }
 .paper-shelf-picker { display: inline-flex; align-items: center; gap: 6px; }
-.paper-shelf-picker label { color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
-.paper-shelf-picker select { max-width: 12rem; padding: 5px 30px 5px 7px; border: 1px solid var(--line-strong); border-radius: var(--radius); background-color: var(--card); color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-xs); }
+.paper-shelf-picker select { max-width: 13rem; min-height: 34px; padding: 5px 30px 5px 10px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
 
 .search-bar {
   margin-bottom: 12px;
@@ -1934,10 +1974,6 @@ ${inDark([[
 .detail-authors-row .authors {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.detail-authors-row .checkbox-row {
-  flex: none;
 }
 
 .detail-toggle {
@@ -2538,13 +2574,18 @@ ${inDark([[
    first of an odd number taking a row to itself, so none is left alone
    beside a gap; and a menu opens under the whole block, as wide as it. */
 @media (max-width: 560px) {
-  .paper-own-row { gap: var(--space-3); }
-  .paper-own-row > .detail-toggle { flex: 1 1 100%; margin-left: 0; gap: var(--space-2); }
-  .paper-own-row .paper-shelf-picker { flex: 1; min-width: 0; gap: var(--space-2); }
-  .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: var(--fs-sm); }
-  .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
-  /* The bin's glyph, not its touch area, ends on the panel's right edge. */
-  .paper-own-row .detail-toggle > .icon-button:last-child { margin-right: -10px; }
+  .paper-actions-row { gap: var(--space-3) var(--space-2); }
+  .paper-actions-row > .paper-filing { flex: 1 1 100%; gap: var(--space-2); }
+  .paper-actions-row > .paper-tags { flex: 1 1 100%; max-width: none; }
+  .paper-actions-row > .paper-tags .tag-editor { min-height: 40px; }
+  .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
+  /* Sixteen pixels in a field is what keeps iOS from zooming the page when
+     the field is focused. */
+  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
+  .title-tools { flex-direction: column; gap: 0; }
+  .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
@@ -2564,6 +2605,10 @@ ${inDark([[
     font-size: var(--fs-sm);
   }
   .paper-jacket .paper-actions .share-menu { left: 0; right: 0; width: auto; }
+  /* A kept paper's actions are one line of glyphs, each an equal share of it. */
+  .paper-jacket .paper-actions-row > .paper-actions { flex: 1 1 100%; display: flex; margin-top: 0; }
+  .paper-jacket .paper-actions-row > .paper-actions > * { flex: 1 1 0; }
+  .paper-jacket .paper-actions-row > .paper-actions .glyph-action { display: grid; width: 100%; height: 44px; }
 }
 
 .share-control {
@@ -5788,6 +5833,9 @@ ${talkStyles}
   /* A paper opened from the Lounge on a narrow window: the paper alone,
      the bar's step back above it. */
   .room.has-jacket .desk-rail { display: none; }
+  /* The same in the nook: a jacket on a narrow window is the paper alone,
+     without the projects, shelves and boards. The mark leads back to them. */
+  .nook-desk:has(.paper-jacket) .desk-rail { display: none; }
   .desk-main { order: -1; }
   .desk-filter { position: static; flex-wrap: wrap; padding: 0; margin-bottom: var(--space-3); }
   /* The top of a phone: a project is one line, its faces at the right; the

@@ -169,8 +169,8 @@ describe("a copy's fields", () => {
     expect(turned).toMatchObject({ thought_public: false, summary_public: true, tags_public: true,
       thought: "Brilliant", summary: "Proves it twice" });
     const methods = [{ uuid: tag.uuid, name: "methods" }];
-    expect(await readerOf()).toMatchObject({ thought: null, summary: "Proves it twice", tags: methods });
-    expect(await nookRow()).toMatchObject({ thought: null, summary: "Proves it twice", tags: methods });
+    expect(await readerOf()).toMatchObject({ thought: null, summary: "Proves it twice", tags: [] });
+    expect(await nookRow()).toMatchObject({ thought: null, summary: "Proves it twice", tags: [] });
     // Its owner still sees all of it in their own nook.
     expect((await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: ada.headers })).papers[0]).toMatchObject({
       thought: "Brilliant", summary: "Proves it twice", tags: methods });

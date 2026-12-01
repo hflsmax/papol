@@ -626,7 +626,9 @@ function answer(method, path, search, sent = {}) {
   if (one) {
     const found = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(one[1])) ?? papers[1];
     const mine = (found.in_my_nook ?? true) && !removedNow.has(found.sha256);
-    return { ...listed(found, mine), in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
+    // The paper's tags are those its row in the nook shows.
+    const tagged = [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][papers.filter((p) => p.in_my_nook).indexOf(found)] ?? [];
+    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
   }
   // A paper's time, from its Effort in the nook: two sittings a day apart.
   const time = path.match(/^\/activity\/paper\/([0-9a-f]+)$/);
