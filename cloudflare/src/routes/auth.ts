@@ -42,7 +42,7 @@ async function starterPaper(env: Env, user: User): Promise<void> {
 // Overridden by the settings table key "welcome_message".
 const DEFAULT_WELCOME =
   "Welcome to Papol, {name}. Your nook is where you keep the papers you read: " +
-  "add a PDF, read it in Papol, and keep your summary, ratings and digs with it. " +
+  "add a PDF, read it in Papol, and keep your summary and digs with it. " +
   "Each shelf is public or private, so you choose what others see. " +
   "In the Lounge, ask people to be friends to see what they are reading.";
 

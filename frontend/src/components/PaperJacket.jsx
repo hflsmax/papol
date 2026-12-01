@@ -14,7 +14,6 @@ import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
 import HintPop from './HintPop';
 import Avatar from './Avatar';
-import { RatingInput } from './Rating';
 import ReaderPop from './ReaderPop';
 import ProjectPicker from './ProjectPicker';
 import VisibilityChip from './VisibilityChip';
@@ -234,10 +233,10 @@ export default function PaperJacket({
     setEditData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // The ratings are patched into the replica and read back from it. is_author
+  // A field of the copy is patched into the replica and read back from it. is_author
   // is not a field this device may write, so its saved value returns only from
   // the service, and the reload would redraw the box the user just ticked.
-  const handleInlineRating = async (key, value) => {
+  const handleInlineField = async (key, value) => {
     setError(null);
     try {
       const saved = await updatePaper(paper.sha256, { [key]: value });
@@ -247,13 +246,13 @@ export default function PaperJacket({
     }
   };
 
-  // Each of thought, ratings, summary and tags is public or private on its
+  // Each of thought, summary and tags is public or private on its
   // own; the chip beside its heading turns it the other way.
   const visibilityChip = (field) => (
     <VisibilityChip
       shown={paper[field]}
       onDisplay={paper.is_public}
-      onToggle={() => handleInlineRating(field, !paper[field])}
+      onToggle={() => handleInlineField(field, !paper[field])}
     />
   );
   const tint = (field) => (paper[field] ? 'vis-public' : 'vis-private');
@@ -386,7 +385,7 @@ export default function PaperJacket({
   };
 
   const handleDelete = async () => {
-    if (!(await confirmAction('Remove this paper from your nook? Your ratings and annotations will be deleted. This cannot be undone.', { confirmLabel: 'Remove', destructive: true }))) return;
+    if (!(await confirmAction('Remove this paper from your nook? Your annotations will be deleted. This cannot be undone.', { confirmLabel: 'Remove', destructive: true }))) return;
     try {
       await deletePaper(paper.sha256);
     } catch (err) {
@@ -626,7 +625,7 @@ export default function PaperJacket({
       <button
         className="icon-button danger-icon"
         onClick={handleDelete}
-        title="Remove this paper from my nook — my ratings and annotations go with it"
+        title="Remove this paper from my nook — my annotations go with it"
         aria-label="Remove from my nook"
       >
         <svg
@@ -657,7 +656,7 @@ export default function PaperJacket({
         type="checkbox"
         checked={paper.is_author === true}
         onChange={(e) =>
-          handleInlineRating('is_author', e.target.checked)
+          handleInlineField('is_author', e.target.checked)
         }
       />
       <span>I am an author</span>
@@ -1169,11 +1168,11 @@ export default function PaperJacket({
 
 
           {hasEntry && (
-            <div className={`inline-ratings ${tint('ratings_public')}`}>
+            <div className={`inline-thought ${tint('thought_public')}`}>
               <h4 className="kicker">
-                My ratings
+                My thought
                 <span className="visibility-lesson-anchor">
-                  {visibilityChip('ratings_public')}
+                  {visibilityChip('thought_public')}
                   {learnVisibility && (
                     <span ref={learnVisibilityRef} className="learn-papol" role="dialog" aria-labelledby="learn-visibility-title">
                       <span className="learn-papol-kicker">Tip</span>
@@ -1185,16 +1184,6 @@ export default function PaperJacket({
                     </span>
                   )}
                 </span>
-              </h4>
-              <RatingInput values={paper} onChange={handleInlineRating} />
-            </div>
-          )}
-
-          {hasEntry && (
-            <div className={`inline-thought ${tint('thought_public')}`}>
-              <h4 className="kicker">
-                My thought
-                {visibilityChip('thought_public')}
                 {!editingThought && paper.thought && (
                   <button
                     className="link-button summary-edit"
@@ -1251,7 +1240,7 @@ export default function PaperJacket({
 
       {/* Below the separator, what the user keeps of the paper: summary,
           tags and their dig. The dig is theirs alone; summary and tags, like
-          the thought and ratings above, are whichever their chip says. */}
+          the thought above, are whichever their chip says. */}
       {hasEntry && editMode !== 'metadata' && (
         <div className="paper-notes">
           <div className={`summary-block ${tint('summary_public')}`}>

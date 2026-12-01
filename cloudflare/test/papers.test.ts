@@ -705,9 +705,9 @@ describe("saving, opening and editing", () => {
     const tag = await ok("POST", "/api/tags", { headers: ada.headers, json: { name: "methods" } });
     const saved = await ok("POST", "/api/papers", { headers: ada.headers, json: {
       title: "  Saved paper ", doi: "https://doi.org/10.1/saved", authors: '["Ada"]', year: 2020, file_path: `${digest}.pdf`,
-      thought: "Worth it", summary: "Mine", rating_liking: 5, tag_uuids: [tag.uuid], initial_comment: " First thought ",
+      thought: "Worth it", summary: "Mine", tag_uuids: [tag.uuid], initial_comment: " First thought ",
     } });
-    expect(saved).toMatchObject({ sha256: digest, title: "Saved paper", doi: "10.1/saved", thought: "Worth it", summary: "Mine", rating_liking: 5, is_public: true,
+    expect(saved).toMatchObject({ sha256: digest, title: "Saved paper", doi: "10.1/saved", thought: "Worth it", summary: "Mine", is_public: true,
       tags: [{ uuid: tag.uuid, name: "methods" }], shelf_uuid: await defaultShelf(ada), sharable_uuid: null });
     // The first thought is her own dig on the paper.
     expect(saved.anchors).toEqual([]);
@@ -818,7 +818,7 @@ describe("saving, opening and editing", () => {
     const digest = "9".repeat(64);
     await paperWithCopy(account, digest, "Agreed paper", { shelfUuid: await defaultShelf(account) });
     const name = digest.slice(0, 32);
-    for (const refused of [{ title: "t".repeat(501) }, { title: "" }, { year: 99999 }, { rating_liking: 6 }]) {
+    for (const refused of [{ title: "t".repeat(501) }, { title: "" }, { year: 99999 }]) {
       expect((await call("PUT", `/api/papers/${name}`, { headers: account.headers, json: refused })).status, JSON.stringify(refused)).toBe(422);
     }
     expect((await row("SELECT title FROM papers WHERE sha256 = ?", digest))).toEqual({ title: "Agreed paper" });

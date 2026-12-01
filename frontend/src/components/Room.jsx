@@ -14,7 +14,6 @@ import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
 import { friendActs, loadFriends, useFriends } from '../friendsStore';
-import { RatingSummary } from './Rating';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
 import ThreadComposer from './ThreadComposer';
@@ -23,15 +22,6 @@ import { KINDS, narrowed, setLounge, useLounge } from '../loungeStore';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
-
-// Ratings as the dots, only those given.
-function Ratings({ ratings }) {
-  return (
-    <span className="room-ratings">
-      <RatingSummary compact paper={{ rating_expertise: ratings.expertise, rating_reading: ratings.reading, rating_liking: ratings.liking }} />
-    </span>
-  );
-}
 
 // What someone did with a paper, in a line: their face, the act, their
 // words if they wrote any, and when. A dig or a post in one opens the dig
@@ -42,9 +32,8 @@ function Line({ line, title, currentUser, onOpen }) {
   const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
   const did = line.did === 'added' ? 'added it'
       : line.did === 'thought' ? 'thought'
-        : line.did === 'rated' ? 'rated it'
-          : line.did === 'dug' ? `dug${place}`
-            : `posted in ${whose} dig${place}`;
+        : line.did === 'dug' ? `dug${place}`
+          : `posted in ${whose} dig${place}`;
   const words = line.words && (
     <span className="room-words">“{line.words}”</span>
   );
@@ -59,7 +48,6 @@ function Line({ line, title, currentUser, onOpen }) {
             {line.dig.post_count > 0 && <span className="room-posts">{line.dig.post_count} {line.dig.post_count === 1 ? 'post' : 'posts'}</span>}
           </button>
         ) : words}
-        {line.ratings && <Ratings ratings={line.ratings} />}
         {open && (
           <TalkCard
             inline single conversation tucked only projectUuid={null} dig={line.dig.uuid}
