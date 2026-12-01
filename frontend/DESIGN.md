@@ -192,7 +192,7 @@ Section kickers (mini-titles) are
   zoom. Screen-space targets must remain usable even while board content is
   transformed.
 - A paper's jacket at 560px is one column of full-width rows: the actions
-  are one line of equal glyph buttons, the shelf fills its row, and a menu opens under the whole block, as wide
+  are one line of equal buttons, Read in its word and the rest glyphs, the shelf fills its row, and a menu opens under the whole block, as wide
   as it. A tip card under
   the bar's mark takes a line of its own above the title instead of lying
   over it.
@@ -543,8 +543,9 @@ is a dig: one person's writing about one thing, under the one spade pin.
   gold, so the role reads by shape as well as colour and never depends on
   colour alone.
 - **A jacket's top** — one row, the same on the web, a phone and the Mac:
-  the actions (Read, Download, Edit, Share, Add to project), each a glyph in
-  a square button named by its `title` and `aria-label`, Read the one filled;
+  the actions: Read, a filled button in its word, then Download, Edit, Share
+  and Add to project, each a glyph in a square button named by its `title`
+  and `aria-label`;
   then where the paper is filed, the shelf in the app's own dropdown and the
   tags in the app's own tag box, with no label. The pin and the bin sit
   at the far end of the paper's title line, before Lounge on the web bar. The row wraps where it must, and on a phone it

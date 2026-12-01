@@ -985,7 +985,7 @@ export default function PaperJacket({
             </>
           )}
 
-          {/* One row: the actions, as glyphs, and where the paper is filed,
+          {/* One row: the actions, Read in its word and the rest as glyphs, and where the paper is filed,
               its shelf and tags. Who else keeps it follows under them. */}
           <div className="paper-actions-row">
             <div className="paper-actions">
@@ -996,10 +996,8 @@ export default function PaperJacket({
                   carries the weight. */}
               {currentUser && viewerHref() && (
                 <a
-                  className={hasEntry ? 'button primary glyph-action' : 'button glyph-action'}
+                  className={hasEntry ? 'button primary read-action' : 'button read-action'}
                   href={viewerHref()}
-                  aria-label="Read"
-                  title="Read"
                   data-document
                   onClick={(event) => {
                     if (!onRead || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -1007,7 +1005,7 @@ export default function PaperJacket({
                     openViewer();
                   }}
                 >
-                  <ActionGlyph name="read" />
+                  <span className="cap-text">Read</span>
                 </a>
               )}
               {!currentUser && (
