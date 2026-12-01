@@ -444,6 +444,26 @@ export const RULE_MENTION = rule({
   why: "\"by T-App\", \"rule [LT-IF]\", \"the (BIND) law\", \"the sapp rule\", \"the Jump and Label rules\", \"T FUNC adds\", \"via containConcat\", \"raise, unw-intra-zone, and invoke\" and a proof case headed \"T CONTRACT\" point the reader at the rule; \"[Response]\" in a Haskell listing is a list type, \"case\" in prose is a word, and \"the elements of the pair\" with a rule named pair cited three lines on is prose, \"exactly the dual of\" is not the rule DUAL, and \"sim-vis\" in no-sim-vis-ex-comm is not the rule sim-vis. Relax!'s Lemma 4.8, in italics, cites \"(commute) and (app) reductions\" of its choreographies: in the choreographies' blue, a page after the networks' own (commute), set in orange.",
 });
 
+// A scanned paper's rules, read from their names (scannedRules.ts).
+export const SCAN_RULE_LABEL = rule({
+  id: "rule.scan.label", stage: "rule",
+  summary: "On a scanned page a rule is read from its name: letters and digits in brackets, from a letter, on a line that is no running text (fewer than three words in small letters) and with no mark of punctuation closing a clause after it. A letter alone or a roman numeral is no name, nor is a statement's own name after its number (\"Lemma 2.3 (Progress)\"), and a capital read in the Greek or Cyrillic alphabet is the Latin one it looks like. Such a name labels a rule where the text cites it in brackets, or where it stands in one figure (within eight sizes down the page) with a name the text cites; a paper has two such or none. The rules read from drawn bars and printed formulas are not kept on a scanned page.",
+  why: "A scan draws no bar and its formulas come as an eye misread them (\"ΓΕΗ: {Th/tr\" for a typing judgement), so nothing the printed rules go by is there; the name is, and the text cites it: Typed Mobile Agents sets (A1) to (A3) and (H1) to (H4) beside its steps and (var), (app), (HinA), (AinH) beside its typing rules, and cites \"rule (A3)\", \"(H4)\", \"other rules such as (var) and (app)\". Google reads its (A3) with a Greek alpha. Its figures of evaluation number their steps (1), (2), (n); its grammar heads rows with (types) and (labels), which no sentence cites; \"(A3). The type of the argument\" opens a line of prose with a citation.",
+  pattern: /(?<![\p{L}\d)\]}])\((?<name>\p{L}[\p{L}\d]{0,11}(?:-[\p{L}\d]{1,8}){0,2})\)/u,
+  matches: ["(A3)", "Agent Steps (A1)", "(HinA) ΓΕΗ", "(embed)", "(var) Γ", "(i-terms)"],
+  rejects: ["(1)", "erase(x)", "Γ(x)", "(t ∉ τ')", "(open:string fh. opena)", "(fi, xi)", "[3]"],
+});
+export const SCAN_RULE_BOX = rule({
+  id: "rule.scan.box", stage: "rule",
+  summary: "A scanned rule's box is its name and what is set level with it after it: the lines whose middle is within 1.15 sizes of the name's (the text's size at most), taken left to right up to the next rule's name, a blank wider than nine sizes, or, for the first of them, one wider than 0.35 of the page.",
+  why: "A premise and a conclusion stand a little over and under the name set level with their bar, and the next rule of the row starts at its own name: (HinA) and (Afn) share a row, (var), (const) and (app) one line. A figure sets its names in a column far left of its formulas, and another figure may stand level with it in the next column (the subtyping rules beside the erasure's equations).",
+});
+export const SCAN_RULE_MENTION = rule({
+  id: "rule.scan.mention", stage: "rule",
+  summary: "On a scanned page a rule's name in brackets in running text cites the rule. Read with an l or an I where the label has a 1, or an O where it has a 0, it cites that label when no rule goes by the name as read. A name more than one rule goes by cites the last so labelled before it, or the first where it comes before them all.",
+  why: "\"Thus, (A3) converts\", \"via rule (A3)\", \"by (trans) it follows\"; Google reads \"Rules (Al) and (H1)\" for (A1). Typed Mobile Agents names (var), (const) and (app) in its two-agent calculus and again in its multiagent one.",
+});
+
 // --------------------------------------------------------------- mentions
 
 export const MENTION_FLOAT = rule({

@@ -1,0 +1,174 @@
+// The rules of a scanned paper. A printed page draws the bar between a
+// rule's premises and its conclusion, and its formulas come as the paper
+// set them; the rules of inference.ts read both. A scan draws neither:
+// the bar is ink in the picture and the formulas are whatever an eye made
+// of them ("ΓΕΗ: {Th/tr" for a typing judgement). What a scan does keep
+// is the rule's name, set in brackets beside it and cited in brackets
+// from the text: "(A3)", "(HinA)", "(embed)". So here a rule is read
+// from its name (scan.rule.label), its box is the row set beside the
+// name (scan.rule.box), and the text cites it by the name in brackets
+// (scan.rule.mention).
+
+import type { DocumentLink } from "../../../cloudflare/src/papers/reading";
+import type { Rule } from "./inference";
+import { boxesOf, offsetIn, scannedPage, type Flow, type Layout, type Line } from "./layout";
+import { SCAN_RULE_BOX, SCAN_RULE_LABEL, SCAN_RULE_MENTION } from "./registry";
+import type { Trace } from "./trace";
+
+// A capital an eye reads in the wrong alphabet is the one it looks like:
+// "(Α3)" with a Greek alpha is (A3).
+const ALIKE: Record<string, string> = {
+  "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
+  "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X",
+  "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x",
+};
+export const alike = (text: string) => text.replace(/[Α-ΧА-х]/g, (c) => ALIKE[c] ?? c);
+
+// A name in brackets: letters and digits from a letter, hyphens between.
+const NAMED = SCAN_RULE_LABEL.pattern!;
+const NAME = new RegExp(NAMED.source, "gu");
+// No name: a letter alone ("(n)" steps, a type "(T)"), a numeral ("(ii)").
+const NO_NAME = /^(?:\p{L}|[ivx]{1,4})$/u;
+// A statement's own name follows its number: "Lemma 2.3 (Progress)".
+const STATED = /(?:Lemma|Theorem|Definition|Corollary|Proposition|Claim|Example|Remark)\s+[\dA-Z][\d.]*\s*$/;
+// A digit read as the letter it looks like, after the name's first
+// letter: "(Al)" is (A1) where the paper has an (A1) and no (Al).
+const reread = (name: string) => name[0] + name.slice(1).replace(/[lI]/g, "1").replace(/O/g, "0");
+
+// How far from a name's middle, in its size, a line of its rule may have
+// its own (a premise over a conclusion, the name level with the bar
+// between them); how wide a blank the rule's row may have, in sizes, and
+// how far its first piece may stand from the name, in the page's width;
+// how far apart, in sizes, two names of one figure stand at most.
+const REACH = 1.15, BLANK = 9, FIRST = 0.35, FIGURE = 8, PAD = 2;
+
+interface Label { line: Line; name: string; start: number; end: number; x0: number; x1: number; middle: number }
+
+const xAt = (line: Line, char: number, end = false): number => {
+  const ref = line.chars[Math.min(char, line.chars.length - 1)];
+  if (!ref || ref.run < 0) return end ? line.x1 : line.x0;
+  const run = line.runs[ref.run];
+  return run.x + offsetIn(run, ref.at + (end ? 1 : 0));
+};
+
+// Running text: three words or more in small letters, names in brackets
+// aside ("(var) Γ ⊢ x (const) Γ ⊢ c (app)" is a row of three rules).
+const prose = (text: string) => (alike(text).replace(NAME, " ").match(/(?<![\p{L}\d])[a-z]{3,}(?![\p{L}\d])/gu) ?? []).length >= 3;
+
+function namesIn(text: string): { name: string; start: number; end: number }[] {
+  const folded = alike(text);
+  return [...folded.matchAll(NAME)].map((m) => ({ name: m.groups!.name, start: m.index!, end: m.index! + m[0].length })).filter((n) => !NO_NAME.test(n.name));
+}
+
+export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[], trace: Trace): { rules: Rule[]; links: DocumentLink[]; pages: Set<number> } {
+  const pages = new Set(layout.pages.filter((page) => scannedPage(page)).map((page) => page.number));
+  const none = { rules: [], links: [], pages };
+  if (!pages.size) return none;
+  // The names set as labels: in brackets, on a line that is no running
+  // text, with no mark of punctuation closing a clause after them.
+  const labels: Label[] = [];
+  for (const page of layout.pages) {
+    if (!pages.has(page.number)) continue;
+    for (const line of page.lines) {
+      if (line.furniture || skip.has(line) || prose(line.text)) continue;
+      for (const n of namesIn(line.text)) {
+        if (/^\s*[.,;:]/.test(line.text.slice(n.end)) || STATED.test(line.text.slice(0, n.start))) continue;
+        labels.push({ line, ...n, x0: xAt(line, n.start), x1: xAt(line, n.end - 1, true), middle: (line.top + line.bottom) / 2 });
+      }
+    }
+  }
+  if (!labels.length) return none;
+  // The names the text cites: in brackets, in running text.
+  const cited = new Map<string, { flow: Flow; start: number; end: number; name: string }[]>();
+  for (const flow of flows) {
+    for (const n of namesIn(flow.text)) {
+      const at = flow.at[n.start];
+      if (!at || !pages.has(at.line.page) || !prose(at.line.text) || labels.some((l) => l.line === at.line && l.start === at.char)) continue;
+      cited.set(n.name, [...cited.get(n.name) ?? [], { flow, ...n }]);
+    }
+  }
+  const labelled = new Set(labels.map((l) => l.name));
+  // A citation misread names the label it was read from.
+  for (const [name, mentions] of [...cited]) {
+    if (labelled.has(name) || !labelled.has(reread(name))) continue;
+    cited.set(reread(name), [...cited.get(reread(name)) ?? [], ...mentions]);
+    cited.delete(name);
+  }
+  // A label is a rule's where the text cites it, or where it stands in
+  // one figure with one the text cites: "(types)" and "(labels)" heading
+  // a grammar's rows are cited by no one.
+  const kept = new Set<Label>();
+  for (const number of pages) {
+    const here = labels.filter((l) => l.line.page === number).sort((a, b) => a.middle - b.middle);
+    let figure: Label[] = [];
+    const close = () => { if (figure.some((l) => cited.has(l.name))) for (const l of figure) kept.add(l); figure = []; };
+    for (const l of here) {
+      const last = figure[figure.length - 1];
+      if (last && l.middle - last.middle > FIGURE * Math.max(l.line.size, last.line.size)) close();
+      figure.push(l);
+    }
+    close();
+  }
+  if (kept.size < 2) return none;
+  const size = (page: number): [number, number] => [layout.pages[page - 1].width, layout.pages[page - 1].height];
+  const rules: Rule[] = [];
+  const byName = new Map<string, Rule[]>();
+  const all = [...kept].sort((a, b) => a.line.page - b.line.page || a.middle - b.middle || a.x0 - b.x0);
+  for (const label of all) {
+    const page = layout.pages[label.line.page - 1];
+    const reach = REACH * Math.min(label.line.size, layout.bodySize);
+    // What is set level with the name and after it: the rest of its own
+    // line, and the lines beside it, each up to the next name.
+    interface Piece { x0: number; x1: number; top: number; bottom: number; named: boolean }
+    const pieces: Piece[] = [];
+    const others = all.filter((o) => o !== label && o.line.page === label.line.page);
+    for (const line of page.lines) {
+      if (line.furniture || skip.has(line) || Math.abs((line.top + line.bottom) / 2 - label.middle) > reach) continue;
+      const names = others.filter((o) => o.line === line).sort((a, b) => a.x0 - b.x0);
+      if (line === label.line) {
+        const next = names.find((o) => o.x0 >= label.x1);
+        if (label.end < line.text.trimEnd().length && (!next || next.start > label.end)) pieces.push({ x0: label.x1, x1: next ? next.x0 : line.x1, top: line.top, bottom: line.bottom, named: false });
+        if (next) pieces.push({ x0: next.x0, x1: next.x1, top: line.top, bottom: line.bottom, named: true });
+      } else if (line.x0 >= label.x1 - label.line.size) {
+        const first = names[0];
+        if (first && first.x0 > line.x0 + 1) pieces.push({ x0: line.x0, x1: first.x0, top: line.top, bottom: line.bottom, named: false });
+        pieces.push(first ? { x0: first.x0, x1: first.x1, top: line.top, bottom: line.bottom, named: true } : { x0: line.x0, x1: line.x1, top: line.top, bottom: line.bottom, named: false });
+      }
+    }
+    pieces.sort((a, b) => a.x0 - b.x0);
+    const box = { x0: label.x0, x1: label.x1, top: label.line.top, bottom: label.line.bottom };
+    let taken = 0;
+    for (const piece of pieces) {
+      if (piece.named || piece.x0 - box.x1 > (taken ? BLANK * label.line.size : FIRST * page.width)) break;
+      box.x1 = Math.max(box.x1, piece.x1); box.top = Math.min(box.top, piece.top); box.bottom = Math.max(box.bottom, piece.bottom);
+      taken += 1;
+    }
+    const rule: Rule = {
+      key: `rs${rules.length}`, kind: "rule", label: `(${label.name})`, caption: label.line, page: page.number,
+      x: Math.max(0, box.x0 - PAD) / page.width, y: Math.max(0, box.top - PAD) / page.height,
+      w: (Math.min(page.width, box.x1 + PAD) - Math.max(0, box.x0 - PAD)) / page.width, h: (Math.min(page.height, box.bottom + PAD) - Math.max(0, box.top - PAD)) / page.height,
+      name: label.name, shape: "short", bracketed: true, category: "beside", labels: [label.line],
+    } as Rule;
+    rules.push(rule);
+    byName.set(label.name, [...byName.get(label.name) ?? [], rule]);
+    trace.add(SCAN_RULE_LABEL.id, page.number, rule.label, [{ page: page.number, x: label.x0 / page.width, y: label.line.top / page.height, w: (label.x1 - label.x0) / page.width, h: (label.line.bottom - label.line.top) / page.height }]);
+    trace.add(SCAN_RULE_BOX.id, page.number, rule.label, [{ page: rule.page, x: rule.x, y: rule.y, w: rule.w, h: rule.h }]);
+  }
+  // A name more than one rule goes by cites the last so named before it,
+  // or the first where it comes before them all (rule.mention).
+  const place = (page: number, top: number) => page * 1e5 + top;
+  const links: DocumentLink[] = [];
+  for (const [name, mentions] of cited) {
+    const named = byName.get(name);
+    if (!named) continue;
+    for (const m of mentions) {
+      const at = m.flow.at[m.start]!;
+      const rule = named.filter((r) => place(r.page, r.caption.top) <= place(at.line.page, at.line.top)).pop() ?? named[0];
+      const boxes = boxesOf(m.flow, m.start, m.end, size);
+      for (const box of boxes) links.push({ float: rule.key, label: `(${name})`, ...box });
+      trace.add(SCAN_RULE_MENTION.id, boxes[0]?.page ?? 0, `(${name})`, boxes);
+    }
+  }
+  links.sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x);
+  return { rules, links, pages };
+}

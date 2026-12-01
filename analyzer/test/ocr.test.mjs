@@ -206,6 +206,37 @@ test("a bracket set against a letter or inside another is the paper's notation, 
   assert.deepEqual(analysis.citations[1].keys, ["b0", "b2"]);
 });
 
+test("a scan's rules are read from their names in brackets, and the text cites them by name (rule.scan.label, rule.scan.box, rule.scan.mention)", () => {
+  // A figure of rules as Google reads one: a name beside each, one read
+  // with a Greek alpha, three on one line; a step numbered "(1)"; a
+  // grammar's rows headed by names no sentence cites, further down.
+  const rules = (top) => [
+    line("(A1)", RIGHT, top), line("[H] → [H']", RIGHT + 70, top),
+    line("(Α3) [λx:τ. H] →", RIGHT, top + 14), line("λx:τ'. [H]", RIGHT + 120, top + 14),
+    line("(var) Γ ⊢ x (const) Γ ⊢ c", RIGHT, top + 28),
+    line("(1)", RIGHT, top + 42), line("→ [ho(3)]", RIGHT + 30, top + 42),
+    ...paragraph(RIGHT, top + 64, [
+      "Rules (Al) and (A3) keep the two agents apart and rule",
+      "(var). The typing context maps each variable to its type",
+      "as step (1) of the figure shows and Lemma 2.3 (Progress)",
+      "says of the structure of the derivation of the judgment and",
+      "interactive agents which we formalize in the language itself",
+    ]),
+    line("(types)", RIGHT, top + 220), line("τ ::= t | b", RIGHT + 70, top + 220),
+    line("(labels)", RIGHT, top + 234), line("l ::= i | i:l", RIGHT + 70, top + 234),
+  ];
+  const { analysis } = analyzePages(withOcr(scan(), ocrPaper(rules)));
+  const found = analysis.floats.filter((f) => f.kind === "rule");
+  assert.deepEqual(found.map((f) => f.label), ["(A1)", "(A3)", "(var)", "(const)"]);
+  const [a1, a3, variable, constant] = found;
+  // A rule's box holds what is set level with its name, up to the next name.
+  assert.ok(a1.x * WIDTH < RIGHT + 1 && (a1.x + a1.w) * WIDTH > RIGHT + 70 + 20 && a1.h * HEIGHT < 14);
+  assert.ok((a3.x + a3.w) * WIDTH > RIGHT + 120 + 20);
+  assert.ok((variable.x + variable.w) * WIDTH <= constant.x * WIDTH + 5 && constant.x > variable.x);
+  const cited = analysis.links.filter((l) => found.some((f) => f.key === l.float)).map((l) => [l.label, found.find((f) => f.key === l.float).label]);
+  assert.deepEqual(cited, [["(A1)", "(A1)"], ["(A3)", "(A3)"], ["(var)", "(var)"]]);
+});
+
 // A PDF as pdf.js hands it over, each page drawing one picture over itself
 // (a scan) or nothing.
 const OPS = { save: 1, restore: 2, transform: 3, paintImageXObject: 4 };

@@ -55,6 +55,21 @@ gone.
   the job is queued there and then. Off without the Worker's two Google
   secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
   month.
+- `scannedRules.ts` — a scanned paper's inference rules. A scan draws no
+  bar and its formulas come as OCR misread them, so nothing `inference.ts`
+  goes by is there. What is there is the rule's name in brackets beside
+  it, which the text cites in brackets: "(A3)", "(HinA)", "(embed)". On a
+  scanned page a rule is read from that name where the text cites it or
+  it shares a figure with one the text cites (`rule.scan.label`), its box
+  is the row set level with the name up to the next name
+  (`rule.scan.box`), and a name in brackets in running text links to it,
+  a look-alike misreading included: "(Al)" for (A1), a Greek alpha for an
+  A (`rule.scan.mention`). The rules `inference.ts` finds on a scanned
+  page are dropped. Google's math OCR (a premium option of the same
+  processor) was tried on this: it returns each rule's formula as LaTeX
+  with a `\frac` for the bar, but leaves the names as plain text beside
+  it, misreadings and all, and turns the math in every sentence into
+  LaTeX too; the names decide either way, so the plain reading is kept.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each
   found by its caption ("Figure 3:", "Fig. 1 |", a bold "Fig. 1 (a)…") and
   sized by the `float.*` rules out of what the page paints (paths and
