@@ -118,13 +118,18 @@ async function friendsOut(env: Env, me: User) {
        JOIN users u ON u.uuid = CASE WHEN f.asker_uuid = ? THEN f.asked_uuid ELSE f.asker_uuid END AND u.deleted_at IS NULL
        WHERE f.state = 'friends' AND (f.asker_uuid = ? OR f.asked_uuid = ?) ORDER BY lower(u.display_name), u.uuid`, me.uuid, me.uuid, me.uuid),
     // A declined request reads Requested to its asker for good.
-    all<{ asked_uuid: string }>(env.DB, "SELECT asked_uuid FROM friendships WHERE asker_uuid = ? AND state IN ('asked', 'declined')", me.uuid),
+    // Who they are is said too, the latest asked first, for the list of
+    // requests still waiting; one declined waits there as any other does.
+    all<Row>(env.DB,
+      `SELECT f.created_at AS asked_at, ${PERSON} FROM friendships f JOIN users u ON u.uuid = f.asked_uuid AND u.deleted_at IS NULL
+       WHERE f.asker_uuid = ? AND f.state IN ('asked', 'declined') ORDER BY f.created_at DESC, f.uuid`, me.uuid),
     requestsFor(env, me),
   ]);
   return {
     friends: friends.map((f) => ({ user: userPublic(f), since: f.since })),
     requests,
-    sent: sent.map((s) => s.asked_uuid),
+    sent: sent.map((s) => String(s.uuid)),
+    sent_people: sent.map((s) => ({ user: userPublic(s), asked_at: s.asked_at })),
   };
 }
 

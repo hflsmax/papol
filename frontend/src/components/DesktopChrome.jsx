@@ -41,7 +41,7 @@ const KIND_GLYPHS = { '': 'room', thread: 'feedback', paper: 'papers', board: 'b
 
 // The Lounge's rail as sidebar rows: whose news, then what kind. A row
 // narrows the Lounge, and leads there from wherever the member is.
-function loungeNavigation({ route, lounge, friends = [], onPick }) {
+function loungeNavigation({ route, lounge, friends = [], sent = [], onPick }) {
   const inRoom = route.page === 'room';
   const who = friends.some((f) => f.user.uuid === lounge.who) ? lounge.who : '';
   const counted = (kind) => (lounge.rows ? narrowed(lounge.rows, { kind, who }).length : undefined);
@@ -60,6 +60,19 @@ function loungeNavigation({ route, lounge, friends = [], onPick }) {
         })),
       ],
     },
+    // Whom the member asked and who has not accepted: a row leads to
+    // their nook, where the request is taken back.
+    ...(sent.length ? [{
+      label: 'Requests sent',
+      items: sent.map(({ user }) => ({
+        key: `sent:${user.uuid}`,
+        label: user.display_name,
+        title: `Requested. Open ${user.display_name}’s nook to take it back`,
+        person: user,
+        path: `/u/${user.uuid}`,
+        active: route.page === 'nook' && route.uuid === user.uuid,
+      })),
+    }] : []),
     {
       label: 'Show',
       items: KINDS.map(([kind, name]) => ({
@@ -78,7 +91,7 @@ function loungeNavigation({ route, lounge, friends = [], onPick }) {
 // are also reachable with ⌘3; ⌘1 and ⌘2 are the modes.
 export function desktopNavigation({
   user, route, unreadCount, projects = [], nook, listing,
-  mode = 'nook', lounge = null, friends = [], onPickLounge = () => {},
+  mode = 'nook', lounge = null, friends = [], sent = [], onPickLounge = () => {},
 }) {
   const page = route.page;
   if (!user) {
@@ -101,7 +114,7 @@ export function desktopNavigation({
     ],
   };
   if (mode === 'lounge' && lounge) {
-    return [...loungeNavigation({ route, lounge, friends, onPick: onPickLounge }), papol];
+    return [...loungeNavigation({ route, lounge, friends, sent, onPick: onPickLounge }), papol];
   }
   const browsing = isBrowsing(route, user);
   const at = (key) => browsing && listing === key;
