@@ -117,7 +117,7 @@ describe("a scanned paper read again", () => {
       expect(asked[0].url).toBe(`https://eu-documentai.googleapis.com/v1/${PROCESSOR}:process`);
       expect(asked[0].authorization).toBe("Bearer token-1");
       expect(atob(asked[0].content)).toBe(bytes);
-      expect(asked[0].fieldMask).toContain("pages.tokens.layout");
+      expect(asked[0].fieldMask).toBe("text,pages.pageNumber,pages.lines,pages.tokens");
 
       const kept = await (await env.FILES.get(ocrKey(digest)))!.json<Json>();
       expect(kept.version).toBe(1);

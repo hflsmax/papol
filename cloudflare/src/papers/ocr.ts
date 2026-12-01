@@ -42,7 +42,9 @@ export const MONTHLY_PAGES = limits.counts.ocr_pages_per_month;
 const PROCESSOR = /^projects\/[^/]+\/locations\/([a-z0-9-]+)\/processors\/[^/]+(?:\/processorVersions\/[^/]+)?$/;
 const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 // Only what is kept is asked for: the text, and each page's lines and words.
-const FIELDS = "text,pages.pageNumber,pages.lines.layout,pages.tokens.layout";
+// The mask names a page's fields and goes no deeper: Google refuses
+// "pages.lines.layout".
+const FIELDS = "text,pages.pageNumber,pages.lines,pages.tokens";
 
 export function ocrKey(sha256: string): string {
   return `${UPLOADS}${sha256}.ocr.json`;
