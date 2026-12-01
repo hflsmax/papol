@@ -15,6 +15,7 @@ import appLimits from '../../shared/appLimits.js';
 import { pdfjsReady } from './pdfRuntime.js';
 import { keepSelectionSteady } from './selectionEnd.js';
 import { ocrTextContent } from './ocrText.js';
+import { selectLineOnTripleClick } from './lineSelection.js';
 import { withinSpan } from './selectionInk.js';
 import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
@@ -1202,6 +1203,8 @@ function PdfPage({
           return;
         }
         keepSelectionSteady(container);
+        // One span a word: a triple click would take the one word.
+        if (words) selectLineOnTripleClick(container);
         textLayerRef.current?.wrapper.remove();
         const ratio = renderScaleRef.current / layoutScale;
         wrapper.style.transform = ratio === 1 ? '' : `scale(${ratio})`;
