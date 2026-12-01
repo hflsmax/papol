@@ -18,6 +18,9 @@ export interface Reference {
   // which point at a place, not at an id — can be matched to it.
   page: number | null;
   y: number | null;
+  // The whole of it, a box a column it runs down: what the viewer's debug
+  // mode draws round it.
+  boxes?: Box[];
 }
 
 export interface Box { page: number; x: number; y: number; w: number; h: number }

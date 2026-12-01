@@ -1978,6 +1978,174 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   outline: none;
 }
 
+/* ---------- Debug mode ---------- */
+
+/* Everything the analyzer read on the page (DebugLayer.jsx): a box in its
+   kind's colour round each thing found, a patch of that colour on each
+   link to one. Over the links and citations and under the pins; it takes
+   no press, so the page works as it does without it. The colours are the
+   same on dark pages: they are a key, not a dress. */
+.debug-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.debug-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.debug-lines line { stroke-width: 1; stroke-opacity: 0.45; stroke-dasharray: 3 2; }
+.debug-lines line.lit { stroke-width: 2; stroke-opacity: 1; stroke-dasharray: none; }
+.debug-layer.hovering .debug-lines line:not(.lit) { stroke-opacity: 0.15; }
+
+.debug-mark { position: absolute; box-sizing: border-box; border-radius: 1px; }
+.debug-found { border: 1.5px solid var(--kind); }
+/* A definition read whole, round the line it opens on. */
+.debug-whole { border: 1px dashed var(--kind); }
+.debug-link {
+  background: color-mix(in srgb, var(--kind) 22%, transparent);
+  box-shadow: inset 0 -1.5px 0 var(--kind);
+}
+/* A citation whose reference was read from its number alone. */
+.debug-link.guessed { box-shadow: none; outline: 1px dashed var(--kind); }
+/* An outline heading has no box, only where it stands down the page. */
+.debug-heading { border-top: 1.5px dashed var(--kind); }
+.debug-layer.hovering .debug-mark:not(.lit) { opacity: 0.3; }
+.debug-found.lit, .debug-whole.lit { border-width: 2.5px; background: color-mix(in srgb, var(--kind) 10%, transparent); }
+.debug-link.lit { background: color-mix(in srgb, var(--kind) 45%, transparent); outline: 1.5px solid var(--kind); }
+.debug-heading.lit { border-top-width: 3px; }
+
+/* What a box is, on a tab over its corner; what a link leads to, small
+   over the link. */
+.debug-tag {
+  position: absolute;
+  left: -1.5px;
+  bottom: 100%;
+  padding: 0 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--kind);
+  color: #fff;
+  font: 600 8px/11px var(--font-ui);
+  white-space: nowrap;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.debug-found.at-top > .debug-tag { bottom: auto; top: 0; border-radius: 0 0 2px 0; }
+.debug-link > .debug-tag {
+  left: 0;
+  padding: 0 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kind) 82%, transparent);
+  font: 600 6.5px/8px var(--font-ui);
+}
+.debug-link.lit > .debug-tag { background: var(--kind); font: 600 8px/11px var(--font-ui); z-index: 1; }
+/* An entry of the bibliography is set hard under the last: its number
+   stands beside it, in the margin. */
+.debug-found[data-debug-kind='reference'] > .debug-tag { left: auto; right: 100%; bottom: auto; top: -1.5px; border-radius: 2px 0 0 2px; }
+/* At the line's far end, clear of the tab of a section's own box. */
+.debug-heading > .debug-tag { left: auto; right: 2px; border-radius: 2px 2px 0 0; }
+
+/* The legend, at the foot of the window: the key to the colours, each kind
+   pressed to put it away, and what is under the pointer said in full. */
+.debug-legend {
+  position: fixed;
+  z-index: 1500;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font: var(--fs-xs)/1.35 var(--font-ui);
+}
+.debug-legend-head { display: flex; align-items: baseline; gap: 6px; padding: 2px 4px 2px 6px; }
+.debug-legend-head strong { font-size: var(--fs-sm); }
+.debug-legend-head span { flex: 1; color: var(--ink-faint); }
+.debug-legend .debug-legend-close,
+.debug-legend .debug-legend-close:hover:not(:disabled) {
+  display: grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+.debug-legend .debug-legend-close:hover:not(:disabled) { background: var(--paper-sunken); color: var(--ink); }
+.debug-legend-close svg { width: 10px; height: 10px; }
+.debug-legend-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  padding: 2px 6px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-faint);
+  --kind: var(--ink-faint);
+}
+.debug-legend-key .debug-swatch:not(:first-child) { margin-left: 8px; }
+.debug-swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 10px;
+  border: 1.5px solid var(--kind);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--kind) 22%, transparent);
+}
+.debug-swatch-found { background: none; }
+.debug-swatch-link { border: 0; box-shadow: inset 0 -1.5px 0 var(--kind); }
+.debug-swatch-guess { border: 1px dashed var(--kind); }
+.debug-swatch-tag {
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink-faint);
+  color: var(--card);
+  font: 600 8px/10px var(--font-ui);
+  text-align: center;
+}
+.debug-legend .debug-legend-kind,
+.debug-legend .debug-legend-kind:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.debug-legend .debug-legend-kind:hover:not(:disabled) { background: var(--paper-sunken); }
+.debug-legend-kind:focus-visible, .debug-legend-close:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.debug-legend .debug-legend-kind[aria-pressed='false'] { color: var(--ink-faint); text-decoration: line-through; }
+.debug-legend-kind[aria-pressed='false'] .debug-swatch { opacity: 0.3; }
+.debug-legend-name { flex: 1; }
+.debug-legend-count { flex: none; color: var(--ink-faint); font-variant-numeric: tabular-nums; text-decoration: none; }
+.debug-legend-under {
+  margin: 4px 0 0;
+  padding: 6px 6px 2px;
+  border-top: 1px solid var(--line);
+  min-height: 2.7em;
+  max-height: 5.4em;
+  overflow: hidden;
+  color: var(--ink-faint);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .debug-legend { left: 8px; right: 8px; bottom: 8px; width: auto; }
+}
+
 /* A citation marker in the text. Nothing is drawn over the page until the
    user is near it: the PDF already shows "[12]", and a box around every
    one of them would be a rash across the paper. */

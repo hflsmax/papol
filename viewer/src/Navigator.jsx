@@ -9,6 +9,7 @@ import { NAV_KINDS, NAV_NAMES, NAV_SHOWN, floatMarks } from './navMarks';
 import SectionStrip from './SectionStrip';
 import { PHONE } from './styles';
 import { chooseDarkPages, darkPagesShown, subscribeDarkPages } from '../../shared/theme.js';
+import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -189,6 +190,8 @@ export default function Navigator({
   // Told the kinds to mark when the reader changes them; without it (no
   // account to keep the choice on) there is no gear.
   onShown = null,
+  // Whether the gear offers debug mode (debugMode.js): to an admin.
+  debug = false,
   // The terms the reader defined in this paper, listed under the gear to
   // go to or remove; null where there can be none (definedTerms.js).
   terms = null,
@@ -702,7 +705,7 @@ export default function Navigator({
         <span className="navigator-here" aria-hidden="true" />
         <span className="navigator-tip" ref={tipRef} role="presentation" hidden />
       </div>
-      <MarkChoices shown={kinds} onShown={onShown} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} />
+      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} />
     </div>
   );
 }
@@ -714,8 +717,9 @@ export default function Navigator({
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
-function MarkChoices({ shown, onShown, hint, terms = null, onRemoveTerm, onTerm }) {
+function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm }) {
   const [open, setOpen] = useState(false);
+  const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
   const darkPages = useSyncExternalStore(subscribeDarkPages, darkPagesShown, () => false);
   // That dark pages are in here, said under the gear until the reader has
   // been told: by dismissing the card, by opening the gear, or by already
@@ -810,6 +814,26 @@ function MarkChoices({ shown, onShown, hint, terms = null, onRemoveTerm, onTerm 
               </svg>
             </button>
           ))}
+            </div>
+          )}
+          {debug && (
+            <div className="navigator-section" role="group" aria-labelledby="navigator-section-debug">
+              <span className="navigator-section-name" id="navigator-section-debug">Admin</span>
+              <button
+                type="button"
+                className="navigator-kind navigator-debug"
+                aria-pressed={debugging}
+                title="Draw every box and link the analyzer read over the pages"
+                onClick={() => chooseDebug(!debugging)}
+              >
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeDasharray="2 1.4" d="M1.5 2.5h9v7h-9z" />
+                </svg>
+                <span className="navigator-kind-name">Debug mode</span>
+                <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
+                </svg>
+              </button>
             </div>
           )}
           {terms && (

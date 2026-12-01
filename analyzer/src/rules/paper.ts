@@ -6,7 +6,7 @@
 // viewer runs it in the browser (viewer/src/readingWorker.js) as the host
 // does on a PDF (analyze.ts). See registry.ts for how the rules are kept.
 
-import type { Analysis } from "../../../cloudflare/src/papers/reading";
+import type { Analysis, Box } from "../../../cloudflare/src/papers/reading";
 import { findBibliography } from "./bibliography";
 import { findContents, type Heading } from "./contents";
 import { findCitations } from "./citations";
@@ -58,6 +58,25 @@ function footLast(lines: Line[], bodySize: number): Line[] {
   return foot.size ? [...lines.filter((l) => !foot.has(l)), ...lines.filter((l) => foot.has(l))] : lines;
 }
 
+// Where an entry of the bibliography is printed: a box round each run of
+// its lines down one column of one page, so an entry carried over a column
+// or a page is two.
+function entryBoxes(lines: Line[], layout: Layout): Box[] {
+  const runs: { page: number; x0: number; x1: number; top: number; bottom: number }[] = [];
+  for (const line of lines) {
+    const last = runs[runs.length - 1];
+    if (last && last.page === line.page && line.top >= last.top && Math.min(last.x1, line.x1) > Math.max(last.x0, line.x0)) {
+      last.x0 = Math.min(last.x0, line.x0);
+      last.x1 = Math.max(last.x1, line.x1);
+      last.bottom = Math.max(last.bottom, line.bottom);
+    } else runs.push({ page: line.page, x0: line.x0, x1: line.x1, top: line.top, bottom: line.bottom });
+  }
+  return runs.map((run) => {
+    const page = layout.pages[run.page - 1];
+    return { page: run.page, x: run.x0 / page.width, y: run.top / page.height, w: (run.x1 - run.x0) / page.width, h: (run.bottom - run.top) / page.height };
+  });
+}
+
 // The rules read from print, which the text cites as print does.
 const printedRules = <R extends { key: string }>(rules: Map<string, R>) => new Map([...rules].filter(([, rule]) => !rule.key.startsWith("rs")));
 
@@ -91,7 +110,7 @@ function analyzed(layout: Layout) {
   const analysis: Analysis = {
     references: bibliography.entries.map((e) => ({
       key: e.key, index: e.index, raw: e.raw, title: e.title, authors: e.authors, year: e.year,
-      journal: e.journal, doi: e.doi, arxiv_id: e.arxiv_id, page: e.page, y: e.y,
+      journal: e.journal, doi: e.doi, arxiv_id: e.arxiv_id, page: e.page, y: e.y, boxes: entryBoxes(e.lines, layout),
     })),
     citations,
     floats: [
@@ -110,6 +129,7 @@ function analyzed(layout: Layout) {
       return whole ? { ...back, whole: unturned(whole, turn.get(float.page)) } : back;
     });
     analysis.links = analysis.links.map((link) => unturned(link, turn.get(link.page)));
+    analysis.references = analysis.references.map((reference) => ({ ...reference, boxes: reference.boxes?.map((box) => unturned(box, turn.get(box.page))) }));
     analysis.citations = analysis.citations.map((cite) => ({ ...cite, boxes: cite.boxes.map((box) => unturned(box, turn.get(box.page))) }));
   }
   return {

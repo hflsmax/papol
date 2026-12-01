@@ -21,6 +21,7 @@ import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import { memberInk } from './project.js';
 import { darkPagesShown, subscribeDarkPages } from '../../shared/theme.js';
 import ThingBar from './ThingBar.jsx';
+import DebugLayer from './DebugLayer.jsx';
 
 /**
  * One rendered page, plus the pins that live on it.
@@ -2566,6 +2567,8 @@ function PdfPage({
             />
           ))}
         </div>
+        {/* Debug mode: what the analyzer read on this page (debugMode.js). */}
+        <DebugLayer analysis={analysis} pageNumber={pageNumber} />
         <div className="pin-layer">
           {anchors.map((pin) => (
             <button

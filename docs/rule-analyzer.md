@@ -18,6 +18,19 @@ on the NixOS host as a service the Worker called (`POST /analyze`,
 `POST /header`); that service and what the Worker stored of its answers are
 gone.
 
+## Seeing what it read
+
+The viewer's debug mode draws the reading over the paper itself: under the
+nav bar's gear, for an admin, "Debug mode" (`viewer/src/debugMode.js`,
+`debugBoxes.js`, `DebugLayer.jsx`). Every float, rule, statement, section
+heading, footnote and reference is a box in its kind's colour; every link
+and citation is a patch of the colour of what it leads to, with a line to
+its target where both are on one page; an outline heading is a dashed line
+where it stands. The pointer on any of them lights what it leads to and
+what leads to it, and the legend at the foot of the window counts each
+kind, puts a kind away at a press, and says what is under the pointer.
+`viewer/scripts/debug-shots.mjs` takes pictures of it on any PDF.
+
 ## How it reads
 
 `analyzer/src/rules/`, one layer a file:

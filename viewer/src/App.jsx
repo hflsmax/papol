@@ -77,6 +77,7 @@ import { printedCard, readPaper, READING, UNREAD } from './paperReading.js';
 import ReturnPill from './ReturnPill';
 import PaperDrop from './PaperDrop.jsx';
 import Navigator from './Navigator';
+import { DebugLegend } from './DebugLayer.jsx';
 import { createValueStore } from './valueStore';
 import { pageRenderQueue } from './pageRenderQueue';
 import {
@@ -630,6 +631,9 @@ export default function App() {
   // gear (`navChoosable`).
   const [navKinds, setNavKinds] = useState(NAV_SHOWN);
   const [navChoosable, setNavChoosable] = useState(false);
+  // Debug mode (debugMode.js) is a tool for tuning the analyzer, so the
+  // gear offers it to an admin and to nobody else.
+  const [debugOffered, setDebugOffered] = useState(false);
   useEffect(() => {
     if (!signedInHere()) return undefined;
     let gone = false;
@@ -638,6 +642,7 @@ export default function App() {
         if (gone || !me) return;
         if (Array.isArray(me.nav_marks)) setNavKinds(me.nav_marks);
         setNavChoosable(true);
+        setDebugOffered(Boolean(me.is_admin));
       })
       .catch(() => {});
     return () => { gone = true; };
@@ -1527,6 +1532,9 @@ export default function App() {
         if (!cancelled) setOcrText({ doc, pages, helpers: { plain, normalize: pdfjs.normalizeUnicode } });
       }).catch(() => {});
     };
+    // The printed headings go with the analysis: the Navigator only falls
+    // back on them, and debug mode draws them all (debugBoxes.js).
+    const withHeadings = (paperRead) => ({ ...paperRead.analysis, headings: paperRead.headings });
     const start = () => {
       if (cancelled) return;
       readSections(doc, {
@@ -1544,13 +1552,13 @@ export default function App() {
       read()
         .then((paperRead) => {
           if (cancelled || !paperRead) return;
-          setAnalysis(paperRead.analysis);
+          setAnalysis(withHeadings(paperRead));
           layWords(paperRead);
           // A scan's better words came in while it was open: read again,
           // its contents too.
           paperRead.better?.then((better) => {
             if (cancelled || !better) return;
-            setAnalysis(better.analysis);
+            setAnalysis(withHeadings(better));
             layWords(better);
             readSections(doc, { cancelled: () => cancelled, readPrinted: () => better.headings })
               .then((sectionsRead) => { if (!cancelled && sectionsRead) setSections(sectionsRead.sections); })
@@ -4595,6 +4603,7 @@ export default function App() {
           floats={analysis?.floats}
           kinds={navKinds}
           onShown={navChoosable ? chooseNavKinds : null}
+          debug={debugOffered}
           terms={source?.terms ? terms : null}
           onRemoveTerm={removeTerm}
           onTerm={(term) => followLink(termSpot(term))}
@@ -5243,6 +5252,7 @@ export default function App() {
       )}
 
 
+      {debugOffered && <DebugLegend analysis={analysis} />}
       <div className={`viewer-body${exploring ? ' exploring' : ''}`}>
         <ReturnPill
           returnView={returnView}
