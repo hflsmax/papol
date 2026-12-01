@@ -239,6 +239,16 @@ function viewerFixture(server) {
     res.setHeader('Content-Length', pdfBytes.length);
     res.end(pdfBytes);
   });
+  // A scan's words as a better eye read them (PAPOL_FIXTURE_OCR names the
+  // kept JSON): asked for, they are ready.
+  if (process.env.PAPOL_FIXTURE_OCR) {
+    const words = readFileSync(process.env.PAPOL_FIXTURE_OCR);
+    server.middlewares.use('/ocr-words.json', (req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(words); });
+    server.middlewares.use(`/api/papers/${PAPER.slice(0, 32)}/ocr`, (req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ status: 'ready', url: '/ocr-words.json' }));
+    });
+  }
   // The small things the reader's devices share, as Papol keeps them:
   // the change made last wins.
   const states = new Map();

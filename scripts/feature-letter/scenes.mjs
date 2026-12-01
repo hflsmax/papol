@@ -86,6 +86,33 @@ const telescoping = {
 };
 
 export const SCENES = {
+  // A scanned paper (PAPOL_FIXTURE_PDF, its kept words in
+  // PAPOL_FIXTURE_OCR): resting on a rule's name in a proof on page 3
+  // shows the rule under the line.
+  'scanned-hover': {
+    viewport: { width: 1180, height: 760 },
+    crop: { x: 580, y: 185, width: 540, height: 230 },
+    seconds: 7,
+    setup: viewerPage,
+    url: ({ origin, paper }) => `${origin}/viewer/?pdf=${paper}&page=3`,
+    async prepare(stage) {
+      await stage.waitFor(`(() => { ${ruleLink(3, '(HinA)')} })()`, { timeout: 240_000 });
+      await stage.evaluate(bringTo(ruleLink(3, '(HinA)'), 0.3));
+      await stage.evaluate(`[...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Got it').forEach((b) => b.click()); return true;`);
+      await stage.waitFor('document.fonts.ready.then(() => true)');
+      await stage.wait(2500);
+    },
+    async play(stage) {
+      await stage.move({ x: 880, y: 640 }, { ms: 10 });
+      await stage.wait(600);
+      await stage.move(ruleLink(3, '(HinA)'), { ms: 900 });
+      await stage.waitFor('document.querySelector(".paper-clip.telescope canvas")', { timeout: 10_000 });
+      await stage.wait(3000);
+      await stage.move({ x: 960, y: 640 }, { ms: 600 });
+      await stage.wait(700);
+    },
+  },
+
   // My activity: the week, then the month, by paper, then one day.
   'reading-log': {
     viewport: { width: 860, height: 760 },
