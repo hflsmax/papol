@@ -62,7 +62,7 @@ export function suggestionMail(to: { email: string; display_name: string }, sugg
   const body = [
     `Hi ${to.display_name},`, "", intro, "",
     ...suggestions.flatMap((s) => [`- ${name(s)}${where(s)}`, `  ${reasonOf(s)}.`, `  ${nook(s)}`, ""]),
-    `See everyone suggested, and ask them, in the Lounge: ${base}/lounge`, "", "— Papol", "",
+    `See more friend suggestions in the Lounge: ${base}/lounge`, "", "— Papol", "",
     `${foot} Turn it off ${off}: ${base}/profile`,
   ].join("\n");
 
@@ -75,7 +75,7 @@ export function suggestionMail(to: { email: string; display_name: string }, sugg
     + suggestions.map((s) => p(
       `<strong>${link(nook(s), name(s))}</strong>${escape(where(s))}<br>`
       + `<span style="color:#555555;">${escape(reasonOf(s))}.</span>`)).join("")
-    + p(`${link(`${base}/lounge`, "See everyone suggested in the Lounge")}.`)
+    + p(`${link(`${base}/lounge`, "See more friend suggestions in the Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
     + p(`${escape(foot)} Turn it off ${link(`${base}/profile`, off)}.`, quiet)
