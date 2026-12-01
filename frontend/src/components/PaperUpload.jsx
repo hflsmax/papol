@@ -457,7 +457,7 @@ export default function PaperUpload({
           </div>
 
           {!localImport && <div className="form-group upload-public-field upload-public-thought">
-            <label htmlFor="upload-paper-thought">How it matters</label>
+            <label htmlFor="upload-paper-thought">Why it matters</label>
             <div className="upload-public-card">
               <input
                 id="upload-paper-thought"

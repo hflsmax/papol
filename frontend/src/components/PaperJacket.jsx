@@ -1193,7 +1193,7 @@ export default function PaperJacket({
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
               <h4 className="kicker">
-                How it matters
+                Why it matters
                 {visibilityChip('thought_public')}
                 {!editingThought && paper.thought && (
                   <button
@@ -1240,7 +1240,7 @@ export default function PaperJacket({
                     setEditingThought(true);
                   }}
                 >
-                  Say how it matters
+                  Say why it matters
                 </button>
               )}
             </div>
