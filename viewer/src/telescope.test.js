@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { telescopeFrame } from './telescope.js';
+import { telescopeFrame, telescopeHolds } from './telescope.js';
 
 const mention = { x: 0.3, y: 0.5, w: 0.05, h: 0.012 };
 
@@ -23,4 +23,22 @@ test('a wide rule stays on the page, and a mention at the foot gets its clip abo
   assert.ok(wide.x + wide.w <= 0.98 + 1e-9);
   const low = telescopeFrame({ ...mention, y: 0.97 }, { x: 0, y: 0, w: 0.3, h: 0.04 });
   assert.ok(low.y + low.h < 0.97);
+});
+
+test('the gap between a name and its rule holds the telescope, and nowhere else does', () => {
+  const frame = telescopeFrame(mention, { x: 0.55, y: 0.2, w: 0.3, h: 0.04 });
+  const second = telescopeFrame({ ...mention, y: frame.y, h: frame.h + 0.02 }, { x: 0.1, y: 0.6, w: 0.2, h: 0.03 });
+  const gap = (mention.y + mention.h + frame.y) / 2;
+  assert.ok(telescopeHolds(mention, [frame], 0.32, gap));
+  // Under the rule's far end too, where the pointer may cross on a slant.
+  assert.ok(telescopeHolds(mention, [frame], 0.55, gap));
+  assert.ok(!telescopeHolds(mention, [frame], 0.25, gap));
+  assert.ok(!telescopeHolds(mention, [frame], 0.32, mention.y - 0.004));
+  assert.ok(!telescopeHolds(mention, [frame], 0.32, frame.y + frame.h + 0.004));
+  // Between one rule and the next, where a name has two.
+  assert.ok(telescopeHolds(mention, [frame, second], 0.32, (frame.y + frame.h + second.y) / 2));
+  // A rule shown above the line: the gap is over the name.
+  const low = { ...mention, y: 0.97 };
+  const above = telescopeFrame(low, { x: 0, y: 0, w: 0.3, h: 0.04 });
+  assert.ok(telescopeHolds(low, [above], 0.32, (above.y + above.h + low.y) / 2));
 });

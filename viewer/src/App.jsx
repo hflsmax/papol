@@ -2259,8 +2259,8 @@ export default function App() {
     return shown;
   };
   const showTelescope = (link, page, title) => {
-    setTelescope((shown) => (shown?.spot === link.spot && shown.page === page ? shown : {
-      page, title, spot: link.spot,
+    setTelescope((shown) => (shown?.link === link && shown.page === page ? shown : {
+      page, title, spot: link.spot, link,
       clips: telescopeOf(link, page).map(({ spot, tag, source, frame }, i) => ({ spot, tag, clip: { uuid: `telescope-${i}`, page, source, frame, floating: false } })),
     }));
   };
