@@ -667,7 +667,7 @@ export default function PaperJacket({
             {paper.tags.map((tag) => (
               // Only the "×" removes: a tag is not taken off by a stray tap on its name.
               <span className="tag-chip selected" key={tag.uuid}>
-                {tag.name}
+                <span className="cap-text">{tag.name}</span>
                 <button
                   type="button"
                   className="tag-chip-x"
