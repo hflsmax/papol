@@ -310,6 +310,9 @@ const suggestionState = () => [
   { user: leo, project_count: 1, projects: [{ uuid: PROJECT, name: project.name }], mutual_count: 2 },
   { user: outsiders[0], project_count: 0, projects: [], mutual_count: 2 },
   { user: outsiders[1], project_count: 0, projects: [], mutual_count: 1 },
+  // More than the row holds, so the next comes up as one is asked or sent away.
+  { user: user('a1b2c3d4-0000-4000-8000-00000000000a', 'Priya Raman', 'Caltech'), project_count: 0, projects: [], mutual_count: 1 },
+  { user: user('a1b2c3d4-0000-4000-8000-00000000000b', 'Tomás Vega', 'ESO'), project_count: 0, projects: [], mutual_count: 0 },
 ];
 let suggestionsNow = suggestionState();
 // Threads: what Ana and the member sent to the Lounge from a paper, and
@@ -408,7 +411,7 @@ function answer(method, path, search, sent = {}) {
   }
   const friendAct = path.match(/^\/friends\/([0-9a-f-]{36})(\/accept|\/decline)?$/);
   if (friendAct) {
-    const who = [ana, ben, mia, leo, ...outsiders].find((u) => u.uuid === friendAct[1]);
+    const who = [ana, ben, mia, leo, ...outsiders, ...suggestionsNow.map((s) => s.user)].find((u) => u.uuid === friendAct[1]);
     const asked = friendsNow.requests.find((r) => r.user.uuid === friendAct[1]);
     if (friendAct[2] === '/accept' && asked) friendsNow.friends.push({ user: asked.user, since: hoursAgo(0) });
     if (friendAct[2]) friendsNow.requests = friendsNow.requests.filter((r) => r !== asked);
@@ -420,7 +423,8 @@ function answer(method, path, search, sent = {}) {
     return friendsNow;
   }
   // People to ask: one from a project, two by friends in common.
-  if (path === '/friends/suggestions') return suggestionsNow;
+  // Nobody already asked is among them.
+  if (path === '/friends/suggestions') return suggestionsNow.filter((s) => !friendsNow.sent.includes(s.user.uuid));
   const hidden = path.match(/^\/friends\/suggestions\/([0-9a-f-]{36})$/);
   if (hidden) { suggestionsNow = suggestionsNow.filter((s) => s.user.uuid !== hidden[1]); return suggestionsNow; }
   // A file about to be attached: the pictures pretend the bucket has it.

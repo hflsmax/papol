@@ -16,9 +16,8 @@
 // Nobody is suggested who turned being found off, who is a friend
 // already, between whom and the user any request stands or once stood
 // (asked, declined or taken back), or whom the user said Not interested
-// to. One exception: someone the user asked in the last week keeps their
-// card in the Lounge, ahead of the drawn ones, so the asking can be taken
-// back there; the email never names them. A suggestion is not kept;
+// to. So someone asked from the Lounge leaves it at once, as someone sent
+// away does, and the next draw fills their place. A suggestion is not kept;
 // friend_suggestions keeps only that no, and whom the email already named.
 
 import { currentUser } from "../auth";
@@ -32,11 +31,6 @@ const SHOWN = 6;
 // How many of the projects two users share a suggestion names; the count
 // says the rest.
 const NAMED = 2;
-// How long someone the user asked from here keeps their place in the
-// Lounge: the request can be taken back where it was made. Whatever
-// became of it since, short of friendship, the card stays the same, so
-// its going says nothing of a quiet Not now.
-const ASKED_STAYS_MS = 7 * 24 * 60 * 60 * 1000;
 // The lot's weights. A stranger weighs STRANGER; friends in common add
 // MUTUAL_FIRST for the first and MUTUAL_MORE for each after, up to
 // MUTUAL_COUNTED of them; a shared project adds SHARED_PROJECT.
@@ -83,8 +77,8 @@ export function lotOf(seed: string, themUuid: string, weight: number): number {
   return -Math.log(unit(`${seed}:${themUuid}`)) / weight;
 }
 
-// The people suggested to a user. `anyone` is the Lounge's: whoever the
-// user asked lately, then users drawn by weighted lot, whatever they share. Every
+// The people suggested to a user. `anyone` is the Lounge's: users drawn
+// by weighted lot, whatever they share. Every
 // call is a draw of its own unless a `seed` is given, which names one.
 // Without it they are those who share something, the likeliest first: a
 // shared project counts for more than a friend in common. `unmailed`
@@ -102,22 +96,20 @@ export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN
        JOIN project_members o ON o.project_uuid = m.project_uuid AND o.user_uuid != ?1
        WHERE m.user_uuid = ?1 GROUP BY o.user_uuid
      )
-     SELECT ${PERSON}, coalesce(fh.n, 0) AS mutual_count, coalesce(jh.n, 0) AS project_count,
-       EXISTS (SELECT 1 FROM friendships f WHERE f.asker_uuid = ?1 AND f.asked_uuid = u.uuid) AS asked
+     SELECT ${PERSON}, coalesce(fh.n, 0) AS mutual_count, coalesce(jh.n, 0) AS project_count
      FROM users u LEFT JOIN friend_hits fh ON fh.user_uuid = u.uuid LEFT JOIN project_hits jh ON jh.user_uuid = u.uuid
      WHERE u.deleted_at IS NULL AND u.findable = 1 AND u.uuid != ?1${anyone ? "" : " AND (fh.n > 0 OR jh.n > 0)"}
        AND NOT EXISTS (SELECT 1 FROM friendships f
-         WHERE ((f.asker_uuid = ?1 AND f.asked_uuid = u.uuid) OR (f.asker_uuid = u.uuid AND f.asked_uuid = ?1))
-           AND NOT (f.asker_uuid = ?1 AND f.state != 'friends' AND f.created_at > ?3))
+         WHERE (f.asker_uuid = ?1 AND f.asked_uuid = u.uuid) OR (f.asker_uuid = u.uuid AND f.asked_uuid = ?1))
        AND NOT EXISTS (SELECT 1 FROM friend_suggestions fs
          WHERE fs.user_uuid = ?1 AND fs.suggested_uuid = u.uuid AND (fs.hidden_at IS NOT NULL${unmailed ? " OR fs.mailed_at IS NOT NULL" : ""}))
      ORDER BY 3 * coalesce(jh.n, 0) + coalesce(fh.n, 0) DESC, lower(u.display_name), u.uuid LIMIT ?2`,
-    userUuid, anyone ? -1 : limit, unmailed ? "9999" : new Date(Date.now() - ASKED_STAYS_MS).toISOString());
+    userUuid, anyone ? -1 : limit);
   if (anyone) {
     // Everyone who may be suggested is read, and the few drawn here:
     // SQLite's random() cannot be weighted without a logarithm.
     const lot = new Map(people.map((them) => [them.uuid, lotOf(seed, String(them.uuid), weightOf(Number(them.mutual_count), Number(them.project_count)))]));
-    people = people.sort((x, y) => Number(y.asked) - Number(x.asked) || lot.get(x.uuid)! - lot.get(y.uuid)!).slice(0, limit);
+    people = people.sort((x, y) => lot.get(x.uuid)! - lot.get(y.uuid)!).slice(0, limit);
   }
   if (!people.length) return [];
 
