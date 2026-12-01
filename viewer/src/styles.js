@@ -2358,8 +2358,9 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
 .paper-clip {
   position: absolute;
   z-index: 12;
-  min-width: 54px;
-  min-height: 48px;
+  /* No least size here: a clip is a share of its page, so it shrinks with
+     the page as the reader zooms out and keeps its shape. Resizing has its
+     own least size (clipResize.js). */
   display: flex;
   flex-direction: column;
   overflow: visible;
@@ -2375,7 +2376,7 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
 .paper-clip:active { cursor: grabbing; }
 /* The telescope: a rule brought to its mention, looked at, not moved, and no
    bigger than the rule is printed. */
-.paper-clip.telescope { z-index: 20; min-width: 0; min-height: 0; cursor: pointer; }
+.paper-clip.telescope { z-index: 20; cursor: pointer; }
 .paper-clip.telescope:active { cursor: pointer; }
 /* Where more than one rule goes by the name, each is tagged with its page,
    on a tab over its top edge. */
