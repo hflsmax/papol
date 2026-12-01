@@ -268,4 +268,20 @@ describe("Google's document, as it is kept", () => {
       { box: [0.1, 0.2, 0.4, 0.22], words: [["of", 0.1, 0.13], ["\\tau^{\\prime}", 0.14, 0.2, 1, 0.2, 0.22], [".", 0.2, 0.21]] },
     ]);
   });
+  it("says a page printed sideways is turned, by what most of its lines say", () => {
+    const line = (from: number, to: number, orientation: string) => ({
+      layout: { orientation, textAnchor: { textSegments: [{ ...(from ? { startIndex: String(from) } : {}), endIndex: String(to) }] }, boundingPoly: { normalizedVertices: [{ x: 0.1, y: 0.1 + from / 100 }, { x: 0.3, y: 0.1 + from / 100 }, { x: 0.3, y: 0.12 + from / 100 }, { x: 0.1, y: 0.12 + from / 100 }] } },
+    });
+    const page = (orientations: string[]) => ({ pageNumber: 1, lines: orientations.map((o, n) => line(n * 2, n * 2 + 2, o)), tokens: orientations.map((o, n) => line(n * 2, n * 2 + 2, o)) });
+    const text = "a\nb\nc\nd\ne\n";
+    const [turned, upright, mixed] = pagesOf({ text, pages: [
+      page(["PAGE_LEFT", "PAGE_LEFT", "PAGE_LEFT", "PAGE_LEFT", "PAGE_UP"]),
+      page(["PAGE_UP", "PAGE_UP", "PAGE_UP", "PAGE_UP", "PAGE_UP"]),
+      page(["PAGE_LEFT", "PAGE_LEFT", "PAGE_UP", "PAGE_UP", "PAGE_UP"]),
+    ] });
+    expect(turned.turned).toBe("left");
+    expect(turned.lines).toHaveLength(5);
+    expect("turned" in upright).toBe(false);
+    expect("turned" in mixed).toBe(false);
+  });
 });

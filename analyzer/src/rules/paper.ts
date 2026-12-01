@@ -13,6 +13,7 @@ import { findCitations } from "./citations";
 import { findFloats, findMentions } from "./floats";
 import { findFootnoteMarkers, findFootnotes } from "./footnotes";
 import { findRuleMentions, findRules } from "./inference";
+import { unturned } from "./ocr";
 import { findScannedRules } from "./scannedRules";
 import { findSectionMentions, findSections } from "./sections";
 import { findStatementMentions, findStatements } from "./statements";
@@ -99,6 +100,18 @@ function analyzed(layout: Layout) {
     ].map(({ caption: _, ...float }) => float),
     links,
   };
+  // What was found on a page read turned upright goes back onto the paper
+  // as it is printed (ocr.ts).
+  const turn = new Map(layout.pages.filter((page) => page.turned).map((page) => [page.number, page.turned]));
+  if (turn.size) {
+    analysis.floats = analysis.floats.map((float) => {
+      const back = unturned(float, turn.get(float.page));
+      const whole = (back as { whole?: { x: number; y: number; w: number; h: number } }).whole;
+      return whole ? { ...back, whole: unturned(whole, turn.get(float.page)) } : back;
+    });
+    analysis.links = analysis.links.map((link) => unturned(link, turn.get(link.page)));
+    analysis.citations = analysis.citations.map((cite) => ({ ...cite, boxes: cite.boxes.map((box) => unturned(box, turn.get(box.page))) }));
+  }
   return {
     analysis, trace, bibliographyLines: bibliography.lines, floatValues: floats.values(),
     stats: {

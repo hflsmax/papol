@@ -17,7 +17,7 @@
 
 import { plain } from "./latex";
 import { scannedPage } from "./layout";
-import { readDrawn, type Page, type PdfDocument, type PdfPage, type Run } from "./page";
+import { readDrawn, type Page, type PdfDocument, type PdfPage, type Run, type Turn } from "./page";
 
 // A word the next follows with no space between says so with a fourth
 // entry. A formula is one word, its text the LaTeX Google's math OCR read
@@ -25,7 +25,9 @@ import { readDrawn, type Page, type PdfDocument, type PdfPage, type Run } from "
 export type OcrWord = [text: string, x0: number, x1: number, glued?: 0 | 1, y0?: number, y1?: number];
 const formula = (word: OcrWord) => word.length >= 6;
 export interface OcrLine { box: [x0: number, y0: number, x1: number, y1: number]; words: OcrWord[] }
-export interface OcrPage { number: number; lines: OcrLine[] }
+// A page printed sideways says so: Google reads it turned upright, and its
+// boxes are fractions of the page so turned.
+export interface OcrPage { number: number; lines: OcrLine[]; turned?: Turn }
 export interface Ocr { version: number; engine: string; pages: OcrPage[] }
 
 // A text face's proportions, near enough for Times and its kin: how far
@@ -93,7 +95,7 @@ export function lineRuns(line: OcrLine, page: { width: number; height: number },
     const a = starts[n], b = end < words.length ? starts[end] : text.length;
     const from = x + offsets[a], to = x + offsets[b];
     const inside = formulas.filter((f) => (f.x0 + f.x1) / 2 >= from && (f.x0 + f.x1) / 2 < to + (end < words.length ? 0 : 1));
-    runs.push({ text: text.slice(a, b), x: from, baseline, width: offsets[b] - offsets[a], size, font: OCR_FONT, bold: faces[n].bold, italic: faces[n].italic,
+    runs.push({ text: text.slice(a, b), x: from, baseline, width: offsets[b] - offsets[a], size, font: `${OCR_FONT}${faces[n].bold || faces[n].italic ? "-" : ""}${faces[n].bold ? "Bold" : ""}${faces[n].italic ? "Italic" : ""}`, bold: faces[n].bold, italic: faces[n].italic,
       offsets: offsets.slice(a, b + 1).map((o) => o - offsets[a]), whole: true, top, bottom, ...(inside.length ? { formulas: inside } : {}) });
     n = end;
   }
@@ -103,7 +105,9 @@ export function lineRuns(line: OcrLine, page: { width: number; height: number },
 // A better eye reads the words and says nothing of the face they are set
 // in. The scanner's own reading does: its words are poor, but it laid
 // each where it saw it and in the face it saw, bold or italic. A word
-// takes the face most of its width lies under in that layer.
+// takes the face most of its width lies under in that layer, and its
+// run is named for it ("OCR-Bold"), as a printed paper's faces are named
+// apart: a heading's style is its face and its size.
 export interface Face { bold: boolean; italic: boolean }
 const PLAIN: Face = { bold: false, italic: false };
 export function facesOf(own: Run[]): (x0: number, x1: number, top: number, bottom: number) => Face {
@@ -172,13 +176,30 @@ function sizesOf(pages: { page: Page; lines: OcrLine[] }[]): Map<OcrLine, number
 export function withOcr(pages: Page[], ocr: Ocr | null | undefined): Page[] {
   if (!ocr?.pages?.length) return pages;
   const read = new Map(ocr.pages.map((page) => [page.number, page]));
+  // A page printed sideways is read turned upright: as wide as the paper
+  // is tall, one picture, with no layer of the scanner's under its words.
+  // What is found on it is turned back at the end (paper.ts, unturned).
+  const upright = (page: Page, turned: Turn | undefined): Page => {
+    if (!turned) return page;
+    const [width, height] = turned === "down" ? [page.width, page.height] : [page.height, page.width];
+    return { ...page, width, height, runs: [], drawn: [{ x: 0, y: 0, w: width, h: height, image: true }], turned };
+  };
   const found = pages.flatMap((page) => {
     const kept = scannedPage(page) ? read.get(page.number) : undefined;
-    return kept ? [{ page, lines: kept.lines }] : [];
+    return kept ? [{ from: page, page: upright(page, kept.turned), lines: kept.lines }] : [];
   });
   const sizes = sizesOf(found);
-  const runs = new Map(found.map(({ page, lines }) => { const faceOf = facesOf(page.runs); return [page, lines.flatMap((line) => lineRuns(line, page, sizes.get(line), faceOf))]; }));
-  return pages.map((page) => (runs.get(page)?.length ? { ...page, runs: runs.get(page)! } : page));
+  const runs = new Map(found.map(({ from, page, lines }) => { const faceOf = facesOf(page.runs); return [from, { page, runs: lines.flatMap((line) => lineRuns(line, page, sizes.get(line), faceOf)) }]; }));
+  return pages.map((page) => { const read = runs.get(page); return read?.runs.length ? { ...read.page, runs: read.runs } : page; });
+}
+
+// A box found on a page read turned upright, as a box of the paper as it
+// is: fractions of the one become fractions of the other.
+export function unturned<B extends { x: number; y: number; w: number; h: number }>(box: B, turned: Turn | undefined): B {
+  if (turned === "left") return { ...box, x: box.y, y: 1 - box.x - box.w, w: box.h, h: box.w };
+  if (turned === "right") return { ...box, x: 1 - box.y - box.h, y: box.x, w: box.h, h: box.w };
+  if (turned === "down") return { ...box, x: 1 - box.x - box.w, y: 1 - box.y - box.h };
+  return box;
 }
 
 // The pages that are scans, when the paper is one: at least half of it.

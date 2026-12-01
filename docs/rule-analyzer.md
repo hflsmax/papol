@@ -47,7 +47,16 @@ gone.
   ("**Table 1** Structure…"), statements ("*Definition:*") and headings
   are known by; each word takes its face from the scanner's own layer
   under it (`facesOf`), and a line is cut into runs where the face
-  changes. A line's size and baseline are worked back from the box
+  changes. A page printed sideways (a plate of figures set along
+  the paper) Google reads turned upright, and the Worker keeps which way
+  (`turned`, from what four lines in five say): the rules read it as
+  the upright page it is, and every box found on it is turned back onto
+  the paper at the end (`unturned`). On a scan a size is a guess, so a
+  caption's paragraph there is followed by its step, a numbered
+  reference keeps a second line read a point smaller, a drawing with no
+  word in it is the blank band over its caption, and on a plate with no
+  running text each label belongs to the caption nearest it down the
+  page (`floats.ts`). A line's size and baseline are worked back from the box
   round its ink, and the sizes are settled across the paper: the text at
   the one size most of it read at, a line near that size set in it, and
   only a real difference (a title, small print) left. The viewer asks for the words when a library paper is

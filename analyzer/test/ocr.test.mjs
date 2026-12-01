@@ -194,6 +194,38 @@ test("two lines level across a narrow gutter are two rows; an equation's parts a
   assert.equal(rows[6], "erase(e) | = | erase(e')");
 });
 
+test("a page printed sideways is read turned upright, and what is found on it is put back on the paper (float.side)", () => {
+  // A plate as Google reads it, turned upright: two drawings, each a
+  // commander over lieutenants and the orders between them, its caption
+  // set beside it, level with an order. Fractions of
+  // the page as turned, HEIGHT wide and WIDTH tall.
+  const W = HEIGHT, H = WIDTH;
+  const at = (text, x, y) => { const given = line(text, x * W, y * H); const scale = (v, by) => v * by; return { box: [scale(given.box[0], WIDTH / W), scale(given.box[1], HEIGHT / H), scale(given.box[2], WIDTH / W), scale(given.box[3], HEIGHT / H)], words: given.words.map(([word, x0, x1, ...rest]) => [word, x0 * WIDTH / W, x1 * WIDTH / W, ...rest]) }; };
+  const lines = [
+    at("COMMANDER", 0.36, 0.13), at("V", 0.4, 0.24), at("X", 0.5, 0.67), at("LIEUTENANT", 0.11, 0.35), at("LIEUTENANT", 0.36, 0.35), at("LIEUTENANT", 0.6, 0.35),
+    at("Fig. 3. Algorithm OM(1); Lieutenant 3 a", 0.73, 0.24), at("traitor.", 0.73, 0.26),
+    at("COMMANDER", 0.59, 0.48), at("LIEUTENANT", 0.35, 0.7), at("LIEUTENANT", 0.59, 0.7), at("LIEUTENANT", 0.84, 0.7),
+    at("Fig. 4. Algorithm OM(1); the comman-", 0.1, 0.65), at("der a traitor.", 0.1, 0.67),
+  ];
+  const paper = ocrPaper();
+  const pages = withOcr([...scan(), { ...scan()[0], number: 2 }], { ...paper, pages: [...paper.pages, { number: 2, lines, turned: "left" }] });
+  assert.equal(pages[1].turned, "left");
+  assert.deepEqual([pages[1].width, pages[1].height], [W, H]);
+  const { analysis } = analyzePages(pages);
+  const figures = analysis.floats.filter((f) => f.kind === "figure" && f.page === 2).sort((a, b) => a.label - b.label);
+  assert.deepEqual(figures.map((f) => f.label), ["3", "4"]);
+  const [three, four] = figures;
+  // Down the upright page is across the paper: Figure 3 lies to the left
+  // of Figure 4, each as tall as its drawing is wide, and neither over
+  // the other.
+  assert.ok(three.x >= 0.1 && three.x + three.w <= 0.42, JSON.stringify(three));
+  assert.ok(four.x >= 0.44 && four.x + four.w <= 0.75, JSON.stringify(four));
+  assert.ok(three.h > 0.6 && four.h > 0.6, JSON.stringify([three, four]));
+  // Left on the upright page is the foot of the paper: Figure 4's caption,
+  // set at the left, is the lowest thing of it.
+  assert.ok(four.y + four.h > 0.85 && three.y + three.h > 0.85, JSON.stringify([three, four]));
+});
+
 test("only a paper that is mostly scans has scanned pages to send", () => {
   const printed = (number) => ({ number, width: WIDTH, height: HEIGHT, runs: [], drawn: [], text: "" });
   assert.deepEqual(scannedPages(scan()), [1]);

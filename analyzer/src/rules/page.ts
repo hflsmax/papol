@@ -60,7 +60,12 @@ export interface Page {
   // to look for an identifier (shared/identifiers.js): arXiv prints its
   // number up the margin.
   text: string;
+  // A scan printed sideways, read by a better eye the way its words run
+  // (ocr.ts): which edge of the paper the words' tops point to. The page
+  // here is then the page turned upright, as wide as the paper is tall.
+  turned?: Turn;
 }
+export type Turn = "left" | "right" | "down";
 
 export interface Doc {
   pages: Page[];

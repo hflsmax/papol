@@ -652,6 +652,29 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
       const rule = found[i].kind === "figure" ? FLOAT_FIGURE_EXTENT.id : FLOAT_TABLE_EXTENT.id;
       extents[i] = { rect: union([extents[i].rect, rect]), rule: extents[i].rule === FLOAT_CAPTION_PARAGRAPH.id ? rule : extents[i].rule, fixed: false };
     }
+    // A scan's plate: a page of drawings and no running text, each caption
+    // set beside its drawing, whose labels stand level with it. A band
+    // over the caption is no measure there. Each label is the drawing's
+    // whose caption it is nearest down the page, the page parted halfway
+    // between one caption and the next (float.side).
+    if (scannedPage(page) && found.length && found.every((f) => f.kind === "figure") && !extents.some((e) => e.fixed)) {
+      const captions = paragraphs.map((p) => union(p.map(rectOf)));
+      const own = new Set(paragraphs.flat());
+      const labels = ground.pieces.filter((p) => p.text);
+      const beside = (c: Rect) => labels.some((p) => p.y1 > c.y0 - type.leading && p.y0 < c.y1 + type.leading && (p.x0 >= c.x1 || p.x1 <= c.x0));
+      if (!ground.bounds.some((l) => !own.has(l)) && captions.every(beside)) {
+        const middle = (r: Rect) => (r.y0 + r.y1) / 2;
+        const down = found.map((_, i) => i).sort((a, b) => middle(captions[a]) - middle(captions[b]));
+        down.forEach((i, at) => {
+          const from = at > 0 ? (middle(captions[down[at - 1]]) + middle(captions[i])) / 2 : -Infinity;
+          const to = at < down.length - 1 ? (middle(captions[i]) + middle(captions[down[at + 1]])) / 2 : Infinity;
+          const mine = labels.filter((p) => middle(p) >= from && middle(p) < to);
+          mine.forEach((p) => taken.add(p));
+          explain?.(`page ${page.number} figure ${found[i].number}, a plate: ${mine.length} labels`);
+          extents[i] = { rect: union([captions[i], ...mine]), rule: FLOAT_SIDE.id, fixed: true };
+        });
+      }
+    }
     // Last, once every float has its bands, a figure whose caption has
     // drawings level with it beyond its columns, with no text between and
     // no float's already, is set beside them (float.side): it takes them,

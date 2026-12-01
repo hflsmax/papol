@@ -172,7 +172,7 @@ function base64Bytes(pdf: ArrayBuffer): Uint8Array {
 }
 
 interface Vertex { x?: number; y?: number }
-interface Layout { textAnchor?: { textSegments?: { startIndex?: string | number; endIndex?: string | number }[] }; boundingPoly?: { normalizedVertices?: Vertex[] } }
+interface Layout { textAnchor?: { textSegments?: { startIndex?: string | number; endIndex?: string | number }[] }; orientation?: string; boundingPoly?: { normalizedVertices?: Vertex[] } }
 interface GooglePage { pageNumber?: number; lines?: { layout?: Layout }[]; tokens?: { layout?: Layout }[] }
 export interface GoogleDocument { text?: string; pages?: GooglePage[] }
 
@@ -189,7 +189,21 @@ export type Word = [text: string, x0: number, x1: number, glued?: 0 | 1, y0?: nu
 // A formula as Google writes one: a command, a script in braces.
 export const FORMULA = /\\[A-Za-z]{2,}|[_^]\{/;
 export interface OcrLine { box: [x0: number, y0: number, x1: number, y1: number]; words: Word[] }
-export interface OcrPage { number: number; lines: OcrLine[] }
+// A page printed sideways (a plate of figures set along the paper) Google
+// reads turned upright, every box a fraction of the page so turned. Such
+// a page says which edge of the paper its words' tops point to, so what
+// is found on it can be put back where it is printed.
+export type Turn = "left" | "right" | "down";
+export interface OcrPage { number: number; lines: OcrLine[]; turned?: Turn }
+const TURNS: Record<string, Turn> = { PAGE_LEFT: "left", PAGE_RIGHT: "right", PAGE_DOWN: "down" };
+// Turned, when four lines in five say so.
+function turnOf(page: GooglePage): Turn | undefined {
+  const lines = page.lines ?? [];
+  for (const [said, turn] of Object.entries(TURNS)) {
+    if (lines.length && lines.filter((line) => line.layout?.orientation === said).length >= 0.8 * lines.length) return turn;
+  }
+  return undefined;
+}
 export interface Ocr { version: number; engine: string; pages: OcrPage[] }
 
 const round = (n: number) => Math.round(n * 100000) / 100000;
@@ -245,9 +259,11 @@ export function pagesOf(document: GoogleDocument): OcrPage[] {
       if (last && last.length > 4) last[3] = 0;
       else if (last) last.length = 3;
     }
+    const turned = turnOf(page);
     return {
       number: page.pageNumber ?? index + 1,
       lines: [...lines.filter((line) => line.words.length).map(({ box, words }) => ({ box, words })), ...alone],
+      ...(turned ? { turned } : {}),
     };
   });
 }

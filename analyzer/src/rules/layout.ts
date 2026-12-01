@@ -7,7 +7,7 @@
 // place on a page.
 
 import { least, most } from "./numbers";
-import type { Doc, Drawn, Page, Run } from "./page";
+import type { Doc, Drawn, Page, Run, Turn } from "./page";
 
 export interface Placed extends Run {
   sup: boolean; // raised and smaller than its line: a superscript
@@ -36,7 +36,7 @@ export interface Line {
 export interface Box { page: number; x: number; y: number; w: number; h: number }
 
 export interface Layout {
-  pages: { number: number; width: number; height: number; lines: Line[]; drawn: Drawn[]; twoColumn: boolean }[];
+  pages: { number: number; width: number; height: number; lines: Line[]; drawn: Drawn[]; twoColumn: boolean; turned?: Turn }[];
   bodySize: number;
 }
 
@@ -587,7 +587,7 @@ function markFurniture(pages: Layout["pages"], bodySize: number): void {
 export function layout(doc: Doc): Layout {
   const bodySize = bodySizeOf(doc);
   const pages = doc.pages.map((page) => ({
-    number: page.number, width: page.width, height: page.height, twoColumn: false, drawn: page.drawn,
+    number: page.number, width: page.width, height: page.height, twoColumn: false, drawn: page.drawn, ...(page.turned ? { turned: page.turned } : {}),
     lines: buildLines(page).map((runs) => lineOf(runs, page.number, page.drawn)),
   }));
   markFurniture(pages, bodySize);
