@@ -235,15 +235,18 @@ function inColumnOf(line: Line, page: Page, type: ReturnType<typeof typeOf>): Li
 // clear above it and below it (or the column's top above it).
 export function scannedTitle(line: Line, page: Page, title: string, type: ReturnType<typeof typeOf>): boolean {
   const letter = title.replace(/[^\p{L}]/gu, "");
-  if (letter.length < 3 || title.includes(",") || line.x1 - line.x0 >= 0.75 * type.measure) return false;
+  if (letter.length < 3 || title.includes(",") || line.x1 - line.x0 >= 0.92 * type.measure) return false;
+  // (A title run on to its paragraph may fill most of its line where it
+  // goes on to a second; one set apart all round is well short of it.)
+  const short = line.x1 - line.x0 < 0.75 * type.measure;
   // Its column, by what stands over and under it: a page's columns are
   // not always where the paper's are (a first page with a box set beside
   // its text, a book's odd and even pages).
   const width = (l: Line) => l.x1 - l.x0;
   const beside = inColumnOf(line, page, type).filter((o) => Math.abs(o.baseline - line.baseline) <= 2);
-  if (beside.some((o) => Math.max(o.x0 - line.x1, line.x0 - o.x1) < 3 * line.size)) return false;
+  if (beside.some((o) => Math.max(o.x0 - line.x1, line.x0 - o.x1) < 0.8 * line.size)) return false;
   const column = page.lines.filter((o) => o !== line && !o.furniture && Math.min(o.x1, line.x1) - Math.max(o.x0, line.x0) > 0.5 * Math.min(width(o), width(line)));
-  if (letter === letter.toUpperCase()) return true;
+  if (letter === letter.toUpperCase()) return short;
   const text = title.trim();
   if (!/^\p{Lu}/u.test(text) || /[.;:!?]$/.test(text) || text.split(/\s+/).length > 10) return false;
   // Words: a formula's line ("1 XXi:T. ei") is not a title.
@@ -252,7 +255,7 @@ export function scannedTitle(line: Line, page: Page, title: string, type: Return
   const above = column.filter((o) => o.baseline < line.baseline - 2), below = column.filter((o) => o.baseline > line.baseline + 2);
   const nearestAbove = above.length ? Math.max(...above.map((o) => o.baseline)) : -Infinity;
   const nearestBelow = below.length ? Math.min(...below.map((o) => o.baseline)) : Infinity;
-  if (line.baseline - nearestAbove >= clear && nearestBelow - line.baseline >= clear && nearestBelow < Infinity) return true;
+  if (short && line.baseline - nearestAbove >= clear && nearestBelow - line.baseline >= clear && nearestBelow < Infinity) return true;
   // Or run on: a magazine sets a heading clear of the text above it and
   // hard on the paragraph it heads. Its words then say it is one: a
   // section's common name, or a title's capitals ("Ryle's Notion of
