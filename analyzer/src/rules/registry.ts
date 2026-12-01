@@ -70,6 +70,11 @@ export const LAYOUT_GUTTER = rule({
   summary: "Blank space between two runs on one baseline, which the lines just above and below also leave blank, is a gutter: the runs are in different columns and never one line.",
   why: "Nature Communications' gutter is narrower than a word space in its headings, so a gutter is recognized by lining up with its neighbours, not by its width.",
 });
+export const LAYOUT_SCANNED = rule({
+  id: "layout.scanned", stage: "layout",
+  summary: "A page pictures cover — one, or the strips a scanner cut it into, four fifths of it together — is scanned, its text the layer OCR laid over them. On it, runs on one baseline are one line whatever their sizes and however the baseline wanders, parting only at blank space two and a half sizes wide, or at a gutter 1.4 sizes wide that the lines above and below leave blank too; a lone label joins the text beside it no further than that; and the page's pictures are no figure's.",
+  why: "OCR sets each word where it saw it: a 1999 ACM paper's lines came in two and three pieces (a size or a baseline apart, or a justified line's wide space taken for a gutter), so its headings were a number and a title on separate lines, its references were sixty-seven fragments, and the scanner's thirty-three strips made every figure the width of the page (Zdancewic, Grossman and Morrisett, ICFP 99).",
+});
 export const LAYOUT_COLUMN = rule({
   id: "layout.column", stage: "layout",
   summary: "Blank space wider than the size (a quad) between two runs on one baseline opens a column where a line just above or below (within two and a half sizes) leaves a blank of the size there too, its text before the blank starting where this line's does and its text after starting where the right run does: a grid. A lone character after the blank stays on the line (\"Interchange 1\" over \"Interchange 2\").",
@@ -229,7 +234,7 @@ export const FLOAT_SIDE = rule({
 });
 export const FLOAT_SCANNED = rule({
   id: "float.scanned", stage: "float",
-  summary: "On a scanned page — one picture covering it, its text laid over — a float with any pieces in its band is the whole band, across its columns, from the bound (or the page's margin) to its caption.",
+  summary: "On a scanned page (layout.scanned) — pictures covering it, its text laid over — a float with any pieces in its band is the whole band, across its columns, from the bound (or the page's margin) to its caption.",
   why: "A scanned drawing's strokes are in the page's picture, where nothing sees them; only its OCR'd labels were pieces, and the box sat inside the drawing (Lamport, Shostak and Pease, Fig. 1).",
 });
 export const FLOAT_CAPTION_OVERLEAF = rule({
@@ -493,8 +498,8 @@ export const SECTION_ROMAN = rule({
 });
 export const SECTION_SCANNED = rule({
   id: "section.scanned", stage: "section",
-  summary: "On a scanned page, a numbered title in capitals alone on its row and narrower than the measure is a heading, in place of the bold-or-larger test.",
-  why: "A scan's text layer has no bold and sizes that wander by half a point; the small-caps headings failed, and two run-in list items measured large were taken instead (Lamport, Shostak and Pease).",
+  summary: "On a scanned page — pictures covering it, one or the strips a scanner cut it into — a numbered title alone on its row in its column and narrower than the measure is a heading, in place of the bold-or-larger test, when it is in capitals, or reads as a title (a capital, words, no comma or closing stop, ten words at most) with more than the text's leading clear above and below it. An unnumbered name (\"Abstract\", \"References\") set so is a heading for the contents too.",
+  why: "A scan's text layer has no bold and sizes that wander by half a point; the small-caps headings failed, and two run-in list items measured large were taken instead (Lamport, Shostak and Pease). A 1999 ACM paper's headings are bold in the picture and plain in the text layer, in upper and lower case: it had no contents and no \"Section 2.6\" was a link (Zdancewic, Grossman and Morrisett, ICFP 99).",
 });
 export const SECTION_UNNUMBERED_NAME = rule({
   id: "section.unnumbered-name", stage: "section",
@@ -689,6 +694,11 @@ export const ENTRY_GAP = rule({
   summary: "In an unnumbered list with no indent to go by, a line set below a gap wider than the list's line spacing begins an entry.",
   why: "Some styles separate entries only by space.",
 });
+export const ENTRY_SCANNED = rule({
+  id: "entry.scanned", stage: "entry",
+  summary: "In a scanned list whose numbering does not read in order, a line begins an entry when it starts left of its column's text edge (a label in the margin, whatever OCR made of it), is set further below the line before than the list's leading, or opens a column after a line that closed at a stop. The label is left out of the entry. Where half the entries carry a label and every label that still reads as a bracketed number is its entry's place in the list, the entries are numbered in print order.",
+  why: "OCR read the brackets of a 1999 ACM paper's list as letters and digits (\"[4]\" as \"[41\", \"[6]\" as \"PI\", \"[17]\" as \"u71\") and three labels not at all, so no numbering ran in order, the list was dropped, and no \"[13]\" in the text was a citation (Zdancewic, Grossman and Morrisett, ICFP 99).",
+});
 
 // ------------------------------------------------------------------ fields
 
@@ -759,6 +769,16 @@ export const CITE_BRACKET = rule({
   pattern: new RegExp(`\\[(?<list>\\s*${NUMBER_ITEM}(?:\\s*[,;]\\s*${NUMBER_ITEM})*)(?<locator>\\s*,\\s*(?:p|pp|Sec|Section|Ch|Chap|Chapter|Thm|Theorem|Lemma|Def|Definition|Fig|Figure|Prop|Cor|Example|Ex)\\.?\\s*[\\w.–-]+)?\\s*\\]`),
   matches: ["shown in [12], and", "[1, 4–6]", "[3-5]", "[12, p. 4]", "[40; 41]", "[18, Section 3]"],
   rejects: ["[a]", "[Knu84]", "[x, y]", "[0.5, 1]"],
+});
+// A digit as OCR may read it: itself, "l", "I" or "|" for 1, "O" for 0.
+const SCANNED_ITEM = "[\\dlIO|](?:\\.?[\\dlIO|]){0,2}";
+export const CITE_BRACKET_SCANNED = rule({
+  id: "citation.bracket-scanned", stage: "citation",
+  summary: "On a scanned page, a bracket opening a list of numbers as OCR may read them (\"l\" or \"I\" for 1, \"O\" for 0, a stray stop inside a number), closed by \"]\", by \")\", or by a last \"1\", \"l\" or \"I\" that is the bracket misread (before a space, a stop or a word, never before more of the list), cites those entries.",
+  why: "A 1999 ACM paper's OCR gave \"[ll]\" for [11], \"[7, 3, 21,\" for [7, 3, 2], \"[22, 231.\" for [22, 23], \"[IO, 1.51and\" for [10, 15] and \"[19)\" for [19]: eight of its twenty-five entries were cited only so (Zdancewic, Grossman and Morrisett, ICFP 99).",
+  pattern: new RegExp(`\\[(?<list>${SCANNED_ITEM}(?:\\s*[,;]\\s*${SCANNED_ITEM})*?)(?:[\\])]|[1lI](?=[\\s.,;:)]|\\p{Ll}|$)(?!\\s*[,;]\\s*[\\dlIO|]))`, "u"),
+  matches: ["work [ll], for", "systems [7, 3, 21, this", "security [22, 231. We", "Reynolds [19). Such", "Haskell [IO, 1.51and studied", "F [51.", "proofs [I]. More"],
+  rejects: ["[HI;1", "[x, y]", "[Al,’", "[a]"],
 });
 export const CITE_PAREN = rule({
   id: "citation.paren", stage: "citation",

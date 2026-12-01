@@ -11,9 +11,9 @@
 
 import { findBibliography } from "./bibliography";
 import { findFloats, typeOf, type Found } from "./floats";
-import { layout as layOut, type Layout, type Line } from "./layout";
+import { layout as layOut, scannedPage, type Layout, type Line } from "./layout";
 import { readPages, type Page as PdfText, type PdfDocument, type ReadOptions } from "./page";
-import { findSections } from "./sections";
+import { findSections, scannedTitle } from "./sections";
 import { SECTION_CONTENTS_PAGE, SECTION_IN_SEQUENCE, SECTION_RUN_IN_FACE, SECTION_TITLE_WRAPS, SECTION_UNNUMBERED_NAME, SECTION_UNNUMBERED_STYLE } from "./registry";
 import { Trace } from "./trace";
 
@@ -138,7 +138,10 @@ export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<F
   const around = /^(?:abstract|summary|acknowledge?ments?|references|bibliography|literature cited|works cited|appendix(?: [A-Z])?|appendices|supplementary (?:material|information)|data availability|code availability|author contributions|competing interests|funding)[.:]?$/i;
   const named: { page: Page; line: Line }[] = [];
   for (const { page, line, text } of candidates) {
-    if (!SECTION_UNNUMBERED_NAME.pattern!.test(text) || !setApart(line) || line.x1 - line.x0 > 0.8 * type.measure) continue;
+    // (On a scanned page, where nothing reads as bold or larger, set apart
+    // by the space above and below it: section.scanned.)
+    const apart = setApart(line) || (scannedPage(page) && scannedTitle(line, page, text, type));
+    if (!SECTION_UNNUMBERED_NAME.pattern!.test(text) || !apart || line.x1 - line.x0 > 0.8 * type.measure) continue;
     if (numberedSections >= 2 && !around.test(text)) continue;
     const title = text.replace(/[.:]$/, "");
     if (titles.has(title.toLowerCase())) continue;

@@ -5,7 +5,7 @@ import { least, most } from "./numbers";
 import type { DocumentLink, Float } from "../../../cloudflare/src/papers/reading";
 import { captionTitle } from "./title";
 import { citedAway } from "./cited";
-import { boxesOf, type Flow, type Layout, type Line } from "./layout";
+import { boxesOf, scannedPage, type Flow, type Layout, type Line } from "./layout";
 import {
   CAPTION_ALONE, CAPTION_LABEL, CAPTION_NOT_WRAPPED, CAPTION_STYLED, FLOAT_CAPTION_OVERLEAF, FLOAT_CAPTION_PARAGRAPH, FLOAT_FIGURE_EXTENT, FLOAT_FRAME, FLOAT_FRONT_MATTER, FLOAT_RULED, FLOAT_RULED_ABOVE, FLOAT_SIDE, FLOAT_TABLE_EXTENT, MENTION_CITED, MENTION_FLOAT,
 } from "./registry";
@@ -233,7 +233,11 @@ function graphicsOf(page: Page, type: Type, prose: Set<Line>): (Rect & { image: 
   const area = page.width * page.height;
   const furniture = page.lines.filter((l) => l.furniture);
   const margins = marginsOf(page, type);
+  // A scanned page's pictures are the page itself, whole or in the strips
+  // a scanner cut it into: no figure's own.
+  const scan = scannedPage(page);
   return page.drawn.filter((d: Drawn) => {
+    if (scan && d.image) return false;
     if (d.w * d.h > 0.5 * area || (d.w < 1 && d.h < 1)) return false;
     if (d.x + d.w <= type.text.x0 || d.x >= type.text.x1 || d.y + d.h <= margins.y0 || d.y >= margins.y1) return false;
     const behind = (lines: Iterable<Line>) => [...lines].some((l) => l.x0 >= d.x - 1 && l.x1 <= d.x + d.w + 1 && l.top >= d.y - 1 && l.bottom <= d.y + d.h + 1);
@@ -446,7 +450,7 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
   // strokes are in the picture, where nothing here sees them, and only its
   // labels are pieces. The float is the whole band (float.scanned).
   const page = ground.page;
-  if (pieces.length && page.drawn.some((d) => d.image && d.w * d.h >= 0.8 * page.width * page.height)) {
+  if (pieces.length && scannedPage(page)) {
     const margins = marginsOf(page, ground.type);
     const fill: Rect = side === "above"
       ? { x0: x.x0, y0: Math.max(limit, margins.y0), x1: x.x1, y1: caption.y1 }

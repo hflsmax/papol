@@ -11,9 +11,9 @@
 import { least, most } from "./numbers";
 import type { Entry, Bibliography } from "./bibliography";
 import { normalizeName, unspaced } from "./bibliography";
-import { boxesOf, offsetIn, type Box, type Flow, type Layout, type Line } from "./layout";
+import { boxesOf, offsetIn, scannedPage, type Box, type Flow, type Layout, type Line } from "./layout";
 import {
-  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
+  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_BRACKET_SCANNED, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
 } from "./registry";
 import type { Trace } from "./trace";
 import type { Citation } from "../../../cloudflare/src/papers/reading";
@@ -50,17 +50,32 @@ function numbered(bibliography: Bibliography): Map<number, Entry> {
 
 const EQUATION_BEFORE = /\b(?:Eqs?|Equations?|equations?|eqs?|Eqn|eqn|Fig|Figs|Figure|Figures|Table|Section|Sec|Step|step|Chapter|Theorem|Lemma|Rule|rule)\.?\s*$/;
 
-function bracketHits(flows: Flow[], byNumber: Map<number, Entry>, size: (p: number) => [number, number]): Hit[] {
+function bracketHits(flows: Flow[], byNumber: Map<number, Entry>, size: (p: number) => [number, number], scanned: (page: number) => boolean): Hit[] {
   const hits: Hit[] = [];
   for (const flow of flows) {
     const re = new RegExp(CITE_BRACKET.pattern!.source, "g");
+    const claimed: [number, number][] = [];
     let m: RegExpExecArray | null;
     while ((m = re.exec(flow.text))) {
       const numbers = numbersOf(m.groups!.list);
       if (!numbers?.length || numbers.some((n) => !byNumber.has(n))) continue;
       const boxes = boxesOf(flow, m.index, m.index + m[0].length, size);
       if (!boxes.length) continue;
+      claimed.push([m.index, m.index + m[0].length]);
       hits.push({ rule: CITE_BRACKET.id, entries: numbers.map((n) => byNumber.get(n)!), label: m[0], boxes, page: boxes[0].page });
+    }
+    // On a scanned page, what OCR made of one (citation.bracket-scanned):
+    // "[ll]" for [11], "[22, 231." for [22, 23], "[IO, 1.51" for [10, 15].
+    const misread = new RegExp(CITE_BRACKET_SCANNED.pattern!.source, "gu");
+    while ((m = misread.exec(flow.text))) {
+      const from = m.index, to = m.index + m[0].length;
+      const line = flow.at[from]?.line;
+      if (!line || !scanned(line.page) || claimed.some(([a, b]) => from < b && to > a)) continue;
+      const numbers = numbersOf(m.groups!.list.replace(/[lI|]/g, "1").replace(/O/g, "0").replace(/\./g, ""));
+      if (!numbers?.length || numbers.some((n) => !byNumber.has(n))) continue;
+      const boxes = boxesOf(flow, from, to, size);
+      if (!boxes.length) continue;
+      hits.push({ rule: CITE_BRACKET_SCANNED.id, entries: numbers.map((n) => byNumber.get(n)!), label: m[0], boxes, page: boxes[0].page });
     }
   }
   return hits;
@@ -288,7 +303,7 @@ export function findCitations(layout: Layout, flows: Flow[], bibliography: Bibli
   const ways: Hit[][] = [];
   if (bibliography.numbering === "bracket" || bibliography.numbering === "number") {
     const byNumber = numbered(bibliography);
-    ways.push(bracketHits(flows, byNumber, size), parenHits(flows, byNumber, size), superscriptHits(layout, bibliography.lines, byNumber));
+    ways.push(bracketHits(flows, byNumber, size, (page) => scannedPage(layout.pages[page - 1])), parenHits(flows, byNumber, size), superscriptHits(layout, bibliography.lines, byNumber));
   } else if (bibliography.numbering === "label") {
     ways.push(labelHits(flows, bibliography.entries, size));
   } else {

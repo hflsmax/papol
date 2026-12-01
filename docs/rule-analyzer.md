@@ -30,7 +30,10 @@ gone.
   margin column joined to their text), page furniture set aside, and reading
   order by recursive XY-cut. Every page's text becomes one string, a *flow*,
   whose every character still knows where it was printed: rules match text,
-  and their answers are boxes on the page.
+  and their answers are boxes on the page. A scanned page — pictures
+  covering it, its text OCR's — is read more loosely (`layout.scanned`):
+  OCR sets each word a size or a baseline off its neighbours, so a row
+  parts only at a real gutter.
 - `floats.ts` — floats (figures, tables, boxes, algorithms, listings): each
   found by its caption ("Figure 3:", "Fig. 1 |", a bold "Fig. 1 (a)…") and
   sized by the `float.*` rules out of what the page paints (paths and
@@ -75,14 +78,19 @@ gone.
 - `bibliography.ts` — where the bibliography is (under its heading, down to
   a heading that ends it, kept only if it reads as one), where each entry
   begins (numbered, labelled, a hanging indent learned from the list, or
-  gaps), and each entry's fields: DOI, arXiv id, year, authors, title.
+  gaps), and each entry's fields: DOI, arXiv id, year, authors, title. A
+  scanned list whose numbers OCR misread ("[4]" as "[41", "[6]" as "PI")
+  is read by where it is printed, and numbered in print order
+  (`entry.scanned`).
 - `citations.ts` — citation markers: bracketed or parenthesized numbers,
   superscripts, author–year (grouped and narrative), alpha labels. Every way
   is tried, and the paper's way is the one that names the most different
   entries. A marker is answered whole, as one citation: every entry it
   names, in print order, and a box for each line it is printed on — so
   "[3–5]" is one citation of three entries, and "Matsuda et al. 2007"
-  broken over a line is one citation with two boxes.
+  broken over a line is one citation with two boxes. On a scanned page a
+  bracketed number is also read as OCR may give it ("[ll]", "[22, 231.";
+  `citation.bracket-scanned`).
 - `paper.ts` — the whole, answering `Analysis` and a trace (`analyze.ts`
   reads a file with it, for the scripts and tests).
 - `header.ts` — the title block, for the upload form (`HeaderMetadata`):
