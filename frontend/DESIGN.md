@@ -316,11 +316,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
 
 - **Navigator** — the viewer's navigation, and the only kind it has: the
   paper drawn across `.viewer-bar`, in the room the spacer used to hold —
-  to length, evened out enough that every section can be read. Nothing opens. It is 40px tall — all the room the desktop title
-  bar has to give — and centred in the bar, in three lanes at one scale: a
-  7px lane of subsection ticks over the strip, the 18px strip of sections,
-  and a 15px lane of anchors under it (strip to lower lane is
-  six parts to five). What the paper says
+  to length, evened out enough that every section can be read. Nothing opens. Its frame is always 36px tall — inside the room
+  the desktop title bar has to give — so the bar keeps one height with or
+  without marks, and the map is centred in it, in three lanes at one scale: a
+  10px lane of subsection ticks over the strip, the 16px strip of sections,
+  and a 10px lane of anchors under it (strip to lower lane is
+  eight parts to five). What the paper says
   about itself stands above the strip and what the reader has put on it
   hangs below. A lane with nothing in it takes no room, except that the
   upper one is kept whenever there are marks below: it is also what sets
