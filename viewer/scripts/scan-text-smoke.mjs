@@ -99,6 +99,31 @@ try {
   await mouse('mouseReleased', { x: 640, y: 830 }, 0);
   await pause(200);
 
+  // A double click takes the word, as in any text (pictured, not checked:
+  // the viewer has the selection in its own paint by then), and a third
+  // press takes the word's whole line.
+  const pole = await onScreen(1, (find('pole').word[1] + find('pole').word[2]) / 2, mid(find('pole')));
+  const press = async (clickCount) => {
+    await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pole, button: 'left', buttons: 1, clickCount, pointerType: 'mouse' });
+    await pause(120);
+    const text = await browser.evaluate('return getSelection().toString().replace(/\\s+/g, " ").trim();');
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pole, button: 'left', buttons: 0, clickCount, pointerType: 'mouse' });
+    return text;
+  };
+  await mouse('mouseMoved', pole, 0);
+  await press(1);
+  await press(2);
+  await pause(300);
+  await shoot('double-click');
+  const tripled = await press(3);
+  const wholeLine = find('pole').line.words.map((w) => w[0] + (w[3] ? '' : ' ')).join('').trim();
+  check('a triple click takes the line', !ownText && tripled === wholeLine, JSON.stringify({ tripled, wholeLine }));
+  await pause(400);
+  await shoot('triple-click');
+  await mouse('mousePressed', { x: 640, y: 830 });
+  await mouse('mouseReleased', { x: 640, y: 830 }, 0);
+  await pause(200);
+
   const first = await wordsOn(1);
   check('page 1 reads as it is printed', first.includes('On the Lingering of Smoke in Still Air') && first.includes('a lantern and a marked pole'), first.slice(0, 200));
   check('a word and its comma are one piece, a bracketed number too', await browser.evaluate(`
