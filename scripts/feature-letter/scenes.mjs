@@ -87,12 +87,12 @@ const telescoping = {
 
 export const SCENES = {
   // A scanned paper (PAPOL_FIXTURE_PDF, its kept words in
-  // PAPOL_FIXTURE_OCR): resting on a rule's name in a proof on page 3
-  // shows the rule under the line.
+  // PAPOL_FIXTURE_OCR): resting on a rule's name on page 3 shows the rule
+  // under the line, and so does the next name a second later.
   'scanned-hover': {
     viewport: { width: 1180, height: 760 },
-    crop: { x: 580, y: 185, width: 540, height: 230 },
-    seconds: 7,
+    crop: { x: 580, y: 185, width: 540, height: 290 },
+    seconds: 8,
     setup: viewerPage,
     url: ({ origin, paper }) => `${origin}/viewer/?pdf=${paper}&page=3`,
     async prepare(stage) {
@@ -107,7 +107,10 @@ export const SCENES = {
       await stage.wait(600);
       await stage.move(ruleLink(3, '(HinA)'), { ms: 900 });
       await stage.waitFor('document.querySelector(".paper-clip.telescope canvas")', { timeout: 10_000 });
-      await stage.wait(3000);
+      await stage.wait(1000);
+      await stage.move(ruleLink(3, '(AinH)'), { ms: 700 });
+      await stage.waitFor('document.querySelector(".paper-clip.telescope canvas")', { timeout: 10_000 });
+      await stage.wait(2500);
       await stage.move({ x: 960, y: 640 }, { ms: 600 });
       await stage.wait(700);
     },
