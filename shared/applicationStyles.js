@@ -1269,8 +1269,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .upload-private-field > label { color: var(--accent); }
 .upload-shelf-select { position: relative; padding: 6px; border-radius: var(--radius); background: var(--accent-soft); }
 .upload-shelf-select svg { right: 16px; }
-.upload-private-summary :is(textarea, .md-field) { display: block; background: var(--card); border-color: var(--accent-line); }
-.upload-private-summary :is(textarea, .md-field):focus { border-color: var(--accent); }
+/* The shelf and the tags share a row: the shelf's name is short, the tags take the rest. */
+.upload-shelf-tags { grid-template-columns: minmax(200px, 1fr) 2fr; align-items: start; }
 .upload-public-field > label { color: var(--green-ink); }
 .upload-public-card { padding: 8px 12px; background: var(--green-soft); border-radius: var(--radius); }
 .upload-public-thought input { background: var(--card); border-color: var(--green-line); }
@@ -1746,12 +1746,10 @@ ${inDark([[
 
 /* Beside a jacket's heading the chip is centred on the heading's capitals,
    whatever the font: the heading says how tall its capitals are, the chip
-   is cut to its own, and it is raised by half the difference. Small caps
-   stand about four fifths as tall. */
+   is cut to its own, and it is raised by half the difference. */
 @property --row-cap { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
   .paper-jacket h4 { --row-cap: 1cap; }
-  .paper-jacket h4.kicker { --row-cap: 0.8cap; }
   .paper-jacket h4 .visibility-badge {
     display: inline-block;
     padding-block: 3.5px;
@@ -4433,8 +4431,10 @@ a.button:hover {
   padding: 0 6px;
 }
 
-.paper-notes {
-  margin-top: 14px;
+.paper-notes { margin-top: 14px; }
+/* A dig on a paper not kept follows the paper's own details, so a line
+   parts them; a kept paper's fields run on with no line between. */
+.paper-notes-unkept {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
@@ -4506,6 +4506,9 @@ a.button:hover {
   color: var(--vis-ink, var(--accent));
 }
 
+/* Every field of a jacket is headed alike. */
+.inline-ratings > h4,
+.inline-thought > h4,
 .paper-notes h4 {
   margin: 0 0 8px;
 }
