@@ -660,10 +660,11 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
     if (scannedPage(page) && found.length && found.every((f) => f.kind === "figure") && !extents.some((e) => e.fixed)) {
       const captions = paragraphs.map((p) => union(p.map(rectOf)));
       const own = new Set(paragraphs.flat());
-      // (A page read turned upright has no running head along its top: a
-      // label there, taken for one, is a label still.)
-      const heads: Rect[] = page.turned ? page.lines.filter((l) => l.furniture).map(rectOf) : [];
-      const labels: Rect[] = [...ground.pieces.filter((p) => p.text), ...heads];
+      // (A page read turned upright has the paper's margins at its sides
+      // and no running head along its top: every line of it that is no
+      // caption is a label, where the pieces leave out what stands in an
+      // upright page's margins.)
+      const labels: Rect[] = page.turned ? page.lines.filter((l) => !own.has(l)).map(rectOf) : ground.pieces.filter((p) => p.text);
       const beside = (c: Rect) => labels.some((p) => p.y1 > c.y0 - type.leading && p.y0 < c.y1 + type.leading && (p.x0 >= c.x1 || p.x1 <= c.x0));
       if (!ground.bounds.some((l) => !own.has(l)) && captions.every(beside)) {
         const middle = (r: Rect) => (r.y0 + r.y1) / 2;
