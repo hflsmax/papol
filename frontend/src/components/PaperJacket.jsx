@@ -1314,7 +1314,7 @@ export default function PaperJacket({
                     setEditingThought(true);
                   }}
                 >
-                  Say why it matters
+                  Why did you add it to your nook?
                 </button>
               )}
             </div>
