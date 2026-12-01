@@ -4,8 +4,8 @@ import { Browser } from '../../scripts/share-e2e/cdp.mjs';
 import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 
 // Pictures of a clip under a resting mouse, on the fixture paper: the
-// pointer on the clip, which brings its bar, and the pointer crossed to
-// the bar. The mouse is Chrome's own, so the page sees a real hover.
+// pointer on the clip, which brings its bar and its resize handle, and the
+// pointer crossed to each. The mouse is Chrome's own, so the page sees a real hover.
 //
 //   node scripts/clip-hover-shots.mjs <out dir> [name ...]
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 700)))";
@@ -18,6 +18,8 @@ const SHOTS = {
   rest: ['.paper-clip'],
   // …and crossed over the gap to the bar it brought.
   'on-bar': ['.paper-clip', '.clip-bar .item-action, .clip-bar button'],
+  // …or to the handle at its corner.
+  'on-handle': ['.paper-clip', '.clip-resize'],
 };
 
 const [outDir, ...asked] = process.argv.slice(2);

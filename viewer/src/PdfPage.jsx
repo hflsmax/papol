@@ -184,9 +184,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   const gestureRef = useRef(null);
   const draggedRef = useRef(false);
   const [floatViewport, setFloatViewport] = useState(null);
-  // A mouse resting on a clip brings its bar, as picking it does: the
-  // reader reaches for a clip to do something to it. A finger has no
-  // resting, so on touch the bar still comes with the tap that picks it.
+  // A mouse resting on a clip brings its bar and its resize handle, as
+  // picking it does, and they go when it leaves: resting picks nothing. A
+  // finger has no resting, so on touch they still come with the tap that
+  // picks the clip.
   const [hovered, setHovered] = useState(false);
   // Pointer movement is local to this one clip. Sending every pixel through
   // App rerendered every PDF page; the shared state only needs the result
@@ -547,10 +548,14 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
         ? (event) => telescope.hold(true, event)
         : (event) => { if (event.pointerType === 'mouse') setHovered(true); }}
       onPointerLeave={telescope ? (event) => telescope.hold(false, event) : () => setHovered(false)}
-      // Used, the bar a resting pointer brought picks its clip, so what it
-      // opened (a dig) stays when the pointer goes.
-      onPointerDownCapture={hovered && !selected && reachable
-        ? (event) => { if (event.target.closest?.('.clip-bar')) onSelect(); }
+      // Using the bar's buttons holds nothing: the bar goes with the
+      // pointer. A dig opened from it as a card of its own is the one
+      // exception, since the card is the bar's and would go with it: that
+      // picks the clip, so the dig is not lost to a pointer that wandered.
+      onClickCapture={hovered && !selected && reachable
+        ? (event) => {
+            if (event.target.closest?.('.clip-bar :is(.talk-pin, .thing-face)') && !project?.inMargin?.(clip.uuid)) onSelect();
+          }
         : undefined}
       onClick={readOnly && !project && !telescope ? undefined : (event) => {
         event.stopPropagation();
@@ -561,7 +566,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       {telescope?.tag && <span className="telescope-tag">{telescope.tag}</span>}
       <canvas ref={canvasRef} className="clip-canvas" />
       {bar}
-      {selected && !readOnly && (
+      {(selected || hovered) && !readOnly && (
         <span
           className="clip-resize"
           role="button"
