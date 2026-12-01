@@ -5843,6 +5843,9 @@ ${talkStyles}
   /* A paper opened from the Lounge on a narrow window: the paper alone,
      the bar's step back above it. */
   .room.has-jacket .desk-rail { display: none; }
+  /* The same in the nook: a jacket on a narrow window is the paper alone,
+     without the projects, shelves and boards. The mark leads back to them. */
+  .nook-desk:has(.paper-jacket) .desk-rail { display: none; }
   .desk-main { order: -1; }
   .desk-filter { position: static; flex-wrap: wrap; padding: 0; margin-bottom: var(--space-3); }
   /* The top of a phone: a project is one line, its faces at the right; the
