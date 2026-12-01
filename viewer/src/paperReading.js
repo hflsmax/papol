@@ -24,9 +24,11 @@ import { keepReading, keptReading } from './readingCache.js';
  * better words, and fetch them) is read from those words where Papol has
  * them. Where it has not, the paper is read from its own text now, and
  * the reading carries `better`: a promise of the reading from the better
- * words, once they are in, or of null.
+ * words, once they are in, or of null. A reading made from the better
+ * words carries `words`: a promise of them (the kept file), or of null,
+ * for the pages' own text to be laid from (ocrText.js).
  *
- * Resolves to { headings, analysis }, or null when cancelled.
+ * Resolves to { headings, analysis, scanned }, or null when cancelled.
  */
 export async function readPaper(doc, { cancelled = () => false, onProgress, words = null } = {}) {
   const started = performance.now();
@@ -36,6 +38,9 @@ export async function readPaper(doc, { cancelled = () => false, onProgress, word
     measure(started, doc, true);
     // A scan read from its own text may have better words by now.
     if (words && kept.scanned?.length && !kept.ocr) return { ...kept, better: betterReading(doc, null, kept.scanned, words, cancelled) };
+    // The reading is kept; the words it was made from are fetched again
+    // for the reader to select and search.
+    if (words && kept.scanned?.length && kept.ocr) return { ...kept, words: keptWords(kept.scanned, words) };
     return kept;
   }
   onProgress?.(0);
@@ -70,7 +75,20 @@ async function readWith(doc, pages, scanned, ocr, cancelled) {
   if (!read) return null;
   const paper = { headings: read.headings, analysis: viewerAnalysis(read.analysis), scanned, ocr: Boolean(ocr) };
   keepReading(doc, paper);
-  return paper;
+  // The words themselves go with the reading, and are not kept with it:
+  // the viewer lays them over the scanned pages (ocrText.js).
+  return ocr ? { ...paper, words: Promise.resolve(ocr) } : paper;
+}
+
+// The words a kept reading was made from, or null when they cannot be had
+// now (no network): the pages then keep the text the PDF has.
+async function keptWords(scanned, words) {
+  try {
+    const asked = await words.ask(scanned);
+    return asked?.status === 'ready' ? await words.fetch(asked.url) : null;
+  } catch {
+    return null;
+  }
 }
 
 // How often, and for how long, a scan's better words are waited for once

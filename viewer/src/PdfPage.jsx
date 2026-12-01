@@ -14,6 +14,7 @@ import { markViewerPerformance, measureViewerPerformance } from './performance.j
 import appLimits from '../../shared/appLimits.js';
 import { pdfjsReady } from './pdfRuntime.js';
 import { keepSelectionSteady } from './selectionEnd.js';
+import { ocrTextContent } from './ocrText.js';
 import { withinSpan } from './selectionInk.js';
 import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
@@ -570,6 +571,7 @@ function PdfPage({
   anchors,
   activeAnchorUuid,
   analysis,
+  ocrText,
   openReferenceUuid,
   onOpenReference,
   onFollowLink,
@@ -671,6 +673,9 @@ function PdfPage({
   // count that goes up whenever a new one is in, for the search highlights.
   const textLayerRef = useRef(null);
   const [textReady, setTextReady] = useState(0);
+  // This page's words as a better eye read them, when it is a scan that
+  // was: its text is laid from them, not from the PDF's own.
+  const words = ocrText?.pages.get(pageNumber) ?? null;
   // Whether the user's selection reaches into this page's text. A page that
   // holds it keeps its text layer, however far away the user scrolls:
   // taking the spans away, or rebuilding them, would drop the selection.
@@ -1108,9 +1113,11 @@ function PdfPage({
     if ((drawn?.doc !== doc && !selectedInk) || !host || !renderScale || !size.width) return undefined;
     const built = textLayerRef.current;
     // A layer holding the selection is kept as it is, however far the zoom
-    // has moved: a rebuild would drop the selection.
+    // has moved: a rebuild would drop the selection. One laid from the PDF's
+    // own text is laid again when a scan's better words come in.
     if (built?.doc === doc && (holdsSelection || (
-      renderScale / built.scale <= TEXT_RESCALE_LIMIT
+      built.words === words
+      && renderScale / built.scale <= TEXT_RESCALE_LIMIT
       && built.scale / renderScale <= TEXT_RESCALE_LIMIT))) return undefined;
     let cancelled = false;
     const queue = pageRenderQueue();
@@ -1126,13 +1133,17 @@ function PdfPage({
         // In particular, do not introduce marked-content wrapper items here:
         // they change rendered span indexes and make a correct match point at
         // an unrelated line.
-        const textContent = await page.getTextContent();
+        // A scanned page read by a better eye is given those words, each
+        // in its own box, in place of the text the scanner left (ocrText.js).
+        const textContent = words
+          ? ocrTextContent(words, page.getViewport({ scale: 1 }), ocrText.helpers)
+          : await page.getTextContent();
         if (cancelled) return;
         // Canvas rendering has already registered pdf.js's converted embedded
         // fonts under these internal names. Measure and lay out selectable text
         // with those same faces instead of generic serif/sans-serif fallbacks.
         // That keeps browser Range boxes on the glyph advances in the PDF.
-        for (const [fontName, style] of Object.entries(textContent.styles)) {
+        if (!words) for (const [fontName, style] of Object.entries(textContent.styles)) {
           style.fontFamily = `"${fontName}", ${style.fontFamily}`;
         }
         const layoutScale = renderScaleRef.current;
@@ -1172,7 +1183,8 @@ function PdfPage({
         const ratio = renderScaleRef.current / layoutScale;
         wrapper.style.transform = ratio === 1 ? '' : `scale(${ratio})`;
         wrapper.style.visibility = '';
-        textLayerRef.current = { layer, doc, scale: layoutScale, wrapper, container };
+        textLayerRef.current = { layer, doc, scale: layoutScale, wrapper, container, words };
+        if (holderRef.current) holderRef.current.dataset.textFrom = words ? 'ocr' : 'pdf';
         if (holderRef.current) holderRef.current.dataset.text = String(layoutScale);
         setTextReady((count) => count + 1);
         if (pageNumber === 1) {
@@ -1187,7 +1199,7 @@ function PdfPage({
       withdraw();
       textTaskRef.current?.cancel();
     };
-  }, [doc, pageNumber, near, drawn?.doc, renderScale, size.width, size.height, holdsSelection, selectedInk]);
+  }, [doc, pageNumber, near, drawn?.doc, renderScale, size.width, size.height, holdsSelection, selectedInk, words]);
 
   // A zoom scales the built layer with a transform, applied with the page's
   // new size: no layout at all, where changing pdf.js's scale variable
