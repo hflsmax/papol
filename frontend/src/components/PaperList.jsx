@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { updateBoard } from '../../../shared/api/boards.js';
 import { updatePaper, paperHref } from '../../../shared/api/papers.js';
-import { RatingSummary } from './Rating';
 import Avatar from './Avatar';
 import ReaderPop from './ReaderPop';
 import HintPop from './HintPop';
@@ -263,7 +262,6 @@ export default function PaperList({ papers, boards = [], isOwn, tags = [], shelv
                   </span>
                   <Effort effort={paper.effort} subject={paper.sha256} />
                 </p>
-                <RatingSummary paper={paper} compact />
               </div>
               {/* The users are the row's right-hand feature: who else
                   has this paper is the reason to look at a nook. Out of

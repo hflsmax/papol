@@ -614,8 +614,8 @@ export function shelfView(row) {
 // every list — what the replica cannot know starts empty, and a caller
 // that knows better fills it in.
 const PAPER_LISTS = [...new Set([...apiShapes.views.paper, ...apiShapes.views.paper_list])];
-// Whether others see a copy's thought, ratings, summary and tags.
-export const FIELD_VISIBILITY = ['thought_public', 'ratings_public', 'summary_public', 'tags_public'];
+// Whether others see a copy's thought, summary and tags.
+export const FIELD_VISIBILITY = ['thought_public', 'summary_public', 'tags_public'];
 
 export function paperView(row) {
   const paper = {

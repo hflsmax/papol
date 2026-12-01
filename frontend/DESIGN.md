@@ -520,7 +520,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Panel** — `.panel`: white card, `--line` border, `--radius`.
 - **Tinted card** — `--radius`, compact padding, tinted by visibility:
   `--green-soft` for public fields and `--accent-soft` for private ones.
-  Thought, ratings, summary and tags are either, by the user's choice, and
+  Thought, summary and tags are either, by the user's choice, and
   take the tint through `.vis-public` / `.vis-private` on their block;
   notes are always private. The tint matches the field's visibility badge,
   so a user can tell at a glance who sees what without reading the badges.
@@ -532,7 +532,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   communicates who can see its value. Apply the matching ink colour to the
   field label as a secondary cue.
 - **Visibility badge** — `public` (green-soft) / `private` (accent-soft)
-  chip beside a *heading* ("My ratings", "Summary"). A control that states
+  chip beside a *heading* ("My thought", "Summary"). A control that states
   its own meaning in a full sentence takes the tint alone — appending a
   badge to a sentence reads as if the word belongs to it. Where the user
   chooses, the badge is the switch (`VisibilityChip.jsx`, `.visibility-toggle`):
@@ -703,12 +703,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
 ## Voice
 
 Labels that *name* the user's own content say **my**: "My nook",
-"My ratings", "My expertise", "Add to my nook". The one exception is the
+"Add to my nook". The one exception is the
 thought, whose label asks its question instead: "Why it matters".
 
 Prose that *speaks to* the user says **you/your**: placeholders ("Your
 one-line reason for keeping this paper"), warnings ("your changes apply to this paper
-for every user"), confirmations ("Your ratings and notes will be
+for every user"), confirmations ("Your annotations will be
 deleted"), empty states, and notices.
 
 The test: if it is a heading or a button naming a thing that belongs to the

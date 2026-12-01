@@ -139,7 +139,7 @@ export function annotationOut(row: Row) {
 }
 
 // The canonical paper, merged with the viewer's own copy — summary,
-// ratings, display, anchors — when they have one. `file_url` is
+// display, anchors — when they have one. `file_url` is
 // where the PDF is fetched from, beside the `file_path` that names it:
 // the bucket's own address when it has one, so the viewer reads the
 // bytes from there and never through the Worker.
@@ -150,8 +150,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
     file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
     summary: null, thought: null, is_public: null, is_author: null,
-    rating_expertise: null, rating_reading: null, rating_liking: null,
-    thought_public: null, ratings_public: null, summary_public: null, tags_public: null,
+    thought_public: null, summary_public: null, tags_public: null,
     // Whether the viewer pinned their copy to the top of their nook.
     pinned: null,
     // Whether the viewer's digs on this paper are shown to their friends
@@ -165,7 +164,6 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     Object.assign(detail, {
       shelf_uuid: copy.shelf_uuid, copy_uuid: copy.uuid, summary: copy.summary, thought: copy.thought,
       is_public: Boolean(shelf?.is_public), digs_shown: Boolean(shelf?.is_public), is_author: Boolean(copy.is_author),
-      rating_expertise: copy.rating_expertise, rating_reading: copy.rating_reading, rating_liking: copy.rating_liking,
       ...visibilityOut(copy), pinned: Boolean(copy.pinned),
       tags: await all(db, `SELECT t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
         WHERE l.copy_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY lower(t.name)`, copy.uuid),

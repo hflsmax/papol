@@ -2,7 +2,7 @@
 // paper to a row.
 //
 // Nothing is kept for it. The room is read off what is already there: a
-// copy put on a public shelf, its thought and ratings (and when they last
+// copy put on a public shelf, its thought (and when it last
 // changed, copy_news), a dig and the posts in it, a board, a project
 // joined, a friendship made. So nothing private can make news, and taking
 // something private again takes its line out: every line is asked of the
@@ -30,19 +30,13 @@ const DAYS = 30;
 
 interface Line {
   user: unknown;
-  did: "added" | "thought" | "rated" | "dug" | "posted";
+  did: "added" | "thought" | "dug" | "posted";
   at: string;
   words?: string | null;
-  ratings?: { expertise: number | null; reading: number | null; liking: number | null } | null;
   dig?: { uuid: string; page: number | null; on: string | null; owner: unknown; post_count?: number; involved?: boolean };
 }
 
 const PUBLIC_SHELF = "JOIN shelves s ON s.uuid = c.shelf_uuid AND s.is_public = 1 AND s.deleted_at IS NULL";
-
-function ratingsOf(shown: ReturnType<typeof shownFields>) {
-  if (shown.rating_expertise == null && shown.rating_reading == null && shown.rating_liking == null) return null;
-  return { expertise: shown.rating_expertise, reading: shown.rating_reading, liking: shown.rating_liking };
-}
 
 // Whether anything in the room waits for this user: someone who asked
 // to be friends and has no answer yet, for as long as they have none,
@@ -73,10 +67,10 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     statement(env.DB,
       `SELECT c.*, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
        WHERE c.deleted_at IS NULL AND c.created_at > ? AND c.user_uuid IN ${people}`, since),
-    // A thought written or ratings given after the copy was added.
+    // A thought written after the copy was added.
     statement(env.DB,
-      `SELECT c.*, n.thought_at, n.rated_at, ${PERSON} FROM copy_news n JOIN copies c ON c.uuid = n.copy_uuid ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
-       WHERE c.deleted_at IS NULL AND (n.thought_at > ?1 OR n.rated_at > ?1) AND c.user_uuid IN ${people}`, since),
+      `SELECT c.*, n.thought_at, ${PERSON} FROM copy_news n JOIN copies c ON c.uuid = n.copy_uuid ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
+       WHERE c.deleted_at IS NULL AND n.thought_at > ? AND c.user_uuid IN ${people}`, since),
     // A friend's dig.
     statement(env.DB,
       `SELECT ${digOn}, (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count, ${PERSON}
@@ -120,13 +114,13 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     const key = `${c.user_uuid}:${c.paper_sha256}`;
     const after = later.get(key);
     const thoughtLater = after?.thought_at && !soon(c, after.thought_at);
-    const ratedLater = after?.rated_at && !soon(c, after.rated_at);
     let at = c.created_at as string;
-    for (const t of [after?.thought_at, after?.rated_at]) if (soon(c, t) && (t as string) > at) at = t as string;
-    if (after && !thoughtLater && !ratedLater) merged.add(key);
+    const t = after?.thought_at;
+    if (soon(c, t) && (t as string) > at) at = t as string;
+    if (after && !thoughtLater) merged.add(key);
     say(c.paper_sha256, {
       user: userPublic({ ...c, uuid: c.user_uuid }), did: "added", at,
-      words: thoughtLater ? null : shown.thought, ratings: ratedLater ? null : ratingsOf(shown),
+      words: thoughtLater ? null : shown.thought,
     });
   }
   for (const c of changed) {
@@ -134,8 +128,6 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     const shown = shownFields(c);
     const user = userPublic({ ...c, uuid: c.user_uuid });
     if (c.thought_at && (c.thought_at as string) > since && shown.thought) say(c.paper_sha256, { user, did: "thought", at: c.thought_at as string, words: shown.thought });
-    const ratings = ratingsOf(shown);
-    if (c.rated_at && (c.rated_at as string) > since && ratings) say(c.paper_sha256, { user, did: "rated", at: c.rated_at as string, ratings });
   }
   const owners = new Map<string, unknown>();
   for (const d of dug) {
