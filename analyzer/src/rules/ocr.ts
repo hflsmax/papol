@@ -1,9 +1,13 @@
 // A scanned page's words as a better eye read them (cloudflare/src/papers/ocr.ts):
 // Google's lines, each a box and its words, as fractions of the page. Here
 // they become the runs every rule reads, in place of the runs the scanner's
-// own OCR laid over the picture: one run a line, since Google's line is a
-// line of one column and never runs over a gutter (layout.ts keeps two
-// such runs level with each other apart).
+// own OCR laid over the picture: a line's runs are one line, since
+// Google's line is a line of one column and never runs over a gutter
+// (layout.ts keeps two such lines level with each other apart). Google
+// says nothing of bold or italic; each word takes that from the scanner's
+// own layer under it (facesOf), and a line is cut into runs where the
+// face changes, so a caption's bold "Table 1" and a statement's italic
+// "Definition:" are set apart as in a printed paper.
 //
 // A line's box is drawn round its ink, so how tall it is depends on what
 // the line spells: one with a capital and a "g" stands taller than one all
@@ -45,12 +49,12 @@ function boxSize(line: OcrLine, page: { height: number }): { size: number; below
   return { size: Math.max(0, (line.box[3] - line.box[1]) * page.height) / (above + below), below };
 }
 
-// One line as a run, in the page's points from its top-left: its words
+// One line as its runs, in the page's points from its top-left: its words
 // with the spaces Google read between them, and each character placed
 // inside its own word's box. A formula is read as text (latex.ts), and
 // the run says where it and its line reach down the page. `settled` is the size the paper's lines gave
 // this one together (sizesOf); without it the line's own box is believed.
-export function lineRuns(line: OcrLine, page: { width: number; height: number }, settled?: number): Run[] {
+export function lineRuns(line: OcrLine, page: { width: number; height: number }, settled?: number, faceOf?: (x0: number, x1: number, top: number, bottom: number) => Face): Run[] {
   const words = line.words.filter((w) => w[0] && w[2] > w[1]);
   const read = boxSize(line, page);
   if (!words.length || !(read.size > 0)) return [];
@@ -63,10 +67,14 @@ export function lineRuns(line: OcrLine, page: { width: number; height: number },
   const x = words[0][1] * page.width;
   let text = "";
   const offsets: number[] = [];
+  // Where each word's characters start, and the face it is set in.
+  const starts: number[] = [], faces: Face[] = [];
   words.forEach((entry, n) => {
     const [, x0, x1, glued] = entry;
     const word = formula(entry) ? plain(entry[0]) || "·" : entry[0];
     const from = x0 * page.width - x, width = (x1 - x0) * page.width;
+    starts.push(text.length);
+    faces.push(faceOf?.(x0 * page.width, x1 * page.width, top, bottom) ?? PLAIN);
     for (let i = 0; i < word.length; i += 1) offsets.push(from + (i * width) / word.length);
     text += word;
     // The space reaches from this word's end to the next one's start.
@@ -76,7 +84,43 @@ export function lineRuns(line: OcrLine, page: { width: number; height: number },
   // Boxes drawn a hair into each other set no character before the last.
   for (let i = 1; i < offsets.length; i += 1) offsets[i] = Math.max(offsets[i], offsets[i - 1]);
   const formulas = words.filter(formula).map((w) => ({ x0: w[1] * page.width, x1: w[2] * page.width, top: w[4]! * page.height, bottom: w[5]! * page.height }));
-  return [{ text, x, baseline, width: offsets[offsets.length - 1], size, font: OCR_FONT, bold: false, italic: false, offsets, whole: true, top, bottom, ...(formulas.length ? { formulas } : {}) }];
+  // One run for each stretch of words in one face, each with the space
+  // after it, so the next starts where it ends.
+  const runs: Run[] = [];
+  for (let n = 0; n < words.length;) {
+    let end = n + 1;
+    while (end < words.length && faces[end].bold === faces[n].bold && faces[end].italic === faces[n].italic) end += 1;
+    const a = starts[n], b = end < words.length ? starts[end] : text.length;
+    const from = x + offsets[a], to = x + offsets[b];
+    const inside = formulas.filter((f) => (f.x0 + f.x1) / 2 >= from && (f.x0 + f.x1) / 2 < to + (end < words.length ? 0 : 1));
+    runs.push({ text: text.slice(a, b), x: from, baseline, width: offsets[b] - offsets[a], size, font: OCR_FONT, bold: faces[n].bold, italic: faces[n].italic,
+      offsets: offsets.slice(a, b + 1).map((o) => o - offsets[a]), whole: true, top, bottom, ...(inside.length ? { formulas: inside } : {}) });
+    n = end;
+  }
+  return runs;
+}
+
+// A better eye reads the words and says nothing of the face they are set
+// in. The scanner's own reading does: its words are poor, but it laid
+// each where it saw it and in the face it saw, bold or italic. A word
+// takes the face most of its width lies under in that layer.
+export interface Face { bold: boolean; italic: boolean }
+const PLAIN: Face = { bold: false, italic: false };
+export function facesOf(own: Run[]): (x0: number, x1: number, top: number, bottom: number) => Face {
+  const styled = own.filter((r) => (r.bold || r.italic) && r.width > 0 && /\S/.test(r.text));
+  return (x0, x1, top, bottom) => {
+    if (!styled.length) return PLAIN;
+    let bold = 0, italic = 0;
+    for (const r of styled) {
+      const up = r.baseline - 0.7 * r.size, down = r.baseline + 0.2 * r.size;
+      if (Math.min(down, bottom) - Math.max(up, top) <= 0.5 * Math.min(down - up, bottom - top)) continue;
+      const over = Math.min(x1, r.x + r.width) - Math.max(x0, r.x);
+      if (over <= 0) continue;
+      if (r.bold) bold += over;
+      if (r.italic) italic += over;
+    }
+    return { bold: bold > 0.5 * (x1 - x0), italic: italic > 0.5 * (x1 - x0) };
+  };
 }
 
 // A box is no measure of a size to trust line by line: it is drawn a
@@ -133,7 +177,7 @@ export function withOcr(pages: Page[], ocr: Ocr | null | undefined): Page[] {
     return kept ? [{ page, lines: kept.lines }] : [];
   });
   const sizes = sizesOf(found);
-  const runs = new Map(found.map(({ page, lines }) => [page, lines.flatMap((line) => lineRuns(line, page, sizes.get(line)))]));
+  const runs = new Map(found.map(({ page, lines }) => { const faceOf = facesOf(page.runs); return [page, lines.flatMap((line) => lineRuns(line, page, sizes.get(line), faceOf))]; }));
   return pages.map((page) => (runs.get(page)?.length ? { ...page, runs: runs.get(page)! } : page));
 }
 

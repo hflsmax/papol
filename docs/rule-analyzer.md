@@ -40,10 +40,14 @@ gone.
   request, and keeps each page's lines and words beside the PDF as
   `uploads/<sha256>.ocr.json`), the viewer gives the rules those words as
   the page's runs in place of the text the scanner's OCR left in the PDF
-  (`withOcr`). Each of Google's lines is one run — its words with the
+  (`withOcr`). Each of Google's lines is one line — its words with the
   spaces Google read between them, every character placed inside its own
-  word's box — and two such runs level with each other across a gutter
-  stay two rows. A line's size and baseline are worked back from the box
+  word's box — and two such lines level with each other across a gutter
+  stay two rows. Google says nothing of bold or italic, which captions
+  ("**Table 1** Structure…"), statements ("*Definition:*") and headings
+  are known by; each word takes its face from the scanner's own layer
+  under it (`facesOf`), and a line is cut into runs where the face
+  changes. A line's size and baseline are worked back from the box
   round its ink, and the sizes are settled across the paper: the text at
   the one size most of it read at, a line near that size set in it, and
   only a real difference (a title, small print) left. The viewer asks for the words when a library paper is

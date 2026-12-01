@@ -140,6 +140,26 @@ test("a scanned page is read from the words kept for it; a printed page keeps it
   assert.deepEqual(withOcr(scan(), null), scan());
 });
 
+test("a word takes its face, bold or italic, from the scanner's own layer where that lies under it", () => {
+  const given = line("Definition: A standard machine is a finite set of", LEFT, 100);
+  const [word] = given.words;
+  // The scanner misread the word and still saw it slanted, where it stands.
+  const own = [
+    { text: "Dcfiniti0n:", x: word[1] * WIDTH + 0.4, baseline: 100.3, width: (given.words[1][2] - word[1]) * WIDTH - 0.6, size: 9, font: "Times-Italic", bold: false, italic: true },
+    { text: "A standard rnachine", x: given.words[2][1] * WIDTH, baseline: 100.2, width: 70, size: 9, font: "Times", bold: false, italic: false },
+    // A slanted line above it is no part of this one.
+    { text: "Remark", x: LEFT, baseline: 100 - LEADING, width: 200, size: 9, font: "Times-Italic", bold: false, italic: true },
+  ];
+  const [page] = withOcr([{ ...scan()[0], runs: own }], { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines: [given] }] });
+  assert.deepEqual(page.runs.map((run) => [run.text, run.italic, run.bold]), [["Definition: ", true, false], ["A standard machine is a finite set of", false, false]]);
+  const [lead, rest] = page.runs;
+  assert.ok(Math.abs(lead.x + lead.width - rest.x) < 0.01);
+  assert.equal(rest.offsets.length, rest.text.length + 1);
+  assert.ok(Math.abs(rest.x + rest.width - given.words[given.words.length - 1][2] * WIDTH) < 0.01);
+  // One line still, read as it is printed.
+  assert.deepEqual(buildLines(page).map((runs) => runs.map((run) => run.text).join("")), ["Definition: A standard machine is a finite set of"]);
+});
+
 test("the paper's lines are sized together: the text at one size, a title still larger", () => {
   const lines = [
     line("A Title Set Large", LEFT, 60, 0, 0.5, 16),
