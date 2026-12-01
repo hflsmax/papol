@@ -222,6 +222,7 @@ export default function PaperJacket({
       journal: paper.journal || '',
       year: paper.year || '',
       doi: paper.doi || '',
+      is_author: paper.is_author === true,
     });
     setMetadataFound(null);
     setEditMode('metadata');
@@ -422,6 +423,9 @@ export default function PaperJacket({
         journal: editData.journal || null,
         year: editData.year ? parseInt(editData.year) : null,
         doi: editData.doi || null,
+        // Whether I am an author is my copy's, not the paper's: sent only
+        // when I keep the paper and changed it.
+        ...(hasEntry && editData.is_author !== (paper.is_author === true) ? { is_author: editData.is_author } : {}),
       });
 
       setEditMode(null);
@@ -751,22 +755,6 @@ export default function PaperJacket({
       </div>
     </div>
   );
-  const authorCheck = hasEntry && (
-    <label
-      className="checkbox-row inline"
-      title="Marks your chip on this paper as an author"
-    >
-      <input
-        type="checkbox"
-        checked={paper.is_author === true}
-        onChange={(e) =>
-          handleInlineField('is_author', e.target.checked)
-        }
-      />
-      <span>I am an author</span>
-    </label>
-  );
-
   return (
     <div className="paper-jacket">
       {/* Editing the details takes over the page, and its Cancel is the
@@ -865,6 +853,16 @@ export default function PaperJacket({
               value={editData.authors}
               onChange={handleEditChange}
             />
+            {hasEntry && (
+              <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
+                <input
+                  type="checkbox"
+                  checked={editData.is_author === true}
+                  onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
+                />
+                <span>I am an author</span>
+              </label>
+            )}
           </div>
 
           <div className="form-row">
@@ -969,9 +967,6 @@ export default function PaperJacket({
               {authors.length > 0 && (
                 <div className="detail-authors-row">
                   <p className="authors">{authors.join(', ')}</p>
-                  {/* Sits level with the names it refers to, however many lines
-                      they run to — as the display controls do with the title. */}
-                  {authorCheck}
                 </div>
               )}
               <div className="metadata">
@@ -1186,8 +1181,6 @@ export default function PaperJacket({
                 <span className="own-tools-narrow">{ownTools(true)}</span>
               </div>
               {tagsField}
-              {nooksRow}
-              {authorCheck}
             </div>
           )}
 
@@ -1263,7 +1256,7 @@ export default function PaperJacket({
             </p>
           )}
 
-          {!(inBar && hasEntry) && nooksRow}
+          {nooksRow}
 
 
           {hasEntry && (

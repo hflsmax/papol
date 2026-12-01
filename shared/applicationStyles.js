@@ -194,10 +194,11 @@ ${commonStyles}
   .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
 }
 .paper-own-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
-.paper-own-row > .checkbox-row.inline { margin: 0; }
+.form-group > .checkbox-row.inline.author-check { margin-top: var(--space-2); }
 /* A kept paper's jacket opens on two rows that share both edges: the
    actions, with the pin and the bin at their far end; then where the paper
-   is filed (shelf, tags) and, at the far end, who else keeps it. */
+   is filed (shelf, tags). Who else keeps it has a quiet line of its own
+   under them. */
 .paper-actions-row { display: flex; align-items: flex-end; gap: var(--space-4); }
 .paper-actions-row > .paper-actions { flex: 1; min-width: 0; }
 /* The actions keep their even width while there is room and give it up,
@@ -216,12 +217,11 @@ ${commonStyles}
 .paper-actions-row + .paper-own-row { justify-content: flex-start; margin: var(--space-3) 0 var(--space-2); }
 /* The tags are a plain box like the shelf's, as wide as their chips and a
    few words more, with no tinted card round it. */
-.paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: 100%; margin: 0; }
+.paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 28rem); margin: 0; }
 .paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
 .paper-own-row > .paper-tags .tag-editor { min-height: 32px; border-color: var(--line-strong); }
 .paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
 .paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-soft); }
-.paper-own-row > .nooks-row { margin: 0 0 0 auto; }
 /* In the Mac jacket the tags' row follows the journal's line. */
 .metadata + .paper-own-row { margin-top: var(--space-2); }
 .app:has(.nook-desk) .way { gap: 0; }
@@ -1960,10 +1960,6 @@ ${inDark([[
   min-width: 0;
 }
 
-.detail-authors-row .checkbox-row {
-  flex: none;
-}
-
 .detail-toggle {
   flex: none;
   display: flex;
@@ -2569,7 +2565,6 @@ ${inDark([[
   .own-tools-narrow { display: contents; }
   .paper-own-row > .paper-tags { flex: 1 1 100%; }
   .paper-own-row > .paper-tags .tag-editor { min-height: 40px; }
-  .paper-own-row > .nooks-row { flex: 1; margin-left: 0; }
   .paper-own-row .paper-shelf-picker { flex: 1; min-width: 0; gap: var(--space-2); }
   .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: var(--fs-sm); }
   .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
