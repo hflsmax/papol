@@ -90,7 +90,8 @@ function namesIn(text: string): { name: string; start: number; end: number }[] {
 // example), so a figure's numbers are rules' only where they count up
 // from one, three or more, and the text says "rule" of one of them
 // (rule.scan.number).
-const NUMBER = /(?<![\p{L}\d)\]}])\((?<name>\d{1,2})\)/gu;
+// (Hard after another: a row's three labels read as one word, "(1)(2)(3)".)
+const NUMBER = /(?<![\p{L}\d\]}])\((?<name>\d{1,2})\)/gu;
 const RULES_NUMBERED = /(?<![\p{L}])[Rr]ules?(?:\s+is)?\s+\(\d{1,2}\)(?:[\s,)]*(?:and|through|to|or|[-–])?\s*\(\d{1,2}\))*/gu;
 // How many words in small letters a row headed by its number may have and
 // be a rule still, not a sentence ("(7) Since e typechecks, we must …").

@@ -236,8 +236,13 @@ function inColumnOf(line: Line, page: Page, type: ReturnType<typeof typeOf>): Li
 export function scannedTitle(line: Line, page: Page, title: string, type: ReturnType<typeof typeOf>): boolean {
   const letter = title.replace(/[^\p{L}]/gu, "");
   if (letter.length < 3 || title.includes(",") || line.x1 - line.x0 >= 0.75 * type.measure) return false;
-  const column = inColumnOf(line, page, type);
-  if (column.some((o) => Math.abs(o.baseline - line.baseline) <= 2)) return false;
+  // Its column, by what stands over and under it: a page's columns are
+  // not always where the paper's are (a first page with a box set beside
+  // its text, a book's odd and even pages).
+  const width = (l: Line) => l.x1 - l.x0;
+  const beside = inColumnOf(line, page, type).filter((o) => Math.abs(o.baseline - line.baseline) <= 2);
+  if (beside.some((o) => Math.max(o.x0 - line.x1, line.x0 - o.x1) < 3 * line.size)) return false;
+  const column = page.lines.filter((o) => o !== line && !o.furniture && Math.min(o.x1, line.x1) - Math.max(o.x0, line.x0) > 0.5 * Math.min(width(o), width(line)));
   if (letter === letter.toUpperCase()) return true;
   const text = title.trim();
   if (!/^\p{Lu}/u.test(text) || /[.;:!?]$/.test(text) || text.split(/\s+/).length > 10) return false;
