@@ -175,7 +175,9 @@ kind, puts a kind away at a press, and says what is under the pointer.
   entries. A marker is answered whole, as one citation: every entry it
   names, in print order, and a box for each line it is printed on — so
   "[3–5]" is one citation of three entries, and "Matsuda et al. 2007"
-  broken over a line is one citation with two boxes. On a scanned page a
+  broken over a line is one citation with two boxes. A range bracketed at
+  each end, "[12]–[17]", is one marker too, citing every entry from the
+  first to the last (`citation.bracket-range`). On a scanned page a
   bracketed number is also read as OCR may give it ("[ll]", "[22, 231.";
   `citation.bracket-scanned`). On a page read from Google's words, a
   lone bracketed number set against a letter or inside another bracket
