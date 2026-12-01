@@ -2269,6 +2269,12 @@ export default function App() {
     setTelescope(null);
     for (const { source, frame } of telescopeOf(link, page)) createClip({ page, source, frame, floating: false });
   };
+  // A telescope dragged off its mention is kept where it is let go: a clip
+  // of the rule that floats with the viewport.
+  const dragTelescope = (clip, frame) => {
+    setTelescope(null);
+    createClip({ page: clip.page, source: clip.source, frame, floating: true });
+  };
   useEffect(() => {
     if (!telescope) return undefined;
     const letGo = (e) => {
@@ -4350,6 +4356,7 @@ export default function App() {
   const pageShowTelescope = useEvent(showTelescope);
   const pageLetGoTelescope = useEvent(letGoTelescope);
   const pageKeepTelescope = useEvent(keepTelescope);
+  const pageDragTelescope = useEvent(dragTelescope);
   const pageSelectAnchor = useEvent(pointAtAnchor);
   const pageMoveAnchor = useEvent(moveAnchor);
   const pageDrawStroke = useEvent(drawStroke);
@@ -5324,6 +5331,7 @@ export default function App() {
               onShowTelescope={pageShowTelescope}
               onLetGoTelescope={pageLetGoTelescope}
               onKeepTelescope={pageKeepTelescope}
+              onDragTelescope={pageDragTelescope}
               telescope={telescope?.page === n ? telescope : null}
               onSelectAnchor={pageSelectAnchor}
               onMoveAnchor={pageMoveAnchor}

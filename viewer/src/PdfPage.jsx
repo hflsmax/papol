@@ -168,7 +168,7 @@ const boxStyle = (box) => ({
 
 // `telescope` is a clip of a named rule shown while its name is under the
 // pointer, not kept: the pointer may come onto it (`hold`), and pressed,
-// it leads to the rule. A clip's source may be on another page than the
+// it leads to the rule. Dragged, it is kept where it is let go (`keep`). A clip's source may be on another page than the
 // clip sits on (`source.page`): a rule brought to where it is cited.
 function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onChange, onCommit, onRemove, onSelect, onSend }) {
   const rootRef = useRef(null);
@@ -400,6 +400,21 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     event.stopPropagation();
     const gesture = gestureRef.current;
     gestureRef.current = null;
+    // A telescope dragged is kept where it is let go, as a clip that floats
+    // with the viewport: its frame as a fraction of the reading pane.
+    if (telescope && gesture && draggedRef.current && rootRef.current) {
+      const element = rootRef.current.getBoundingClientRect();
+      const pane = rootRef.current.closest('.pages').getBoundingClientRect();
+      const w = Math.min(0.9, element.width / pane.width);
+      const h = Math.min(0.9, element.height / pane.height);
+      telescope.keep(clip, {
+        x: Math.min(1 - w, Math.max(0, (element.left - pane.left) / pane.width)),
+        y: Math.min(1 - h, Math.max(0, (element.top - pane.top) / pane.height)),
+        w,
+        h,
+      });
+      return;
+    }
     if (gesture?.kind === 'move' && rootRef.current) {
       setLiveFrame(draggedRef.current ? gesture.lastFrame : gesture.frame);
       rootRef.current.style.transform = '';
@@ -523,10 +538,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       // move, so here it is simply part of the page — picked out, with a
       // project on, only to say whose it is.
       title={telescope ? undefined : readOnly ? (clip.user ? `${clip.user.display_name}’s clipped view` : 'A clipped view of this paper') : 'Drag clipped view'}
-      onPointerDown={readOnly ? undefined : (event) => begin(event, 'move')}
-      onPointerMove={readOnly ? undefined : move}
-      onPointerUp={readOnly ? undefined : finish}
-      onPointerCancel={readOnly ? undefined : finish}
+      onPointerDown={readOnly && !telescope ? undefined : (event) => begin(event, 'move')}
+      onPointerMove={readOnly && !telescope ? undefined : move}
+      onPointerUp={readOnly && !telescope ? undefined : finish}
+      onPointerCancel={readOnly && !telescope ? undefined : finish}
       onPointerEnter={telescope ? (event) => telescope.hold(true, event) : undefined}
       onPointerLeave={telescope ? (event) => telescope.hold(false, event) : undefined}
       onClick={readOnly && !project && !telescope ? undefined : (event) => {
@@ -573,6 +588,7 @@ function PdfPage({
   onShowTelescope,
   onLetGoTelescope,
   onKeepTelescope,
+  onDragTelescope,
   telescope = null,
   terms = EMPTY_TERMS,
   onSelectAnchor,
@@ -2647,7 +2663,7 @@ function PdfPage({
           clip={clip}
           doc={doc}
           readOnly
-          telescope={{ ...telescope, tag, hold: holdTelescope }}
+          telescope={{ ...telescope, tag, hold: holdTelescope, keep: (kept, frame) => onDragTelescope(kept, frame) }}
           selected={false}
           onSelect={() => onFollowLink(spot)}
         />
