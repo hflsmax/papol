@@ -84,6 +84,20 @@ function namesIn(text: string): { name: string; start: number; end: number }[] {
   return [...folded.matchAll(NAME)].map((m) => ({ name: m.groups!.name, start: m.index!, end: m.index! + m[0].length })).filter((n) => !NO_NAME.test(n.name));
 }
 
+// A rule known by a number: "(4)" at the head of its row in a figure of
+// reduction rules, cited as "rule (4)", "rules (6) through (9)". A number
+// in brackets is much else too (an equation's, a step's in a worked
+// example), so a figure's numbers are rules' only where they count up
+// from one, three or more, and the text says "rule" of one of them
+// (rule.scan.number).
+const NUMBER = /(?<![\p{L}\d)\]}])\((?<name>\d{1,2})\)/gu;
+const RULES_NUMBERED = /(?<![\p{L}])[Rr]ules?(?:\s+is)?\s+\(\d{1,2}\)(?:[\s,)]*(?:and|through|to|or|[-–])?\s*\(\d{1,2}\))*/gu;
+// How many words in small letters a row headed by its number may have and
+// be a rule still, not a sentence ("(7) Since e typechecks, we must …").
+const HEADED = 4;
+const smallWords = (text: string) => (alike(text).match(/(?<![\p{L}\d])[a-z]{3,}(?![\p{L}\d])/gu) ?? []).length;
+const numbersIn = (text: string, from = 0) => [...text.matchAll(NUMBER)].map((m) => ({ name: m.groups!.name, start: from + m.index!, end: from + m.index! + m[0].length }));
+
 export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[], trace: Trace): { rules: Rule[]; links: DocumentLink[]; pages: Set<number> } {
   const pages = new Set(layout.pages.filter((page) => scannedPage(page)).map((page) => page.number));
   const none = { rules: [], links: [], pages };
@@ -102,9 +116,56 @@ export function findScannedRules(layout: Layout, skip: Set<Line>, flows: Flow[],
       }
     }
   }
+  // The numbers set as labels: on such lines too, or heading a row with
+  // a word or two in it ("(4) fix f(x:τ).e ↦ …"), counting up from one
+  // down the page and along each row, each no further from the last than
+  // two names of one figure stand.
+  const counts: Label[][] = [];
+  for (const page of layout.pages) {
+    if (!pages.has(page.number)) continue;
+    const found: Label[] = [];
+    for (const line of page.lines) {
+      if (line.furniture || skip.has(line)) continue;
+      if (prose(line.text) && !(/^\s*\(\d{1,2}\)/.test(line.text) && smallWords(line.text) <= HEADED)) continue;
+      const reach = reachOf(line);
+      for (const n of numbersIn(line.text)) {
+        if (inSentence(line.text, n.start, n.end)) continue;
+        found.push({ line, ...n, x0: xAt(line, n.start), x1: xAt(line, n.end - 1, true), middle: (reach.top + reach.bottom) / 2 });
+      }
+    }
+    const level = (a: Label, b: Label) => Math.abs(a.middle - b.middle) <= 0.6 * Math.max(a.line.size, b.line.size);
+    found.sort((a, b) => (level(a, b) ? a.x0 - b.x0 : a.middle - b.middle));
+    // Every "(1)" may open a count; a number goes on the latest count
+    // that waits for it (a figure's "(4)", not the example's above it).
+    const open: Label[][] = [];
+    for (const l of found) {
+      if (l.name === "1") { open.push([l]); continue; }
+      const count = [...open].reverse().find((c) => Number(l.name) === c.length + 1 && l.middle - c[c.length - 1].middle <= FIGURE * Math.max(l.line.size, c[c.length - 1].line.size));
+      count?.push(l);
+    }
+    counts.push(...open.filter((c) => c.length >= 3));
+  }
+  // The numbers the text cites as rules, and the figures that count as
+  // far as it cites: "rule (9)" is none of a worked example's three steps.
+  const said: { flow: Flow; start: number; end: number; name: string }[] = [];
+  if (counts.length) {
+    for (const flow of flows) {
+      for (const rules of flow.text.matchAll(RULES_NUMBERED)) {
+        for (const n of numbersIn(rules[0], rules.index!)) {
+          const at = flow.at[n.start];
+          if (!at || !pages.has(at.line.page) || counts.some((c) => c.some((l) => l.line === at.line && l.start === at.char))) continue;
+          said.push({ flow, ...n });
+        }
+      }
+    }
+  }
+  const furthest = Math.max(0, ...said.map((m) => Number(m.name)));
+  const numbered = furthest ? counts.filter((c) => c.length >= furthest).flat() : [];
+  labels.push(...numbered);
   if (!labels.length) return none;
   // The names the text cites: in brackets, in running text.
   const cited = new Map<string, { flow: Flow; start: number; end: number; name: string }[]>();
+  if (numbered.length) for (const m of said) cited.set(m.name, [...cited.get(m.name) ?? [], m]);
   for (const flow of flows) {
     for (const n of namesIn(flow.text)) {
       const at = flow.at[n.start];

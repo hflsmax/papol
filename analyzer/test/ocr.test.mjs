@@ -11,10 +11,10 @@ import * as esbuild from "esbuild";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(os.tmpdir(), `papol-rules-ocr-${process.pid}.mjs`);
 await esbuild.build({
-  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages, scannedPagesIn } from "./ocr"; export { buildLines } from "./layout"; export { plain } from "./latex";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
+  stdin: { contents: 'export { analyzePages } from "./paper"; export { lineRuns, withOcr, scannedPages, scannedPagesIn, unturned } from "./ocr"; export { buildLines } from "./layout"; export { plain } from "./latex";', resolveDir: path.join(here, "../src/rules"), loader: "ts" },
   outfile: out, bundle: true, platform: "node", format: "esm", logLevel: "error",
 });
-const { analyzePages, lineRuns, withOcr, scannedPages, scannedPagesIn, buildLines, plain } = await import(pathToFileURL(out).href);
+const { analyzePages, lineRuns, withOcr, scannedPages, scannedPagesIn, unturned, buildLines, plain } = await import(pathToFileURL(out).href);
 
 const WIDTH = 612, HEIGHT = 792, LEFT = 40, RIGHT = 320, MEASURE = 250, LEADING = 10.3, SIZE = 9;
 const rowsOf = (page) => buildLines(page).map((runs) => runs.map((run) => run.text).join(" | "));
@@ -226,6 +226,19 @@ test("a page printed sideways is read turned upright, and what is found on it is
   assert.ok(four.y + four.h > 0.85 && three.y + three.h > 0.85, JSON.stringify([three, four]));
 });
 
+test("a box on a page read turned upright goes back onto the paper, whichever way the page was turned", () => {
+  // A box near the upright page's top-left corner, wider than tall.
+  const box = { x: 0.1, y: 0.2, w: 0.3, h: 0.1, page: 2 };
+  const near = (got, want) => Object.keys(want).every((k) => Math.abs(got[k] - want[k]) < 1e-9);
+  // Tops to the paper's left: the upright top-left is the paper's bottom-left.
+  assert.ok(near(unturned(box, "left"), { x: 0.2, y: 0.6, w: 0.1, h: 0.3, page: 2 }));
+  // Tops to its right: the upright top-left is the paper's top-right.
+  assert.ok(near(unturned(box, "right"), { x: 0.7, y: 0.1, w: 0.1, h: 0.3, page: 2 }));
+  // Upside down: the opposite corner, the same shape.
+  assert.ok(near(unturned(box, "down"), { x: 0.6, y: 0.7, w: 0.3, h: 0.1, page: 2 }));
+  assert.deepEqual(unturned(box, undefined), box);
+});
+
 test("only a paper that is mostly scans has scanned pages to send", () => {
   const printed = (number) => ({ number, width: WIDTH, height: HEIGHT, runs: [], drawn: [], text: "" });
   assert.deepEqual(scannedPages(scan()), [1]);
@@ -289,6 +302,60 @@ test("a scan's rules are read from their names in brackets, and the text cites t
   assert.ok((variable.x + variable.w) * WIDTH <= constant.x * WIDTH + 5 && constant.x > variable.x);
   const cited = analysis.links.filter((l) => found.some((f) => f.key === l.float)).map((l) => [l.label, found.find((f) => f.key === l.float).label]);
   assert.deepEqual(cited, [["(A1)", "(A1)"], ["(A3)", "(A3)"], ["(var)", "(var)"], ["(const)", "(const)"], ["(A1)", "(A1)"]]);
+});
+
+test("a scan's rules known by number count up from one, and the text cites them as rules (rule.scan.number)", () => {
+  // A worked example's three steps, then a figure of five reduction rules:
+  // three on its first row, one headed by its number with words in it,
+  // one alone on its line beside its formula.
+  const rules = (top) => [
+    line("(1)", RIGHT, top), line("→ [ho(3)]", RIGHT + 30, top),
+    line("(2)", RIGHT, top + 12), line("→ [ho(4)]", RIGHT + 30, top + 12),
+    line("(3)", RIGHT, top + 24), line("→ [ho(5)]", RIGHT + 30, top + 24),
+    ...paragraph(RIGHT, top + 110, [
+      "Step (1) uses the host function and step (3) allows the",
+      "embedded code to run as the typing context of each maps",
+    ]),
+    line("(1)", RIGHT, top + 200), line("e ↦ e'", RIGHT + 24, top + 200), line("(2)", RIGHT + 90, top + 200), line("v e ↦ v e'", RIGHT + 114, top + 200),
+    line("(3)", RIGHT + 180, top + 200), line("[e] ↦ [e']", RIGHT + 204, top + 200),
+    line("(4) fix f(x:τ).e ↦ λx:τ. {fix f(x:τ).e/f}e", RIGHT, top + 214),
+    line("(5)", RIGHT, top + 228), line("[c] ↦ c", RIGHT + 60, top + 228),
+    ...paragraph(RIGHT, top + 250, [
+      "Rules (1), (2) and (4) establish a typical semantics and",
+      "rule (3) allows evaluation inside as the most interesting",
+      "rule is (5), which is really what the structure of all the",
+      "interactive agents which we formalize in the language itself",
+    ]),
+  ];
+  const { analysis } = analyzePages(withOcr(scan(), ocrPaper(rules)));
+  const found = analysis.floats.filter((f) => f.kind === "rule");
+  // The figure that counts as far as the text cites, not the example.
+  assert.deepEqual(found.map((f) => f.label), ["(1)", "(2)", "(3)", "(4)", "(5)"]);
+  assert.ok(found.every((f) => f.y * HEIGHT > 300), JSON.stringify(found.map((f) => f.y * HEIGHT)));
+  const [one, two, , four] = found;
+  assert.ok((one.x + one.w) * WIDTH <= two.x * WIDTH + 5 && (one.x + one.w) * WIDTH > RIGHT + 40);
+  assert.ok(four.w * WIDTH > 100);
+  const cited = analysis.links.filter((l) => found.some((f) => f.key === l.float)).map((l) => l.label);
+  assert.deepEqual(cited, ["(1)", "(2)", "(4)", "(3)", "(5)"]);
+});
+
+test("a scan's heading set clear of the text above it and run on to its paragraph is known by its words (section.scanned)", () => {
+  // A magazine's page with no face to go by: each heading a leading and
+  // more under the paragraph before it, its own paragraph hard under it.
+  const lines = [];
+  let y = 60;
+  const block = (x, heading, more = []) => {
+    for (const text of [heading, ...more]) { lines.push(line(text, x + 12, y)); y += LEADING; }
+    lines.push(...paragraph(x, y)); y += 5 * LEADING + 16;
+  };
+  lines.push(...paragraph(LEFT, y)); y += 5 * LEADING + 16;
+  block(LEFT, "Introduction");
+  block(LEFT, "Programming and the Programmers'", ["Knowledge"]);
+  block(LEFT, "Ryle's Notion of Theory");
+  // A paragraph's short first line after as much blank is no title.
+  block(LEFT, "In the present discussion");
+  const { headings } = analyzePages(withOcr(scan(), { version: 1, engine: "google-document-ocr", pages: [{ number: 1, lines }] }));
+  assert.deepEqual(headings.map((h) => h.title), ["Introduction", "Programming and the Programmers' Knowledge", "Ryle's Notion of Theory"]);
 });
 
 test("a formula in LaTeX is read as the text it prints, a command run into the next letter included (latex.ts)", () => {

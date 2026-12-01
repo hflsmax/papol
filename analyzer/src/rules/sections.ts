@@ -8,7 +8,7 @@ import type { DocumentLink } from "../../../cloudflare/src/papers/reading";
 import { typeOf, type Found } from "./floats";
 import { citedAway } from "./cited";
 import { boxesOf, scannedPage, type Flow, type Layout, type Line } from "./layout";
-import { MENTION_CITED, MENTION_SECTION, SECTION_HEADING, SECTION_HEADING_LEAD, SECTION_HEADING_STYLE, SECTION_NOT_RUNNING_HEAD, SECTION_ROMAN, SECTION_SPLIT_NUMBER } from "./registry";
+import { MENTION_CITED, MENTION_SECTION, SECTION_HEADING, SECTION_HEADING_LEAD, SECTION_HEADING_STYLE, SECTION_NOT_RUNNING_HEAD, SECTION_ROMAN, SECTION_SPLIT_NUMBER, SECTION_UNNUMBERED_NAME } from "./registry";
 import type { Trace } from "./trace";
 
 const keyOf = (number: string) => `section\n${number.toLowerCase()}`;
@@ -247,8 +247,19 @@ export function scannedTitle(line: Line, page: Page, title: string, type: Return
   const above = column.filter((o) => o.baseline < line.baseline - 2), below = column.filter((o) => o.baseline > line.baseline + 2);
   const nearestAbove = above.length ? Math.max(...above.map((o) => o.baseline)) : -Infinity;
   const nearestBelow = below.length ? Math.min(...below.map((o) => o.baseline)) : Infinity;
-  return line.baseline - nearestAbove >= clear && nearestBelow - line.baseline >= clear && nearestBelow < Infinity;
+  if (line.baseline - nearestAbove >= clear && nearestBelow - line.baseline >= clear && nearestBelow < Infinity) return true;
+  // Or run on: a magazine sets a heading clear of the text above it and
+  // hard on the paragraph it heads. Its words then say it is one: a
+  // section's common name, or a title's capitals ("Ryle's Notion of
+  // Theory", every word of four letters or more with one).
+  const words = text.split(/\s+/);
+  const titled = SECTION_UNNUMBERED_NAME.pattern!.test(text)
+    || (words.length >= 2 && words.every((w) => w.replace(/[^\p{L}]/gu, "").length < 4 || /^[^\p{L}]*\p{Lu}/u.test(w)) && words.filter((w) => /^[^\p{L}]*\p{Lu}/u.test(w)).length >= 2);
+  return titled && nearestAbove > -Infinity && line.baseline - nearestAbove >= RUN_ON * type.leading && nearestBelow - line.baseline <= 1.25 * type.leading;
 }
+// How far under the text above it, in leadings, a heading run on to its
+// paragraph stands at least: more than a paragraph is set off by.
+const RUN_ON = 1.5;
 
 // A page's lines as headings are looked for in them: each line, except
 // that a line that is only a section number is read with the line level
