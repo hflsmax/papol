@@ -127,6 +127,9 @@ ${fileDropStyles}
 /* Over a clip, above its top edge at its right. */
 .paper-clip.theirs { cursor: default; }
 .clip-bar { position: absolute; z-index: 2; right: -1px; bottom: calc(100% + 6px); }
+/* The gap between a clip and its bar counts as the bar, so a pointer
+   resting on the clip can cross to the bar it brought. */
+.clip-bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }
 /* Over an anchor: centred above its pin. */
 /* Scaled back while a zoom stretches the page, so it keeps its size (--unzoom, set with the stretch). */
 .anchor-bar { position: absolute; transform: translate(-50%, calc(-100% - 20px)) scale(var(--unzoom, 1)); transform-origin: 50% 100%; z-index: 4; }
