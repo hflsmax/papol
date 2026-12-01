@@ -201,6 +201,8 @@ ${commonStyles}
 .paper-own-row > .paper-tags { flex: 1 1 18rem; display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; }
 .paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
 .paper-own-row > .paper-tags .tag-editor { min-height: 32px; border-color: var(--line-strong); }
+/* In the Mac jacket the tags' row follows the journal's line. */
+.metadata + .paper-own-row { margin-top: var(--space-2); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }

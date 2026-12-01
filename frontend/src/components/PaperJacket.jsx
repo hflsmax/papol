@@ -954,6 +954,9 @@ export default function PaperJacket({
                   </a>
                 )}
               </div>
+              {/* Here the shelf sits by the title and the author's tick by the
+                  names, so the tags have the row to themselves. */}
+              {hasEntry && <div className="paper-own-row">{tagsField}</div>}
             </>
           )}
 
