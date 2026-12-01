@@ -4433,8 +4433,10 @@ a.button:hover {
   padding: 0 6px;
 }
 
-.paper-notes {
-  margin-top: 14px;
+.paper-notes { margin-top: 14px; }
+/* A dig on a paper not kept follows the paper's own details, so a line
+   parts them; a kept paper's fields run on with no line between. */
+.paper-notes-unkept {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }

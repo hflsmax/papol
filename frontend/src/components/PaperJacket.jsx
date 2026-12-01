@@ -1249,7 +1249,7 @@ export default function PaperJacket({
         </div>
       )}
 
-      {/* Below the separator, what the user keeps of the paper: summary,
+      {/* Next, what the user keeps of the paper: summary,
           tags and their dig. The dig is theirs alone; summary and tags, like
           the thought and ratings above, are whichever their chip says. */}
       {hasEntry && editMode !== 'metadata' && (
