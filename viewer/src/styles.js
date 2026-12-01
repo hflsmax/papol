@@ -2033,9 +2033,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   font: 600 6.5px/8px var(--font-ui);
 }
 .debug-link.lit > .debug-tag { background: var(--kind); font: 600 8px/11px var(--font-ui); z-index: 1; }
-/* An entry of the bibliography is set hard under the last: its number
-   stands beside it, in the margin. */
-.debug-found[data-debug-kind='reference'] > .debug-tag { left: auto; right: 100%; bottom: auto; top: -1.5px; border-radius: 2px 0 0 2px; }
 /* At the line's far end, clear of the tab of a section's own box. */
 .debug-heading > .debug-tag { left: auto; right: 2px; border-radius: 2px 2px 0 0; }
 

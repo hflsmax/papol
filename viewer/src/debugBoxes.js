@@ -1,7 +1,7 @@
 /**
  * What debug mode draws (DebugLayer.jsx): everything the analyzer read on
- * a paper, as marks on its pages. A thing found (a figure, a rule, a
- * heading, a reference) is a box in its kind's colour; a link to it (a
+ * a paper that the viewer uses, as marks on its pages. A thing found (a
+ * figure, a rule, a heading) is a box in its kind's colour; a link to it (a
  * mention in the text, a citation) is a patch of the same colour, and
  * names what it leads to. Pure, so it is tested apart from the page.
  */
@@ -17,7 +17,9 @@ export const DEBUG_KINDS = [
   { id: 'section', name: 'Section headings', color: '#1e6fd9', links: 'links' },
   { id: 'heading', name: 'Outline headings', color: '#00838f', links: null },
   { id: 'footnote', name: 'Footnotes', color: '#6d6d6d', links: 'markers' },
-  { id: 'reference', name: 'References', color: '#ef6c00', links: 'citations' },
+  // A reference has no box of its own: the viewer uses only where it
+  // begins. Its citations are what is drawn.
+  { id: 'citation', name: 'Citations', color: '#ef6c00', links: null },
 ];
 
 // The analysis's kinds, by the kind drawn. Anything else it finds that
@@ -77,22 +79,7 @@ export function debugMarks(analysis) {
     }
   }
 
-  const references = new Map();
-  for (const reference of analysis.references || []) {
-    counts.reference.found += 1;
-    references.set(reference.uuid, reference);
-    const name = `#${reference.index + 1}`;
-    const title = ['reference', name, reference.raw].filter(Boolean).join(' · ');
-    const boxes = (reference.boxes || []).filter(whole);
-    boxes.forEach((box, at) => {
-      put(box.page, { kind: 'reference', role: 'found', ...boxOf(box), tag: at === 0 ? name : null, title, id: `b:${reference.uuid}`, targets: [] });
-    });
-    // A reading kept from before an entry had a box says only where it
-    // begins: a short stroke there.
-    if (!boxes.length && reference.page != null && Number.isFinite(reference.y)) {
-      put(reference.page, { kind: 'reference', role: 'heading', x: 0, y: reference.y, w: 1, h: 0, tag: name, title, id: `b:${reference.uuid}`, targets: [] });
-    }
-  }
+  const references = new Map((analysis.references || []).map((reference) => [reference.uuid, reference]));
 
   for (const link of analysis.links || []) {
     const float = floats.get(link.float_uuid);
@@ -113,18 +100,18 @@ export function debugMarks(analysis) {
   for (const citation of analysis.citations || []) {
     const cited = (citation.reference_uuids || []).map((uuid) => references.get(uuid)).filter(Boolean);
     if (!cited.length) continue;
-    counts.reference.links += 1;
+    counts.citation.found += 1;
     const names = cited.map((reference) => `#${reference.index + 1}`);
     const tag = `→ ${names.length > 3 ? `${names.slice(0, 3).join(' ')} +${names.length - 3}` : names.join(' ')}`;
     const pages = [...new Set(cited.map((reference) => reference.page).filter((page) => page != null))];
     const boxes = (citation.boxes || []).filter(whole);
     boxes.forEach((box, at) => {
       put(box.page, {
-        kind: 'reference', role: 'link', ...boxOf(box),
+        kind: 'citation', role: 'link', ...boxOf(box),
         tag: at === 0 ? tag : null,
         title: `“${citation.label ?? ''}” → reference ${names.join(', ')}${pages.length ? `, page ${pages.join(', ')}` : ''}${citation.inferred ? ' (read from its number)' : ''}`,
         id: null, targets: cited.map((reference) => `b:${reference.uuid}`),
-        to: at === 0 ? cited.flatMap((reference) => (reference.boxes || []).filter((b) => b.page === box.page && whole(b)).slice(0, 1).map(boxOf)) : [],
+        to: [],
         guessed: Boolean(citation.inferred),
       });
     });

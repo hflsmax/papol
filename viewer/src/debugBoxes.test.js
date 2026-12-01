@@ -5,9 +5,8 @@ import { debugMarks, lineTo, litBy, markAt } from './debugBoxes.js';
 const analysis = () => ({
   status: 'ready',
   references: [
-    { uuid: 'b0', index: 0, raw: 'A. Author. The Cited Work.', page: 2, y: 0.5, boxes: [{ page: 2, x: 0.1, y: 0.5, w: 0.8, h: 0.04 }] },
-    { uuid: 'b1', index: 1, raw: 'B. Author. Another.', page: 2, y: 0.9, boxes: [{ page: 2, x: 0.1, y: 0.9, w: 0.8, h: 0.04 }, { page: 3, x: 0.1, y: 0.1, w: 0.8, h: 0.02 }] },
-    { uuid: 'b2', index: 2, raw: 'Kept before entries had boxes.', page: 3, y: 0.2 },
+    { uuid: 'b0', index: 0, raw: 'A. Author. The Cited Work.', page: 2, y: 0.5 },
+    { uuid: 'b1', index: 1, raw: 'B. Author. Another.', page: 2, y: 0.9 },
   ],
   citations: [
     { reference_uuids: ['b0', 'b1'], label: '[1, 2]', inferred: false, boxes: [{ page: 2, x: 0.3, y: 0.2, w: 0.05, h: 0.01 }] },
@@ -32,20 +31,21 @@ test('every thing found and every link to one is a mark on its page', () => {
   assert.deepEqual(counts.figure, { found: 1, links: 1 });
   assert.deepEqual(counts.rule, { found: 1, links: 1 });
   assert.deepEqual(counts.statement, { found: 2, links: 0 });
-  assert.deepEqual(counts.reference, { found: 3, links: 2 });
+  assert.deepEqual(counts.citation, { found: 2, links: 0 });
   assert.deepEqual(counts.heading, { found: 1, links: 0 });
   const first = byPage.get(1);
   assert.deepEqual(first.map((m) => [m.kind, m.role, m.tag]), [
     ['figure', 'found', 'Fig. 1'],
     ['rule', 'found', '(A3)'],
     ['figure', 'link', '→ Fig. 1'],
-    ['reference', 'link', '→ #2'],
+    ['citation', 'link', '→ #2'],
     ['heading', 'heading', 'H1 1 Introduction'],
   ]);
   // A definition read whole is drawn twice: its line, and all of it.
   assert.deepEqual(byPage.get(2).filter((m) => m.id === 'f:d0').map((m) => m.role), ['found', 'whole']);
-  // An entry carried over a page is a box on each; one kept without boxes is a stroke where it begins.
-  assert.deepEqual(byPage.get(3).map((m) => [m.id, m.role, m.tag]), [['b:b1', 'found', null], ['b:b2', 'heading', '#3']]);
+  // A reference is not drawn: only its citations are.
+  assert.equal(byPage.has(3), false);
+  assert.equal(byPage.get(2).some((m) => m.id?.startsWith('b:')), false);
 });
 
 test('a link says where it leads, and is drawn to a target on its own page', () => {
@@ -55,10 +55,10 @@ test('a link says where it leads, and is drawn to a target on its own page', () 
   const rule = byPage.get(2).find((m) => m.role === 'link' && m.kind === 'rule');
   assert.equal(rule.tag, '→ (A3) p.1');
   assert.deepEqual(rule.to, []);
-  const cite = byPage.get(2).find((m) => m.role === 'link' && m.kind === 'reference');
+  const cite = byPage.get(2).find((m) => m.kind === 'citation');
   assert.equal(cite.tag, '→ #1 #2');
-  assert.equal(cite.to.length, 2);
-  assert.equal(byPage.get(1).find((m) => m.kind === 'reference').guessed, true);
+  assert.deepEqual(cite.to, []);
+  assert.equal(byPage.get(1).find((m) => m.kind === 'citation').guessed, true);
 });
 
 test('what is under the pointer lights what it leads to and what leads to it', () => {
