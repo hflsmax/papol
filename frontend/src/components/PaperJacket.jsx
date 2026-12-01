@@ -629,8 +629,8 @@ export default function PaperJacket({
       )}
     </span>
   );
-  // The pin and the bin, at the far end of the actions. The bin is grey
-  // until the pointer is on it.
+  // The pin and the bin, beside the paper's title. The bin is grey until
+  // the pointer is on it.
   const ownTools = hasEntry && (
     <>
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
@@ -659,6 +659,7 @@ export default function PaperJacket({
       </button>
     </>
   );
+  const titleTools = hasEntry && <span className="detail-toggle own-tools title-tools">{ownTools}</span>;
   // The tags sit beside the shelf: both say where the paper is filed. They
   // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
@@ -938,7 +939,10 @@ export default function PaperJacket({
                   member's own about it. */}
               <InWay>
                 <div className="paper-way-head">
-                  <h2><PaperTitle title={paper.title} /></h2>
+                  <div className="paper-way-title">
+                    <h2><PaperTitle title={paper.title} /></h2>
+                    {titleTools}
+                  </div>
                   <div className="paper-way-facts">
                     {authors.length > 0 && <p className="authors">{authors.join(', ')}</p>}
                     {(paper.journal || paper.year) && (
@@ -962,6 +966,7 @@ export default function PaperJacket({
             <>
               <div className="detail-title-row">
                 <h2><PaperTitle title={paper.title} /></h2>
+                {titleTools}
               </div>
               {authors.length > 0 && (
                 <div className="detail-authors-row">
@@ -985,9 +990,8 @@ export default function PaperJacket({
             </>
           )}
 
-          {/* One row: the actions, as glyphs; where the paper is filed, its
-              shelf and tags; and at the far end, the pin and the bin. Who
-              else keeps it follows under them. */}
+          {/* One row: the actions, as glyphs, and where the paper is filed,
+              its shelf and tags. Who else keeps it follows under them. */}
           <div className="paper-actions-row">
             <div className="paper-actions">
               {/* Reading does not wait for the paper to be taken: the viewer
@@ -1176,14 +1180,8 @@ export default function PaperJacket({
                 <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
               )}
             </div>
-            {hasEntry && (
-              <div className="detail-toggle paper-filing">
-                {shelfPicker}
-                <span className="own-tools-narrow">{ownTools}</span>
-              </div>
-            )}
+            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}</div>}
             {tagsField}
-            {hasEntry && <div className="detail-toggle own-tools">{ownTools}</div>}
           </div>
 
           {/* A link out is a state of this paper, not an item in a menu.

@@ -194,8 +194,7 @@ ${commonStyles}
   .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
 }
 /* A kept paper's jacket opens on one row: the actions, each a glyph in a
-   square button; where the paper is filed, its shelf and its tags; and at
-   the far end the pin and the bin. Who else keeps it has a quiet line of
+   square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
    its own under them. */
 .paper-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
 .paper-info > .paper-actions-row:first-child { margin-top: 0; }
@@ -205,11 +204,13 @@ ${commonStyles}
 .paper-jacket .paper-actions .glyph-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; width: 42px; min-width: 0; height: 34px; padding: 0; }
 .paper-actions-row > .paper-actions > :not(.glyph-action):not(.share-control) { width: auto; }
 .paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* The pin and the bin are squares as tall as the actions; the bin's glyph,
-   not its square, ends on the panel's right edge. */
-.paper-actions-row > .own-tools { margin-left: auto; margin-right: -8px; gap: var(--space-2); }
-.paper-jacket .own-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; }
-.own-tools-narrow { display: none; }
+/* The pin and the bin sit beside the paper's title, in the bar on the web
+   and in the pane on the Mac: they are about the paper, not one of the
+   things done with it. */
+.paper-way-title { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.paper-way-title > h2 { min-width: 0; }
+.title-tools { flex: none; gap: var(--space-1); }
+.title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
 .icon-button.danger-icon.is-quiet { color: var(--ink-faint); }
 .icon-button.danger-icon.is-quiet:hover:not(:disabled),
@@ -2578,8 +2579,6 @@ ${inDark([[
 @media (max-width: 560px) {
   .paper-actions-row { gap: var(--space-3) var(--space-2); }
   .paper-actions-row > .paper-filing { flex: 1 1 100%; gap: var(--space-2); }
-  .paper-actions-row > .own-tools { display: none; }
-  .own-tools-narrow { display: contents; }
   .paper-actions-row > .paper-tags { flex: 1 1 100%; max-width: none; }
   .paper-actions-row > .paper-tags .tag-editor { min-height: 40px; }
   .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
@@ -2588,9 +2587,7 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .paper-actions-row .paper-filing .icon-button, .paper-actions-row .paper-filing .pin-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
-  /* The bin's glyph, not its touch area, ends on the panel's right edge. */
-  .paper-actions-row .paper-filing .icon-button:last-child { margin-right: -10px; }
+  .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 40px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
