@@ -566,7 +566,10 @@ export function findBibliography(layout: Layout, trace: Trace): Bibliography {
         // matter instead of splicing it into the printed reference.
         const entrySize = lines[0]?.size ?? 0;
         // (A scan's sizes are OCR's guesses, a point apart line by line.)
-        if (start.rule !== ENTRY_SCANNED) lines = lines.filter((line, at) => at === 0 || (Math.abs(line.size - entrySize) < 0.6 && (!line.bold || lines[0].bold)));
+        // (So is a numbered list's on a scan: an entry's second line read a
+        // point smaller than its first is still the entry's.)
+        const apart = lines[0] && scannedPage(layout.pages[lines[0].page - 1]) ? Math.max(0.6, 0.2 * entrySize) : 0.6;
+        if (start.rule !== ENTRY_SCANNED) lines = lines.filter((line, at) => at === 0 || (Math.abs(line.size - entrySize) < apart && (!line.bold || lines[0].bold)));
         const flow = flowOf(lines);
         const raw = flow.text.slice(start.prefix).replace(/\s+/g, " ").trim();
         if (raw.length < 12) return;
