@@ -209,7 +209,7 @@ ${fileDropStyles}
 
 /* The paper drawn to length across the bar, in the room the spacer used to
    hold, as tall as the bar's other controls and centred among them. Two
-   lanes at one scale: the strip of sections takes six parts of the height
+   lanes at one scale: the strip of sections takes eight parts of the height
    to the lane's five, and the anchors stand in the lane, under
    it, each pointing up at its place — so a triangle under the middle of
    Results is in Results and nothing has to say so. Flat by construction — there is
@@ -217,21 +217,26 @@ ${fileDropStyles}
    browser's own gestures are kept off it. */
 .navigator-frame {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   flex: 1;
   align-self: center;
   min-width: 72px;
-  /* Three lanes at one scale, and all the room the desktop title bar has
+  /* Three lanes at one scale, inside the room the desktop title bar has
      to give (40px): the subsections' ticks over the strip, the strip, and
-     the anchors under it. Strip to lower lane is six parts to
-     five. The upper lane is kept even when
+     the anchors under it. Strip to lower lane is eight parts to
+     five. The frame is always as tall as all three (--nav-full), so the
+     bar keeps one height whether or not there is anything to mark: a
+     reader's first anchor lands in room that was already there, and the
+     page under the bar does not move. The upper lane is kept even when
      it is empty, because it is also what sets the strip a little below
      centre: the strip is a solid band and the marks under it are specks on
      the bar's white, so a pair centred by the ruler reads as sitting
      high. */
   --nav-top: 10px;
   --nav-strip: 16px;
-  --nav-lane: 14px;
+  --nav-lane: 10px;
+  --nav-full: 36px;
+  min-height: var(--nav-full);
   font-family: var(--font-ui);
 }
 
@@ -246,8 +251,9 @@ ${fileDropStyles}
 }
 
 /* What is centred in the bar is what can be seen. A lane with nothing in it
-   is not seen, so it takes no room: no marks, no lower lane; and with
-   neither marks nor ticks the box is only the strip, centred exactly. */
+   is not seen, so it takes no room in the map: no marks, no lower lane; and
+   with neither marks nor ticks the box is only the strip, centred exactly.
+   The frame around it keeps its full height all the same. */
 .navigator-frame.unmarked { --nav-lane: 0px; }
 .navigator-frame.unmarked.unticked { --nav-top: 0px; }
 .navigator-frame.unmarked .navigator-lane { display: none; }
@@ -460,8 +466,8 @@ ${fileDropStyles}
 
 .navigator-anchor svg {
   display: block;
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
 }
 
 .viewer-bar .navigator-lane .navigator-anchor:hover:not(:disabled),
