@@ -32,7 +32,6 @@ import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
 import { relationTo, useFriends } from '../friendsStore';
-import ShelfGlyph from './ShelfGlyph';
 import PinButton from './PinButton';
 
 // What a friend's dig is about, at its head: the whole paper, or a place
@@ -614,7 +613,6 @@ export default function PaperJacket({
   // whether they wrote it.
   const shelfPicker = hasEntry && (
     <span className="hint-anchor paper-shelf-picker" title="Shelf">
-      <ShelfGlyph />
       <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
       <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
         {shelves.map((shelf) => (
@@ -665,7 +663,6 @@ export default function PaperJacket({
   const tagsField = hasEntry && (
     <section className="paper-tags" aria-label="Tags">
       <div className="tag-editor-card">
-        <span className="tag-option-mark tag-box-mark" aria-hidden="true">#</span>
         <div className="tag-picker">
           <div className="tag-editor">
             {paper.tags.map((tag) => (

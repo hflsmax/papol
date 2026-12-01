@@ -229,7 +229,12 @@ ${commonStyles}
 .paper-actions-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
 .paper-actions-row > .paper-tags .tag-chip-x:hover:not(:disabled),
 .paper-actions-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
-.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; }
+.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; padding: 4px 2px 2px; }
+/* One line for every word in the row: the shelf's name, a tag's and the
+   tag field's are the same size, each nudged so its capitals centre on the
+   boxes' middle (a select and an input centre their line box, which sits
+   the capitals a pixel or two high). */
+.paper-actions-row .paper-shelf-picker select { padding-top: 7px; padding-bottom: 5px; font-size: var(--fs-sm); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -2585,10 +2590,11 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
   /* Sixteen pixels in a field is what keeps iOS from zooming the page when
      the field is focused. */
-  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
-  .paper-actions-row > .paper-tags .tag-editor .tag-input { font-size: 16px; }
+  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 40px; }
+  .title-tools { flex-direction: column; gap: 0; }
+  .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
