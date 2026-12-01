@@ -1169,8 +1169,8 @@ export default function PaperJacket({
 
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
-              <h4 className="kicker">
-                My thought
+              <h4>
+                Why it matters
                 <span className="visibility-lesson-anchor">
                   {visibilityChip('thought_public')}
                   {learnVisibility && (
@@ -1204,7 +1204,7 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your one-line take on this paper"
+                    placeholder="Your one-line reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setEditingThought(false);
@@ -1229,7 +1229,7 @@ export default function PaperJacket({
                     setEditingThought(true);
                   }}
                 >
-                  Add a one-sentence thought
+                  Say why it matters
                 </button>
               )}
             </div>
@@ -1238,7 +1238,7 @@ export default function PaperJacket({
         </div>
       )}
 
-      {/* Below the separator, what the user keeps of the paper: summary,
+      {/* Next, what the user keeps of the paper: summary,
           tags and their dig. The dig is theirs alone; summary and tags, like
           the thought above, are whichever their chip says. */}
       {hasEntry && editMode !== 'metadata' && (

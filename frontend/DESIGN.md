@@ -134,7 +134,7 @@ Scale (use the nearest step, never a bespoke rem value):
 | `--fs-3xl` | 1.5rem | Brand wordmark |
 | `--fs-hero` | 2.1rem | Home hero only |
 
-Section kickers ("My thought", mini-titles) are
+Section kickers (mini-titles) are
 `font-variant: small-caps` with slight letter-spacing at `--fs-sm`/`--fs-xs`.
 
 ## Shape
@@ -703,10 +703,11 @@ is a dig: one person's writing about one thing, under the one spade pin.
 ## Voice
 
 Labels that *name* the user's own content say **my**: "My nook",
-"My thought", "Add to my nook".
+"Add to my nook". The one exception is the
+thought, whose label asks its question instead: "Why it matters".
 
 Prose that *speaks to* the user says **you/your**: placeholders ("Your
-one-line take on this paper"), warnings ("your changes apply to this paper
+one-line reason for keeping this paper"), warnings ("your changes apply to this paper
 for every user"), confirmations ("Your annotations will be
 deleted"), empty states, and notices.
 
@@ -738,9 +739,9 @@ Two traps worth naming, both hit in practice:
   with an explicit label where space permits, and the same flask alone in
   compact navigation. Its tooltip always says that the feature may change.
 
-- Public content sits above a panel's separator and is tinted green;
-  private content (summary, notes) sits below it, tinted blue, badged
-  `private`.
+- Public content is tinted green; private content (summary, notes) is
+  tinted blue and badged `private`. On a jacket the fields follow one
+  another with no line between them.
 - Vertical compactness is a feature: prefer header actions and
   on-request composers over always-visible inputs.
 - Vertical spacing belongs to the row, not to the text inside it. Where a

@@ -40,7 +40,7 @@ identifier of its own, the notes column gives it.
 | **Jacket** | A work's one screen: what is known about it, and the way in. A paper's is at `/paper/<name>`, a board's at `/board/<uuid>`, a thread's at `/thread/<uuid>`. | `PaperJacket.jsx`, `BoardJacket.jsx`, `ThreadJacket.jsx`, `jacketOrigin.js`, `.paper-jacket`; `route.page` is `paper`, `board` or `thread`. A thread's jacket always steps back to the Lounge, so `jacketOrigin.js` does not remember where it was opened from. A jacket is a place in a surface (§9), not the application that opens the work. On the desktop it sits in the Desk window while the work opens in a document window of its own. |
 | **Page** | One sheet of a PDF. | `annotations.page`, `data-page`, `.pdf-page`, "page 7" in the Navigator. `route.page` is the frontend router's index of screens (`home`, `signin`, `paper`, `board`, `nook`…), not a work's page. |
 | **Summary** | My prose about a paper. **Private** unless I make it public. | `copies.summary`, `copies.summary_public`. Only its own user writes it. |
-| **Thought** | My one-line take, shown on my chip wherever I appear beside the paper. **Public** unless I make it private. | `copies.thought`, `copies.thought_public`, labelled "My thought". |
+| **Thought** | Why I keep the paper, in a line: what led me to put it in my nook. Shown on my chip wherever I appear beside the paper. **Public** unless I make it private. | `copies.thought`, `copies.thought_public`, labelled "Why it matters". |
 | **Tag** | A user's own label, applied to their copies. | `tags`, joined by `copy_tags`. A copy's tags are private unless `copies.tags_public` says otherwise; the list of a user's tags is theirs alone. |
 | **Pinned paper** | A paper its user pinned to the top of their own nook: it leads every list of their papers there (all of them, a shelf's, a tag's), newest first among the pinned. Pinning is the user's say about their copy, so it is kept on the copy and synchronized with it. Theirs alone: a visitor's view of the nook keeps its order. Not the **pin** an anchor is drawn as (§3). | `copies.pinned`, client-writable; `pinned` on a paper payload for the viewer's own copy, false on another's nook. `PUT /api/papers/<name>` with `pinned`. `PinButton.jsx` on the nook's rows and the jacket; `pinnedFirst()`. |
 | **Folder** | PDFs an agent gathered into one directory, dropped into Papol and brought in after one review of the batch. | `FolderImport.jsx`, `agentFolder.js`. Client-side only: each PDF goes up and is saved as one upload would be. |
@@ -187,8 +187,8 @@ is a guess, so the bar never announces a verdict about the user's computer.
 
 From `frontend/DESIGN.md` §Voice, which governs every label above:
 
-- Labels that **name the user's own content** say *my*: "My nook", "My
-  thought", "My expertise".
+- Labels that **name the user's own content** say *my*: "My nook",
+  "Add to my nook". The thought's label is "Why it matters".
 - Prose that **speaks to** the user says *you / your*: placeholders,
   warnings, confirmations, empty states.
 - The test: a heading or button naming a thing that belongs to the user is
