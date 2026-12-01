@@ -628,13 +628,13 @@ export default function PaperJacket({
       )}
     </span>
   );
-  // The pin and the bin. `quiet` is the bin on the web jacket, grey until
-  // the pointer is on it, at the far end of the actions.
-  const ownTools = (quiet) => hasEntry && (
+  // The pin and the bin, at the far end of the actions. The bin is grey
+  // until the pointer is on it.
+  const ownTools = hasEntry && (
     <>
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
-        className={quiet ? 'icon-button danger-icon is-quiet' : 'icon-button danger-icon'}
+        className="icon-button danger-icon is-quiet"
         onClick={handleDelete}
         title="Remove this paper from my nook — my annotations go with it"
         aria-label="Remove from my nook"
@@ -658,13 +658,6 @@ export default function PaperJacket({
       </button>
     </>
   );
-  // In the Mac jacket the three sit together beside the title.
-  const shelfControls = hasEntry && (
-    <div className="detail-toggle">
-      {shelfPicker}
-      {ownTools(false)}
-    </div>
-  );
   // The tags sit beside the shelf: both say where the paper is filed. They
   // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
@@ -673,17 +666,20 @@ export default function PaperJacket({
         <div className="tag-picker">
           <div className="tag-editor">
             {paper.tags.map((tag) => (
-              <button
-                type="button"
-                className="tag-chip selected"
-                key={tag.uuid}
-                onClick={async () => {
-                  await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
-                  loadPaper();
-                }}
-                title="Remove tag from this paper"
-                aria-label={`Remove tag ${tag.name}`}
-              ><span className="tag-option-mark" aria-hidden="true">#</span>{tag.name}<span className="tag-chip-x" aria-hidden="true">×</span></button>
+              // Only the "×" removes: a tag is not taken off by a stray tap on its name.
+              <span className="tag-chip selected" key={tag.uuid}>
+                <span className="tag-option-mark" aria-hidden="true">#</span>{tag.name}
+                <button
+                  type="button"
+                  className="tag-chip-x"
+                  onClick={async () => {
+                    await updatePaper(paper.sha256, { tag_uuids: paper.tags.filter((t) => t.uuid !== tag.uuid).map((t) => t.uuid) });
+                    loadPaper();
+                  }}
+                  title="Remove tag from this paper"
+                  aria-label={`Remove tag ${tag.name}`}
+                >×</button>
+              </span>
             ))}
             <span className="tag-option-mark tag-add-mark" aria-hidden="true">#</span>
             <input
@@ -965,7 +961,6 @@ export default function PaperJacket({
             <>
               <div className="detail-title-row">
                 <h2><PaperTitle title={paper.title} /></h2>
-                {shelfControls}
               </div>
               {authors.length > 0 && (
                 <div className="detail-authors-row">
@@ -986,9 +981,6 @@ export default function PaperJacket({
                   </a>
                 )}
               </div>
-              {/* Here the shelf sits by the title and the author's tick by the
-                  names, so the tags have the row to themselves. */}
-              {hasEntry && <div className="paper-own-row">{tagsField}</div>}
             </>
           )}
 
@@ -1175,13 +1167,13 @@ export default function PaperJacket({
                 <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
               )}
             </div>
-            {inBar && hasEntry && <div className="detail-toggle own-tools">{ownTools(true)}</div>}
+            {hasEntry && <div className="detail-toggle own-tools">{ownTools}</div>}
           </div>
-          {inBar && hasEntry && (
+          {hasEntry && (
             <div className="paper-own-row">
               <div className="detail-toggle">
                 {shelfPicker}
-                <span className="own-tools-narrow">{ownTools(true)}</span>
+                <span className="own-tools-narrow">{ownTools}</span>
               </div>
               {tagsField}
             </div>

@@ -208,15 +208,25 @@ ${commonStyles}
 .paper-actions-row > .paper-actions > button { width: auto; }
 .paper-actions-row > .paper-actions > * > button { width: 100%; }
 .paper-info > .paper-actions-row:first-child > .paper-actions { margin-top: 0; }
-.paper-actions-row > .own-tools { margin-left: auto; gap: var(--space-4); min-height: 34px; }
+/* The pin and the bin are squares as tall as the actions; the bin's glyph,
+   not its square, ends on the panel's right edge. */
+.paper-actions-row > .own-tools { margin-left: auto; margin-right: -8px; gap: var(--space-2); }
+.paper-jacket .own-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+/* A link among the actions is centred by its capitals as the buttons are
+   (see --cap-room), so every label sits on one line. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
+  @media (min-width: 561px) { .paper-jacket .paper-actions > a.button { --cap-room: calc((1lh - 1cap) / 2); padding-block: calc(6px + var(--cap-room)); text-box: trim-both cap alphabetic; } }
+}
 .own-tools-narrow { display: none; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
 .icon-button.danger-icon.is-quiet { color: var(--ink-faint); }
 .icon-button.danger-icon.is-quiet:hover:not(:disabled),
 .icon-button.danger-icon.is-quiet:focus-visible { color: var(--red); }
-.paper-actions-row + .paper-own-row { justify-content: flex-start; margin: var(--space-3) 0 var(--space-2); }
-/* The tags are a plain box like the shelf's, as wide as their chips and a
-   few words more, with no tinted card round it. */
+/* The top is one block: its rows sit close, and the fields under it start
+   after a wider gap. */
+.paper-actions-row + .paper-own-row { justify-content: flex-start; margin: var(--space-3) 0 0; }
+.paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
+.paper-jacket .paper-info > .inline-thought { margin-top: var(--space-5); }
 .paper-own-row > .paper-tags { flex: 0 1 auto; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 28rem); margin: 0; }
 .paper-own-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
 /* No box: the tags are written out as words, each behind its "#", and the
@@ -225,17 +235,16 @@ ${commonStyles}
 .paper-own-row > .paper-tags .tag-editor { align-items: baseline; min-height: 32px; padding: 0; gap: 4px var(--space-2); border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; }
 .paper-own-row > .paper-tags .tag-editor:focus-within { border-bottom-color: var(--accent); box-shadow: none; }
 .paper-own-row > .paper-tags .tag-editor .tag-chip { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 0; border: 0; background: none; color: var(--ink-soft); --cap-room: 0px; }
-.paper-own-row > .paper-tags .tag-editor .tag-chip:hover,
-.paper-own-row > .paper-tags .tag-editor .tag-chip:focus-visible { color: var(--red); }
-.paper-own-row > .paper-tags .tag-chip-x { margin-left: 4px; color: var(--ink-faint); opacity: 0; }
+.paper-own-row > .paper-tags .tag-editor .tag-chip:hover { border: 0; color: var(--ink-soft); }
+.paper-own-row > .paper-tags .tag-chip-x { margin: 0 -4px 0 0; padding: 2px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; opacity: 0; cursor: pointer; --cap-room: 0px; }
 .paper-own-row > .paper-tags .tag-chip:hover .tag-chip-x,
-.paper-own-row > .paper-tags .tag-chip:focus-visible .tag-chip-x { color: inherit; opacity: 1; }
+.paper-own-row > .paper-tags .tag-chip-x:focus-visible { opacity: 1; }
+.paper-own-row > .paper-tags .tag-chip-x:hover:not(:disabled),
+.paper-own-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
 @media (hover: none) { .paper-own-row > .paper-tags .tag-chip-x { opacity: 1; } }
 .paper-own-row > .paper-tags .tag-add-mark { margin-right: calc(1px - var(--space-2)); }
 .paper-own-row > .paper-tags .tag-editor .tag-input { flex: 1 1 7rem; width: 7rem; min-width: 5rem; padding: 3px 0; border: 0; background: none; }
 .paper-own-row > .paper-tags .tag-option-mark { color: var(--ink-faint); }
-/* In the Mac jacket the tags' row follows the journal's line. */
-.metadata + .paper-own-row { margin-top: var(--space-2); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -2582,7 +2591,11 @@ ${inDark([[
   .paper-own-row > .paper-tags { flex: 1 1 100%; }
   .paper-own-row > .paper-tags .tag-editor { min-height: 40px; }
   .paper-own-row .paper-shelf-picker { flex: 1; min-width: 0; gap: var(--space-2); }
-  .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: var(--fs-sm); }
+  /* Sixteen pixels in a field is what keeps iOS from zooming the page when
+     the field is focused. */
+  .paper-own-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; font-size: 16px; }
+  .paper-own-row > .paper-tags .tag-editor :is(.tag-input, .tag-chip, .tag-add-mark) { font-size: 16px; }
+  .paper-own-row > .paper-tags .tag-chip-x { padding: 8px; }
   .paper-own-row .icon-button { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; }
   /* The bin's glyph, not its touch area, ends on the panel's right edge. */
   .paper-own-row .detail-toggle > .icon-button:last-child { margin-right: -10px; }

@@ -520,7 +520,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Panel** — `.panel`: white card, `--line` border, `--radius`.
 - **Tinted card** — `--radius`, compact padding, tinted by visibility:
   `--green-soft` for public fields and `--accent-soft` for private ones.
-  Thought, summary and tags are either, by the user's choice, and
+  Thought and summary are either, by the user's choice, and
   take the tint through `.vis-public` / `.vis-private` on their block;
   notes are always private. The tint matches the field's visibility badge,
   so a user can tell at a glance who sees what without reading the badges.
@@ -542,11 +542,18 @@ is a dig: one person's writing about one thing, under the one spade pin.
   listed. A user who authored the paper gets `.author`: squared off and
   gold, so the role reads by shape as well as colour and never depends on
   colour alone.
+- **A jacket's top** — the same three rows on the web, a phone and the Mac:
+  the actions, with the pin and the bin at their far end; then where the
+  paper is filed, the shelf as a pill led by the shelf's dot and the tags
+  written out behind their "#", with no label and no box; then who else
+  keeps it. Only a tag's "×" removes it.
 - **Icon button** — `.icon-btn`: chrome-free (no border, fill or shadow),
   inline SVG drawn with `stroke="currentColor"` so the glyph follows the
   button's colour, `--ink-faint` at rest. Add `.danger-icon` for a
   destructive one: red at rest, on a red tint on hover — a destructive
-  control should not wait for a hover to say so. It must always carry both a
+  control should not wait for a hover to say so. The one exception is a
+  jacket's bin, `.is-quiet`: grey beside the pin, red under the pointer, and
+  it asks before it removes. It must always carry both a
   `title` and an `aria-label`: an icon has no name of its own. Use it only
   where the surrounding context makes the action obvious and space is
   genuinely tight — a labelled button is the default.
