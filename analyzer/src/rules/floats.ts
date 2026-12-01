@@ -65,6 +65,8 @@ const quantile = (xs: number[], q: number) => { const s = [...xs].sort((a, b) =>
 // How many leadings of blank over a scan's caption are a drawing with no
 // word in it (float.scanned).
 const BLANK_BAND = 4;
+// How far past its labels, in leadings, a plate's drawing reaches.
+const PLATE_PAD = 1.5;
 const sameSize = (a: number, b: number) => Math.abs(a - b) <= 0.03 * b; // a size read off a transform, rounded
 const shareIn = (l: Line, font: string) => {
   const all = l.runs.reduce((n, r) => n + r.text.replace(/\s/g, "").length, 0);
@@ -675,7 +677,12 @@ export function findFloats(layout: Layout, trace: Trace): Map<string, Found> {
           const mine = labels.filter((p) => middle(p) >= from && middle(p) < to);
           for (const p of mine) if (ground.pieces.includes(p as Piece)) taken.add(p as Piece);
           explain?.(`page ${page.number} figure ${found[i].number}, a plate: ${mine.length} labels`);
-          extents[i] = { rect: union([captions[i], ...mine]), rule: FLOAT_SIDE.id, fixed: true };
+          // (A label stands inside what it names, an oval round it or an
+          // arrow by it: the drawing reaches a line or two past its labels,
+          // and no further than its share of the page.)
+          const inked = union([captions[i], ...mine]), pad = PLATE_PAD * type.leading;
+          const rect = { x0: Math.max(0, inked.x0 - pad), x1: Math.min(page.width, inked.x1 + pad), y0: Math.max(0, from, inked.y0 - pad), y1: Math.min(page.height, to, inked.y1 + pad) };
+          extents[i] = { rect: union([captions[i], rect]), rule: FLOAT_SIDE.id, fixed: true };
         });
       }
     }

@@ -218,8 +218,8 @@ test("a page printed sideways is read turned upright, and what is found on it is
   // Down the upright page is across the paper: Figure 3 lies to the left
   // of Figure 4, each as tall as its drawing is wide, and neither over
   // the other.
-  assert.ok(three.x >= 0.1 && three.x + three.w <= 0.42, JSON.stringify(three));
-  assert.ok(four.x >= 0.44 && four.x + four.w <= 0.75, JSON.stringify(four));
+  assert.ok(three.x >= 0.05 && three.x + three.w <= four.x + 0.001, JSON.stringify([three, four]));
+  assert.ok(four.x >= 0.4 && four.x + four.w <= 0.8, JSON.stringify(four));
   assert.ok(three.h > 0.6 && four.h > 0.6, JSON.stringify([three, four]));
   // Left on the upright page is the foot of the paper: Figure 4's caption,
   // set at the left, is the lowest thing of it.
