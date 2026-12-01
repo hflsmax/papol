@@ -207,8 +207,9 @@ ${commonStyles}
 /* The pin and the bin sit beside the paper's title, in the bar on the web
    and in the pane on the Mac: they are about the paper, not one of the
    things done with it. */
-.paper-way-title { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
-.paper-way-title > h2 { min-width: 0; }
+#way-slot:has(> .title-tools) { flex-wrap: nowrap; }
+#way-slot > .title-tools { margin-left: auto; align-self: center; }
+@media (max-width: 560px) { #way-slot > .title-tools { align-self: flex-start; } }
 .title-tools { flex: none; gap: var(--space-1); }
 .title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */

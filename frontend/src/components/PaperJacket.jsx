@@ -939,10 +939,7 @@ export default function PaperJacket({
                   member's own about it. */}
               <InWay>
                 <div className="paper-way-head">
-                  <div className="paper-way-title">
-                    <h2><PaperTitle title={paper.title} /></h2>
-                    {titleTools}
-                  </div>
+                  <h2><PaperTitle title={paper.title} /></h2>
                   <div className="paper-way-facts">
                     {authors.length > 0 && <p className="authors">{authors.join(', ')}</p>}
                     {(paper.journal || paper.year) && (
@@ -953,6 +950,7 @@ export default function PaperJacket({
                     )}
                   </div>
                 </div>
+                {titleTools}
               </InWay>
               {paper.doi && (
                 <div className="metadata">

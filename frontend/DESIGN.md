@@ -546,7 +546,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   a square button named by its `title` and `aria-label`, Read the one filled;
   then where the paper is filed, the shelf in the app's own dropdown and the
   tags in the app's own tag box, with no label. The pin and the bin sit
-  beside the paper's title. The row wraps where it must, and on a phone it
+  at the far end of the paper's title line, before Lounge on the web bar. The row wraps where it must, and on a phone it
   is three lines: the actions, the shelf, the tags. Who else
   keeps the paper follows on a quiet line. Only a tag's "×" removes it. This
   row is the exception to "a labelled button is the default": its five
