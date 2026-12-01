@@ -218,7 +218,8 @@ ${commonStyles}
 .icon-button.danger-icon.is-quiet:focus-visible { color: var(--red); }
 /* The top is one block: the fields under it start after a wider gap. */
 .paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
-.paper-jacket .paper-info > .inline-thought { margin-top: var(--space-5); }
+.paper-jacket .paper-info > .inline-thought { margin-top: var(--space-4); }
+.paper-jacket .paper-info > .nooks-row + .inline-thought { margin-top: var(--space-3); }
 .paper-actions-row > .paper-tags { flex: 1 1 10rem; display: flex; align-items: center; min-width: 8rem; max-width: min(100%, 24rem); margin: 0; }
 .paper-actions-row > .paper-tags > .tag-editor-card { flex: 1; min-width: 0; padding: 0; background: none; }
 /* The tags are the app's own tag box, as tall as the shelf's dropdown and
