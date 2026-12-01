@@ -18,3 +18,17 @@ export function telescopeFrame(mention, rule, sizes = {}) {
   if (y + h > 1 - EDGE / 2) y = mention.y - GAP - h;
   return { x, y: Math.max(EDGE / 2, y), w, h };
 }
+
+// Whether a point is in the gap between a mention and its telescope, or
+// between one of its rules and the next: the way from the name to a rule,
+// on which the pointer still holds the telescope. `frames` are the rules'
+// frames; all are fractions of the mention's page.
+export function telescopeHolds(mention, frames, x, y) {
+  const stack = [mention, ...frames].sort((a, b) => a.y - b.y);
+  return stack.some((upper, i) => {
+    const lower = stack[i + 1];
+    return !!lower
+      && y >= upper.y + upper.h && y <= lower.y
+      && x >= Math.min(upper.x, lower.x) && x <= Math.max(upper.x + upper.w, lower.x + lower.w);
+  });
+}
