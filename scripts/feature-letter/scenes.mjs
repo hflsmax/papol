@@ -88,13 +88,11 @@ const telescoping = {
 export const SCENES = {
   // A scanned paper (PAPOL_FIXTURE_PDF, its kept words in
   // PAPOL_FIXTURE_OCR): the pointer goes between two rules' names on
-  // page 3, and each rule shows under its line. The letter's GIF keeps
-  // only the two rests, cut one to the other (ffmpeg trim 0:1.5 and
-  // 3.1:4.6, concat), so no pointer is seen travelling.
+  // page 3, and each rule shows under its line.
   'scanned-hover': {
     viewport: { width: 1180, height: 760 },
     crop: { x: 580, y: 185, width: 540, height: 290 },
-    seconds: 6,
+    seconds: 7,
     setup: viewerPage,
     url: ({ origin, paper }) => `${origin}/viewer/?pdf=${paper}&page=3`,
     async prepare(stage) {
@@ -108,15 +106,14 @@ export const SCENES = {
       await stage.wait(600);
     },
     async play(stage) {
-      // The pointer starts on the first name and ends there, so the GIF
-      // loops between the two rules.
+      // The pointer starts on the first name and ends there, gliding
+      // straight between the two, so the GIF loops.
+      await stage.move(ruleLink(3, '(HinA)'), { ms: 10 });
       await stage.wait(1500);
-      await stage.move(ruleLink(3, '(AinH)'), { ms: 700 });
-      await stage.waitFor('document.querySelector(".paper-clip.telescope canvas")', { timeout: 10_000 });
-      await stage.wait(1500);
-      await stage.move(ruleLink(3, '(HinA)'), { ms: 700 });
-      await stage.waitFor('document.querySelector(".paper-clip.telescope canvas")', { timeout: 10_000 });
-      await stage.wait(200);
+      await stage.move(ruleLink(3, '(AinH)'), { ms: 800 });
+      await stage.wait(2000);
+      await stage.move(ruleLink(3, '(HinA)'), { ms: 800 });
+      await stage.wait(500);
     },
   },
 
