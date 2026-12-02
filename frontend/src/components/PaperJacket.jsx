@@ -548,7 +548,7 @@ export default function PaperJacket({
   const yourDig = (
     <section className="paper-dig" id="your-dig" aria-labelledby="paper-dig-title">
       <h4 id="paper-dig-title">
-        Your dig
+        {markDigs.length > 0 ? 'Your digs' : 'Your dig'}
         {/* A dig goes where its paper goes: on a public shelf, or not
             in my nook at all (never added, or taken out), my friends
             can read it and post in it, and nobody else. Only a
@@ -559,29 +559,29 @@ export default function PaperJacket({
             : 'Your friends can read this dig and post in it. Nobody else can. To keep it to yourself, add the paper to your nook and move it to a private shelf.'}>friends</span>
           : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
+      {/* With digs at places under it, the paper's own says what it is on, as each of them does. */}
+      {markDigs.length > 0 && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
       <TalkCard
         key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
-    </section>
-  );
-  // Then their digs at places in it: on their own anchors, painted text
-  // and clips, each led by its place, which opens the paper there.
-  const yourMarkDigs = markDigs.length > 0 && (
-    <section className="paper-dig paper-mark-digs" aria-labelledby="paper-mark-digs-title">
-      <h4 id="paper-mark-digs-title">Your digs in the paper</h4>
-      <ul className="friend-digs">
-        {markDigs.map((dig) => (
-          <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
-            <FriendDigFocus dig={dig} paper={paper} />
-            <TalkCard
-              inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
-              subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
-              onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
-            />
-          </li>
-        ))}
-      </ul>
+      {/* Then their digs at places in it: on their own anchors, painted
+          text and clips, in reading order, each led by its place, which
+          opens the paper there. */}
+      {markDigs.length > 0 && (
+        <ul className="friend-digs paper-mark-digs">
+          {markDigs.map((dig) => (
+            <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
+              <FriendDigFocus dig={dig} paper={paper} />
+              <TalkCard
+                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
+                onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
   // A link hands over a PDF, so there has to be one to hand over: a paper
@@ -1419,7 +1419,6 @@ export default function PaperJacket({
           </div>
 
           {yourDig}
-          {yourMarkDigs}
 
         </div>
       )}
@@ -1428,7 +1427,6 @@ export default function PaperJacket({
       {currentUser && !hasEntry && editMode !== 'metadata' && (
         <div className="paper-notes paper-notes-unkept">
           {yourDig}
-          {yourMarkDigs}
         </div>
       )}
       {friendDigs.length > 0 && (

@@ -6190,9 +6190,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* A friend's dig on a paper's jacket: whose, where, then the dig itself. */
 .paper-friend-digs { margin-top: var(--space-5); }
 .paper-friend-digs > h4 { margin-bottom: var(--space-2); }
-/* My own digs at places in the paper, under my dig on the paper itself. */
-.paper-mark-digs { margin-top: var(--space-4); }
-.paper-mark-digs > h4 { margin-bottom: var(--space-2); }
+/* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
+.friend-digs.paper-mark-digs { margin-top: var(--space-4); }
 /* The dig a link from the inbox named, for a moment. */
 :is(.friend-dig, #your-dig) { border-radius: var(--radius); transition: box-shadow var(--motion-fast) var(--ease-out); }
 :is(.friend-dig, #your-dig).is-pointed { box-shadow: 0 0 0 6px var(--card), 0 0 0 8px var(--accent); }
