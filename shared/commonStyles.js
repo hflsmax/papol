@@ -738,6 +738,13 @@ button:disabled {
    as it is typed, a link to their nook once said, and the list to pick
    from under the caret (ui/MentionPicker.jsx). */
 .md-field .mdf-mention, .md .md-mention { padding: 0 3px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-strong); font: 400 .9em var(--font-ui); }
+/* The tint is fitted to the name's capitals, top and foot, and padded
+   alike on both sides, so the name sits in the middle of it and level with
+   the words around it, whatever room the type keeps over and under its
+   letters. Where a browser cannot fit a box so, the tint is the line's. */
+@supports (text-box-trim: trim-both) {
+  .md-field .mdf-mention, .md .md-mention { display: inline-block; max-width: 100%; padding: 4px 4px; text-box-edge: cap alphabetic; text-box-trim: trim-both; }
+}
 .md .md-mention { text-decoration: none; }
 .md .md-mention:hover, .md .md-mention:focus-visible { color: var(--accent); text-decoration: underline; }
 .mention-list { position: fixed; z-index: 400; box-sizing: border-box; max-height: 250px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: var(--radius-lg, 10px); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink); font: 400 var(--fs-sm)/1.3 var(--font-ui); list-style: none; }
