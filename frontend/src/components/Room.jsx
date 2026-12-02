@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
-  findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen,
+  findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
@@ -606,7 +606,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
             <InWay><h2 className="desk-main-title">{chosen && !jacket ? chosen.display_name : 'Lounge'}{chosen && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
           )}
           {error && <div className="error" role="alert">{error}</div>}
-          {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} onStarted={onStarted} />}
+          {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
           {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (

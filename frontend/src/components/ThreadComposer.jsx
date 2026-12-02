@@ -1,20 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { startThread } from '../../../shared/api/friends.js';
 import { storeFile } from '../../../shared/api/files.js';
 import appLimits from '../../../shared/appLimits.js';
 import { linkSelection, prefixLines, wrapSelection } from '../../../shared/markdownFormat.js';
 import Face from '../../../shared/ui/Face.jsx';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
+import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
 import { formatBytes } from '../../../shared/waiting.js';
 
 /**
- * The box the Lounge opens with: start a thread from no paper.
+ * The box the Lounge opens with, to start a thread from no paper, and
+ * the box under a thread, to reply in it. One box, so a reply is written
+ * as a thread is: `label` names it, and `onSend` takes what was written
+ * ({ words, files, mentions }) and answers when it is sent.
  *
  * Words are written as Markdown and shown formatted as they are typed;
  * the bar under them puts the marks in for whoever would rather press a
  * button. Pictures and files are attached from the same bar, by pasting,
  * or by dropping them on the box. Each is uploaded as it is added, so
  * sending is quick and a file too large is refused at once.
+ *
+ * A friend is named by typing "@" and picking from the list, or with the
+ * bar's own @ (MentionPicker.jsx). `people` are who can be named here.
  */
 
 const FILE_MB = appLimits.files.board_file_mb;
@@ -37,7 +43,9 @@ const KEYS = { b: 'bold', i: 'italic', k: 'link' };
 
 let nextKey = 1;
 
-export default function ThreadComposer({ currentUser, onStarted }) {
+export default function ThreadComposer({
+  currentUser, onSend, people = [], label = 'Start a thread', sendLabel = 'Start the thread', filesNoun = 'A thread', className = '',
+}) {
   const [words, setWords] = useState('');
   // { key, file, name, size, mime, picture, preview, state: 'storing' | 'stored' | 'failed', fraction, sha256, error }
   const [files, setFiles] = useState([]);
@@ -52,6 +60,7 @@ export default function ThreadComposer({ currentUser, onStarted }) {
   const pickPicture = useRef(null);
   const pickFile = useRef(null);
   const live = useRef(new Map()); // key -> AbortController, for uploads under way
+  const mentions = useMentions(field, people);
 
   // Previews are the browser's own addresses for the bytes; let them go.
   const previews = useRef(new Set());
@@ -67,7 +76,7 @@ export default function ThreadComposer({ currentUser, onStarted }) {
     if (!list.length) return;
     setError(null);
     const room = FILES_MAX - files.length;
-    if (list.length > room) setError(`A thread takes at most ${FILES_MAX} files.`);
+    if (list.length > room) setError(`${filesNoun} takes at most ${FILES_MAX} files.`);
     const added = [];
     for (const file of list.slice(0, Math.max(0, room))) {
       if (file.size > FILE_MB * 1024 * 1024) { setError(`${file.name} is larger than ${FILE_MB} MB.`); continue; }
@@ -109,11 +118,14 @@ export default function ThreadComposer({ currentUser, onStarted }) {
     setBusy(true);
     setError(null);
     try {
-      const thread = await startThread(words.trim() || null, files.map((f) => ({ sha256: f.sha256, name: f.name, mime: f.mime, size: f.size })));
+      await onSend({
+        words: words.trim() || null, mentions: mentions.mentioned(words),
+        files: files.map((f) => ({ sha256: f.sha256, name: f.name, mime: f.mime, size: f.size })),
+      });
       files.forEach((f) => { if (f.preview) { URL.revokeObjectURL(f.preview); previews.current.delete(f.preview); } });
       setWords('');
       setFiles([]);
-      onStarted(thread);
+      mentions.reset();
     } catch (err) {
       setError(err?.message || String(err));
     } finally {
@@ -122,6 +134,7 @@ export default function ThreadComposer({ currentUser, onStarted }) {
   };
 
   const keyDown = (event) => {
+    if (mentions.keyDown(event)) return;
     const mod = event.metaKey || event.ctrlKey;
     if (!mod || event.altKey) return;
     if (event.key === 'Enter') { send(event); return; }
@@ -155,13 +168,22 @@ export default function ThreadComposer({ currentUser, onStarted }) {
     input.current?.click();
   };
 
+  // The box grows downward as it opens and as things are attached: while
+  // it is being written in, the page follows so its bar stays in reach.
+  const form = useRef(null);
+  useEffect(() => {
+    const box = form.current;
+    if (!open || !box?.contains(document.activeElement)) return;
+    if (box.getBoundingClientRect().bottom > window.innerHeight - 12) box.scrollIntoView({ block: 'end', behavior: 'instant' });
+  }, [open, files.length]);
+
   const full = files.length >= FILES_MAX;
   const pictures = files.filter((f) => f.picture);
   const others = files.filter((f) => !f.picture);
 
   return (
     <form
-      className={`thread-composer${open ? ' is-open' : ''}${over ? ' is-over' : ''}`} onSubmit={send} aria-label="Start a thread"
+      ref={form} className={`thread-composer${open ? ' is-open' : ''}${over ? ' is-over' : ''}${className ? ` ${className}` : ''}`} onSubmit={send} aria-label={label}
       onFocus={() => setActive(true)} onBlur={left}
       onDragOver={(event) => { if (carriesFiles(event)) { event.preventDefault(); event.stopPropagation(); setOver(true); } }}
       onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }}
@@ -170,9 +192,12 @@ export default function ThreadComposer({ currentUser, onStarted }) {
       <div className="thread-composer-write">
         <Face user={currentUser} />
         <MarkdownField
-          ref={field} rows={1} value={words} maxLength={appLimits.text.thread_words} placeholder="Start a thread" aria-label="Start a thread"
-          onChange={(event) => setWords(event.target.value)} onKeyDown={keyDown} onPaste={pasted}
+          ref={field} rows={1} value={words} maxLength={appLimits.text.thread_words} placeholder={label} aria-label={label}
+          mentionNames={mentions.names}
+          onChange={(event) => { setWords(event.target.value); mentions.look(); }} onKeyDown={keyDown} onPaste={pasted}
+          onKeyUp={mentions.look} onClick={mentions.look}
         />
+        {mentions.list}
         {!open && (
           <span className="thread-composer-cue" aria-hidden="true" onMouseDown={(event) => { event.preventDefault(); field.current?.focus(); }}>
             <svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z" /><path d="M14.5 6.5l3 3" /></svg>
@@ -225,6 +250,14 @@ export default function ThreadComposer({ currentUser, onStarted }) {
               {tool.mark}
             </button>
           ))}
+          {people.length > 0 && (
+            <button
+              type="button" className="thread-composer-tool has-gap" aria-label="Mention a friend" title="Mention a friend (@)"
+              onClick={() => { field.current?.edit(({ text, start, end }) => { const gap = start > 0 && !/\s/.test(text[start - 1]) ? ' @' : '@'; return { text: text.slice(0, start) + gap + text.slice(end), start: start + gap.length, end: start + gap.length }; }); mentions.look(); }}
+            >
+              {icon(<><circle className="is-open" cx="12" cy="12" r="3.6" /><path d="M15.6 8.4v5a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7" /></>)}
+            </button>
+          )}
           <button type="button" className="thread-composer-tool has-gap" aria-label="Attach pictures" title="Attach pictures" disabled={full} onClick={() => choose(pickPicture)}>
             {icon(<><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>)}
           </button>
@@ -234,7 +267,7 @@ export default function ThreadComposer({ currentUser, onStarted }) {
         </div>
         <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
         <input ref={pickFile} type="file" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
-        <button type="submit" className="talk-send" disabled={!ready} aria-label="Start the thread" title={storing ? 'Uploading…' : 'Start the thread (⌘↩)'}>
+        <button type="submit" className="talk-send" disabled={!ready} aria-label={sendLabel} title={storing ? 'Uploading…' : `${sendLabel} (⌘↩)`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
         </button>
       </div>

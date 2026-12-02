@@ -3,6 +3,8 @@
 // a span that shows what it does, the marks themselves kept faint. Only
 // these spans are added; everything typed is escaped.
 
+import { mentionPattern } from './mentions.js';
+
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const span = (cls, s) => (s ? `<span class="${cls}">${escape(s)}</span>` : '');
 const mark = (s) => span('mdf-mark', s);
@@ -18,10 +20,12 @@ const INLINE = new RegExp([
   '(\\[)([^\\]\\n]*)(\\]\\()([^)\\s]+)(\\))', // 19-23: link
 ].join('|'), 'g');
 
-function inline(text, depth = 0) {
+// `named` is the pattern of the people named in the words (mentions.js),
+// each drawn as a mention.
+function inline(text, depth = 0, named = null) {
   let out = '';
   let last = 0;
-  const re = new RegExp(INLINE.source, 'g');
+  const re = new RegExp(named ? `${INLINE.source}|(${named})` : INLINE.source, 'g');
   let m;
   while ((m = re.exec(text)) !== null) {
     // Underscores inside a word are part of the word, as Markdown.jsx has it.
@@ -30,8 +34,9 @@ function inline(text, depth = 0) {
       continue;
     }
     out += escape(text.slice(last, m.index));
-    const inner = (s) => (depth < 3 ? inline(s, depth + 1) : escape(s));
-    if (m[1]) out += mark(m[1]) + span('mdf-code', m[2]) + mark(m[3]);
+    const inner = (s) => (depth < 3 ? inline(s, depth + 1, named) : escape(s));
+    if (m[24]) out += span('mdf-mention', m[24]);
+    else if (m[1]) out += mark(m[1]) + span('mdf-code', m[2]) + mark(m[3]);
     else if (m[4] || m[7]) out += mark(m[4] ?? m[7]) + `<span class="mdf-b">${inner(m[5] ?? m[8])}</span>` + mark(m[6] ?? m[9]);
     else if (m[10] || m[13]) out += mark(m[10] ?? m[13]) + `<span class="mdf-i">${inner(m[11] ?? m[14])}</span>` + mark(m[12] ?? m[15]);
     else if (m[16]) out += mark(m[16]) + `<span class="mdf-s">${inner(m[17])}</span>` + mark(m[18]);
@@ -49,7 +54,8 @@ const FENCE = /^\s*```/;
 
 // The styled copy of the words, line by line. Every character typed is in
 // it once, in order, so its text is the text.
-export function styledMarkdown(text) {
+export function styledMarkdown(text, names = []) {
+  const named = mentionPattern(names);
   let fenced = false;
   return text.split('\n').map((line) => {
     if (FENCE.test(line)) {
@@ -59,12 +65,12 @@ export function styledMarkdown(text) {
     if (fenced) return span('mdf-code mdf-block', line);
     if (RULE.test(line)) return mark(line);
     let m = HEADING.exec(line);
-    if (m) return mark(m[1]) + `<span class="mdf-h">${inline(m[2])}</span>`;
+    if (m) return mark(m[1]) + `<span class="mdf-h">${inline(m[2], 0, named)}</span>`;
     m = QUOTE.exec(line);
-    if (m) return mark(m[1]) + `<span class="mdf-q">${inline(m[2])}</span>`;
+    if (m) return mark(m[1]) + `<span class="mdf-q">${inline(m[2], 0, named)}</span>`;
     m = ITEM.exec(line);
-    if (m) return mark(m[1]) + inline(m[2]);
-    return inline(line);
+    if (m) return mark(m[1]) + inline(m[2], 0, named);
+    return inline(line, 0, named);
   }).join('\n');
 }
 

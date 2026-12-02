@@ -232,4 +232,79 @@ describe("threads in the Lounge", () => {
     expect((await call("POST", "/api/threads", { json: passage })).status).toBe(401);
     expect(await count("threads")).toBe(0);
   });
+
+  it("name the writer's friends who see them, and tell each once", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace Hopper"), alan = await register("alan@example.test", "Alan"), kay = await register("kay@example.test", "Kay");
+    await befriend(ada, grace);
+    await befriend(ada, alan);
+    await befriend(grace, kay);
+    const noticed = async (who: Account) => (await env.DB.prepare("SELECT content, kind, link, actor_uuid FROM notifications WHERE user_uuid = ? AND kind = 'mention' ORDER BY created_at, uuid").bind(who.uuid).all()).results;
+
+    // Ada starts a thread and names Grace. Alan is asked for too, but the words do not name him.
+    const made = await (await start(ada, { words: "What do you make of this, @Grace Hopper?", mentions: [grace.uuid, alan.uuid, kay.uuid] })).json() as Record<string, any>;
+    expect(made.mentions).toEqual([{ uuid: grace.uuid, name: "Grace Hopper" }]);
+    expect(await noticed(grace)).toEqual([{ content: "Ada mentioned you in a thread.", kind: "mention", link: `/thread/${made.uuid}`, actor_uuid: ada.uuid }]);
+    expect(await noticed(alan)).toEqual([]);
+    // And by email, as it happens unless she chose otherwise.
+    expect((await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.subject === "Ada mentioned you on Papol").map((m) => m.to)).toEqual(["grace@example.test"]);
+
+    // Whoever reads the thread is told whom they can name in it: their friends who see it.
+    expect((await ok("GET", `/api/threads/${made.uuid}`, { headers: ada.headers })).mentionable.map((u: any) => u.display_name)).toEqual(["Alan", "Grace Hopper"]);
+    expect((await ok("GET", `/api/threads/${made.uuid}`, { headers: grace.headers })).mentionable.map((u: any) => u.display_name)).toEqual(["Ada"]);
+
+    // Grace replies and names Ada; Kay is her friend but does not see the thread, and Alan sees it but is not her friend.
+    const replied = await (await call("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json: { body: "@Ada @Kay @Alan it holds.", mentions: [ada.uuid, kay.uuid, alan.uuid] } })).json() as Record<string, any>;
+    expect(replied.replies[0].mentions).toEqual([{ uuid: ada.uuid, name: "Ada" }]);
+    expect(await noticed(kay)).toEqual([]);
+    expect(await noticed(alan)).toEqual([]);
+    expect(await noticed(ada)).toHaveLength(1);
+
+    // Reworded with the name still there, nobody is told again; a name added tells the one added.
+    const reworded = await ok("PUT", `/api/threads/${made.uuid}`, { headers: ada.headers, json: { words: "@Grace Hopper and @Alan: what do you make of this?", mentions: [grace.uuid, alan.uuid] } });
+    expect(reworded.mentions).toEqual([{ uuid: grace.uuid, name: "Grace Hopper" }, { uuid: alan.uuid, name: "Alan" }]);
+    expect(await noticed(grace)).toHaveLength(1);
+    expect(await noticed(alan)).toHaveLength(1);
+    // A name taken out of the words is a mention taken back.
+    expect((await ok("PUT", `/api/threads/${made.uuid}`, { headers: ada.headers, json: { words: "@Alan: what do you make of this?" } })).mentions).toEqual([{ uuid: alan.uuid, name: "Alan" }]);
+    const reply = replied.replies[0].uuid;
+    expect((await ok("PUT", `/api/thread-replies/${reply}`, { headers: grace.headers, json: { body: "It holds." } })).replies[0].mentions).toEqual([]);
+    expect(await count("thread_mentions")).toBe(1);
+    expect((await start(ada, { words: "x", mentions: "everyone" })).status).toBe(422);
+
+    // Mentions go with the thread.
+    await ok("DELETE", `/api/threads/${made.uuid}`, { headers: ada.headers });
+    expect(await count("thread_mentions")).toBe(0);
+  });
+
+  it("take pictures and files in a reply, which go with the reply", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    await befriend(ada, grace);
+    const made = await (await start(ada, { words: "Plots, anyone?" })).json() as Record<string, any>;
+    const plot = "a".repeat(64), notes = "b".repeat(64);
+    const files = [{ sha256: plot, name: "plot.png", mime: "image/png", size: 5 }, { sha256: notes, name: "notes.pdf", mime: "application/pdf", size: 5 }];
+    const send = (json: unknown) => call("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json });
+    // Not uploaded yet.
+    expect((await send({ body: "Here", files })).status).toBe(409);
+    await env.FILES.put(`board_uploads/blobs/${plot}`, "a png");
+    await env.FILES.put(`board_uploads/blobs/${notes}`, "a pdf");
+    // Neither words nor a file is no reply.
+    expect((await send({ body: " " })).status).toBe(422);
+    // Files alone are one.
+    const replied = await (await send({ files })).json() as Record<string, any>;
+    expect(replied.files).toEqual([]);
+    expect(replied.replies).toMatchObject([{ body: "", is_mine: true, files: [{ name: "plot.png", mime: "image/png", size: 5, is_picture: true }, { name: "notes.pdf", is_picture: false }] }]);
+    // Ada reads them in her Lounge, and fetches one.
+    const row = (await room(ada)).find((r) => r.kind === "thread")!;
+    expect(row.thread.replies[0].files).toHaveLength(2);
+    expect((await call("GET", replied.replies[0].files[0].url)).status).toBe(200);
+    // Its words are added, and can be taken away again while it carries something.
+    const reply = replied.replies[0].uuid;
+    expect((await ok("PUT", `/api/thread-replies/${reply}`, { headers: grace.headers, json: { body: "Last night" } })).replies[0].body).toBe("Last night");
+    expect((await ok("PUT", `/api/thread-replies/${reply}`, { headers: grace.headers, json: { body: "" } })).replies[0].body).toBe("");
+
+    // Taken back, what it carried goes too, bytes and all.
+    await ok("DELETE", `/api/thread-replies/${reply}`, { headers: grace.headers });
+    expect(await count("thread_files")).toBe(0);
+    expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).toBeNull();
+  });
 });

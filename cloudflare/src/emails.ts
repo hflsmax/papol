@@ -49,6 +49,8 @@ const CHOSEN = {
   friend_dig: { choices: EVERY, preset: "daily", admins: false, many: (count) => `${count} new digs from friends on papers in your nook` },
   // Someone posted in a dig the reader wrote or posted in.
   dig_reply: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new replies in digs you’re part of` },
+  // A friend named the reader in a thread in the Lounge (routes/threads.ts).
+  mention: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new mentions in the Lounge` },
   feedback_report: { choices: EVERY, preset: "now", admins: true, many: (count) => `${count} new feedback reports for Papol` },
 } satisfies Record<string, Choice>;
 

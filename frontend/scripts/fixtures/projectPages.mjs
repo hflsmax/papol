@@ -329,7 +329,7 @@ const threadState = () => [
     replies: [
       { uuid: 'e2b2c3d4-0000-4000-8000-000000000071', user: ben, body: 'Three, and the top one moves fast. I would not trust the halving either way until we fit it to our own telemetry.', created_at: hoursAgo(6), is_mine: false, reactions: [reaction('👍', ['Ana Ruiz', 'Dana Okafor'], true)] },
       { uuid: 'e2b2c3d4-0000-4000-8000-000000000072', user: me, body: 'I have last month\u2019s telemetry. Give me a day.', created_at: hoursAgo(5), is_mine: true, reactions: [reaction('🙏', ['Ana Ruiz']), reaction('🎉', ['Ben Hall', 'Ana Ruiz'])] },
-      { uuid: 'e2b2c3d4-0000-4000-8000-000000000073', user: ana, body: 'Wild idea while you are at it: fit the window length too, instead of fixing it.', created_at: hoursAgo(1), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000073', user: ana, body: '@Dana Okafor wild idea while you are at it: fit the window length too, instead of fixing it.', created_at: hoursAgo(1), is_mine: false, mentions: [{ uuid: ME, name: 'Dana Okafor' }] },
     ],
   },
   {
@@ -430,10 +430,12 @@ function answer(method, path, search, sent = {}) {
   if (hidden) { suggestionsNow = suggestionsNow.filter((s) => s.user.uuid !== hidden[1]); return suggestionsNow; }
   // A file about to be attached: the pictures pretend the bucket has it.
   if (method === 'POST' && path === '/files/upload-address') return { stored: true, file_path: `blobs/${sent.sha256}` };
+  // Whom words name: the friends asked for whose names are in them.
+  const namedIn = (words, uuids = []) => [ana, ben].filter((u) => uuids.includes(u.uuid) && String(words ?? '').includes(`@${u.display_name}`)).map((u) => ({ uuid: u.uuid, name: u.display_name }));
   // A thread started in the Lounge itself, from no paper, with what was attached.
   if (method === 'POST' && path === '/threads') {
     const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP }));
-    const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, replies: [] };
+    const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, mentions: namedIn(sent.words, sent.mentions), replies: [] };
     threadsNow = [thread, ...threadsNow];
     return { ...thread, paper: null };
   }
@@ -455,26 +457,27 @@ function answer(method, path, search, sent = {}) {
   const read = method === 'GET' && path.match(/^\/threads\/([0-9a-f-]{36})$/);
   if (read) {
     const thread = threadsNow.find((t) => t.uuid === read[1]);
-    return thread ? { ...thread, paper: thread.paper_sha256 ? paperOut(papers.find((p) => p.sha256 === thread.paper_sha256)) : null } : undefined;
+    return thread ? { ...thread, paper: thread.paper_sha256 ? paperOut(papers.find((p) => p.sha256 === thread.paper_sha256)) : null, mentionable: [ana, ben] } : undefined;
   }
   // A reply in a thread, a reply taken back, a thread removed.
   const replying = method === 'POST' && path.match(/^\/threads\/([0-9a-f-]{36})\/replies$/);
   if (replying) {
     const thread = threadsNow.find((t) => t.uuid === replying[1]);
-    thread.replies.push({ uuid: `e2b2c3d4-0000-4000-8000-0000000000${90 + thread.replies.length}`, user: me, body: sent.body, created_at: hoursAgo(0), is_mine: true });
+    thread.replies.push({ uuid: `e2b2c3d4-0000-4000-8000-0000000000${90 + thread.replies.length}`, user: me, body: sent.body, created_at: hoursAgo(0), is_mine: true, mentions: namedIn(sent.body, sent.mentions),
+      files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP })) });
     return thread;
   }
   // A thread's own words reworded, and a reply.
   const reworded = method === 'PUT' && path.match(/^\/threads\/([0-9a-f-]{36})$/);
   if (reworded) {
     const thread = threadsNow.find((t) => t.uuid === reworded[1]);
-    Object.assign(thread, { words: sent.words || null, edited_at: hoursAgo(0) });
+    Object.assign(thread, { words: sent.words || null, edited_at: hoursAgo(0), mentions: namedIn(sent.words, sent.mentions) });
     return thread;
   }
   const resaid = method === 'PUT' && path.match(/^\/thread-replies\/([0-9a-f-]{36})$/);
   if (resaid) {
     const thread = threadsNow.find((t) => t.replies.some((r) => r.uuid === resaid[1]));
-    Object.assign(thread.replies.find((r) => r.uuid === resaid[1]), { body: sent.body, edited_at: hoursAgo(0) });
+    Object.assign(thread.replies.find((r) => r.uuid === resaid[1]), { body: sent.body, edited_at: hoursAgo(0), mentions: namedIn(sent.body, sent.mentions) });
     return thread;
   }
   const unsaid = method === 'DELETE' && path.match(/^\/thread-replies\/([0-9a-f-]{36})$/);
@@ -501,7 +504,7 @@ function answer(method, path, search, sent = {}) {
   if (path === '/auth/me' || path === '/auth/profile') {
     const admin = process.env.PAPOL_ADMIN === '1';
     // How often each email comes, as Preferences left it.
-    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', friend_dig: 'daily', dig_reply: 'now', friend_request: 'now', friend_suggestions: 'weekly', ...(admin ? { feedback_report: 'now' } : {}) };
+    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', friend_dig: 'daily', dig_reply: 'now', mention: 'now', friend_request: 'now', friend_suggestions: 'weekly', ...(admin ? { feedback_report: 'now' } : {}) };
     else if (method === 'PUT') emailsNow = { ...emailsNow, ...sent.emails };
     return { ...me, is_admin: admin, email: 'dana@example.org', emails: emailsNow };
   }

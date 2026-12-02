@@ -734,4 +734,16 @@ button:disabled {
 .md-field .mdf-s { text-decoration: line-through; }
 .md-field .mdf-link { color: var(--accent); }
 .md-field .mdf-q { color: var(--ink-soft); }
+/* A friend named in the words ("@Ana Reyes", shared/mentions.js): tinted
+   as it is typed, a link to their nook once said, and the list to pick
+   from under the caret (ui/MentionPicker.jsx). */
+.md-field .mdf-mention, .md .md-mention { padding: 0 3px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.md .md-mention { text-decoration: none; }
+.md .md-mention:hover, .md .md-mention:focus-visible { color: var(--accent); text-decoration: underline; }
+.mention-list { position: fixed; z-index: 400; box-sizing: border-box; max-height: 250px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: var(--radius-lg, 10px); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink); font: 400 var(--fs-sm)/1.3 var(--font-ui); list-style: none; }
+.mention-list li { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 4px 8px; border-radius: var(--radius, 6px); cursor: pointer; }
+.mention-list li.is-on { background: var(--accent-soft); color: var(--accent-strong); }
+.mention-list .mini-avatar { flex: none; width: 24px; height: 24px; font-size: 11px; }
+.mention-list-name { flex: none; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mention-list-from { min-width: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 `;

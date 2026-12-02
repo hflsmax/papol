@@ -1,4 +1,6 @@
 import React from 'react';
+import { appPath } from '../appUrls.js';
+import { mentionPattern } from '../mentions.js';
 
 // A small Markdown subset for the prose a user writes — summaries and
 // digs. It renders to React elements, never to HTML, so nothing typed in
@@ -14,7 +16,8 @@ import React from 'react';
 // plain text.
 const SAFE_HREF = /^(?:https?:\/\/|mailto:|#|\/)/i;
 
-const inlineRe = () =>
+// `named` is the pattern of the people the words name (mentions.js).
+const inlineRe = (named) =>
   new RegExp(
     [
       '`([^`]+)`', // 1: code
@@ -25,6 +28,7 @@ const inlineRe = () =>
       '~~([^~]+)~~', // 6: strikethrough
       '\\[([^\\]]*)\\]\\(([^)\\s]+)\\)', // 7,8: link
       '(https?://[^\\s<]*[^\\s<.,:;"\')\\]])', // 9: bare URL
+      ...(named ? [`(${named})`] : []), // 10: a person named
     ].join('|'),
     'g'
   );
@@ -51,8 +55,10 @@ const withBreaks = (nodes, key) =>
         )
   );
 
-function renderInline(text, key) {
-  const re = inlineRe();
+// `ctx` is who the words name: the pattern that finds their names, and
+// each name's person. A person named is a link to their nook.
+function renderInline(text, key, ctx) {
+  const re = inlineRe(ctx?.named);
   const out = [];
   let last = 0;
   let m;
@@ -71,13 +77,15 @@ function renderInline(text, key) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1] !== undefined) out.push(<code key={k}>{m[1]}</code>);
     else if (m[2] !== undefined || m[3] !== undefined)
-      out.push(<strong key={k}>{renderInline(m[2] ?? m[3], k)}</strong>);
+      out.push(<strong key={k}>{renderInline(m[2] ?? m[3], k, ctx)}</strong>);
     else if (m[4] !== undefined || m[5] !== undefined)
-      out.push(<em key={k}>{renderInline(m[4] ?? m[5], k)}</em>);
+      out.push(<em key={k}>{renderInline(m[4] ?? m[5], k, ctx)}</em>);
     else if (m[6] !== undefined)
-      out.push(<del key={k}>{renderInline(m[6], k)}</del>);
-    else if (m[8] !== undefined) out.push(link(m[8], renderInline(m[7], k), k));
+      out.push(<del key={k}>{renderInline(m[6], k, ctx)}</del>);
+    else if (m[8] !== undefined) out.push(link(m[8], renderInline(m[7], k, ctx), k));
     else if (m[9] !== undefined) out.push(link(m[9], m[9], k));
+    else if (m[10] !== undefined)
+      out.push(<a key={k} className="md-mention" href={appPath(`/u/${ctx.people.get(m[10].slice(1))}`)}>{m[10]}</a>);
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
@@ -184,7 +192,7 @@ function parseBlocks(lines) {
 
 // Inside a list item a paragraph carries no <p> of its own: the item is
 // already the block, and the extra tag only adds vertical space.
-function renderBlocks(blocks, key, bare = false) {
+function renderBlocks(blocks, key, bare = false, ctx = null) {
   return blocks.map((block, n) => {
     const k = `${key}-${n}`;
     switch (block.type) {
@@ -192,7 +200,7 @@ function renderBlocks(blocks, key, bare = false) {
         const Tag = `h${Math.min(block.level + 3, 6)}`;
         return (
           <Tag key={k} className="md-heading">
-            {renderInline(block.text, k)}
+            {renderInline(block.text, k, ctx)}
           </Tag>
         );
       }
@@ -207,7 +215,7 @@ function renderBlocks(blocks, key, bare = false) {
       case 'quote':
         return (
           <blockquote key={k} className="md-quote">
-            {renderBlocks(block.blocks, k)}
+            {renderBlocks(block.blocks, k, false, ctx)}
           </blockquote>
         );
       case 'list': {
@@ -216,7 +224,7 @@ function renderBlocks(blocks, key, bare = false) {
           <Tag key={k} className="md-list">
             {block.items.map((item, m) => (
               <li key={`${k}-${m}`}>
-                {renderBlocks(parseBlocks(item), `${k}-${m}`, true)}
+                {renderBlocks(parseBlocks(item), `${k}-${m}`, true, ctx)}
               </li>
             ))}
           </Tag>
@@ -224,20 +232,24 @@ function renderBlocks(blocks, key, bare = false) {
       }
       default:
         return bare ? (
-          <React.Fragment key={k}>{renderInline(block.text, k)}</React.Fragment>
+          <React.Fragment key={k}>{renderInline(block.text, k, ctx)}</React.Fragment>
         ) : (
-          <p key={k}>{renderInline(block.text, k)}</p>
+          <p key={k}>{renderInline(block.text, k, ctx)}</p>
         );
     }
   });
 }
 
-export default function Markdown({ text, className }) {
+// `mentions` are the people the words name ({ uuid, name }), where the
+// words are ones that can name people: a thread in the Lounge.
+export default function Markdown({ text, className, mentions }) {
   if (!text) return null;
+  const named = mentions?.length ? mentionPattern(mentions.map((m) => m.name)) : null;
+  const ctx = named ? { named, people: new Map(mentions.map((m) => [m.name, m.uuid])) } : null;
   const blocks = parseBlocks(String(text).replace(/\r\n?/g, '\n').split('\n'));
   return (
     <div className={className ? `md ${className}` : 'md'}>
-      {renderBlocks(blocks, 'md')}
+      {renderBlocks(blocks, 'md', false, ctx)}
     </div>
   );
 }

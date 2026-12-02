@@ -14,15 +14,23 @@
 // by whoever wrote it. What was said is reworded by whoever said it: the
 // starter their own words, a reply's writer the reply. What was selected
 // in the paper, and what was attached, stay as sent.
+//
+// A reply carries pictures and files as the starter's words do. And
+// whoever writes names a friend in their words, "@Ana Reyes": a mention.
+// Only a friend of the writer who sees the thread is named, so nobody is
+// told of something they cannot read; each is told once, in their inbox
+// and by email as often as they chose.
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { blobKey, boardFileKey, DIGEST, fileUrl, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
+import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
+import { wake } from "../jobs/queue";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { friendsOf, PERSON, userLiteral } from "./friends";
+import { friendsOf, notice, PERSON, userLiteral } from "./friends";
 import { reactionsIn, type Reaction } from "./reactions";
 
 const FILES_MAX = limits.counts.thread_files;
@@ -54,13 +62,100 @@ const fileOut = (env: Env, file: Row) => ({
   url: fileUrl(env, boardFileKey(blobKey(String(file.sha256)))) ?? `/api/thread-files/${file.uuid}`,
 });
 
+// What was attached in these threads, by what it was attached to: the
+// thread's uuid for its starter's own, else the reply's.
 async function filesOf(env: Env, threadUuids: string[]): Promise<Map<string, Row[]>> {
   const found = new Map<string, Row[]>();
   if (!threadUuids.length) return found;
   const rows = await all<Row>(env.DB,
-    `SELECT uuid, thread_uuid, sha256, name, mime, size FROM thread_files WHERE thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY position`, ...threadUuids);
-  for (const row of rows) found.set(String(row.thread_uuid), [...(found.get(String(row.thread_uuid)) ?? []), row]);
+    `SELECT uuid, thread_uuid, reply_uuid, sha256, name, mime, size FROM thread_files WHERE thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY position`, ...threadUuids);
+  for (const row of rows) {
+    const on = String(row.reply_uuid ?? row.thread_uuid);
+    found.set(on, [...(found.get(on) ?? []), row]);
+  }
   return found;
+}
+
+// Who is named in what was said in these threads, keyed as filesOf keys.
+// The name is as it was written, which is how the words are read.
+type Named = { uuid: string; name: string };
+async function mentionsOf(env: Env, threadUuids: string[]): Promise<Map<string, Named[]>> {
+  const found = new Map<string, Named[]>();
+  if (!threadUuids.length) return found;
+  const rows = await all<Row>(env.DB,
+    `SELECT thread_uuid, reply_uuid, user_uuid, name FROM thread_mentions WHERE thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY created_at, uuid`, ...threadUuids);
+  for (const row of rows) {
+    const on = String(row.reply_uuid ?? row.thread_uuid);
+    found.set(on, [...(found.get(on) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
+  }
+  return found;
+}
+
+// The writer's friends who see thread `t`: whom they can name in it.
+// Before a thread is started its starter's friends are all who will see it.
+async function mentionable(env: Env, me: User, thread: Row | null): Promise<Row[]> {
+  const mine = userLiteral(me.uuid);
+  const starter = thread ? userLiteral(String(thread.user_uuid)) : mine;
+  return all<Row>(env.DB,
+    `SELECT ${PERSON} FROM users u WHERE u.deleted_at IS NULL AND u.uuid IN ${friendsOf(mine)}
+       AND (u.uuid = ${starter} OR u.uuid IN ${friendsOf(starter)}) ORDER BY lower(u.display_name), u.uuid`);
+}
+
+// The uuids a request says its words name.
+function asked(check: ReturnType<typeof validate.checking>, given: unknown): string[] {
+  if (given == null) return [];
+  if (!Array.isArray(given) || given.length > limits.counts.thread_mentions || given.some((x) => typeof x !== "string" || !UUID.test(x))) { check.fail("mentions must be a list of users"); return []; }
+  return [...new Set((given as string[]).map((x) => x.toLowerCase()))];
+}
+
+// The files a request says it attaches, each uploaded already as a board
+// file is and named by its digest.
+function attaching(check: ReturnType<typeof validate.checking>, given: unknown) {
+  const list = Array.isArray(given) ? given as Row[] : (given == null ? [] : (check.fail("files must be a list"), []));
+  if (list.length > FILES_MAX) check.fail(`at most ${FILES_MAX} files are attached at once`);
+  return list.slice(0, FILES_MAX).map((file, at) => ({
+    sha256: check.string(`files[${at}].sha256`, file?.sha256, { pattern: DIGEST }),
+    name: check.string(`files[${at}].name`, file?.name, { min: 1, max: validate.text.uploaded_filename })?.trim(),
+    mime: check.string(`files[${at}].mime`, file?.mime, { max: validate.text.mime_type, optional: true })?.split(";")[0].trim() || null,
+    size: check.integer(`files[${at}].size`, file?.size, { min: 1 }),
+  }));
+}
+
+// What naming people in something said comes to: the rows to keep, and a
+// line in the inbox, and an email, for each one newly named. `words` are
+// the words as they now stand; a name no longer in them is a mention
+// taken back. Someone named before stays named while their name is there,
+// and is not told again.
+async function naming(env: Env, me: User, thread: Row, replyUuid: string | null, words: string | null, wanted: string[], at: string) {
+  const threadUuid = String(thread.thread_uuid ?? thread.uuid);
+  const before = await all<Row>(env.DB,
+    `SELECT uuid, user_uuid, name FROM thread_mentions WHERE thread_uuid = ? AND coalesce(reply_uuid, '') = ?`, threadUuid, replyUuid ?? "");
+  const text = words ?? "";
+  const statements: D1PreparedStatement[] = [];
+  const mails: Queued[] = [];
+  const kept = new Set<string>();
+  for (const row of before) {
+    if (text.includes(`@${row.name}`)) kept.add(String(row.user_uuid));
+    else statements.push(statement(env.DB, "DELETE FROM thread_mentions WHERE uuid = ?", row.uuid));
+  }
+  const fresh = wanted.filter((uuid) => !kept.has(uuid) && uuid !== me.uuid);
+  if (fresh.length && text) {
+    const site = (await siteUrl(env)).replace(/\/$/, "");
+    const link = `/thread/${threadUuid}`;
+    for (const person of await mentionable(env, me, thread)) {
+      const uuid = String(person.uuid);
+      if (!fresh.includes(uuid) || !text.includes(`@${person.display_name}`)) continue;
+      statements.push(insert(env.DB, "thread_mentions", { uuid: newUuid(), thread_uuid: threadUuid, reply_uuid: replyUuid, user_uuid: uuid, name: person.display_name, created_at: at }));
+      const line = `${me.display_name} mentioned you in a thread.`;
+      const inInbox = newUuid();
+      statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
+      const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
+      const mail = them && queueEmail(env.DB, "mention", them, `${me.display_name} mentioned you on Papol`,
+        [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+      if (mail) mails.push(mail);
+    }
+  }
+  return { statements: [...statements, ...mails.map((m) => m.statement)], wake: mails.flatMap((m) => m.wake) };
 }
 
 // A file's bytes go when nothing names its digest any more: no card on a
@@ -77,20 +172,25 @@ export async function dropUnnamedFiles(env: Env, digests: string[]) {
 // itself, else the reply's uuid.
 type Reacted = Map<string, Reaction[]> | undefined;
 
-const replyOut = (row: Row, me: User, reacted: Reacted) => ({
+type Held = Map<string, Row[]>;
+type Names = Map<string, Named[]>;
+
+const replyOut = (env: Env, row: Row, me: User, reacted: Reacted, attached?: Held, named?: Names) => ({
   uuid: row.reply_uuid, user: userPublic({ ...row, uuid: row.user_uuid }), body: row.body, created_at: row.created_at, edited_at: row.edited_at ?? null, is_mine: row.user_uuid === me.uuid,
+  files: (attached?.get(String(row.reply_uuid)) ?? []).map((f) => fileOut(env, f)), mentions: named?.get(String(row.reply_uuid)) ?? [],
   reactions: reacted?.get(String(row.reply_uuid)) ?? [],
 });
 
 // A thread as the API answers it. `thread` carries its starter's PERSON
 // columns beside its own, the starter's uuid as `user_uuid`.
-function threadOut(env: Env, thread: Row, replies: Row[], me: User, reacted: Reacted, attached: Row[] = []) {
+function threadOut(env: Env, thread: Row, replies: Row[], me: User, reacted: Reacted, attached?: Held, named?: Names) {
   return {
     uuid: thread.thread_uuid, user: userPublic({ ...thread, uuid: thread.user_uuid }), is_mine: thread.user_uuid === me.uuid,
     paper_sha256: thread.paper_sha256, page: thread.page, y: thread.y, mark: thread.mark ?? null, box: thread.box ?? null,
     excerpt: thread.excerpt ?? null, picture_url: pictureUrl(env, thread), words: thread.words ?? null,
-    created_at: thread.created_at, edited_at: thread.edited_at ?? null, files: attached.map((f) => fileOut(env, f)),
-    reactions: reacted?.get("") ?? [], replies: replies.map((r) => replyOut(r, me, reacted)),
+    created_at: thread.created_at, edited_at: thread.edited_at ?? null, files: (attached?.get(String(thread.thread_uuid)) ?? []).map((f) => fileOut(env, f)),
+    mentions: named?.get(String(thread.thread_uuid)) ?? [],
+    reactions: reacted?.get("") ?? [], replies: replies.map((r) => replyOut(env, r, me, reacted, attached, named)),
   };
 }
 
@@ -125,8 +225,11 @@ async function answer(env: Env, uuid: string, me: User) {
   const thread = await seenThread(env, uuid, me);
   const uuids = [String(thread.thread_uuid)];
   const said = await repliesOf(env, uuids);
-  const attached = (await filesOf(env, uuids)).get(uuids[0]) ?? [];
-  return json({ ...threadOut(env, thread, said.get(uuids[0]) ?? [], me, (await reactionsIn(env, "thread", uuids, me)).get(uuids[0]), attached), paper: paperOut(thread) });
+  // Read on its own, a thread says whom the reader can name in it.
+  return json({
+    ...threadOut(env, thread, said.get(uuids[0]) ?? [], me, (await reactionsIn(env, "thread", uuids, me)).get(uuids[0]), await filesOf(env, uuids), await mentionsOf(env, uuids)),
+    paper: paperOut(thread), mentionable: (await mentionable(env, me, thread)).map(userPublic),
+  });
 }
 
 // The Lounge's thread rows: every thread the reader sees that was started
@@ -142,9 +245,10 @@ export async function threadRows(env: Env, me: User, since: string, seen: string
   const replies = await repliesOf(env, threads.map((t) => String(t.thread_uuid)));
   const attached = await filesOf(env, threads.map((t) => String(t.thread_uuid)));
   const reacted = await reactionsIn(env, "thread", threads.map((t) => String(t.thread_uuid)), me);
+  const named = await mentionsOf(env, threads.map((t) => String(t.thread_uuid)));
   return threads.map((t) => {
     const said = replies.get(String(t.thread_uuid)) ?? [];
-    const out = threadOut(env, t, said, me, reacted.get(String(t.thread_uuid)), attached.get(String(t.thread_uuid)) ?? []);
+    const out = threadOut(env, t, said, me, reacted.get(String(t.thread_uuid)), attached, named);
     // Who spoke in it, each once, the starter first: what the Lounge
     // narrows a friend's rows by.
     const lines = [{ user: out.user, did: "started", at: String(t.created_at) }];
@@ -184,15 +288,9 @@ export function threadRoutes(router: Router) {
     if (!fromPaper && (excerpt || picture)) check.fail("selected words and a picture come from a paper");
     // What the starter attached: pictures and files, uploaded already as
     // board files are, each named by its digest.
-    const given = Array.isArray(data.files) ? data.files as Row[] : (data.files == null ? [] : (check.fail("files must be a list"), []));
-    if (given.length > FILES_MAX) check.fail(`a thread takes at most ${FILES_MAX} files`);
-    if (fromPaper && given.length) check.fail("files are attached to a thread started in the Lounge");
-    const attached = given.slice(0, FILES_MAX).map((file, at) => ({
-      sha256: check.string(`files[${at}].sha256`, file?.sha256, { pattern: DIGEST }),
-      name: check.string(`files[${at}].name`, file?.name, { min: 1, max: validate.text.uploaded_filename })?.trim(),
-      mime: check.string(`files[${at}].mime`, file?.mime, { max: validate.text.mime_type, optional: true })?.split(";")[0].trim() || null,
-      size: check.integer(`files[${at}].size`, file?.size, { min: 1 }),
-    }));
+    const attached = attaching(check, data.files);
+    if (fromPaper && attached.length) check.fail("files are attached to a thread started in the Lounge");
+    const wanted = asked(check, data.mentions);
     if (!fromPaper && !words && !attached.length) check.fail("a thread started in the Lounge needs words or a file");
     check.done();
     for (const file of attached) {
@@ -204,10 +302,13 @@ export function threadRoutes(router: Router) {
     }
     if (picture && !(await stored(env, boardFileKey(blobKey(picture))))) refuse(409, "The picture has not been uploaded");
     const uuid = newUuid();
+    const at = now();
+    const told = await naming(env, me, { uuid, user_uuid: me.uuid }, null, words, wanted, at);
     await batch(env.DB, [insert(env.DB, "threads", {
       uuid, user_uuid: me.uuid, paper_sha256: digest, page, y, mark: mark ?? null, box: box ?? null,
-      excerpt, picture_sha256: picture ?? null, words, created_at: now(),
-    }), ...attached.map((file, position) => insert(env.DB, "thread_files", { uuid: newUuid(), thread_uuid: uuid, ...file, position }))]);
+      excerpt, picture_sha256: picture ?? null, words, created_at: at,
+    }), ...attached.map((file, position) => insert(env.DB, "thread_files", { uuid: newUuid(), thread_uuid: uuid, ...file, position })), ...told.statements]);
+    await wake(env, told.wake);
     return answer(env, uuid, me);
   });
 
@@ -221,9 +322,23 @@ export function threadRoutes(router: Router) {
     const thread = await seenThread(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
-    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body, { min: 1, max: WORDS_MAX });
+    // A reply is words, pictures and files, or both.
+    const attached = attaching(check, data.files);
+    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: attached.length ? 0 : 1, max: WORDS_MAX }) ?? "";
+    const wanted = asked(check, data.mentions);
     check.done();
-    await batch(env.DB, [insert(env.DB, "thread_replies", { uuid: newUuid(), thread_uuid: thread.thread_uuid, user_uuid: me.uuid, body, created_at: now() })]);
+    for (const file of attached) {
+      if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
+    }
+    const uuid = newUuid();
+    const at = now();
+    const told = await naming(env, me, thread, uuid, body, wanted, at);
+    await batch(env.DB, [
+      insert(env.DB, "thread_replies", { uuid, thread_uuid: thread.thread_uuid, user_uuid: me.uuid, body, created_at: at }),
+      ...attached.map((file, position) => insert(env.DB, "thread_files", { uuid: newUuid(), thread_uuid: thread.thread_uuid, reply_uuid: uuid, ...file, position })),
+      ...told.statements,
+    ]);
+    await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
   });
 
@@ -238,9 +353,13 @@ export function threadRoutes(router: Router) {
     const check = validate.checking();
     const words = check.string("words", data.words, { max: WORDS_MAX, optional: true })?.trim() || null;
     if (!words && !thread.excerpt && !thread.picture_sha256
-      && !(await one(env.DB, "SELECT 1 FROM thread_files WHERE thread_uuid = ? LIMIT 1", thread.thread_uuid))) check.fail("a thread started in the Lounge needs words or a file");
+      && !(await one(env.DB, "SELECT 1 FROM thread_files WHERE thread_uuid = ? AND reply_uuid IS NULL LIMIT 1", thread.thread_uuid))) check.fail("a thread started in the Lounge needs words or a file");
+    const wanted = asked(check, data.mentions);
     check.done();
-    if (words !== (thread.words ?? null)) await batch(env.DB, [update(env.DB, "threads", "uuid", thread.thread_uuid, { words, edited_at: now() })]);
+    const at = now();
+    const told = await naming(env, me, thread, null, words, wanted, at);
+    await batch(env.DB, [...(words !== (thread.words ?? null) ? [update(env.DB, "threads", "uuid", thread.thread_uuid, { words, edited_at: at })] : []), ...told.statements]);
+    await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
   });
 
@@ -251,6 +370,7 @@ export function threadRoutes(router: Router) {
     if (thread.user_uuid !== me.uuid) refuse(403, "Only whoever started a thread removes it");
     const gone = await all<Row>(env.DB, "SELECT sha256 FROM thread_files WHERE thread_uuid = ?", thread.thread_uuid);
     await batch(env.DB, [
+      statement(env.DB, "DELETE FROM thread_mentions WHERE thread_uuid = ?", thread.thread_uuid),
       statement(env.DB, "DELETE FROM thread_replies WHERE thread_uuid = ?", thread.thread_uuid),
       statement(env.DB, "DELETE FROM thread_files WHERE thread_uuid = ?", thread.thread_uuid),
       statement(env.DB, "DELETE FROM threads WHERE uuid = ?", thread.thread_uuid),
@@ -265,8 +385,14 @@ export function threadRoutes(router: Router) {
     const me = await currentUser(request, env);
     const reply = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT uuid, thread_uuid FROM thread_replies WHERE uuid = ? AND user_uuid = ? AND emoji IS NULL", params.uuid.toLowerCase(), me.uuid) : null;
     if (!reply) refuse(404, "Reply not found");
-    // The emoji set on it go with it.
-    await batch(env.DB, [statement(env.DB, "DELETE FROM thread_replies WHERE uuid = ?1 OR on_reply_uuid = ?1", reply.uuid)]);
+    // The emoji set on it go with it, and what it carried and whom it named.
+    const gone = await all<Row>(env.DB, "SELECT sha256 FROM thread_files WHERE reply_uuid = ?", reply.uuid);
+    await batch(env.DB, [
+      statement(env.DB, "DELETE FROM thread_replies WHERE uuid = ?1 OR on_reply_uuid = ?1", reply.uuid),
+      statement(env.DB, "DELETE FROM thread_files WHERE reply_uuid = ?", reply.uuid),
+      statement(env.DB, "DELETE FROM thread_mentions WHERE reply_uuid = ?", reply.uuid),
+    ]);
+    await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return answer(env, String(reply.thread_uuid), me);
   });
 
@@ -278,9 +404,15 @@ export function threadRoutes(router: Router) {
     const thread = await seenThread(env, String(reply.thread_uuid), me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
-    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body, { min: 1, max: WORDS_MAX });
+    // Its words can be taken away where what it carries is left to read.
+    const carries = Boolean(await one(env.DB, "SELECT 1 FROM thread_files WHERE reply_uuid = ? LIMIT 1", reply.uuid));
+    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: carries ? 0 : 1, max: WORDS_MAX }) ?? "";
+    const wanted = asked(check, data.mentions);
     check.done();
-    if (body !== reply.body) await batch(env.DB, [update(env.DB, "thread_replies", "uuid", reply.uuid, { body, edited_at: now() })]);
+    const at = now();
+    const told = await naming(env, me, thread, String(reply.uuid), body, wanted, at);
+    await batch(env.DB, [...(body !== reply.body ? [update(env.DB, "thread_replies", "uuid", reply.uuid, { body, edited_at: at })] : []), ...told.statements]);
+    await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
   });
 

@@ -16,6 +16,7 @@
     "sync_pull_max": 1000,
     "shelves_per_nook": 5,
     "thread_files": 8,
+    "thread_mentions": 50,
     "board_group_items": 100,
     "ink_points": 4000,
     "notifications": 50,
