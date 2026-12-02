@@ -171,8 +171,8 @@ export default function InboxPage({ onUnread }) {
               <span className="notification-acts">
                 {n.waiting ? (
                   <span className="friend-button">
-                    <button type="button" className="primary friend-accept" disabled={answering === n.uuid} onClick={() => answerAsk(n, acceptAsk, 'Accepted')}>Accept</button>
-                    <button type="button" className="friend-not-now" disabled={answering === n.uuid} onClick={() => answerAsk(n, declineAsk, 'Not now')}>Not now</button>
+                    <button type="button" className="primary friend-accept" disabled={answering === n.uuid} onClick={() => answerAsk(n, acceptAsk, `${n.actor.display_name} is in the project now.`)}>Accept</button>
+                    <button type="button" className="friend-not-now" disabled={answering === n.uuid} onClick={() => answerAsk(n, declineAsk, 'Not let in for now. You can still add them in the project’s Manage tab.')}>Not now</button>
                   </span>
                 ) : <span className="notification-answered" role="status">{n.answered}</span>}
                 <a className="notification-link" href={appPath(`/u/${n.actor.uuid}`)}>Their nook</a>

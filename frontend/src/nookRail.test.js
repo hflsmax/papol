@@ -38,7 +38,12 @@ test('a new board in the rail asks only its name and opens at once', () => {
 test('the Projects page starts one, and asks the keepers of the others', () => {
   assert.match(all, /projects && !naming && \(\s*<button type="button" onClick=\{\(\) => setNaming\(true\)\}>New project<\/button>/);
   assert.doesNotMatch(all, /Ask for an invitation/);
-  assert.match(all, /onClick=\{\(\) => ask\(project\)\}>Ask to join<\/button>/);
+  // One ask at a time, the button saying it is on its way; asked, the row says so.
+  assert.match(all, /disabled=\{asking === project\.uuid\} aria-busy=\{asking === project\.uuid\} onClick=\{\(\) => ask\(project\)\}>\s*\{asking === project\.uuid \? 'Asking…' : 'Ask to join'\}/);
+  assert.match(all, /project\.asked\s*\? <span className="projects-row-note"/);
+  // Its name opens its door, and the row says who keeps it.
+  assert.match(all, /className="projects-row closed">[\s\S]*?<a className="projects-row-name" href=\{appPath\(`\/project\/\$\{project\.uuid\}`\)\}/);
+  assert.match(all, /Kept by \{keepersOf\(project\)\}/);
 });
 
 test('with no project, the paper menu starts one with this paper in it', () => {

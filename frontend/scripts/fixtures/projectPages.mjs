@@ -190,7 +190,11 @@ const project = {
 const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3 };
 const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
 // A project the member is not in, as the Projects page lists it.
-const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront sensing', created_at: daysAgo(40), members: [{ user: mia, is_keeper: true, joined_at: daysAgo(40) }], is_member: false, is_keeper: false, new_count: 0 };
+// One I am not in: its name and who is in it are on show, and its keeper
+// is whom an ask to join goes to.
+const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront sensing', created_at: daysAgo(40), members: [{ user: mia, is_keeper: true, joined_at: daysAgo(40) }, { user: ana, is_keeper: false, joined_at: daysAgo(11) }, { user: leo, is_keeper: false, joined_at: daysAgo(9) }], is_member: false, is_keeper: false, new_count: 0, asked: false };
+// The code of the invitation link to it.
+export const INVITE = 'Wf7sN2kQ9x';
 
 const digOf = (uuid) => {
   const d = digs.find((x) => x.uuid === uuid);
@@ -402,7 +406,7 @@ function answer(method, path, search, sent = {}) {
     else if (sha256) pinnedNow.delete(sha256);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { deleted = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); }
+  if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -553,6 +557,13 @@ function answer(method, path, search, sent = {}) {
   // A project started from the rail opens as the fixture's own.
   if (path === '/projects' && method === 'POST') return project;
   if (path === '/projects') return deleted ? [other, closed] : [summary, other, closed];
+  // The project I am not in, as its own page and as where an invitation
+  // link lands; asking to join it is remembered for the rest of the visit.
+  if (path === `/projects/${closed.uuid}`) return closed;
+  if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? project : closed;
+  // Any other code is of a link since revoked.
+  if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of
   // the visit, as the server has it.
   if (path === `/projects/${PROJECT}` && method === 'DELETE') { deleted = true; return { message: 'Project deleted' }; }

@@ -57,7 +57,23 @@ test('a keeper answers an ask to join in Manage and in the Inbox', () => {
   assert.match(asks, /answer\(user, declineAsk\)\}>Not now<\/button>/);
   assert.match(page, /manage: project\.asks\?\.length > 0/);
   assert.match(inbox, /n\.kind === 'project_ask' && n\.actor && \(n\.waiting \|\| n\.answered\)/);
-  assert.match(inbox, /answerAsk\(n, acceptAsk, 'Accepted'\)/);
+  // The answer given stays on the line, in words that say what it did.
+  assert.match(inbox, /answerAsk\(n, acceptAsk, `\$\{n\.actor\.display_name\} is in the project now\.`\)/);
+  // When they asked, after who they are.
+  assert.match(asks, /<time className="project-person-role project-ask-when" dateTime=\{asked_at\}/);
   assert.match(api, /export function acceptAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/accept`, \{ method: 'POST' \}\);/);
   assert.match(api, /export function declineAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/decline`, \{ method: 'POST' \}\);/);
+});
+
+test('someone not in a project sees its door, where asking to join is', () => {
+  // The desk reads papers, boards and digs a non-member is never sent: the door comes first.
+  const body = page.slice(page.indexOf('export default function ProjectPage'));
+  assert.ok(body.indexOf('if (!project.is_member) return <ProjectOutside') < body.indexOf('project.papers.some'));
+  const outside = page.slice(page.indexOf('function ProjectOutside'), page.indexOf('function Asks'));
+  assert.match(outside, /await askToJoinProject\(project\.uuid\);\s*onAsked\(\);/);
+  assert.match(outside, /project\.asked \? \(\s*<div className="project-door-asked" role="status">/);
+  assert.match(outside, /className="primary full-width project-door-ask" onClick=\{ask\} disabled=\{asking\}/);
+  const invitation = readFileSync(new URL('./components/InvitationPage.jsx', import.meta.url), 'utf8');
+  // A closed invitation says why and leads on; it is not a dead end.
+  assert.match(invitation, /title="This invitation is closed"[\s\S]*?href=\{appPath\('\/projects'\)\}/);
 });

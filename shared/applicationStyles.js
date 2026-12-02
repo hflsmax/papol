@@ -5068,9 +5068,11 @@ ${desktopStyles}
 .projects-kicker { margin: var(--space-5) 0 var(--space-2); }
 .projects-head + .projects-kicker { margin-top: 0; }
 .projects-panel { padding: 0 var(--space-4); margin-bottom: 0; }
-/* Asking a project's keepers to be let in: quiet beside the faces. */
-.projects-ask { position: relative; z-index: 1; flex: none; padding: 3px var(--space-3); border-radius: 999px; font: 400 var(--fs-sm) var(--font-ui); }
-.projects-row.closed .projects-row-note { flex: none; flex-basis: auto; }
+/* Asking a project's keepers to be let in: the one outlined button in a
+   row, at its end, so every row's stands in the same place. Asked, the
+   same place says so. */
+.projects-row-act { position: relative; z-index: 1; display: flex; flex: none; justify-content: flex-end; min-width: 7.5rem; }
+.projects-ask { flex: none; padding: calc(var(--space-1) + var(--cap-room, 0px)) var(--space-3); font: 400 var(--fs-sm) var(--font-ui); white-space: nowrap; }
 .projects-list { list-style: none; margin: 0; padding: 0; }
 
 .projects-row {
@@ -5084,7 +5086,7 @@ ${desktopStyles}
   transition: background var(--motion-fast) var(--ease-out);
 }
 .projects-row:last-child { border-bottom: none; }
-.projects-row:not(.closed):hover { background: var(--paper-sunken); }
+.projects-row:hover { background: var(--paper-sunken); }
 .projects-row-text {
   display: flex;
   flex-wrap: wrap;
@@ -5105,13 +5107,26 @@ ${desktopStyles}
 a.projects-row-name::after { content: ''; position: absolute; inset: 0; }
 a.projects-row-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .projects-row .badge { align-self: center; }
-.projects-row.closed .projects-row-name { color: var(--ink-soft); font-weight: 400; }
-.projects-row-note {
+/* A project I am not in: who keeps it and how many are in it, on one
+   line under its name. */
+.projects-row-about {
   flex-basis: 100%;
+  min-width: 0;
+  overflow: hidden;
   color: var(--ink-faint);
   font-size: var(--fs-sm);
-  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.projects-row-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font: 400 var(--fs-sm) var(--font-ui);
+  white-space: nowrap;
+}
+.projects-row-note svg { width: 16px; height: 16px; fill: none; stroke: var(--green-ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 .projects-crowd {
   position: relative;
@@ -5147,6 +5162,8 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
 @media (max-width: 640px) {
   .projects-row { flex-wrap: wrap; row-gap: var(--space-2); }
   .projects-row-text { flex-basis: 100%; }
+  .projects-row-about { white-space: normal; }
+  .projects-row-act { min-width: 0; margin-left: auto; }
   .projects-create { flex-wrap: wrap; }
   .projects-create input { flex-basis: 100%; }
 }
@@ -5225,7 +5242,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-seat .project-presence-dot { box-shadow: 0 0 0 2px var(--paper); }
 .project-seat:hover .project-presence-dot { box-shadow: 0 0 0 2px var(--fill); }
 
-.project-closed { margin: 0; color: var(--ink-soft); font-size: var(--fs-md); }
 
 /* Sections: a serif word and a faint count; no small caps, no boxes. */
 .project-section + .project-section { margin-top: var(--space-7); }
@@ -5308,6 +5324,8 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage .project-person-actions { opacity: 1; }
 .project-manage-invite .project-add { margin-bottom: 0; }
 .project-asks { margin-bottom: var(--space-5); }
+/* Someone waiting for an answer: when they asked, after who they are. */
+.project-ask-when::before { content: '· '; }
 .project-manage-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; }
 .project-manage-row + .project-manage-row { border-top: 1px solid var(--line); }
 .project-manage-row strong { color: var(--ink); font-weight: 500; }
@@ -5329,6 +5347,9 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
   .project-tab { padding: 5px var(--space-2); }
   .project-manage .project-person { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
   .project-manage .project-person-name, .project-manage .project-person-actions button { white-space: nowrap; }
+  /* An ask's two answers, under its name and in line with it. */
+  .project-manage .project-ask { row-gap: var(--space-1); padding-bottom: var(--space-2); }
+  .project-manage .project-ask .project-person-actions { flex-basis: 100%; gap: var(--space-2); margin-left: calc(var(--space-6) + var(--space-2)); }
 }
 [data-shell='desktop'] .project-desk { margin-top: 0; }
 /* The desk's three views: quiet words, the one shown on a soft pill. */
@@ -5621,7 +5642,7 @@ ${talkStyles}
 }
 
 .project-invitation-meta {
-  margin: 0 0 var(--space-3);
+  margin: 0;
 }
 
 .project-invitation .project-members {
@@ -5634,10 +5655,25 @@ ${talkStyles}
   font-size: var(--fs-xs);
 }
 
-.project-invitation-note {
-  margin: var(--space-4) 0;
-  font-size: var(--fs-sm);
-  line-height: 1.45;
+/* A project's door (ProjectDoor): what it is about under its name, then
+   its people on one line, a rule, and the one thing to do. */
+.project-invitation-card .kicker { margin: 0 0 var(--space-2); }
+.project-door-about { margin: var(--space-2) 0 0; color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.5; overflow-wrap: anywhere; }
+.project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+.project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
+.project-invitation-card .error { margin-top: var(--space-4); }
+.project-invitation-card button.full-width { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
+a.project-door-way { display: block; font-family: var(--font-ui); text-align: center; }
+/* Asked: a quiet green notice where the button was. */
+.project-door-asked { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--green-line); border-radius: var(--radius); background: var(--green-soft); color: var(--green-ink); font: var(--fs-sm)/1.5 var(--font-ui); }
+.project-door-asked svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.project-door-asked p { margin: 0; }
+.project-door-asked strong { display: block; font-weight: 600; }
+.project-door-back { display: block; margin-top: var(--space-4); color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); text-align: center; }
+.project-door-back:hover { color: var(--accent); }
+@media (max-width: 640px) {
+  .project-invitation { padding-top: var(--space-2); }
+  .project-invitation-card { padding: var(--space-5) var(--space-4); }
 }
 
 .project-picker { width: 290px; }
