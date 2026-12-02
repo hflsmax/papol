@@ -6170,29 +6170,55 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-thread-about.is-quote { font-style: italic; }
 /* A thread's jacket: the passage it started from set as the page's
    subject, then who sent it, the paper, and everything said. */
-.thread-jacket-title-row { align-items: center; }
-.thread-jacket-title-row .thread-jacket-kind { margin: 0; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; }
-.thread-jacket-title-row .action-glyph { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .thread-jacket-from { margin: var(--space-3) 0 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
 .thread-jacket-from blockquote { margin: 0; color: var(--ink); font: 400 var(--fs-lg)/1.5 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread-jacket-from img { display: block; max-width: 100%; max-height: 28rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .thread-jacket-from blockquote + img { margin-top: var(--space-3); }
-.thread-jacket .thread-jacket-facts { margin: var(--space-3) 0 0 -16px; }
-.thread-jacket-reactions { margin-top: var(--space-2); }
 .room-reactions { margin-left: var(--space-2); }
 .thread-jacket-paper { display: grid; gap: 2px; margin: var(--space-3) 0 0; }
+a.thread-jacket-paper { width: fit-content; max-width: 100%; text-decoration: none; }
+a.thread-jacket-paper:hover .thread-jacket-paper-title, a.thread-jacket-paper:focus-visible .thread-jacket-paper-title { color: var(--accent); text-decoration: underline; }
+a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .thread-jacket-paper-title { color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); }
 .thread-jacket-paper-meta { color: var(--ink-faint); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
-.thread-jacket .paper-actions .button { width: auto; }
-.thread-jacket-said { max-width: 44rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
-.thread-jacket-said.is-all { margin-top: var(--space-3); padding-top: 0; border-top: 0; }
+.thread-jacket-said { max-width: 44rem; margin-top: 0; padding-top: 0; border-top: 0; }
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
+/* The starter's words are the thread's subject, not one message among
+   many: a larger face and name, the words at the size a passage is quoted
+   at, and the replies under a counted rule. A reply is drawn as before. */
+/* The page's spaces keep one scale: 8px between what belongs together (the
+   passage and its paper, words and their reactions), 12px between the
+   parts of one post, 16px between replies, and 20px over the line that
+   counts them. The first and last things said stand on the panel's own
+   padding. */
+.thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
+.thread-jacket-replies .talk-post + .talk-post { margin-top: var(--space-1); }
+.thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
+.thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
+.thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
+.thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
+.thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-3); }
+.thread-jacket-opening .reactions { margin-top: var(--space-2); }
+/* What a thread started from, behind one rule: the passage or the clip,
+   and under it the paper it is from. */
+.thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.thread-jacket-origin .thread-jacket-from { margin: 0; padding: 0; border-left: 0; }
+.thread-jacket-origin .thread-jacket-paper { margin-top: var(--space-2); }
+.thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
+.thread-jacket-origin:last-child { margin-bottom: 0; }
+.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
 .thread-jacket-said .talk-compose { margin-top: var(--space-3); padding: 0; background: none; }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
-.thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
+.thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
 .thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-2) var(--space-3); border-color: var(--line); background: var(--paper); box-shadow: none; }
 .thread-composer.thread-jacket-reply:not(.is-open):hover { border-color: var(--accent); box-shadow: none; }
 .thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }

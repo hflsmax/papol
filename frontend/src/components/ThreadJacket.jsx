@@ -17,7 +17,6 @@ import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
 import { withThread } from '../loungeStore';
 import { formatBytes } from '../../../shared/waiting.js';
-import Avatar from './Avatar';
 import ThreadComposer, { FileGlyph } from './ThreadComposer';
 
 /**
@@ -130,7 +129,8 @@ function LinkCards({ links }) {
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
-function Said({ user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
+// `lead` is what a thread started from, drawn under its starter's name.
+function Said({ user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react, lead = null, actionsLabel = 'Reply actions' }) {
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}`}>
       <p className="talk-post-head">
@@ -138,7 +138,7 @@ function Said({ user, at, mine, words, files = [], links = [], mentions = [], pe
         <b>{mine ? 'You' : user.display_name}</b>
         <time dateTime={at}>{when(at, { time: true })}</time>
         {!edit && (react || (mine && (onEdit || onRemove))) && (
-          <span className="talk-post-actions" role="group" aria-label={onRemove ? 'Reply actions' : 'Thread actions'}>
+          <span className="talk-post-actions" role="group" aria-label={actionsLabel}>
             {react && <ReactionAdd {...react} />}
             {mine && onEdit && (
               <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
@@ -153,6 +153,7 @@ function Said({ user, at, mine, words, files = [], links = [], mentions = [], pe
           </span>
         )}
       </p>
+      {lead}
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} />
         : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
@@ -317,9 +318,6 @@ export default function ThreadJacket({
     kind: 'reply', uuid: reply.uuid, reactions: reply.reactions ?? [],
     onChanged: (reactions) => changed({ ...latest.current, replies: latest.current.replies.map((r) => (r.uuid === reply.uuid ? { ...r, reactions } : r)) }),
   });
-  // A thread's own reactions go under its starter's words; a passage or
-  // a clip sent with no words wears them itself.
-  const worded = Boolean(thread.words || attached.length > 0 || editingWords);
   const takeBack = async (reply) => {
     if (!(await confirmAction('Delete this reply?', { confirmLabel: 'Delete', destructive: true }))) return;
     act(async () => changed(await removeThreadReply(reply.uuid)));
@@ -329,71 +327,43 @@ export default function ThreadJacket({
     <div className="board-jacket thread-jacket">
       {back}
       <div className="panel">
-        <div className="detail-title-row thread-jacket-title-row">
-            <h2 className="kicker thread-jacket-kind">Thread</h2>
-            {thread.is_mine && (
-              <div className="detail-toggle">
-                {/* Words there already are reworded where they stand. */}
-                {!thread.words && attached.length === 0 && !editingWords && (
-                  <button
-                    type="button" className="icon-button" onClick={() => setEditing({ uuid: thread.uuid, body: '' })} disabled={busy}
-                    title="Add words of your own" aria-label="Add words of your own"
-                  >
-                    <ActionGlyph name="edit" />
-                  </button>
-                )}
-                <button
-                  type="button" className="icon-button danger-icon" onClick={remove} disabled={busy}
-                  title={replies ? 'Remove this thread, and its replies with it' : 'Remove this thread'} aria-label="Remove this thread"
-                >
-                  <ActionGlyph name="trash" />
-                </button>
-              </div>
-            )}
-        </div>
-
-        {from && (
-          <figure className="thread-jacket-from">
-            {thread.excerpt && <blockquote>{thread.excerpt}</blockquote>}
-            {picture && <img src={picture} alt={`A clip from page ${thread.page}`} />}
-          </figure>
-        )}
-        {from && !worded && <ReactionChips {...onThread} withAdd className="thread-jacket-reactions" />}
-
-        {/* Words alone say who and when on their own first line. */}
-        {from && (
-          <p className="board-jacket-facts thread-jacket-facts" aria-label="About this thread">
-            <a className="board-jacket-owner" href={appPath(`/u/${thread.user.uuid}`)}>
-              <Avatar user={thread.user} className="mini-avatar" />
-              {thread.is_mine ? 'You' : thread.user.display_name}
-            </a>
-            <time dateTime={thread.created_at}>{when(thread.created_at, { time: true })}</time>
-            <span>{replies === 0 ? 'No replies yet' : `${replies} ${replies === 1 ? 'reply' : 'replies'}`}</span>
-          </p>
-        )}
-
-        {paper && (
-          <p className="thread-jacket-paper">
-            <span className="thread-jacket-paper-title"><PaperTitle title={paper.title} />, page {thread.page}</span>
-            {metaOf(paper) && <span className="thread-jacket-paper-meta">{metaOf(paper)}</span>}
-          </p>
-        )}
-
-        {place && paper && (
-          <div className="paper-actions">
-            <a className="button primary" href={place}>Open in the paper</a>
-          </div>
-        )}
-
-        <section className={`board-jacket-section thread-jacket-said${from ? '' : ' is-all'}`} aria-label="What was said">
-          <ol className="talk-posts">
-            {worded && (
-              <Said
-                react={onThread}
-                user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} links={links[thread.uuid]} mentions={thread.mentions} people={people}
-                editLabel={thread.words ? 'Edit your words' : 'Add words of your own'} onEdit={() => setEditing({ uuid: thread.uuid, body: thread.words ?? '' })} edit={editingWords}
-              />
-            )}
+        <section className="board-jacket-section thread-jacket-said" aria-label="What was said">
+          {/* Whoever started the thread leads it, over all of it: then the
+              passage or the clip it started from and its paper, then their
+              words. It is the thread's subject, set apart from the
+              replies, which are counted on a line of their own. */}
+          <ol className="talk-posts thread-jacket-opening">
+            <Said
+              react={onThread} actionsLabel="Thread actions"
+              user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} links={links[thread.uuid]} mentions={thread.mentions} people={people}
+              editLabel={thread.words ? 'Edit your words' : 'Add words of your own'} onEdit={() => setEditing({ uuid: thread.uuid, body: thread.words ?? '' })} edit={editingWords}
+              removeLabel={replies ? 'Remove this thread, and its replies with it' : 'Remove this thread'} onRemove={remove}
+              lead={(from || paper) && (
+                <div className="thread-jacket-origin">
+                  {from && (
+                    <figure className="thread-jacket-from">
+                      {thread.excerpt && <blockquote>{thread.excerpt}</blockquote>}
+                      {picture && <img src={picture} alt={`A clip from page ${thread.page}`} />}
+                    </figure>
+                  )}
+                  {/* The paper and page are the way to that place in it. */}
+                  {paper && (() => {
+                    const cited = (
+                      <>
+                        <span className="thread-jacket-paper-title"><PaperTitle title={paper.title} />, page {thread.page}</span>
+                        {metaOf(paper) && <span className="thread-jacket-paper-meta">{metaOf(paper)}</span>}
+                      </>
+                    );
+                    return place
+                      ? <a className="thread-jacket-paper" href={place} title="Open in the paper">{cited}</a>
+                      : <p className="thread-jacket-paper">{cited}</p>;
+                  })()}
+                </div>
+              )}
+            />
+          </ol>
+          {replies > 0 && <h3 className="thread-jacket-replies-head">{replies} {replies === 1 ? 'reply' : 'replies'}</h3>}
+          <ol className="talk-posts thread-jacket-replies">
             {thread.replies.map((reply) => (
               <Said
                 key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
