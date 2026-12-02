@@ -420,3 +420,31 @@ describe("a link whose page has a long head", () => {
     expect(await previews(ada, made.uuid)).toMatchObject({ [made.uuid]: [{ title: "Named late", site: "long.example" }] });
   });
 });
+
+describe("links to Papol itself in a thread", () => {
+  const originalOutbound = { ...outbound };
+  afterEach(() => { Object.assign(outbound, originalOutbound); });
+
+  it("are said from what Papol holds, and never fetched", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    await befriend(ada, grace);
+    await paperWithCopy(ada, DIGEST, "Attention at depth");
+    await env.DB.prepare("UPDATE papers SET authors = ?, year = 2024, journal = 'J. Depth' WHERE sha256 = ?").bind(JSON.stringify(["A. Vaswani", "N. Shazeer", "N. Parmar"]), DIGEST).run();
+    const project = await ok("POST", "/api/projects", { headers: ada.headers, json: { name: "Error dynamics" } }) as Record<string, any>;
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: ada.headers, json: { description: "For members' eyes." } });
+    const { invite_code } = await ok("POST", `/api/projects/${project.uuid}/invite`, { headers: ada.headers });
+    const asked = theWeb({});
+    const JOIN = `https://papol.io/projects/join/${invite_code}`, PAPER = `https://papol.test/paper/${DIGEST.slice(0, 32)}`;
+    const made = await (await start(ada, { words: `Join us: ${JOIN} and read ${PAPER} first. Not these: https://papol.io/projects/join/0000000000 https://papol.io/lounge` })).json() as Record<string, any>;
+    // Grace is not in the project: she is shown what anyone signed in sees of it, and not what it is about.
+    expect(await previews(grace, made.uuid)).toEqual({ [made.uuid]: [
+      { url: JOIN, kind: "invitation", site: "Papol", title: "Error dynamics", description: "Kept by Ada · 1 member", author: null, picture_url: null },
+      { url: PAPER, kind: "paper", site: "Papol", title: "Attention at depth", description: "A. Vaswani et al. · 2024 · J. Depth", author: null, picture_url: null },
+    ] });
+    // An invitation closed has no card. Nothing of Papol's was fetched, the links with no card included.
+    await ok("DELETE", `/api/projects/${project.uuid}/invite`, { headers: ada.headers });
+    expect((await previews(grace, made.uuid))[made.uuid].map((link) => link.kind)).toEqual(["paper"]);
+    expect(asked).toEqual([]);
+    expect(await count("link_previews")).toBe(0);
+  });
+});

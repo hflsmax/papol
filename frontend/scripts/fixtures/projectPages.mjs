@@ -331,6 +331,9 @@ const LINKS = [
   { url: 'https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', site: 'Bluesky', title: 'Bluesky (@bsky.app)', description: '👋 Bluesky is an open social network that gives creators independence from platforms, developers the freedom to build, and users a choice in their experience. We\u2019re so excited to have you here!\n\nWe share Bluesky updates & news from this account. A quick orientation thread: 🧵✨', author: null, picture_url: null },
   { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', site: 'YouTube', title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', description: null, author: 'Rick Astley', picture_url: still('#7d8ea3', '#fff') },
   { url: 'https://vimeo.com/76979871', site: 'Vimeo', title: 'The New Vimeo Player (You Know, For Videos)', description: 'It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player. Here\u2019s a quick rundown of some of the coolest new features:\n\n\u2022 Lightning fast playback\n\u2022 Redesigned Share screen', author: 'Vimeo', picture_url: still('#1c2a3a', '#19b7ea') },
+  // Papol's own links: an invitation to the fixture project, and a paper.
+  { url: 'https://papol.io/projects/join/Ab3dE5gH7j', kind: 'invitation', site: 'Papol', title: 'Adaptive optics control', description: 'Kept by Dana Okafor · 4 members', author: null, picture_url: null },
+  { url: `https://papol.io/paper/${P_SURVEY.slice(0, 32)}`, kind: 'paper', site: 'Papol', title: 'A survey of predictive control for telescopes', description: 'S. Olsen · 2023 · Annual Review of Astronomy and Astrophysics', author: null, picture_url: null },
 ];
 const threadState = () => [
   {
@@ -358,6 +361,7 @@ const threadState = () => [
     replies: [
       { uuid: 'e2b2c3d4-0000-4000-8000-000000000079', user: ben, body: 'Me, if the travel money comes through. Two posts to try the cards on: https://x.com/jack/status/20 and https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', created_at: hoursAgo(47), is_mine: false },
       { uuid: 'e2b2c3d4-0000-4000-8000-00000000007a', user: ana, body: 'And two videos, one from each place: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nhttps://vimeo.com/76979871', created_at: hoursAgo(44), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-00000000007b', user: me, body: `If you come, join the project first: https://papol.io/projects/join/Ab3dE5gH7j and skim https://papol.io/paper/${P_SURVEY.slice(0, 32)} on the way.`, created_at: hoursAgo(40), is_mine: true },
     ],
   },
   {

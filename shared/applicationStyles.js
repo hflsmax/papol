@@ -6097,6 +6097,8 @@ ${talkStyles}
 .link-card:hover, .link-card:focus-visible { border-color: var(--accent); }
 .link-card:hover .link-card-title, .link-card:focus-visible .link-card-title { color: var(--accent); }
 .link-card-text { display: grid; flex: 1; align-content: start; gap: 2px; min-width: 0; padding: 9px 12px 10px; font: 400 var(--fs-sm)/1.45 var(--font-ui); }
+/* A link to Papol itself: marked as Papol's own down its leading edge. */
+.link-card.is-own { border-left: 3px solid var(--accent); }
 .link-card-site { overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .link-card-title, .link-card-description { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .link-card-title { -webkit-line-clamp: 2; font-weight: 600; }

@@ -28,7 +28,7 @@ import { blobKey, boardFileKey, DIGEST, fileUrl, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
-import { linkPicture, linkPreviews, linksIn } from "../linkPreview";
+import { linkPicture, linkPreviews, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { friendsOf, notice, PERSON, userLiteral } from "./friends";
@@ -322,13 +322,22 @@ export function threadRoutes(router: Router) {
   // it, the thread's uuid for its starter's words, else the reply's. Asked
   // for apart from the thread, which is not kept waiting on other sites;
   // the links are the thread's own, so nobody has a page read by naming it.
+  // A link to Papol itself (an invitation to a project, a paper) is said
+  // from what Papol holds.
   router.on("GET", "/api/threads/:uuid/link-previews", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const thread = await seenThread(env, params.uuid, me);
     const uuid = String(thread.thread_uuid);
     const said: [string, string[]][] = [[uuid, linksIn(thread.words as string | null)]];
     for (const reply of (await repliesOf(env, [uuid])).get(uuid) ?? []) said.push([String(reply.reply_uuid), linksIn(reply.body as string)]);
-    const read = await linkPreviews(env, said.flatMap(([, links]) => links));
+    // A link to Papol itself is said from here, and is never fetched.
+    const here = new Set([new URL(request.url).origin, new URL(await siteUrl(env)).origin]);
+    const written = [...new Set(said.flatMap(([, links]) => links))];
+    const read: Map<string, LinkPreview> = await linkPreviews(env, written.filter((link) => !ownLink(link, here)));
+    for (const link of written.filter((each) => ownLink(each, here))) {
+      const own = await ownLinkPreview(env, link);
+      if (own) read.set(link, own);
+    }
     const previews: Record<string, unknown[]> = {};
     for (const [on, links] of said) {
       const found = links.flatMap((link) => read.get(link) ?? []);

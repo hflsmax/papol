@@ -90,21 +90,32 @@ function Attached({ files }) {
 // names one: a post headed by its writer, a video by its title. The
 // whole card is the link. The picture is one Papol keeps, so opening a
 // thread sends the reader's browser nowhere else.
+// What a link to Papol itself leads to, as its card says it: Papol says
+// these from what it holds (a project's name, who keeps it and how many
+// are in it; a paper's title, authors, year and journal).
+const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
+
 function LinkCards({ links }) {
   return (
     <ul className="thread-links">
-      {links.map((link) => (
-        <li key={link.url}>
-          <a className="link-card" href={link.url} target="_blank" rel="noopener noreferrer">
-            <span className="link-card-text">
-              <span className="link-card-site">{[link.site, link.author !== link.site && link.author].filter(Boolean).join(' · ')}</span>
-              <b className="link-card-title">{link.title}</b>
-              {link.description && <span className="link-card-description">{link.description}</span>}
-            </span>
-            {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
-          </a>
-        </li>
-      ))}
+      {links.map((link) => {
+        // A link to Papol itself opens here, in this window, on whichever
+        // Papol the reader is in; any other opens in a tab of its own.
+        const own = OWN_KINDS[link.kind];
+        const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+        return (
+          <li key={link.url}>
+            <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
+              <span className="link-card-text">
+                <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
+                <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
+                {link.description && <span className="link-card-description">{link.description}</span>}
+              </span>
+              {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
+            </a>
+          </li>
+        );
+      })}
     </ul>
   );
 }

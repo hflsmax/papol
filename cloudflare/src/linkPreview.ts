@@ -22,9 +22,10 @@
 import { LinkpeekError, preview, validateUrl } from "linkpeek";
 
 import limits from "../../config/app_limits.json";
-import { all, now, statement, type Row } from "./db";
+import { all, now, one, statement, type Row } from "./db";
 import { refuse } from "./http";
 import { blobKey, boardFileKey, fileUrl, sha256Hex, stored } from "./files";
+import { paperByName } from "./papers/detail";
 import { videoLink } from "./videos";
 
 const PICTURE_LIMIT = limits.files.board_file_mb * 1024 * 1024;
@@ -109,6 +110,8 @@ const TITLE_MAX = 300, DESCRIPTION_MAX = 600, NAME_MAX = 120;
 
 export interface LinkPreview {
   url: string;
+  // A link to Papol itself says what it leads to here.
+  kind?: "invitation" | "paper";
   site: string;
   title: string;
   description: string | null;
@@ -310,4 +313,51 @@ async function keepPicture(env: Env, location: string): Promise<string | null> {
   const key = boardFileKey(blobKey(sha256));
   if (!(await stored(env, key))) await env.FILES.put(key, bytes, { httpMetadata: { contentType: type } });
   return sha256;
+}
+
+// -------------------------------------------------------- Papol's own links
+//
+// A link to Papol itself is not fetched: what it leads to is here, and is
+// said from the database as the page it opens would say it. Two kinds are
+// said, each open to anyone who is signed in and holds the link, as
+// whoever reads the thread is and does: an invitation to a project (its
+// name, who keeps it and how many are in it: what anyone signed in sees
+// of a project, and not what it is about, which is its members' alone) and a paper (its title,
+// authors, year and journal). Anything else of Papol's is seen by some and
+// not by others, and stays the link alone. Nothing is kept: a project
+// renamed is renamed on its card, and an invitation closed has none.
+const INVITATION = /^\/projects\/join\/([0-9A-Za-z]{10})\/?$/;
+const PAPER_PAGE = /^\/(?:(?:shelf|board)\/[0-9a-f-]{36}\/|passing\/)?paper\/([0-9a-f]{32})\/?$/i;
+
+// Whether a link leads to Papol: to one of `origins`, its own addresses.
+export function ownLink(url: string, origins: Set<string>): boolean {
+  try { return origins.has(new URL(url).origin); } catch { return false; }
+}
+
+const names = (all: string[]) => (all.length < 2 ? all[0] ?? "" : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`);
+
+// What a link to Papol leads to, or null where it has no card.
+export async function ownLinkPreview(env: Env, url: string): Promise<LinkPreview | null> {
+  const path = new URL(url).pathname;
+  const invitation = path.match(INVITATION)?.[1];
+  if (invitation) {
+    const project = await one<Row>(env.DB, "SELECT uuid, name FROM projects WHERE invite_code = ? AND deleted_at IS NULL", invitation);
+    if (!project) return null;
+    const members = await all<Row>(env.DB,
+      "SELECT u.display_name, m.is_keeper FROM project_members m JOIN users u ON u.uuid = m.user_uuid WHERE m.project_uuid = ? ORDER BY m.joined_at, m.uuid", project.uuid);
+    const keepers = members.filter((m) => m.is_keeper).map((m) => String(m.display_name));
+    const facts = [keepers.length ? `Kept by ${names(keepers)}` : null, `${members.length} ${members.length === 1 ? "member" : "members"}`].filter(Boolean).join(" · ");
+    return { url, kind: "invitation", site: "Papol", title: String(project.name), description: facts, author: null, picture_url: null };
+  }
+  const paper = path.match(PAPER_PAGE)?.[1];
+  if (paper) {
+    // A paper goes by the first half of its PDF's digest.
+    const found = await paperByName(env.DB, paper).catch(() => null);
+    if (!found?.title || found.deleted_at) return null;
+    let authors: string[] = [];
+    try { authors = (JSON.parse(String(found.authors || "[]")) as unknown[]).map(String); } catch { /* authors nobody can read are no authors */ }
+    const by = authors.length <= 2 ? authors.join(", ") : `${authors[0]} et al.`;
+    return { url, kind: "paper", site: "Papol", title: String(found.title), description: [by, found.year, found.journal].filter(Boolean).join(" · ") || null, author: null, picture_url: null };
+  }
+  return null;
 }
