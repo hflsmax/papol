@@ -169,6 +169,11 @@ export function personalDigsOn(paperSha256) {
   return request(`/papers/${paperName(paperSha256)}/digs`);
 }
 
+// The reader's own digs on their marks on a paper, in reading order.
+export function markDigsOn(paperSha256) {
+  return request(`/papers/${paperName(paperSha256)}/mark-digs`);
+}
+
 // Its owner rewords a dig.
 export function editDig(uuid, text) {
   return jsonRequest(`/digs/${uuid}`, 'PUT', { text });
