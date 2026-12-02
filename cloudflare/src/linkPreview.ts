@@ -84,9 +84,9 @@ async function fetchPicture(location: string): Promise<Uint8Array> {
 // A link in what was said in a thread, shown as the page it leads to
 // describes itself: the site, a title, a line or two, a picture. A post on
 // X, Bluesky, Mastodon or LinkedIn, a video, an article: whatever names
-// itself in its head as link unfurlers read it (linkpeek, as above). X
-// answers an unfurler with nothing, so a post there is asked of X's own
-// oEmbed service, which gives its words and who wrote them.
+// itself in its head as link unfurlers read it (linkpeek, as above). A
+// platform with an embedding service of its own (X, Bluesky, YouTube,
+// Vimeo, TikTok, Reddit) is asked there instead: see PLATFORMS.
 //
 // A link is read once and kept by its address (link_previews), found
 // wanting included, so a thread read again asks nobody. Its picture is
@@ -200,8 +200,12 @@ const clean = (text: unknown, most: number): string | null => {
 // What the page a link leads to says of itself, or null when it says
 // nothing a reader would be shown.
 async function readLink(env: Env, url: string): Promise<Read | null> {
-  const post = url.match(X_POST);
-  if (post) return readXPost(post[1], post[2]);
+  // A platform with an embedding service of its own is asked there first.
+  const platform = PLATFORMS.find((each) => each.link.test(url));
+  if (platform) {
+    const read = await readEmbed(env, platform, url).catch(() => null);
+    if (read || platform.only) return read;
+  }
   // linkpeek stops reading at the end of the page's head, or at 30 KB if
   // that comes first. Bluesky names a post at 27 to 29 KB of its page
   // (measured 2026-12-02), a hair inside that, and other sites write
@@ -218,22 +222,57 @@ async function readLink(env: Env, url: string): Promise<Read | null> {
   };
 }
 
-// A post on X, by its address: whose it is, and its number.
-const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
+// The platforms asked through their own embedding service (oEmbed): the
+// service is made to be asked by other sites, so it answers where the
+// platform's page turns an unfurler away or buries what it says of itself
+// under a megabyte of script. Each answers with JSON: who wrote the thing,
+// its title and picture if it is a video, and for a post a blockquote made
+// for embedding, whose first paragraph is the post's words. Answers as
+// read on 2026-12-02: YouTube, Vimeo, Bluesky and TikTok (which gave no
+// title for the video asked about; the page is then read as any other).
+// X's and Reddit's are as their documentation gives them.
+interface Platform {
+  site: string;
+  // The links it answers for, and where each is asked about.
+  link: RegExp;
+  ask: (url: string, found: RegExpMatchArray) => string;
+  // Its pages say nothing to an unfurler, so nothing else is tried.
+  only?: boolean;
+}
+const asking = (service: string, extra = "") => (url: string) => `${service}?url=${encodeURIComponent(url)}${extra}`;
+const PLATFORMS: Platform[] = [
+  { site: "X", only: true, link: /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i,
+    ask: (_url, found) => asking("https://publish.twitter.com/oembed", "&omit_script=1&dnt=1")(`https://twitter.com/${found[1]}/status/${found[2]}`) },
+  { site: "Bluesky", link: /^https?:\/\/bsky\.app\/profile\/[^/?#]+\/post\/[A-Za-z0-9]+(?:[/?#]|$)/i, ask: asking("https://embed.bsky.app/oembed", "&format=json") },
+  { site: "YouTube", link: /^https?:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:watch\?|shorts\/|live\/|playlist\?)|youtu\.be\/[\w-]+)/i, ask: asking("https://www.youtube.com/oembed", "&format=json") },
+  { site: "Vimeo", link: /^https?:\/\/(?:www\.)?vimeo\.com\/(?:[\w-]+\/)*\d+(?:[/?#]|$)/i, ask: asking("https://vimeo.com/api/oembed.json") },
+  { site: "TikTok", link: /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/@[^/?#]+\/video\/\d+(?:[/?#]|$)/i, ask: asking("https://www.tiktok.com/oembed") },
+  { site: "Reddit", link: /^https?:\/\/(?:www\.|old\.|new\.)?reddit\.com\/r\/[^/?#]+\/comments\/[a-z0-9]+(?:[/?#]|$)/i, ask: asking("https://www.reddit.com/oembed") },
+];
 
-// A post on X as X's oEmbed service gives it: the words, in a blockquote
-// made for embedding, and who wrote them. It gives no picture.
-async function readXPost(user: string, id: string): Promise<Read | null> {
-  const post = `https://twitter.com/${user}/status/${id}`;
-  const answered = await outbound.fetch(`https://publish.twitter.com/oembed?url=${encodeURIComponent(post)}&omit_script=1&dnt=1`,
+// A link as its platform's embedding service gives it, or null when the
+// service gives nothing a reader would be shown. A post is headed by who
+// wrote it, with its words under; a video by its title, with whose it is.
+async function readEmbed(env: Env, platform: Platform, url: string): Promise<Read | null> {
+  const answered = await outbound.fetch(platform.ask(url, url.match(platform.link)!),
     { headers: { accept: "application/json" }, signal: AbortSignal.timeout(limits.timeouts_ms.link_preview) });
   if (!answered.ok) return null;
-  const given = await answered.json<{ author_name?: unknown; author_url?: unknown; html?: unknown }>();
-  const words = clean(plain(String(given.html ?? "").match(/<p[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ""), DESCRIPTION_MAX);
-  const handle = String(given.author_url ?? "").match(/\/([A-Za-z0-9_]{1,15})\/?$/)?.[1] ?? user;
-  const name = clean(given.author_name, NAME_MAX);
-  if (!words && !name) return null;
-  return { site: "X", title: name ? `${name} (@${handle})` : `@${handle}`, description: words, author: null, picture_sha256: null };
+  const given = await answered.json<Record<string, unknown>>();
+  const quoted = String(given.html ?? "").match(/<blockquote[^>]*>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+  const words = clean(quoted == null ? given.description : plain(quoted), DESCRIPTION_MAX);
+  const named = clean(given.title, TITLE_MAX);
+  let writer = clean(given.author_name, NAME_MAX);
+  // X names the writer and gives their handle apart, in their address.
+  const handle = platform.site === "X" ? String(given.author_url ?? "").match(/\/([A-Za-z0-9_]{1,15})\/?$/)?.[1] : null;
+  if (handle) writer = writer ? `${writer} (@${handle})` : `@${handle}`;
+  // A post has no title of its own: its writer heads it.
+  const title = named ?? writer;
+  if (!title) return null;
+  const picture = typeof given.thumbnail_url === "string" ? given.thumbnail_url : null;
+  return {
+    site: platform.site, title, description: words, author: named ? writer : null,
+    picture_sha256: picture ? await keepPicture(env, picture).catch(() => null) : null,
+  };
 }
 
 // Markup as the words it shows: a break is a new line, a tag is nothing,

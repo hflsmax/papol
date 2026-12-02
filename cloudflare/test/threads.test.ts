@@ -330,31 +330,32 @@ describe("links in a thread", () => {
   const originalOutbound = { ...outbound };
   afterEach(() => { Object.assign(outbound, originalOutbound); });
 
-  const BSKY = "https://bsky.app/profile/skyloop.example/post/3lb2xq7yd5k2a";
+  const MASTODON = "https://mastodon.example/@skyloop/113000000000000001";
   const X = "https://x.com/aomeeting/status/1803412345678901234";
-  const OEMBED = `https://publish.twitter.com/oembed?url=${encodeURIComponent("https://twitter.com/aomeeting/status/1803412345678901234")}&omit_script=1&dnt=1`;
+  const embed = (service: string, link: string, extra = "") => `${service}?url=${encodeURIComponent(link)}${extra}`;
+  const X_EMBED = embed("https://publish.twitter.com/oembed", "https://twitter.com/aomeeting/status/1803412345678901234", "&omit_script=1&dnt=1");
 
   it("are shown as the pages they lead to describe themselves, read once and kept", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
     await befriend(ada, grace);
     const asked = theWeb({
-      [BSKY]: page('<meta property="og:site_name" content="Bluesky Social"><meta property="og:title" content="Sky Loop (@skyloop.example)"><meta property="og:description" content="First light &amp; a closed loop.\n\nStrehl 0.6 in K."><meta property="og:image" content="https://cdn.bsky.example/img/loop.jpg">'),
-      "https://cdn.bsky.example/img/loop.jpg": () => new Response("jpg loop", { headers: { "content-type": "image/jpeg" } }),
-      [OEMBED]: () => Response.json({ author_name: "AO Meeting", author_url: "https://twitter.com/AOmeeting", html: '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">The programme is out &amp; it&#39;s full.<br>Posters on day two: <a href="https://t.co/x">pic.twitter.com/x</a></p>&mdash; AO Meeting (@AOmeeting) <a href="https://twitter.com/AOmeeting/status/1803412345678901234">June 19, 2026</a></blockquote>' }),
+      [MASTODON]: page('<meta property="og:site_name" content="Mastodon"><meta property="og:title" content="Sky Loop (@skyloop@mastodon.example)"><meta property="og:description" content="First light &amp; a closed loop.\n\nStrehl 0.6 in K."><meta property="og:image" content="https://files.mastodon.example/img/loop.jpg">'),
+      "https://files.mastodon.example/img/loop.jpg": () => new Response("jpg loop", { headers: { "content-type": "image/jpeg" } }),
+      [X_EMBED]: () => Response.json({ author_name: "AO Meeting", author_url: "https://twitter.com/AOmeeting", provider_name: "Twitter", html: '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">The programme is out &amp; it&#39;s full.<br>Posters on day two: <a href="https://t.co/x">pic.twitter.com/x</a></p>&mdash; AO Meeting (@AOmeeting) <a href="https://twitter.com/AOmeeting/status/1803412345678901234">June 19, 2026</a></blockquote>' }),
       "https://quiet.example/page": page(""),
     });
-    const made = await (await start(ada, { words: `Worth a look: ${BSKY}. Written as code, \`https://code.example/not-a-link\`, it is no link.` })).json() as Record<string, any>;
+    const made = await (await start(ada, { words: `Worth a look: ${MASTODON}. Written as code, \`https://code.example/not-a-link\`, it is no link.` })).json() as Record<string, any>;
     const said = await (await reply(grace, made.uuid, `The programme: [on X](${X}) and https://quiet.example/page`)).json() as Record<string, any>;
     const second = said.replies[0].uuid;
 
     const read = await previews(grace, made.uuid);
     const digest = await sha256("jpg loop");
     expect(read).toEqual({
-      [made.uuid]: [{ url: BSKY, site: "Bluesky Social", title: "Sky Loop (@skyloop.example)", description: "First light & a closed loop.\n\nStrehl 0.6 in K.", author: null, picture_url: `/api/link-pictures/${digest}` }],
-      // A post on X is asked of X's own embedding service; a page that says nothing of itself has no preview.
+      [made.uuid]: [{ url: MASTODON, site: "Mastodon", title: "Sky Loop (@skyloop@mastodon.example)", description: "First light & a closed loop.\n\nStrehl 0.6 in K.", author: null, picture_url: `/api/link-pictures/${digest}` }],
+      // A post on X is asked of X's own embedding service, and of nothing else; a page that says nothing of itself has no preview.
       [second]: [{ url: X, site: "X", title: "AO Meeting (@AOmeeting)", description: "The programme is out & it's full.\nPosters on day two: pic.twitter.com/x", author: null, picture_url: null }],
     });
-    expect([...asked].sort()).toEqual([BSKY, "https://cdn.bsky.example/img/loop.jpg", OEMBED, "https://quiet.example/page"].sort());
+    expect([...asked].sort()).toEqual([MASTODON, "https://files.mastodon.example/img/loop.jpg", X_EMBED, "https://quiet.example/page"].sort());
     // The picture is Papol's own to serve.
     const picture = await call("GET", `/api/link-pictures/${digest}`);
     expect(picture.headers.get("content-type")).toBe("image/jpeg");
@@ -369,6 +370,33 @@ describe("links in a thread", () => {
     // Whoever does not see the thread has none of it.
     expect((await call("GET", `/api/threads/${made.uuid}/link-previews`, { headers: alan.headers })).status).toBe(404);
     expect((await call("GET", `/api/threads/${made.uuid}/link-previews`)).status).toBe(401);
+  });
+
+  // Each answer below is the platform's own, as read on 2026-12-02 (YouTube's and Vimeo's shortened).
+  it("are asked of the platform's own embedding service where it has one", async () => {
+    const ada = await register("ada@example.test", "Ada");
+    const BSKY = "https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l", YOUTUBE = "https://youtu.be/dQw4w9WgXcQ", VIMEO = "https://vimeo.com/76979871", TIKTOK = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
+    const asked = theWeb({
+      [embed("https://embed.bsky.app/oembed", BSKY, "&format=json")]: () => Response.json({ type: "rich", version: "1.0", author_name: "Bluesky (@bsky.app)", author_url: "https://bsky.app/profile/bsky.app", provider_name: "Bluesky Social", html: '<blockquote class="bluesky-embed" data-bluesky-uri="at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3l6oveex3ii2l"><p lang="en">👋  Bluesky is an open social network. We&#39;re so excited to have you here! \n\nWe share Bluesky updates &amp; news from this account.</p>&mdash; <a href="https://bsky.app/profile/did:plc:z72i7hdynmk6r22z27h6tvur?ref_src=embed">Bluesky (@bsky.app)</a></blockquote><script async src="https://embed.bsky.app/static/embed.js" charset="utf-8"></script>' }),
+      [embed("https://www.youtube.com/oembed", YOUTUBE, "&format=json")]: () => Response.json({ title: "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)", author_name: "Rick Astley", author_url: "https://www.youtube.com/@RickAstleyYT", type: "video", provider_name: "YouTube", thumbnail_url: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", html: '<iframe width="200" height="113" src="https://www.youtube.com/embed/dQw4w9WgXcQ?feature=oembed"></iframe>' }),
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg": () => new Response("jpg rick", { headers: { "content-type": "image/jpeg" } }),
+      [embed("https://vimeo.com/api/oembed.json", VIMEO)]: () => Response.json({ type: "video", provider_name: "Vimeo", title: "The New Vimeo Player (You Know, For Videos)", author_name: "Vimeo", description: "It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player.", html: '<iframe src="https://player.vimeo.com/video/76979871"></iframe>' }),
+      // TikTok named nothing of this video: its page is read as any other is.
+      [embed("https://www.tiktok.com/oembed", TIKTOK)]: () => Response.json({ version: "1.0", type: "video", html: '<iframe src="https://www.tiktok.com/player/v1/6718335390845095173"></iframe>', provider_name: "TikTok" }),
+      [TIKTOK]: page('<meta property="og:site_name" content="TikTok"><meta property="og:title" content="Scout on TikTok">'),
+    });
+    const made = await (await start(ada, { words: `${BSKY} ${YOUTUBE} ${VIMEO}` })).json() as Record<string, any>;
+    const said = await (await reply(ada, made.uuid, TIKTOK)).json() as Record<string, any>;
+    expect(await previews(ada, made.uuid)).toEqual({
+      [made.uuid]: [
+        { url: BSKY, site: "Bluesky", title: "Bluesky (@bsky.app)", description: "👋 Bluesky is an open social network. We're so excited to have you here!\n\nWe share Bluesky updates & news from this account.", author: null, picture_url: null },
+        { url: YOUTUBE, site: "YouTube", title: "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)", description: null, author: "Rick Astley", picture_url: `/api/link-pictures/${await sha256("jpg rick")}` },
+        { url: VIMEO, site: "Vimeo", title: "The New Vimeo Player (You Know, For Videos)", description: "It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player.", author: "Vimeo", picture_url: null },
+      ],
+      [said.replies[0].uuid]: [{ url: TIKTOK, site: "TikTok", title: "Scout on TikTok", description: null, author: null, picture_url: null }],
+    });
+    // Neither Bluesky's page nor YouTube's nor Vimeo's was read.
+    expect(asked.filter((url) => [BSKY, YOUTUBE, VIMEO].includes(url))).toEqual([]);
   });
 
   it("leave a thread readable when a site does not answer, and never read a private address", async () => {

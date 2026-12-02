@@ -86,7 +86,8 @@ function Attached({ files }) {
 }
 
 // The links in something said, each as its page describes itself: the
-// site, a title, a line or two, and its picture if it names one. The
+// site and whose it is, a title, a line or two, and its picture if it
+// names one: a post headed by its writer, a video by its title. The
 // whole card is the link. The picture is one Papol keeps, so opening a
 // thread sends the reader's browser nowhere else.
 function LinkCards({ links }) {
@@ -96,7 +97,7 @@ function LinkCards({ links }) {
         <li key={link.url}>
           <a className="link-card" href={link.url} target="_blank" rel="noopener noreferrer">
             <span className="link-card-text">
-              <span className="link-card-site">{link.site}</span>
+              <span className="link-card-site">{[link.site, link.author !== link.site && link.author].filter(Boolean).join(' · ')}</span>
               <b className="link-card-title">{link.title}</b>
               {link.description && <span className="link-card-description">{link.description}</span>}
             </span>
