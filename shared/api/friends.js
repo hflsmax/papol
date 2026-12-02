@@ -65,6 +65,14 @@ export function getThread(threadUuid) {
   return request(`/threads/${threadUuid}`);
 }
 
+// The links in what was said in a thread, each as the page it leads to
+// describes itself (a site, a title, a line or two, a picture): by what
+// carries it, the thread's uuid for its starter's words, else a reply's.
+// Asked for apart from the thread, which never waits on another site.
+export function getThreadLinkPreviews(threadUuid) {
+  return request(`/threads/${threadUuid}/link-previews`).then((answered) => answered?.previews ?? {});
+}
+
 // A thread started in the Lounge itself, from no paper: words, and the
 // pictures and files attached, each uploaded already and named by its
 // digest ({ sha256, name, mime, size }). `mentions` are the uuids of the

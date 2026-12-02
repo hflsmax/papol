@@ -2,8 +2,9 @@
 // sender's friends to reply to. Seen by the starter and their friends,
 // by nobody else, and nowhere but the Lounge.
 import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { outbound } from "../src/linkPreview";
 import { call, count, ok, paperWithCopy, register, sha256, uuid, type Account } from "./helpers";
 
 const DIGEST = "d".repeat(64);
@@ -306,5 +307,75 @@ describe("threads in the Lounge", () => {
     await ok("DELETE", `/api/thread-replies/${reply}`, { headers: grace.headers });
     expect(await count("thread_files")).toBe(0);
     expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).toBeNull();
+  });
+});
+
+// The web as the Worker's link reader finds it: each address answered
+// from a table, and every address asked for kept, in order.
+function theWeb(pages: Record<string, () => Response>) {
+  const asked: string[] = [];
+  outbound.fetch = async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    asked.push(url);
+    const page = pages[url];
+    if (!page) throw new Error(`Nothing answers ${url}`);
+    return page();
+  };
+  return asked;
+}
+const page = (head: string) => () => new Response(`<html><head>${head}</head><body></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+const previews = async (account: Account, thread: string) => (await ok("GET", `/api/threads/${thread}/link-previews`, { headers: account.headers })).previews as Record<string, Record<string, any>[]>;
+
+describe("links in a thread", () => {
+  const originalOutbound = { ...outbound };
+  afterEach(() => { Object.assign(outbound, originalOutbound); });
+
+  const BSKY = "https://bsky.app/profile/skyloop.example/post/3lb2xq7yd5k2a";
+  const X = "https://x.com/aomeeting/status/1803412345678901234";
+  const OEMBED = `https://publish.twitter.com/oembed?url=${encodeURIComponent("https://twitter.com/aomeeting/status/1803412345678901234")}&omit_script=1&dnt=1`;
+
+  it("are shown as the pages they lead to describe themselves, read once and kept", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
+    await befriend(ada, grace);
+    const asked = theWeb({
+      [BSKY]: page('<meta property="og:site_name" content="Bluesky Social"><meta property="og:title" content="Sky Loop (@skyloop.example)"><meta property="og:description" content="First light &amp; a closed loop.\n\nStrehl 0.6 in K."><meta property="og:image" content="https://cdn.bsky.example/img/loop.jpg">'),
+      "https://cdn.bsky.example/img/loop.jpg": () => new Response("jpg loop", { headers: { "content-type": "image/jpeg" } }),
+      [OEMBED]: () => Response.json({ author_name: "AO Meeting", author_url: "https://twitter.com/AOmeeting", html: '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">The programme is out &amp; it&#39;s full.<br>Posters on day two: <a href="https://t.co/x">pic.twitter.com/x</a></p>&mdash; AO Meeting (@AOmeeting) <a href="https://twitter.com/AOmeeting/status/1803412345678901234">June 19, 2026</a></blockquote>' }),
+      "https://quiet.example/page": page(""),
+    });
+    const made = await (await start(ada, { words: `Worth a look: ${BSKY}. Written as code, \`https://code.example/not-a-link\`, it is no link.` })).json() as Record<string, any>;
+    const said = await (await reply(grace, made.uuid, `The programme: [on X](${X}) and https://quiet.example/page`)).json() as Record<string, any>;
+    const second = said.replies[0].uuid;
+
+    const read = await previews(grace, made.uuid);
+    const digest = await sha256("jpg loop");
+    expect(read).toEqual({
+      [made.uuid]: [{ url: BSKY, site: "Bluesky Social", title: "Sky Loop (@skyloop.example)", description: "First light & a closed loop.\n\nStrehl 0.6 in K.", author: null, picture_url: `/api/link-pictures/${digest}` }],
+      // A post on X is asked of X's own embedding service; a page that says nothing of itself has no preview.
+      [second]: [{ url: X, site: "X", title: "AO Meeting (@AOmeeting)", description: "The programme is out & it's full.\nPosters on day two: pic.twitter.com/x", author: null, picture_url: null }],
+    });
+    expect([...asked].sort()).toEqual([BSKY, "https://cdn.bsky.example/img/loop.jpg", OEMBED, "https://quiet.example/page"].sort());
+    // The picture is Papol's own to serve.
+    const picture = await call("GET", `/api/link-pictures/${digest}`);
+    expect(picture.headers.get("content-type")).toBe("image/jpeg");
+    expect(await picture.text()).toBe("jpg loop");
+    expect((await call("GET", `/api/link-pictures/${"e".repeat(64)}`)).status).toBe(404);
+
+    // Read again, by anyone who sees the thread, nothing is asked of anyone: the page that said nothing included.
+    asked.length = 0;
+    expect(await previews(ada, made.uuid)).toEqual(read);
+    expect(asked).toEqual([]);
+
+    // Whoever does not see the thread has none of it.
+    expect((await call("GET", `/api/threads/${made.uuid}/link-previews`, { headers: alan.headers })).status).toBe(404);
+    expect((await call("GET", `/api/threads/${made.uuid}/link-previews`)).status).toBe(401);
+  });
+
+  it("leave a thread readable when a site does not answer, and never read a private address", async () => {
+    const ada = await register("ada@example.test", "Ada");
+    const asked = theWeb({ "https://pictureless.example/a": page('<title>A plain page</title><meta property="og:image" content="http://127.0.0.1/secret.png">') });
+    const made = await (await start(ada, { words: "https://down.example/gone http://127.0.0.1/admin http://localhost:8787/x https://pictureless.example/a" })).json() as Record<string, any>;
+    expect(await previews(ada, made.uuid)).toEqual({ [made.uuid]: [{ url: "https://pictureless.example/a", site: "pictureless.example", title: "A plain page", description: null, author: null, picture_url: null }] });
+    expect([...asked].sort()).toEqual(["https://down.example/gone", "https://pictureless.example/a"]);
   });
 });

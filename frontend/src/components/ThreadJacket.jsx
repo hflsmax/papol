@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
-import { editThread, editThreadReply, getThread, removeThread, removeThreadReply, replyInThread, threadPlacePath } from '../../../shared/api/friends.js';
+import { editThread, editThreadReply, getThread, getThreadLinkPreviews, removeThread, removeThreadReply, replyInThread, threadPlacePath } from '../../../shared/api/friends.js';
 import appLimits from '../../../shared/appLimits.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -40,6 +40,10 @@ import ThreadComposer, { FileGlyph } from './ThreadComposer';
  * with the bar's marks, and pictures and files attached. A friend named
  * in what was said ("@Ana Reyes") is a link to their nook; whoever writes
  * names the friends of theirs who see the thread, which the thread says.
+ *
+ * A link in what was said is shown under the words that carry it as the
+ * page it leads to describes itself: a post on X or Bluesky, a video, an
+ * article, with its site, title, first lines and picture (LinkCards).
  *
  * A thread lives in the Lounge alone, so Back always leads there.
  */
@@ -81,11 +85,34 @@ function Attached({ files }) {
   );
 }
 
+// The links in something said, each as its page describes itself: the
+// site, a title, a line or two, and its picture if it names one. The
+// whole card is the link. The picture is one Papol keeps, so opening a
+// thread sends the reader's browser nowhere else.
+function LinkCards({ links }) {
+  return (
+    <ul className="thread-links">
+      {links.map((link) => (
+        <li key={link.url}>
+          <a className="link-card" href={link.url} target="_blank" rel="noopener noreferrer">
+            <span className="link-card-text">
+              <span className="link-card-site">{link.site}</span>
+              <b className="link-card-title">{link.title}</b>
+              {link.description && <span className="link-card-description">{link.description}</span>}
+            </span>
+            {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // One thing said: who, when, and their words. Its writer rewords it in
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
-function Said({ user, at, mine, words, files = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
+function Said({ user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}`}>
       <p className="talk-post-head">
@@ -110,6 +137,7 @@ function Said({ user, at, mine, words, files = [], mentions = [], people = [], e
       </p>
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} />
         : words && <Markdown className="talk-post-body" text={words} mentions={mentions} />}
+      {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
     </li>
@@ -178,6 +206,23 @@ export default function ThreadJacket({
   useEffect(() => {
     if (thread?.uuid === threadUuid) keep(`thread:${threadUuid}`, thread);
   }, [thread, threadUuid]);
+
+  // The links in what was said, as their pages describe themselves: asked
+  // for once the thread is read, and again when its words change. As last
+  // read meanwhile; a link that cannot be read is the link alone.
+  const [links, setLinks] = useState(() => kept(`thread-links:${threadUuid}`) ?? {});
+  const said = thread?.uuid === threadUuid
+    ? JSON.stringify([thread.words, ...thread.replies.map((reply) => reply.body)].map((words) => (/https?:\/\//.test(words ?? '') ? words : null)))
+    : null;
+  useEffect(() => { setLinks(kept(`thread-links:${threadUuid}`) ?? {}); }, [threadUuid]);
+  useEffect(() => {
+    if (!said || !said.includes('http')) return undefined;
+    let gone = false;
+    getThreadLinkPreviews(threadUuid)
+      .then((found) => { if (!gone) { setLinks(found); keep(`thread-links:${threadUuid}`, found); } })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, [threadUuid, said]);
 
   const back = !hideBack && (
     <BackLink className="back-button" href={backHref} onBack={onBack}>&larr; {backLabel}</BackLink>
@@ -329,14 +374,14 @@ export default function ThreadJacket({
             {worded && (
               <Said
                 react={onThread}
-                user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} mentions={thread.mentions} people={people}
+                user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} links={links[thread.uuid]} mentions={thread.mentions} people={people}
                 editLabel={thread.words ? 'Edit your words' : 'Add words of your own'} onEdit={() => setEditing({ uuid: thread.uuid, body: thread.words ?? '' })} edit={editingWords}
               />
             )}
             {thread.replies.map((reply) => (
               <Said
                 key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
-                files={reply.files} mentions={reply.mentions} people={people}
+                files={reply.files} links={links[reply.uuid]} mentions={reply.mentions} people={people}
                 editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, (reply.files ?? []).length > 0)}
                 removeLabel="Delete reply" onRemove={() => takeBack(reply)}
               />

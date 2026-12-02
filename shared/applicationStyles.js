@@ -6090,6 +6090,20 @@ ${talkStyles}
 .thread-attached-pictures.is-one img { height: auto; max-height: 26rem; object-fit: contain; }
 .thread-attached-files a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.4 var(--font-ui); text-decoration: none; }
 .thread-attached-files a:hover, .thread-attached-files a:focus-visible { border-color: var(--accent); color: var(--accent); }
+/* A link in what was said, as the page it leads to describes itself: the
+   site, a title, a line or two, and its picture beside them. */
+.thread-links { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.link-card { display: flex; max-width: 36rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); text-decoration: none; }
+.link-card:hover, .link-card:focus-visible { border-color: var(--accent); }
+.link-card:hover .link-card-title, .link-card:focus-visible .link-card-title { color: var(--accent); }
+.link-card-text { display: grid; flex: 1; align-content: start; gap: 2px; min-width: 0; padding: 9px 12px 10px; font: 400 var(--fs-sm)/1.45 var(--font-ui); }
+.link-card-site { overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.link-card-title, .link-card-description { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.link-card-title { -webkit-line-clamp: 2; font-weight: 600; }
+.link-card-description { -webkit-line-clamp: 3; color: var(--ink-soft); white-space: pre-line; }
+.link-card-picture { position: relative; flex: none; width: 9rem; min-height: 6rem; border-left: 1px solid var(--line); background: #fff; }
+.link-card-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 520px) { .link-card-picture { width: 5.5rem; } }
 .room-thread-open { display: block; text-decoration: none; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .room-thread-open:hover:not(:disabled) { background: none; }
 .room-thread-open:hover .room-thread-about, .room-thread-open:focus-visible .room-thread-about { color: var(--accent); text-decoration: underline; }

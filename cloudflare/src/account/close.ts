@@ -125,6 +125,8 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     if (file.sha256 && await one(db, "SELECT 1 FROM threads WHERE picture_sha256 = ? LIMIT 1", file.sha256)) continue;
     // Nor while a thread carries it as an attachment.
     if (file.sha256 && await one(db, "SELECT 1 FROM thread_files WHERE sha256 = ? LIMIT 1", file.sha256)) continue;
+    // Nor while a link's preview shows it as its picture.
+    if (file.sha256 && await one(db, "SELECT 1 FROM link_previews WHERE picture_sha256 = ? LIMIT 1", file.sha256)) continue;
     await env.FILES.delete(boardFileKey(file.file_path));
     removed.board_files++;
   }
