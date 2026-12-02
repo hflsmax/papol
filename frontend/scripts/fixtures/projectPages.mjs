@@ -68,7 +68,7 @@ const papers = [
   },
   {
     sha256: P_SURVEY, title: 'A survey of predictive control for telescopes', authors: "[\"S. Olsen\"]",
-    journal: 'Annual Review of Astronomy and Astrophysics', year: 2023, doi: null, added_by: ana, added_at: daysAgo(6), is_new: false, in_my_nook: true,
+    journal: 'Annual Review of Astronomy and Astrophysics', year: 2023, doi: '10.1146/annurev-astro-052622-031943', added_by: ana, added_at: daysAgo(6), is_new: false, in_my_nook: true,
     users: [{ user: ana, thought: 'Skim §4 and §7; the rest is history.' }, { user: me, thought: null }],
     board_uuids: [BOARD_MAP], tags: [TAG_BACKGROUND],
   },

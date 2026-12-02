@@ -211,7 +211,6 @@ ${commonStyles}
    things done with it. */
 #way-slot:has(> .title-tools) { flex-wrap: nowrap; }
 #way-slot > .title-tools { margin-left: auto; align-self: center; }
-@media (max-width: 560px) { #way-slot > .title-tools { align-self: flex-start; } }
 .title-tools { flex: none; gap: var(--space-1); }
 .title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
@@ -2586,7 +2585,14 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .title-tools { flex-direction: column; gap: 0; }
+  /* The pin and the bin end the DOI's line, so the title above has the
+     whole width; the DOI breaks inside itself before it pushes them off. */
+  .doi-line { flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
+  .doi-line > .doi { min-width: 0; overflow-wrap: anywhere; }
+  .doi-line > .title-tools { margin: -6px -10px -6px auto; gap: 0; }
+  /* Outside the bar (the Mac app in a narrow window) they stay beside the
+     title, one over the other. */
+  .detail-title-row > .title-tools { flex-direction: column; gap: 0; }
   .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
