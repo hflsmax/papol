@@ -741,9 +741,13 @@ button:disabled {
 /* The tint is fitted to the name's capitals, top and foot, and padded
    alike on both sides, so the name sits in the middle of it and level with
    the words around it, whatever room the type keeps over and under its
-   letters. Where a browser cannot fit a box so, the tint is the line's. */
+   letters. The tint is then set by its middle on the middle of the small
+   letters beside it, not stood on their line: a name is mostly capitals in
+   a smaller type, and stood on the line its tint rides high over prose
+   that is mostly small letters. Where a browser cannot fit a box so, the
+   tint is the line's. */
 @supports (text-box-trim: trim-both) {
-  .md-field .mdf-mention, .md .md-mention { display: inline-block; max-width: 100%; padding: 4px 4px; text-box-edge: cap alphabetic; text-box-trim: trim-both; }
+  .md-field .mdf-mention, .md .md-mention { display: inline-block; max-width: 100%; padding: 4px 4px; vertical-align: middle; text-box-edge: cap alphabetic; text-box-trim: trim-both; }
 }
 .md .md-mention { text-decoration: none; }
 .md .md-mention:hover, .md .md-mention:focus-visible { color: var(--accent); text-decoration: underline; }
