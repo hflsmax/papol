@@ -6171,27 +6171,37 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* The starter's words are the thread's subject, not one message among
    many: a larger face and name, the words at the size a passage is quoted
    at, and the replies under a counted rule. A reply is drawn as before. */
-.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+/* The page's spaces keep one scale: 8px between what belongs together (the
+   passage and its paper, words and their reactions), 12px between the
+   parts of one post, 16px between replies, and 20px over the line that
+   counts them. The first and last things said stand on the panel's own
+   padding. */
+.thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
+.thread-jacket-replies .talk-post + .talk-post { margin-top: var(--space-1); }
+.thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); font-size: var(--fs-sm); }
 .thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
 .thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
 .thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
 .thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
 .thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
 .thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
-.thread-jacket-opening :is(.thread-links, .thread-attached, .reactions) { margin-top: var(--space-3); }
+.thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-3); }
+.thread-jacket-opening .reactions { margin-top: var(--space-2); }
 /* What a thread started from, behind one rule: the passage or the clip,
    and under it the paper it is from. */
-.thread-jacket-origin { margin-bottom: var(--space-3); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
 .thread-jacket-origin .thread-jacket-from { margin: 0; padding: 0; border-left: 0; }
+.thread-jacket-origin .thread-jacket-paper { margin-top: var(--space-2); }
 .thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
 .thread-jacket-origin:last-child { margin-bottom: 0; }
-.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
 .thread-jacket-said .talk-compose { margin-top: var(--space-3); padding: 0; background: none; }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
-.thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
+.thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
 .thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-2) var(--space-3); border-color: var(--line); background: var(--paper); box-shadow: none; }
 .thread-composer.thread-jacket-reply:not(.is-open):hover { border-color: var(--accent); box-shadow: none; }
 .thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }
