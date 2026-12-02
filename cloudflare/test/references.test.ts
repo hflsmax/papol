@@ -41,7 +41,7 @@ const printed = (overrides: Partial<Reference> = {}): Reference => ({
   uuid: "reference-1", paper_sha256: PDF, key: "b0", index: 0, raw: "Vaswani et al. Attention Is All You Need. 2017.", title: "Attention Is All You Need", year: 2017,
   authors: null, journal: null, doi: null, arxiv_id: null, resolved_status: null, resolved_at: null, resolution: null, ...overrides,
 });
-const openalexWork = (title: string, year: number, extra: Record<string, unknown> = {}) => ({ display_name: title, publication_year: year, authorships: [], ...extra });
+const openalexWork = (title: string, year: number, extra: Record<string, unknown> = {}) => ({ display_name: title, publication_year: year, authorships: [{ author: { display_name: /Mistral/.test(title) ? "Albert Q. Jiang" : /KinetiX/.test(title) ? "A. Author" : "Ashish Vaswani" } }], ...extra });
 const crossrefItems = (...items: Record<string, unknown>[]) => jsonResponse({ message: { items } });
 
 describe("resolving a reference", () => {
@@ -60,7 +60,7 @@ describe("resolving a reference", () => {
 
   it("takes an exact-year CrossRef match without a metered search, enriched from OpenAlex without losing its identity", async () => {
     const calls = hosts({
-      "api.crossref.org": () => crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }),
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }),
       "api.openalex.org": () => jsonResponse(openalexWork("Attention Is All You Need", 2017, { doi: "https://doi.org/10.1/attention", cited_by_count: 90000, abstract_inverted_index: { The: [0], dominant: [1] } })),
     });
     const outcome = await resolve(env, printed());
@@ -71,7 +71,7 @@ describe("resolving a reference", () => {
 
   it("lets an OpenAlex search beat a wrong-year CrossRef result, and reports an error rather than a miss when an index was down", async () => {
     hosts({
-      "api.crossref.org": () => crossrefItems({ DOI: "10.1/cacm", title: ["Attention Is All You Need"], issued: { "date-parts": [[2021]] } }),
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1/cacm", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2021]] } }),
       "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: [openalexWork("Attention is all you need", 2017)] }) : jsonResponse({}, 404),
     });
     const outcome = await resolve(env, printed());
@@ -103,7 +103,8 @@ describe("resolving a reference", () => {
     const summary = (authors: string[]) => ({ title: "The International General Game Playing Competition", authors, year: 2013, venue: null, abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "openalex" as const });
     expect(isTheWork(context, summary(["Yngvi Björnsson"]))).toBe(true);
     expect(isTheWork(context, summary(["Genesereth, Michael"]))).toBe(true);
-    expect(isTheWork(context, summary([]))).toBe(true);
+    // A record that names nobody (a proceedings volume, a masthead) is not it.
+    expect(isTheWork(context, summary([]))).toBe(false);
     expect(isTheWork(context, summary(["Stephan Schiffel", "Michael Thielscher"]))).toBe(false);
   });
 
@@ -164,7 +165,7 @@ describe("the viewer's references", () => {
     await kept(ada, OTHER, "Another");
     let asked = 0;
     hosts({
-      "api.crossref.org": () => { asked += 1; return crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }); },
+      "api.crossref.org": () => { asked += 1; return crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }); },
       "api.openalex.org": () => jsonResponse({}, 404),
     });
     const attention = { key: "b0", index: 0, raw: "Vaswani  et al. Attention Is All You Need.\n2017.", title: "Attention Is All You Need", authors: ["A. Vaswani"], year: 2017 };

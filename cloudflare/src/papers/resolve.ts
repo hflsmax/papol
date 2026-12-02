@@ -7,7 +7,9 @@
 // The judgment is in choosing between what they answer, because a
 // bibliographic search always returns *something*. One test decides
 // whether a result is the reference's work: its title and one of its
-// authors are in the printed reference. (A bibliography that omits
+// authors are in the printed reference. A record that names no author —
+// a proceedings volume, a journal's masthead — is nobody's work. (A
+// bibliography that omits
 // titles is matched on authors, venue and year instead.) Both are read
 // from the line as printed, not from what the rules made of it, so a
 // misreading of the page cannot throw the right answer away.
@@ -56,7 +58,7 @@ export function contextOf(reference: Printed): Context {
 }
 
 // Is this result the work the reference prints? Its title is there, and
-// so is one of its authors (a result that names none passes on its title).
+// so is one of its authors.
 export function isTheWork(context: Context, summary: Summary): boolean {
   return titleMatches(summary.title, context.raw, context.title) && authorPrinted(summary.authors ?? [], context.raw);
 }
@@ -65,7 +67,6 @@ export function isTheWork(context: Context, summary: Summary): boolean {
 // broken by a line's end or by an accent set beside its letter
 // ("Bj¨ornsson") is still found.
 function authorPrinted(authors: string[], raw: string): boolean {
-  if (!authors.length) return true;
   const printed = letters(raw);
   return authors.some((author) => {
     // "Reppy, John H." gives the surname first; "John H. Reppy" last.
