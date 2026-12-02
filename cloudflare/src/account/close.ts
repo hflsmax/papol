@@ -46,11 +46,18 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
   const files = await boardFiles(env, boardUuids);
   // What they attached to their threads, read before the rows go.
   const attached = (await all<{ sha256: string }>(env.DB, "SELECT DISTINCT f.sha256 FROM thread_files f JOIN threads t ON t.uuid = f.thread_uuid WHERE t.user_uuid = ?1 OR f.reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)", user.uuid)).map((f) => f.sha256);
+  // And what the posts in the digs that go carried. A post of theirs in
+  // somebody else's dig stays, with what it carries.
+  const carried = (await all<{ sha256: string }>(env.DB, `SELECT DISTINCT sha256 FROM dig_post_files WHERE dig_uuid IN (${inDigs})`, ...goneDigs)).map((f) => f.sha256);
   const projects = await leaveAllProjects(env, user.uuid);
 
   // Private, and theirs alone; then signed out and forgotten by the
   // replicas; then the row itself.
   const counted: [string, D1PreparedStatement][] = [
+    // What the posts in those digs carried and whom they named; and where
+    // others named them, the words stay and lead nowhere.
+    ["dig_post_files", statement(db, `DELETE FROM dig_post_files WHERE dig_uuid IN (${inDigs})`, ...goneDigs)],
+    ["dig_mentions", statement(db, `DELETE FROM dig_mentions WHERE user_uuid = ? OR dig_uuid IN (${inDigs})`, user.uuid, ...goneDigs)],
     ["dig_posts", statement(db, `DELETE FROM dig_posts WHERE dig_uuid IN (${inDigs})`, ...goneDigs)],
     // The emoji they set in other people's digs. What they posted there stays.
     ["dig_reactions", statement(db, "DELETE FROM dig_posts WHERE user_uuid = ? AND emoji IS NOT NULL", user.uuid)],
@@ -125,11 +132,13 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     if (file.sha256 && await one(db, "SELECT 1 FROM threads WHERE picture_sha256 = ? LIMIT 1", file.sha256)) continue;
     // Nor while a thread carries it as an attachment.
     if (file.sha256 && await one(db, "SELECT 1 FROM thread_files WHERE sha256 = ? LIMIT 1", file.sha256)) continue;
+    // Nor while a post in a dig carries it.
+    if (file.sha256 && await one(db, "SELECT 1 FROM dig_post_files WHERE sha256 = ? LIMIT 1", file.sha256)) continue;
     // Nor while a link's preview shows it as its picture.
     if (file.sha256 && await one(db, "SELECT 1 FROM link_previews WHERE picture_sha256 = ? LIMIT 1", file.sha256)) continue;
     await env.FILES.delete(boardFileKey(file.file_path));
     removed.board_files++;
   }
-  await dropUnnamedFiles(env, attached);
+  await dropUnnamedFiles(env, [...attached, ...carried]);
   return removed;
 }

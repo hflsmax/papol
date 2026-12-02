@@ -66,6 +66,14 @@ const REPLY_PICK = "const pick = () => { const p = document.querySelector('.ment
 const REPLY_DROP = "const drop = () => { if (!document.querySelector('.thread-jacket-reply .mdf-mention') || !document.querySelector('.thread-jacket-reply .mdf-b')) return setTimeout(drop, 100); const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 320); g.strokeStyle = '#222'; g.strokeRect(50, 30, 400, 240); g.strokeStyle = '#1f4e79'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= 400; x += 8) g.lineTo(50 + x, 150 - 80 * Math.sin(x / 55) * Math.exp(-x / 300)); g.stroke(); c.toBlob((png) => { const data = new DataTransfer(); data.items.add(new File([png], 'window-length-fit.png', { type: 'image/png' })); data.items.add(new File([new Uint8Array(48211)], 'fit-notes.pdf', { type: 'application/pdf' })); document.querySelector('.thread-jacket-reply').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); }, 'image/png'); }; drop();";
 const REPLY_STORED = "document.querySelector('.thread-jacket-reply .thread-composer-attached li.is-stored') && document.querySelector('.thread-jacket-reply .thread-composer-pictures li.is-stored')";
 const REPLY_SEND = `const sendIt = () => { const b = document.querySelector('.thread-jacket-reply .talk-send'); if (!(${REPLY_STORED}) || !b || b.disabled) return setTimeout(sendIt, 100); b.click(); const show = () => { const last = document.querySelector('.thread-jacket .talk-post:nth-child(5) .thread-attached'); if (!last) return setTimeout(show, 100); document.querySelector('.thread-jacket-reply').scrollIntoView({ block: 'end' }); }; show(); }; sendIt();`;
+// The same written under a dig: in `box`, the box that posts in it.
+const DIG_BOX = '.project-talk-panel .talk-reply-box';
+const ROOM_DIG_BOX = '.room-said .talk-reply-box';
+const DIG_AT = (box) => `const type = () => { const f = document.querySelector('${box} .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('${box} .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Forty frames fits best, not the hundred they fix. @b'); }; type();`;
+const DIG_DROP = (box) => REPLY_DROP.replaceAll('.thread-jacket-reply', box);
+const DIG_STORED = (box) => REPLY_STORED.replaceAll('.thread-jacket-reply', box);
+const DIG_SEND = (box) => `const sendIt = () => { const b = document.querySelector('${box} .talk-send'); if (!(${DIG_STORED(box)}) || !b || b.disabled) return setTimeout(sendIt, 100); b.click(); }; sendIt();`;
+const OPEN_DIG = "const go = () => { const d = document.querySelectorAll('.room-dig-open')[1]; if (d) d.click(); else setTimeout(go, 100); }; go();";
 const OPEN_THEN = (...steps) => `${OPEN_THREAD.replace('return true;', '')} ${steps.join(' ')} return true;`;
 const SHOTS = {
   // A reply in a thread, written as a thread is started: the box at rest
@@ -110,6 +118,17 @@ const SHOTS = {
   'phone-board-click': { ...desk('boards', '.project-board', "const go = () => { const b = document.querySelectorAll('.project-board .project-row-open')[1]; if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), settled: boardOpen, size: phone },
   // The Digs tab with its stashed band unfolded.
   'desk-digs-stashed': { ...desk('digs', '.project-talk-band.is-stashed .project-talk-item', "const go = () => { const b = document.querySelector('.project-talk-band.is-stashed .project-talk-band-head'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
+  // A post in the open dig, written as a reply in a thread is: someone
+  // asked for with "@"; the words with a mark from the bar, a picture and a
+  // file attached; and the post as it reads once sent.
+  'desk-digs-mention': { ...desk('digs', '.mention-list li', `${DIG_AT(DIG_BOX)} return true;`), size: wide },
+  'desk-digs-reply-rich': { ...desk('digs', '.project-talk-item', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`), settled: DIG_STORED(DIG_BOX), size: wide },
+  'desk-digs-replied-rich': { ...desk('digs', '.project-talk-item', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img') && document.querySelector('.project-talk-panel .talk-post .md-mention')", size: wide },
+  'phone-digs-reply-rich': { ...desk('digs', '.project-talk-item', `const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); ${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`, '?shell=web'), settled: DIG_STORED(DIG_BOX), size: phone },
+  'phone-digs-replied-rich': { ...desk('digs', '.project-talk-item', `const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); ${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`, '?shell=web'), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img')", size: phone },
+  // The same in a friend's dig opened in the Lounge.
+  'room-dig-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${OPEN_DIG} ${DIG_AT(ROOM_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(ROOM_DIG_BOX)} return true;`, settled: DIG_STORED(ROOM_DIG_BOX), size: wide },
+  'room-dig-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${OPEN_DIG} ${DIG_AT(ROOM_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(ROOM_DIG_BOX)} ${DIG_SEND(ROOM_DIG_BOX)} return true;`, settled: "document.querySelector('.room-said .talk-post .thread-attached img') && document.querySelector('.room-said .talk-post .md-mention')", size: wide },
   // The open dig's phase, pressed.
   'desk-digs-phase': { ...desk('digs', '.project-talk-panel .dig-phase-menu', "const go = () => { const w = document.querySelector('.project-talk-panel .dig-phase-word'); if (w) w.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
   'desk-invite': { ...desk('papers', '#project-people .project-invite', "document.querySelector('.project-invite-open').click(); return true;"), size: wide },
@@ -142,11 +161,11 @@ const SHOTS = {
   // A dig's phase in a brief, pressed: the three phases drop down under it.
   'desk-paper-phase': { ...desk('papers', '.project-papers-panel .dig-phase-menu', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const w = document.querySelector('.project-papers-panel .dig-phase-word'); if (w) w.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A brief's dig with its folded post box opened.
-  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-compose .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-compose .md-field'); if (b) b.focus(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
+  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-reply-box .md-field'); if (b) b.focus(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A press on blank desk beside a brief's dig, then on its post box: only
   // the box itself opens.
   'desk-paper-blank-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', { x: 600, y: 797 }]] },
-  'desk-paper-box-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-papers-panel .talk-compose .md-field']] },
+  'desk-paper-box-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-papers-panel .talk-reply-box .md-field']] },
   // Your own post in a brief's dig, its options shown.
   'desk-post-actions': { ...desk('papers', '.project-papers-panel .talk-post.is-mine .talk-post-actions button', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
   // A member's face in a paper's dig, and where it leads: their nook.

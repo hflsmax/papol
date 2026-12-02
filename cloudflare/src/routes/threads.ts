@@ -54,14 +54,33 @@ function pictureUrl(env: Env, thread: Row): string | null {
 }
 
 // The pictures a browser draws in a page. Anything else is a file to open.
-const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
+export const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 
-// Something attached to a thread: its name, what it is, and where it is
-// fetched from (the bucket, or the Worker's route for it).
-const fileOut = (env: Env, file: Row) => ({
+// Something attached to a thread, or to a post in a dig (digs.ts): its
+// name, what it is, and where it is fetched from (the bucket, or the
+// Worker's route for it).
+export const fileOut = (env: Env, file: Row, route = "thread-files") => ({
   uuid: file.uuid, name: file.name, mime: file.mime ?? null, size: file.size, is_picture: PICTURE.test(String(file.mime ?? "")),
-  url: fileUrl(env, boardFileKey(blobKey(String(file.sha256)))) ?? `/api/thread-files/${file.uuid}`,
+  url: fileUrl(env, boardFileKey(blobKey(String(file.sha256)))) ?? `/api/${route}/${file.uuid}`,
 });
+
+// Something attached, handed over where the bucket has no address of its
+// own: a picture shown as what it says it is, anything else as a download.
+export async function attachedFile(env: Env, file: Row | null): Promise<Response> {
+  if (!file) return refuse(404, "File not found");
+  const key = boardFileKey(blobKey(String(file.sha256)));
+  const address = fileUrl(env, key);
+  if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
+  const object = await env.FILES.get(key);
+  if (!object) return refuse(404, "File not found");
+  const picture = PICTURE.test(String(file.mime ?? ""));
+  return new Response(object.body, { headers: {
+    // Only a picture is shown as what it says it is; anything else is handed over as a download.
+    "content-type": picture ? String(file.mime) : "application/octet-stream", "content-length": String(object.size),
+    "content-disposition": `${picture ? "inline" : "attachment"}; filename="${String(file.name).replace(/["\\\r\n]/g, "")}"`,
+    "x-content-type-options": "nosniff", "cache-control": "public, max-age=31536000, immutable",
+  } });
+}
 
 // What was attached in these threads, by what it was attached to: the
 // thread's uuid for its starter's own, else the reply's.
@@ -103,7 +122,7 @@ async function mentionable(env: Env, me: User, thread: Row | null): Promise<Row[
 }
 
 // The uuids a request says its words name.
-function asked(check: ReturnType<typeof validate.checking>, given: unknown): string[] {
+export function asked(check: ReturnType<typeof validate.checking>, given: unknown): string[] {
   if (given == null) return [];
   if (!Array.isArray(given) || given.length > limits.counts.thread_mentions || given.some((x) => typeof x !== "string" || !UUID.test(x))) { check.fail("mentions must be a list of users"); return []; }
   return [...new Set((given as string[]).map((x) => x.toLowerCase()))];
@@ -111,7 +130,7 @@ function asked(check: ReturnType<typeof validate.checking>, given: unknown): str
 
 // The files a request says it attaches, each uploaded already as a board
 // file is and named by its digest.
-function attaching(check: ReturnType<typeof validate.checking>, given: unknown) {
+export function attaching(check: ReturnType<typeof validate.checking>, given: unknown) {
   const list = Array.isArray(given) ? given as Row[] : (given == null ? [] : (check.fail("files must be a list"), []));
   if (list.length > FILES_MAX) check.fail(`at most ${FILES_MAX} files are attached at once`);
   return list.slice(0, FILES_MAX).map((file, at) => ({
@@ -193,11 +212,12 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
 }
 
 // A file's bytes go when nothing names its digest any more: no card on a
-// board, no thread's picture, no thread's attachment, no link's picture.
+// board, no thread's picture, no thread's attachment, no attachment of a
+// post in a dig, no link's picture.
 export async function dropUnnamedFiles(env: Env, digests: string[]) {
   for (const sha256 of new Set(digests)) {
     if (!DIGEST.test(sha256)) continue;
-    if (await one(env.DB, "SELECT 1 FROM board_items WHERE sha256 = ?1 UNION ALL SELECT 1 FROM threads WHERE picture_sha256 = ?1 UNION ALL SELECT 1 FROM thread_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM link_previews WHERE picture_sha256 = ?1 LIMIT 1", sha256)) continue;
+    if (await one(env.DB, "SELECT 1 FROM board_items WHERE sha256 = ?1 UNION ALL SELECT 1 FROM threads WHERE picture_sha256 = ?1 UNION ALL SELECT 1 FROM thread_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM dig_post_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM link_previews WHERE picture_sha256 = ?1 LIMIT 1", sha256)) continue;
     await env.FILES.delete(boardFileKey(blobKey(sha256)));
   }
 }
@@ -486,20 +506,7 @@ export function threadRoutes(router: Router) {
   // Something attached to a thread, where the bucket has no address of
   // its own. Named by a minted uuid, as a card's file is.
   router.on("GET", "/api/thread-files/:uuid", async ({ env, params }) => {
-    const file = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM thread_files WHERE uuid = ?", params.uuid.toLowerCase()) : null;
-    if (!file) refuse(404, "File not found");
-    const key = boardFileKey(blobKey(String(file.sha256)));
-    const address = fileUrl(env, key);
-    if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
-    const object = await env.FILES.get(key);
-    if (!object) refuse(404, "File not found");
-    const picture = PICTURE.test(String(file.mime ?? ""));
-    return new Response(object.body, { headers: {
-      // Only a picture is shown as what it says it is; anything else is handed over as a download.
-      "content-type": picture ? String(file.mime) : "application/octet-stream", "content-length": String(object.size),
-      "content-disposition": `${picture ? "inline" : "attachment"}; filename="${String(file.name).replace(/["\\\r\n]/g, "")}"`,
-      "x-content-type-options": "nosniff", "cache-control": "public, max-age=31536000, immutable",
-    } });
+    return attachedFile(env, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM thread_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
   });
 
   // A thread's picture, where the bucket has no address of its own. As

@@ -16,7 +16,7 @@ import { keep, kept } from '../lastMember';
 import { friendActs, loadFriends, useFriends } from '../friendsStore';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
-import ThreadComposer from './ThreadComposer';
+import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
 

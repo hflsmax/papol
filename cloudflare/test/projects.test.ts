@@ -451,6 +451,24 @@ describe("a paper with the project on", () => {
     expect(await listed()).toEqual([onPaper.uuid, onClip.uuid].sort());
   });
 
+  it("lets a post in a dig name whoever is in the project with its writer, and nobody outside it", async () => {
+    const dana = await register("dana@example.test", "Dana"), ana = await register("ana@example.test", "Ana"), ben = await register("ben@example.test", "Ben");
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await copyOf(dana, A_PAPER, "Error dynamics");
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const dig = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `paper:${A_PAPER}`, text: "Read it for the curves." } });
+    // Ben is Ana's friend, but is not in the project and no friend of Dana's: he does not see the dig.
+    await ok("POST", `/api/friends/${ben.uuid}`, { headers: ana.headers });
+    await ok("POST", `/api/friends/${ana.uuid}/accept`, { headers: ben.headers });
+    expect((await ok("GET", `/api/digs/${dig.uuid}`, { headers: ana.headers })).mentionable.map((u: any) => u.display_name)).toEqual(["Dana"]);
+    const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ana.headers, json: { body: "@Dana @Ben which panel?", mentions: [dana.uuid, ben.uuid] } });
+    expect(posted.posts[0].mentions).toEqual([{ uuid: dana.uuid, name: "Dana" }]);
+    const told = (await ok("GET", "/api/notifications", { headers: dana.headers })).notifications.filter((n: any) => n.kind === "mention");
+    expect(told).toMatchObject([{ content: "Ana mentioned you in a dig on Error dynamics.", link: `/project/${project.uuid}` }]);
+    expect((await ok("GET", "/api/notifications", { headers: ben.headers })).notifications.filter((n: any) => n.kind === "mention")).toEqual([]);
+  });
+
   it("leaves a stashed dig out of the paper's margin, and has no buried phase", async () => {
     const dana = await register(), ana = await register();
     const project = await start(dana);

@@ -193,13 +193,16 @@ export function getDig(uuid) {
   return request(`/digs/${uuid}`);
 }
 
-// A post in any dig, whoever's it is.
-export function postInDig(uuid, body) {
-  return jsonRequest(`/digs/${uuid}/posts`, 'POST', { body });
+// A post in any dig, whoever's it is: words, pictures and files or both,
+// as a reply in a thread is. `files` are uploaded already as board files
+// are, each named by its digest ({ sha256, name, mime, size }); `mentions`
+// are the uuids of those the words name.
+export function postInDig(uuid, body, files = [], mentions = []) {
+  return jsonRequest(`/digs/${uuid}/posts`, 'POST', { body, files, mentions });
 }
 
-export function editPost(uuid, body) {
-  return jsonRequest(`/dig-posts/${uuid}`, 'PUT', { body });
+export function editPost(uuid, body, mentions = []) {
+  return jsonRequest(`/dig-posts/${uuid}`, 'PUT', { body, mentions });
 }
 
 export function deletePost(uuid) {

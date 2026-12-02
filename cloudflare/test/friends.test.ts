@@ -1,4 +1,5 @@
 // Friends, what friendship opens, and the Lounge made from it.
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, row, rows, uuid, type Account } from "./helpers";
@@ -273,6 +274,56 @@ describe("what a friend sees", () => {
     await ok("DELETE", `/api/friends/${ada.uuid}`, { headers: grace.headers });
     expect((await call("GET", `/api/digs/${onPaper.uuid}`, { headers: grace.headers })).status).toBe(404);
     expect((await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ada.headers })).posts.map((p: any) => p.body)).toEqual(["Tight for d = 2 though", "Fair", "A note to myself"]);
+  });
+
+  it("is a dig to post in as a thread is replied in: pictures and files, and friends who see it named", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace Hopper");
+    const alan = await register("alan@example.test", "Alan"), kay = await register("kay@example.test", "Kay");
+    await paperWithCopy(ada, digest("a"), "Out in the open", { shelfUuid: await defaultShelf(ada) });
+    const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("a")}`, text: "The bound in section 3 is loose" } });
+    // Grace and Alan are Ada's friends, and each other's; Kay is Grace's friend, and no friend of Ada's.
+    await befriend(ada, grace); await befriend(ada, alan); await befriend(grace, alan); await befriend(grace, kay);
+    const mentions = async (who: Account) => (await inbox(who)).filter((n: any) => n.kind === "mention");
+
+    // Whom Grace can name: her friends who see the dig. Kay does not see it.
+    const read = await ok("GET", `/api/digs/${dig.uuid}`, { headers: grace.headers });
+    expect(read.mentionable.map((u: any) => u.display_name)).toEqual(["Ada", "Alan"]);
+    const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "@Alan @Kay tight for d = 2 though", mentions: [alan.uuid, kay.uuid] } });
+    expect(posted.posts[0].mentions).toEqual([{ uuid: alan.uuid, name: "Alan" }]);
+    expect(await mentions(kay)).toEqual([]);
+    expect(await mentions(alan)).toMatchObject([{ content: "Grace Hopper mentioned you in a dig on Out in the open.", link: `/paper/${name("a")}#dig-${dig.uuid}` }]);
+    // Ada, whose dig it is, is told it was posted in; named in a post, she is told that instead, once.
+    await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: alan.headers, json: { body: "@Ada it is.", mentions: [ada.uuid] } });
+    expect((await inbox(ada)).map((n: any) => n.kind).filter((kind: string) => ["dig_post", "mention"].includes(kind)).sort()).toEqual(["dig_post", "mention"]);
+    // Reworded with the name still there, nobody is told again; taken out, the mention is taken back.
+    const post = posted.posts[0].uuid;
+    expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "@Alan tight for d = 2", mentions: [alan.uuid] } })).posts[0].mentions).toHaveLength(1);
+    expect(await mentions(alan)).toHaveLength(1);
+    expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "Tight for d = 2" } })).posts[0].mentions).toEqual([]);
+    expect(await count("dig_mentions")).toBe(1);
+
+    // Pictures and files, uploaded as a thread's are; files alone are a post.
+    const plot = "c".repeat(64), notes = "d".repeat(64);
+    const files = [{ sha256: plot, name: "plot.png", mime: "image/png", size: 5 }, { sha256: notes, name: "notes.pdf", mime: "application/pdf", size: 5 }];
+    const send = (json: unknown) => call("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json });
+    expect((await send({ body: "Here", files })).status).toBe(409);
+    await env.FILES.put(`board_uploads/blobs/${plot}`, "a png");
+    await env.FILES.put(`board_uploads/blobs/${notes}`, "a pdf");
+    expect((await send({ body: " " })).status).toBe(422);
+    const carried = (await (await send({ files })).json() as Record<string, any>).posts[2];
+    expect(carried).toMatchObject({ body: "", is_mine: true, files: [{ name: "plot.png", is_picture: true }, { name: "notes.pdf", is_picture: false }] });
+    expect((await call("GET", carried.files[0].url)).status).toBe(200);
+    expect((await inbox(ada))[0]).toMatchObject({ kind: "dig_post" });
+    // Its words are added, and taken away again while it carries something.
+    expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "Last night" } })).posts[2].body).toBe("Last night");
+    expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "" } })).posts[2].body).toBe("");
+    expect((await call("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "" } })).status).toBe(422);
+
+    // Taken back, what it carried goes too, bytes and all; and the rest goes with the dig.
+    await ok("DELETE", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers });
+    expect([await count("dig_post_files"), await env.FILES.head(`board_uploads/blobs/${plot}`)]).toEqual([0, null]);
+    expect((await call("DELETE", `/api/digs/${dig.uuid}`, { headers: ada.headers })).status).toBe(204);
+    expect(await count("dig_mentions")).toBe(0);
   });
 });
 

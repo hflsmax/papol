@@ -1,0 +1,166 @@
+import React, { useRef } from 'react';
+import appLimits from '../appLimits.js';
+import { appPath, backendPath } from '../appUrls.js';
+import { formatBytes } from '../waiting.js';
+import ActionGlyph from './ActionGlyph.jsx';
+import Face from './Face.jsx';
+import Markdown from './Markdown.jsx';
+import MarkdownField from './MarkdownField.jsx';
+import { useMentions } from './MentionPicker.jsx';
+import PaperTitle from './PaperTitle.jsx';
+import { ReactionAdd, ReactionChips } from './Reactions.jsx';
+import { FileGlyph } from './ThreadComposer.jsx';
+import { when } from './when.js';
+
+/**
+ * One thing said, wherever talk is read: a thread's own words and each
+ * reply under it (frontend ThreadJacket.jsx), a dig's own words and each
+ * post in it (Talk.jsx). One row, so a post in a dig reads as a reply in a
+ * thread does: who and when, the words with whoever they name, the links
+ * in them as cards, and the pictures and files they carry.
+ */
+
+// Where something attached is fetched from: the bucket's own address, or
+// the service's route for it.
+const fetched = (url) => (url.startsWith('/') ? backendPath(url) : url);
+
+// What was attached to the starter's words or to a reply: the pictures shown, each opening
+// whole in a tab of its own, and the files by name, to open.
+function Attached({ files }) {
+  const pictures = files.filter((f) => f.is_picture);
+  const others = files.filter((f) => !f.is_picture);
+  return (
+    <div className="thread-attached">
+      {pictures.length > 0 && (
+        <ul className={`thread-attached-pictures${pictures.length === 1 ? ' is-one' : ''}`}>
+          {pictures.map((f) => (
+            <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <ul className="thread-attached-files">
+          {others.map((f) => (
+            <li key={f.uuid}>
+              <a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" download={f.name}>
+                <FileGlyph />
+                <span className="thread-attached-name">{f.name}</span>
+                <span className="thread-attached-size">{formatBytes(f.size)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// The links in something said in a thread, each as its page describes itself: the
+// site and whose it is with a title on one line, its first words on two
+// more, and its picture, if it names one, as a thumbnail: a post headed by
+// its writer, a video by its title. Set small behind a rule, as an aside
+// to the talk. The
+// whole card is the link. The picture is one Papol keeps, so opening a
+// thread sends the reader's browser nowhere else.
+// What a link to Papol itself leads to, as its card says it: Papol says
+// these from what it holds (a project's name, who keeps it and how many
+// are in it; a paper's title, authors, year and journal).
+const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
+
+function LinkCards({ links }) {
+  return (
+    <ul className="thread-links">
+      {links.map((link) => {
+        // A link to Papol itself opens here, in this window, on whichever
+        // Papol the reader is in; any other opens in a tab of its own.
+        const own = OWN_KINDS[link.kind];
+        const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+        return (
+          <li key={link.url}>
+            <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
+              <span className="link-card-text">
+                <span className="link-card-head">
+                  <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
+                  <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
+                </span>
+                {link.description && <span className="link-card-description">{link.description}</span>}
+              </span>
+              {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// One thing said: who, when, and their words. Its writer rewords it in
+// place and can take it back. `edit` is the rewording under way, if this
+// is the one being reworded: its words so far, and what Save and Cancel do.
+// `react` is its reactions and what setting one does (Reactions.jsx).
+// `isNew` marks it as not yet read. With `dateOnly` its line names the day
+// and shows the time on resting there. `afterTime` is drawn on that line
+// after the date (a dig's phase), `actionsLabel` names its buttons, and
+// `limit` is how long its words can be made.
+export function Said({
+  user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react,
+  isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
+}) {
+  return (
+    <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
+      <p className="talk-post-head">
+        <Face user={user} />
+        <b>{mine ? 'You' : user.display_name}</b>
+        <time dateTime={at} title={dateOnly ? when(at, { time: true }) : undefined}>{when(at, { time: !dateOnly })}</time>
+        {afterTime}
+        {isNew && <span className="visually-hidden">New</span>}
+        {!edit && (react || (mine && (onEdit || onRemove))) && (
+          <span className="talk-post-actions" role="group" aria-label={actionsLabel}>
+            {react && <ReactionAdd {...react} />}
+            {mine && onEdit && (
+              <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
+                <ActionGlyph name="edit" />
+              </button>
+            )}
+            {mine && onRemove && (
+              <button type="button" className="is-danger" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+                <ActionGlyph name="trash" />
+              </button>
+            )}
+          </span>
+        )}
+      </p>
+      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} />
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} />}
+      {!edit && links.length > 0 && <LinkCards links={links} />}
+      {files.length > 0 && <Attached files={files} />}
+      {react && <ReactionChips {...react} />}
+    </li>
+  );
+}
+
+// Words being reworded, in the box they are reworded in. Whoever they
+// name stays named while the name is there, and a friend is added with "@".
+function Rewording({ edit, label, people, mentions, limit }) {
+  const field = useRef(null);
+  const naming = useMentions(field, people, mentions);
+  return (
+    <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>
+      <MarkdownField
+        ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
+        maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names}
+        onChange={(event) => { edit.change(event.target.value); naming.look(); }} onKeyUp={naming.look} onClick={naming.look}
+        onKeyDown={(event) => {
+          if (naming.keyDown(event)) return;
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }
+          if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
+        }}
+      />
+      {naming.list}
+      <span className="talk-post-edit-foot">
+        <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
+        <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
+      </span>
+    </form>
+  );
+}

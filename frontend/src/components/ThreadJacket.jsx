@@ -1,24 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { editThread, editThreadReply, getThread, getThreadLinkPreviews, removeThread, removeThreadReply, replyInThread, threadPlacePath } from '../../../shared/api/friends.js';
-import appLimits from '../../../shared/appLimits.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import BackLink from '../../../shared/ui/BackLink.jsx';
-import Face from '../../../shared/ui/Face.jsx';
-import Markdown from '../../../shared/ui/Markdown.jsx';
-import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
-import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
-import { ReactionAdd, ReactionChips } from '../../../shared/ui/Reactions.jsx';
+import { ReactionChips } from '../../../shared/ui/Reactions.jsx';
+import { Said } from '../../../shared/ui/Said.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import { appPath, backendPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
 import { withThread } from '../loungeStore';
-import { formatBytes } from '../../../shared/waiting.js';
 import Avatar from './Avatar';
-import ThreadComposer, { FileGlyph } from './ThreadComposer';
+import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 
 /**
  * A thread's jacket: the one screen a thread has.
@@ -36,7 +31,7 @@ import ThreadComposer, { FileGlyph } from './ThreadComposer';
  * own words and each reply, with the pencil a dig's post has. What was
  * selected in the paper and what was attached stay as sent.
  *
- * A reply is written as a thread is started (ThreadComposer.jsx): words
+ * A reply is written as a thread is started (shared/ui/ThreadComposer.jsx): words
  * with the bar's marks, and pictures and files attached. A friend named
  * in what was said ("@Ana Reyes") is a link to their nook; whoever writes
  * names the friends of theirs who see the thread, which the thread says.
@@ -51,142 +46,6 @@ import ThreadComposer, { FileGlyph } from './ThreadComposer';
  */
 
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
-
-// Where something attached is fetched from: the bucket's own address, or
-// the service's route for it.
-const fetched = (url) => (url.startsWith('/') ? backendPath(url) : url);
-
-// What was attached to the starter's words or to a reply: the pictures shown, each opening
-// whole in a tab of its own, and the files by name, to open.
-function Attached({ files }) {
-  const pictures = files.filter((f) => f.is_picture);
-  const others = files.filter((f) => !f.is_picture);
-  return (
-    <div className="thread-attached">
-      {pictures.length > 0 && (
-        <ul className={`thread-attached-pictures${pictures.length === 1 ? ' is-one' : ''}`}>
-          {pictures.map((f) => (
-            <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
-          ))}
-        </ul>
-      )}
-      {others.length > 0 && (
-        <ul className="thread-attached-files">
-          {others.map((f) => (
-            <li key={f.uuid}>
-              <a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" download={f.name}>
-                <FileGlyph />
-                <span className="thread-attached-name">{f.name}</span>
-                <span className="thread-attached-size">{formatBytes(f.size)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-// The links in something said, each as its page describes itself: the
-// site and whose it is with a title on one line, its first words on two
-// more, and its picture, if it names one, as a thumbnail: a post headed by
-// its writer, a video by its title. Set small behind a rule, as an aside
-// to the talk. The
-// whole card is the link. The picture is one Papol keeps, so opening a
-// thread sends the reader's browser nowhere else.
-// What a link to Papol itself leads to, as its card says it: Papol says
-// these from what it holds (a project's name, who keeps it and how many
-// are in it; a paper's title, authors, year and journal).
-const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
-
-function LinkCards({ links }) {
-  return (
-    <ul className="thread-links">
-      {links.map((link) => {
-        // A link to Papol itself opens here, in this window, on whichever
-        // Papol the reader is in; any other opens in a tab of its own.
-        const own = OWN_KINDS[link.kind];
-        const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
-        return (
-          <li key={link.url}>
-            <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
-              <span className="link-card-text">
-                <span className="link-card-head">
-                  <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
-                  <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
-                </span>
-                {link.description && <span className="link-card-description">{link.description}</span>}
-              </span>
-              {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// One thing said: who, when, and their words. Its writer rewords it in
-// place and can take it back. `edit` is the rewording under way, if this
-// is the one being reworded: its words so far, and what Save and Cancel do.
-// `react` is its reactions and what setting one does (Reactions.jsx).
-function Said({ user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
-  return (
-    <li className={`talk-post${mine ? ' is-mine' : ''}`}>
-      <p className="talk-post-head">
-        <Face user={user} />
-        <b>{mine ? 'You' : user.display_name}</b>
-        <time dateTime={at}>{when(at, { time: true })}</time>
-        {!edit && (react || (mine && (onEdit || onRemove))) && (
-          <span className="talk-post-actions" role="group" aria-label={onRemove ? 'Reply actions' : 'Thread actions'}>
-            {react && <ReactionAdd {...react} />}
-            {mine && onEdit && (
-              <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
-                <ActionGlyph name="edit" />
-              </button>
-            )}
-            {mine && onRemove && (
-              <button type="button" className="is-danger" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
-                <ActionGlyph name="trash" />
-              </button>
-            )}
-          </span>
-        )}
-      </p>
-      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} />}
-      {!edit && links.length > 0 && <LinkCards links={links} />}
-      {files.length > 0 && <Attached files={files} />}
-      {react && <ReactionChips {...react} />}
-    </li>
-  );
-}
-
-// Words being reworded, in the box they are reworded in. Whoever they
-// name stays named while the name is there, and a friend is added with "@".
-function Rewording({ edit, label, people, mentions }) {
-  const field = useRef(null);
-  const naming = useMentions(field, people, mentions);
-  return (
-    <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>
-      <MarkdownField
-        ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
-        maxLength={appLimits.text.thread_words} aria-label={label} autoFocus mentionNames={naming.names}
-        onChange={(event) => { edit.change(event.target.value); naming.look(); }} onKeyUp={naming.look} onClick={naming.look}
-        onKeyDown={(event) => {
-          if (naming.keyDown(event)) return;
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }
-          if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
-        }}
-      />
-      {naming.list}
-      <span className="talk-post-edit-foot">
-        <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
-        <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
-      </span>
-    </form>
-  );
-}
 
 // The Lounge as last read, kept in step with what was done here, so
 // stepping back shows the thread as it now stands, or gone.
@@ -405,7 +264,7 @@ export default function ThreadJacket({
           </ol>
           {error && <div className="error" role="alert">{error}</div>}
           <ThreadComposer
-            key={thread.uuid} className="thread-jacket-reply" currentUser={currentUser} people={people} onSend={send}
+            key={thread.uuid} className="thread-jacket-reply is-reply" currentUser={currentUser} people={people} onSend={send}
             label="Reply" sendLabel="Reply" filesNoun="A reply"
           />
         </section>

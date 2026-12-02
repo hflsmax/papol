@@ -5,12 +5,12 @@ import {
 } from '../api/projects.js';
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
-import ActionGlyph from './ActionGlyph.jsx';
 import Face from './Face.jsx';
-import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import PaperTitle from './PaperTitle.jsx';
-import { ReactionAdd, ReactionChips } from './Reactions.jsx';
+import { Said } from './Said.jsx';
+import ThreadComposer from './ThreadComposer.jsx';
+import { when } from './when.js';
 import { plainTitle } from '../texTitle.js';
 import { useDismiss } from '../useDismiss.js';
 
@@ -26,6 +26,10 @@ import { useDismiss } from '../useDismiss.js';
 // own, with no phase. Their friends read it and post in it while the
 // paper is on a public shelf, and once one has, its writer can answer
 // (`can_post`); until then it has no posts.
+// A post is written as a reply in a thread is, in the same box
+// (ThreadComposer.jsx): words with the bar's marks, pictures and files
+// attached, and someone who sees the dig named with "@". It is read as a
+// reply is, in the same row (Said.jsx).
 
 const POST_LIMIT = appLimits.text.dig_post;
 
@@ -54,6 +58,8 @@ const PHASE_PATHS = {
 // Each drawing moved to sit on the middle of its box, so every glyph lines
 // up with the word beside it.
 const PHASE_NUDGE = { digging: 1.6, stashed: -1, gold: 0.5 };
+export { when };
+
 export function PhaseGlyph({ phase }) {
   return (
     <svg className={`phase-glyph is-${PHASE_PATHS[phase] ? phase : 'digging'}`} viewBox="0 0 24 24" aria-hidden="true">
@@ -137,16 +143,6 @@ export function TalkGlyph({ outline = false }) {
 
 function plural(count, one, many) {
   return `${count} ${count === 1 ? one : many}`;
-}
-
-// One clock everywhere: a date for a fact, the time as well on a post, so
-// nothing on a page counts minutes beside a neighbour that names a day.
-export function when(iso, { time = false } = {}) {
-  const date = new Date(iso);
-  const thisYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleString(undefined, {
-    month: 'short', day: 'numeric', ...(thisYear ? {} : { year: 'numeric' }), ...(time ? { hour: 'numeric', minute: '2-digit' } : {}),
-  });
 }
 
 // The pin: the one mark for a dig, and the one way to attach a dig to
@@ -349,7 +345,6 @@ export function TalkCard({
   // folds away again when left empty. A page of many digs is not a page
   // of many boxes.
   const [replying, setReplying] = useState(false);
-  useEffect(() => { if (folded && replying) box.current?.focus?.(); }, [folded, replying]);
   const [busy, setBusy] = useState(false);
   const [spot, setSpot] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -417,12 +412,14 @@ export function TalkCard({
     const away = (e) => {
       if (card.current?.contains(e.target) || anchor.current?.contains(e.target)) return;
       // Answering "Delete this?" is not leaving the card.
-      if (e.target.closest?.('.papol-confirm-overlay')) return;
+      // Nor is picking whom to name, from the list drawn over the page.
+      if (e.target.closest?.('.papol-confirm-overlay, .mention-list')) return;
       onClose();
     };
     // Escape while rewording drops the edit, not the card.
     const escape = (e) => {
-      if (e.key !== 'Escape' || e.target.closest?.('.talk-post-edit')) return;
+      // Nor, while someone is being picked to name, the list they are picked from.
+      if (e.key !== 'Escape' || e.target.closest?.('.talk-post-edit') || document.querySelector('.mention-list')) return;
       e.stopPropagation();
       onClose();
     };
@@ -434,9 +431,9 @@ export function TalkCard({
   useLayoutEffect(() => {
     if (discussion === undefined) return;
     const field = box.current;
-    // A tucked box that posts stays one thin line until it is pressed.
-    if ((!inline || body || focus) && !(tucked && discussion)) field?.focus({ preventScroll: true });
-    field?.setSelectionRange(field.value.length, field.value.length);
+    // The box a dig is started in; the one that posts takes the caret itself (ThreadComposer.jsx).
+    if (!discussion && (!inline || body || focus)) field?.focus({ preventScroll: true });
+    if (!discussion) field?.setSelectionRange(field.value.length, field.value.length);
     if (list.current && !inline) list.current.scrollTop = list.current.scrollHeight;
     // In a page, the reader lands on the first post they have not read,
     // unless the page says to stay where it opened.
@@ -454,7 +451,7 @@ export function TalkCard({
     setBusy(true);
     setError(null);
     try {
-      const next = !discussion ? await startDig(projectUuid, topic.subject, text) : await postInDig(discussion.uuid, text);
+      const next = await startDig(projectUuid, topic.subject, text);
       setDiscussion(next);
       setDigs((all) => (all.some((d) => d.uuid === next.uuid) ? all : [...all, { uuid: next.uuid, owner: next.owner, is_mine: next.is_mine }]));
       setBody('');
@@ -469,6 +466,16 @@ export function TalkCard({
     }
   };
 
+  // A post in the open dig, as its box hands it over: words, what is
+  // attached and whom the words name. The box says what went wrong.
+  const reply = async ({ words, files, mentions }) => {
+    setError(null);
+    const next = await postInDig(discussion.uuid, words ?? '', files, mentions);
+    setDiscussion(next);
+    toEnd();
+    if (onHome) onChanged?.(next, tally(next, digs));
+  };
+
   // The pin counts every dig on its thing and every post, this dig as it
   // now stands.
   const report = (next, all = digs) => {
@@ -476,14 +483,15 @@ export function TalkCard({
     onChanged?.(next, next ? tally(next, all) : undefined);
   };
 
-  // Its writer rewords a post, or its owner the dig's own words.
-  const save = async () => {
+  // Its writer rewords a post, or its owner the dig's own words. A post's
+  // words can be emptied where what it carries is left to read.
+  const save = async (mentions = [], mayBeEmpty = false) => {
     const text = editing?.body.trim();
-    if (!text || busy) return;
+    if ((!text && !mayBeEmpty) || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const next = editing.uuid === discussion.uuid ? await editDig(editing.uuid, text) : await editPost(editing.uuid, text);
+      const next = editing.uuid === discussion.uuid ? await editDig(editing.uuid, text) : await editPost(editing.uuid, text, mentions);
       setDiscussion(next);
       setEditing(null);
       report(next);
@@ -534,6 +542,20 @@ export function TalkCard({
   const posts = discussion
     ? [{ uuid: discussion.uuid, user: discussion.owner, body: discussion.text, created_at: discussion.created_at, edited_at: discussion.edited_at, is_mine: discussion.is_mine, reactions: discussion.reactions }, ...discussion.posts]
     : [];
+  // Whom the reader can name in a post here: whoever else sees the dig
+  // and is a friend of theirs, or in the project with them.
+  const people = discussion?.mentionable ?? [];
+  // The rewording of one thing said, for its row.
+  const editOf = (post) => {
+    if (editing?.uuid !== post.uuid) return null;
+    const mayBeEmpty = post.uuid !== discussion.uuid && (post.files ?? []).length > 0;
+    return {
+      body: editing.body, ready: !busy && (mayBeEmpty || Boolean(editing.body.trim())),
+      change: (next) => setEditing({ uuid: post.uuid, body: next }),
+      cancel: () => setEditing(null),
+      save: (mentions) => save(mentions, mayBeEmpty),
+    };
+  };
   // The emoji set on the dig's own words or on one post, as they now
   // stand. Nothing a pin counts: a reaction is nothing said.
   const reacted = (post, reactions) => setDiscussion((now) => (!now || now.uuid !== discussion.uuid ? now
@@ -648,50 +670,14 @@ export function TalkCard({
           <>
             <ol className="talk-posts">
               {posts.map((post, index) => (
-                <li
-                  key={post.uuid}
-                  className={`talk-post${post.is_mine ? ' is-mine' : ''}${unread > 0 && index >= posts.length - unread ? ' is-new' : ''}`}
-                >
-                  <p className="talk-post-head">
-                    <Face user={post.user} />
-                    <b>{post.is_mine ? 'You' : post.user.display_name}</b>
-                    <time dateTime={post.created_at} title={conversation ? when(post.created_at, { time: true }) : undefined}>{when(post.created_at, { time: !conversation })}</time>
-                    {conversation && index === 0 && picker}
-                    {unread > 0 && index >= posts.length - unread && <span className="visually-hidden">New</span>}
-                    {editing?.uuid !== post.uuid && (post.is_mine || currentUser) && (
-                      <span className="talk-post-actions" role="group" aria-label={post.uuid === discussion.uuid ? 'Dig actions' : 'Post actions'}>
-                        {currentUser && <ReactionAdd {...reactionsOf(post)} />}
-                        {post.is_mine && (
-                          <>
-                            <button type="button" aria-label="Edit" title="Edit" onClick={() => setEditing({ uuid: post.uuid, body: post.body })}>
-                              <ActionGlyph name="edit" />
-                            </button>
-                            <button type="button" className="is-danger" aria-label="Delete" title="Delete" onClick={() => remove(post)}>
-                              <ActionGlyph name="trash" />
-                            </button>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </p>
-                  {editing?.uuid === post.uuid ? (
-                    <form className="talk-post-edit" onSubmit={(e) => { e.preventDefault(); save(); }}>
-                      <MarkdownField
-                        rows={Math.min(14, Math.max(3, Math.ceil(editing.body.length / 110) + editing.body.split('\n').length))} value={editing.body} maxLength={POST_LIMIT} aria-label="Edit" autoFocus
-                        onChange={(e) => setEditing({ ...editing, body: e.target.value })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
-                          if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); }
-                        }}
-                      />
-                      <span className="talk-post-edit-foot">
-                        <button type="button" className="project-quiet" onClick={() => setEditing(null)}>Cancel</button>
-                        <button type="submit" className="primary" disabled={!editing.body.trim() || busy}>Save</button>
-                      </span>
-                    </form>
-                  ) : <Markdown className="talk-post-body" text={post.body} />}
-                  {currentUser && <ReactionChips {...reactionsOf(post)} />}
-                </li>
+                <Said
+                  key={post.uuid} user={post.user} at={post.created_at} mine={post.is_mine} words={post.body}
+                  files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT}
+                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={conversation && index === 0 ? picker : null}
+                  actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
+                  editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
+                  removeLabel="Delete" onRemove={() => remove(post)}
+                />
               ))}
             </ol>
           </>
@@ -699,30 +685,17 @@ export function TalkCard({
       </div>
 
       {error && <p className="talk-card-error" role="alert">{error}</p>}
-      {discussion && (!personal || discussion.can_post) && folded && !replying && !body.trim() && (
+      {discussion && (!personal || discussion.can_post) && folded && !replying && (
         <p className="talk-reply"><button type="button" onClick={() => setReplying(true)}>Reply</button></p>
       )}
-      {discussion && (!personal || discussion.can_post) && (!folded || replying || body.trim()) && (
-        <form
-          className={`talk-compose${tucked ? ' is-tucked' : ''}`} onSubmit={send}
-          onBlur={folded ? (e) => { if (!e.currentTarget.contains(e.relatedTarget) && !body.trim()) setReplying(false); } : undefined}
-        >
-          {currentUser && !tucked && <Face user={currentUser} />}
-          <MarkdownField
-            ref={box}
-            rows={tucked ? 1 : 2}
-            value={body}
-            maxLength={POST_LIMIT}
-            placeholder={tucked ? 'Post' : `Post to ${whose} dig`}
-            aria-label={`Post to ${whose} dig`}
-            onChange={(e) => setBody(e.target.value)}
-            onFocus={tucked ? (e) => { const field = e.target; requestAnimationFrame(() => field.scrollIntoView({ block: 'nearest' })); } : undefined}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
-          />
-          <button type="submit" className="talk-send" disabled={!body.trim() || busy} aria-label="Post" title="Post (⌘↩)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-          </button>
-        </form>
+      {/* The box a reply in a thread is written in. Folded, it comes when
+          Reply is pressed and goes when it is left empty. */}
+      {discussion && (!personal || discussion.can_post) && (!folded || replying) && (
+        <ThreadComposer
+          key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}
+          label={`Reply to ${whose} dig`} placeholder="Reply" sendLabel="Reply" filesNoun="A reply" mentionLabel="Mention someone"
+          autoFocus={folded || (!tucked && (!inline || focus))} onLeft={folded ? (empty) => { if (empty) setReplying(false); } : null}
+        />
       )}
     </section>
   );
