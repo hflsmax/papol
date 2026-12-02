@@ -8,10 +8,8 @@
 // bibliographic search always returns *something*. One test decides
 // whether a result is the reference's work: its title and one of its
 // authors are in the printed reference. A record that names no author —
-// a proceedings volume, a journal's masthead — is nobody's work. (A
-// bibliography that omits
-// titles is matched on authors, venue and year instead.) Both are read
-// from the line as printed, not from what the rules made of it, so a
+// a proceedings volume, a journal's masthead — is nobody's work. Both are
+// read from the line as printed, not from what the rules made of it, so a
 // misreading of the page cannot throw the right answer away.
 //
 // The printed year only ranks what passed: titles are not unique across
@@ -49,12 +47,10 @@ export interface Printed {
   arxiv_id?: string | null;
 }
 
-export interface Context { raw: string; title: string | null; year: number | null; authors: string[]; journal: string | null }
+export interface Context { raw: string; title: string | null; year: number | null }
 
 export function contextOf(reference: Printed): Context {
-  let authors: string[] = [];
-  try { authors = reference.authors ? JSON.parse(reference.authors) : []; } catch { authors = []; }
-  return { raw: (reference.raw ?? "").trim(), title: reference.title ?? null, year: reference.year ?? null, authors, journal: reference.journal ?? null };
+  return { raw: (reference.raw ?? "").trim(), title: reference.title ?? null, year: reference.year ?? null };
 }
 
 // Is this result the work the reference prints? Its title is there, and
@@ -118,44 +114,11 @@ export async function resolve(env: Env, reference: Printed): Promise<Outcome> {
 }
 
 export function candidates(summaries: Summary[], provider: "crossref" | "openalex", context: Context): Candidate[] {
-  return summaries.flatMap((summary, rank) => {
-    // A compact bibliography may omit article titles. CrossRef's search
-    // can still identify the work from authors, venue, year and pages:
-    // accept only its top result, and only when the structured fields
-    // agree exactly enough to make that unambiguous.
-    const untitled = provider === "crossref" && rank === 0 && !context.title && metadataMatchesUntitled(summary, context);
-    return isTheWork(context, summary) || untitled ? [{ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year) }] : [];
-  });
+  return summaries.flatMap((summary, rank) => isTheWork(context, summary) ? [{ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year) }] : []);
 }
 
-function metadataMatchesUntitled(summary: Summary, context: Context): boolean {
-  if (context.year === null || summary.year !== context.year || !context.journal || !context.authors.length) return false;
-  const venueWords = contentWords(context.journal);
-  const candidateVenue = contentWords(summary.venue ?? "");
-  // Printed physics venues are routinely abbreviated ("Appl. Phys. Lett.")
-  // while CrossRef returns their full names ("Applied Physics Letters").
-  // A token must still agree from its beginning, so an abbreviation cannot
-  // merely occur somewhere in an unrelated venue.
-  if (!venueWords.size || ![...venueWords].every((w) => [...candidateVenue].some((candidate) => candidate.startsWith(w) || w.startsWith(candidate)))) return false;
-  const candidateNames = nameWords((summary.authors ?? []).join(" "));
-  const surnames = new Set<string>();
-  for (const author of context.authors) {
-    const parts = author.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g);
-    if (parts) { const words = nameWords(parts[parts.length - 1]); if (words.size) surnames.add([...words][0]); }
-  }
-  // Two authors are decisive. A single-author paper is still safe when the
-  // exact year and a multi-word venue agree with CrossRef's first result;
-  // a one-word venue plus one surname is too little identity.
-  return (surnames.size >= 2 || (surnames.size === 1 && venueWords.size >= 2))
-    && [...surnames].every((s) => candidateNames.has(s));
-}
-
-function nameWords(text: string): Set<string> {
-  const ascii = text.normalize("NFKD").replace(/[^\x00-\x7f]/g, "");
-  return new Set((ascii.match(/[A-Za-z]+/g) ?? []).filter((w) => w.length > 1).map((w) => w.toLowerCase()));
-}
-
-// Add OpenAlex data to a CrossRef winner without changing its identity.
+// OpenAlex's record of a CrossRef winner adds what CrossRef lacks: an
+// abstract, a copy to read, a citation count.
 async function enriched(env: Env, candidate: Candidate, context: Context): Promise<Summary> {
   const summary = candidate.summary;
   if (candidate.provider !== "crossref" || !summary.doi) return summary;
@@ -164,8 +127,7 @@ async function enriched(env: Env, candidate: Candidate, context: Context): Promi
     if (error instanceof Throttled || error instanceof Unavailable) return summary;
     throw error;
   }
-  if (!work) return summary;
-  const merged = merge(summarizeOpenalex(work), summary, context.year);
+  const merged = work ? merge(summarizeOpenalex(work), summary) : summary;
   return isTheWork(context, merged) ? merged : summary;
 }
 
@@ -180,21 +142,15 @@ export function yearDistance(candidate: number | null | undefined, printed: numb
 
 const present = (value: unknown) => value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length);
 
-// Prefer the richer record, but never lose a field it happens to lack.
-// Except the year: where the two disagree, the one that agrees with the
-// printed reference is the one the user is looking at. And never
-// shorten a correctly matched title: OpenAlex calls the Emscripten paper
-// merely "Emscripten" while CrossRef keeps the printed subtitle.
-export function merge(primary: Summary, secondary: Summary, printedYear: number | null): Summary {
-  const merged: Record<string, unknown> = {};
-  const [one, two] = [primary, secondary] as unknown as Record<string, unknown>[];
-  for (const key of new Set([...Object.keys(one), ...Object.keys(two)])) merged[key] = present(one[key]) ? one[key] : two[key];
-  if (printedYear) {
-    for (const candidate of [primary.year, secondary.year]) if (candidate === printedYear) { merged.year = candidate; break; }
-  }
-  const titles = [primary.title, secondary.title].filter((t): t is string => Boolean(t));
-  if (titles.length) merged.title = titles.reduce((a, b) => (contentWords(b).size > contentWords(a).size ? b : a));
-  return merged as unknown as Summary;
+// OpenAlex's record, with CrossRef's for whatever it lacks. The year stays
+// CrossRef's, which the match was ranked by, and the title is the fuller
+// of the two: OpenAlex calls the Emscripten paper merely "Emscripten",
+// and CrossRef drops other papers' subtitles.
+export function merge(openalex: Summary, crossref: Summary): Summary {
+  const [one, two] = [openalex, crossref] as unknown as Record<string, unknown>[];
+  const merged = Object.fromEntries(Object.keys({ ...two, ...one }).map((key) => [key, present(one[key]) ? one[key] : two[key]])) as unknown as Summary;
+  const fuller = contentWords(openalex.title).size > contentWords(crossref.title).size ? openalex.title : crossref.title;
+  return { ...merged, year: crossref.year ?? openalex.year, title: fuller ?? merged.title };
 }
 
 // Is this candidate's title the one printed in the reference? The test

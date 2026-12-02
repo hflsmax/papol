@@ -3,9 +3,9 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
-import { summarizeOpenalex, type Summary } from "../src/papers/bibliography";
+import { summarizeOpenalex } from "../src/papers/bibliography";
 import { bibliographyCard, type Reference } from "../src/papers/references";
-import { candidates, contextOf, isTheWork, merge, resolve, titleMatches } from "../src/papers/resolve";
+import { contextOf, isTheWork, merge, resolve, titleMatches } from "../src/papers/resolve";
 import { normalizeTitle } from "../src/papers/reading";
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, type Account, type Json } from "./helpers";
 
@@ -118,28 +118,10 @@ describe("resolving a reference", () => {
     const merged = merge(
       { title: "Emscripten", authors: [], year: 2011, venue: null, abstract: null, citations: 12, doi: null, url: null, pdf_url: null, source: "openalex" },
       { title: "Emscripten: an LLVM-to-JavaScript compiler", authors: ["Alon Zakai"], year: 2011, venue: "OOPSLA", abstract: null, citations: null, doi: "10.1/e", url: null, pdf_url: null, source: "crossref" },
-      2011,
     );
     expect(merged).toMatchObject({ title: "Emscripten: an LLVM-to-JavaScript compiler", authors: ["Alon Zakai"], venue: "OOPSLA", citations: 12, doi: "10.1/e" });
   });
 
-  it("accepts an untitled reference on exact CrossRef metadata and rejects a weak one", () => {
-    const context = { raw: "M. Schenk and S. D. Guest, PNAS 110, 3276 (2013).", title: null, year: 2013, authors: ["M Schenk", "S D Guest"], journal: "Proceedings of the National Academy of Sciences" };
-    const summary = (title: string, authors: string[]): Summary => ({ title, authors, year: 2013, venue: "Proceedings of the National Academy of Sciences", abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "crossref" });
-    expect(candidates([summary("Geometry of Miura-folded metamaterials", ["Mark Schenk", "Simon D. Guest"])], "crossref", context)).toHaveLength(1);
-    expect(candidates([summary("A different paper", ["Rita Guest", "Another Author"])], "crossref", context)).toHaveLength(0);
-
-    const abbreviated = { ...context, journal: "Appl. Phys. Lett." };
-    const fullVenue = { ...summary("The limiting switching speed of a nanomagnetic logic gate", ["Denis Mamaluy", "Xujiao Gao"]), venue: "Applied Physics Letters", year: 2015 };
-    abbreviated.raw = "D. Mamaluy and X. Gao, Appl. Phys. Lett. 106, 193503 (2015).";
-    abbreviated.year = 2015;
-    abbreviated.authors = ["D. Mamaluy", "X. Gao"];
-    expect(candidates([fullVenue], "crossref", abbreviated)).toHaveLength(1);
-
-    const singleAuthor = { ...abbreviated, raw: "R. Landauer, IBM J. Res. Dev. 5, 183 (1961).", journal: "IBM J. Res. Dev.", year: 1961, authors: ["R. Landauer"] };
-    const landauer = { ...fullVenue, title: "Irreversibility and Heat Generation in the Computing Process", authors: ["Rolf Landauer"], venue: "IBM Journal of Research and Development", year: 1961 };
-    expect(candidates([landauer], "crossref", singleAuthor)).toHaveLength(1);
-  });
 
   it("gives an unindexed web reference an honest card, inferring the repository and the year", () => {
     expect(bibliographyCard(printed({ raw: "MLC team. WebLLM, 2023b. URL https://github. com/mlc-ai/web-llm.", title: null, year: 2023 })))
