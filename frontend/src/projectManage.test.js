@@ -12,11 +12,18 @@ test('a project has a Manage tab, last after Papers, Boards and Digs', () => {
 
 test('only a keeper is offered Delete project, and it asks first', () => {
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
-  assert.match(manage, /\{keeper && \(\s*<div className="project-manage-row">[\s\S]*Delete project/);
+  assert.match(manage, /\{keeper && \(\s*<section className="project-manage-section project-manage-danger"[\s\S]*Delete project/);
   assert.match(manage, /confirmAction\([\s\S]*confirmLabel: 'Delete project', destructive: true/);
   assert.match(manage, /if \(!ok\) return;[\s\S]*deleteProject\(project\.uuid\)/);
   assert.match(manage, /onDeleted\?\.\(\)/);
   assert.match(api, /export function deleteProject\(uuid\) \{\s*return request\(`\/projects\/\$\{uuid\}`, \{ method: 'DELETE' \}\);/);
+});
+
+test('leaving is on your own row among the members, not in a section of its own', () => {
+  const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
+  assert.doesNotMatch(manage, /Leave or delete|Leave this project/);
+  assert.equal(manage.match(/leaveProject\(/g).length, 1);
+  assert.match(manage, /<MemberList[^>]*onLeave=\{\(\) => leaveProject\(/);
 });
 
 test('deleting leaves the papers where they are, and says so', () => {
@@ -57,16 +64,12 @@ test('a keeper answers an ask to join in Manage and in the Inbox', () => {
   assert.match(asks, /answer\(user, declineAsk\)\}>Not now<\/button>/);
   assert.match(page, /manage: project\.asks\?\.length > 0/);
   assert.match(inbox, /n\.kind === 'project_ask' && n\.actor && \(n\.waiting \|\| n\.answered\)/);
-  assert.match(inbox, /answerAsk\(n, acceptAsk, 'Accepted'\)/);
+  // The answer given stays on the line, in words that say what it did.
+  assert.match(inbox, /answerAsk\(n, acceptAsk, `\$\{n\.actor\.display_name\} is in the project now\.`\)/);
+  // When they asked, after who they are.
+  assert.match(asks, /<time className="project-person-role project-ask-when" dateTime=\{asked_at\}/);
   assert.match(api, /export function acceptAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/accept`, \{ method: 'POST' \}\);/);
   assert.match(api, /export function declineAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/decline`, \{ method: 'POST' \}\);/);
-});
-
-test('a project someone is not in has no papers to count, and the page does not ask for them', () => {
-  // The server sends a non-member the summary only (summaryOut): no papers.
-  assert.match(page, /const papers = project\.papers \?\? \[\];/);
-  const head = page.slice(page.indexOf('const papers = project.papers ?? [];'), page.indexOf('const title = <ProjectTitle'));
-  assert.doesNotMatch(head.replace('const papers = project.papers ?? [];', ''), /project\.papers/);
 });
 
 test('leaving forgets the kept page and asks the nook again, so no card leads back in', () => {
@@ -76,4 +79,17 @@ test('leaving forgets the kept page and asks the nook again, so no card leads ba
   assert.match(page, /export function forgetLeft\(projectUuid\) \{\s*keep\(`project:\$\{projectUuid\}`, null\);/);
   assert.match(desk, /renderProject\(project, onChanged\)/);
   assert.match(app, /renderProject=\{\(uuid, refreshNook\) =>[\s\S]*?onLeft=\{\(\) => \{ refreshNook\?\.\(\); navigate\('\/', \{ replace: true \}\); \}\}/);
+});
+
+test('someone not in a project sees its door, where asking to join is', () => {
+  // The desk reads papers, boards and digs a non-member is never sent: the door comes first.
+  const body = page.slice(page.indexOf('export default function ProjectPage'));
+  assert.ok(body.indexOf('if (!project.is_member) return <ProjectOutside') < body.indexOf('project.papers.some'));
+  const outside = page.slice(page.indexOf('function ProjectOutside'), page.indexOf('function Asks'));
+  assert.match(outside, /await askToJoinProject\(project\.uuid\);\s*onAsked\(\);/);
+  assert.match(outside, /project\.asked \? \(\s*<div className="project-door-asked" role="status">/);
+  assert.match(outside, /className="primary full-width project-door-ask" onClick=\{ask\} disabled=\{asking\}/);
+  const invitation = readFileSync(new URL('./components/InvitationPage.jsx', import.meta.url), 'utf8');
+  // A closed invitation says why and leads on; it is not a dead end.
+  assert.match(invitation, /title="This invitation is closed"[\s\S]*?href=\{appPath\('\/projects'\)\}/);
 });

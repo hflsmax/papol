@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Working } from '../../../shared/ui/Waiting.js';
 import { acceptInvitation, previewInvitation } from '../../../shared/api/projects.js';
-import ProjectMembers from './ProjectMembers';
-
-// "Dana", "Dana and Lee", "Dana, Lee and Ari".
-const joinNames = (names) => (names.length < 2 ? names[0] || ''
-  : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+import { appPath } from '../base';
+import ProjectDoor, { ProjectDoorClosed } from './ProjectDoor';
 
 // Where an invitation link lands: which project, who keeps it, and one
-// button to join. A centred card, like the other one-decision pages.
+// button to join.
 export default function InvitationPage({ code, currentUser, onOpenProject, onChanged }) {
   const [project, setProject] = useState(null);
   const [closed, setClosed] = useState(false);
@@ -26,8 +24,18 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
     return () => { active = false; };
   }, [code]);
 
-  if (!project && !closed && error) return <div className="panel"><div className="error" role="alert">{error}</div></div>;
-  if (!project && !closed) return null;
+  if (closed) {
+    return (
+      <ProjectDoorClosed kicker="Invitation" title="This invitation is closed">
+        <p className="project-door-note">
+          The link was stopped, or its project is gone. Ask whoever sent it for a new one, or find the project and ask to join.
+        </p>
+        <a className="button project-door-way" href={appPath('/projects')}>See all projects</a>
+      </ProjectDoorClosed>
+    );
+  }
+  if (!project && error) return <div className="panel"><div className="error" role="alert">{error}</div></div>;
+  if (!project) return <div className="loading"><Working label="Opening the invitation…" /></div>;
 
   const join = async () => {
     setJoining(true);
@@ -42,38 +50,24 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
     }
   };
 
-  const keepers = project ? project.members.filter((m) => m.is_keeper).map((m) => m.user.display_name) : [];
-  const count = project?.members.length ?? 0;
-
   return (
-    <div className="project-invitation">
-      <div className="panel project-invitation-card">
-        <p className="kicker">Invitation</p>
-        {closed ? (
-          <>
-            <h2>Invitation closed</h2>
-          </>
-        ) : (
-          <>
-            <h2>{project.name}</h2>
-            <p className="meta project-invitation-meta">
-              Kept by {joinNames(keepers)} · {count} {count === 1 ? 'member' : 'members'}
-            </p>
-            <ProjectMembers members={project.members} currentUser={currentUser} />
-            {project.is_member && <p className="hint project-invitation-note">You’re a member.</p>}
-            {error && <div className="error" role="alert">{error}</div>}
-            {project.is_member ? (
-              <button type="button" className="primary full-width" onClick={() => onOpenProject(project.uuid, { replace: true })}>
-                Open project
-              </button>
-            ) : (
-              <button type="button" className="primary full-width" onClick={join} disabled={joining}>
-                {joining ? 'Joining…' : 'Join project'}
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+    <ProjectDoor kicker="Invitation" project={project} currentUser={currentUser}>
+      {error && <div className="error" role="alert">{error}</div>}
+      {project.is_member ? (
+        <>
+          <p className="project-door-note">You’re already a member.</p>
+          <button type="button" className="primary full-width" onClick={() => onOpenProject(project.uuid, { replace: true })}>
+            Open project
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="project-door-note">Joining lets you read its papers, boards and digs, and add your own.</p>
+          <button type="button" className="primary full-width" onClick={join} disabled={joining} aria-busy={joining}>
+            {joining ? 'Joining…' : 'Join project'}
+          </button>
+        </>
+      )}
+    </ProjectDoor>
   );
 }
