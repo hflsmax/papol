@@ -267,7 +267,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
         </div>
       </aside>}
 
-      {project && <section className="desk-main desk-project-view">{renderProject(project)}</section>}
+      {project && <section className="desk-main desk-project-view">{renderProject(project, onChanged)}</section>}
       {!project && paper && <section className="desk-main desk-paper-view">{renderPaper(paper, onChanged)}</section>}
       {board && (
         <section className="desk-main desk-board" hidden={Boolean(paper)}>

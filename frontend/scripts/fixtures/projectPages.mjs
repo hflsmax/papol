@@ -297,6 +297,14 @@ const REPORT = (() => {
 })();
 
 let deleted = false;
+// Whether the member has left the fixture's project. To someone not in it
+// a project is its name and who is in it, no more. Unlike the rest, this
+// outlasts a page load, so the project can be opened again after leaving.
+let left = false;
+const leftSummary = () => {
+  const members = project.members.filter((m) => m.user.uuid !== ME).map((m, i) => ({ ...m, is_keeper: i === 0 }));
+  return { uuid: PROJECT, name: project.name, created_at: project.created_at, members, is_member: false, is_keeper: false, asked: false };
+};
 
 // What the pretend server says to each request the pages make.
 // Friends, and the Lounge made from them. Ana and Ben are the
@@ -556,7 +564,10 @@ function answer(method, path, search, sent = {}) {
   }
   // A project started from the rail opens as the fixture's own.
   if (path === '/projects' && method === 'POST') return project;
-  if (path === '/projects') return deleted ? [other, closed] : [summary, other, closed];
+  if (path === '/projects') return deleted ? [other, closed] : left ? [other, { ...leftSummary(), new_count: 0 }, closed] : [summary, other, closed];
+  // Leaving: the server stops sending what is inside the project.
+  if (path === `/projects/${PROJECT}/members/${ME}` && method === 'DELETE') { left = true; return { message: 'Left the project' }; }
+  if (path === `/projects/${PROJECT}` && left) return leftSummary();
   // The project I am not in, as its own page and as where an invitation
   // link lands; asking to join it is remembered for the rest of the visit.
   if (path === `/projects/${closed.uuid}`) return closed;
@@ -639,7 +650,7 @@ function answer(method, path, search, sent = {}) {
         effort: [{ seconds: 2400, last_at: daysAgo(5) }, { seconds: 900, last_at: daysAgo(18) }, { seconds: 3600, last_at: daysAgo(60) }, { seconds: 600, last_at: daysAgo(200) }][i] ?? null,
       }))),
       boards: NOOK_BOARDS,
-      projects: [summary, other],
+      projects: left ? [other] : [summary, other],
     };
   }
   // Another member's nook, where their face leads: what they keep on

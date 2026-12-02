@@ -72,6 +72,15 @@ test('a keeper answers an ask to join in Manage and in the Inbox', () => {
   assert.match(api, /export function declineAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/decline`, \{ method: 'POST' \}\);/);
 });
 
+test('leaving forgets the kept page and asks the nook again, so no card leads back in', () => {
+  const app = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
+  const desk = readFileSync(new URL('./components/NookDesk.jsx', import.meta.url), 'utf8');
+  assert.match(page, /removeMember\(project\.uuid, currentUser\.uuid\)\)\) \{\s*forgetLeft\(project\.uuid\);\s*onLeft\?\.\(\);/);
+  assert.match(page, /export function forgetLeft\(projectUuid\) \{\s*keep\(`project:\$\{projectUuid\}`, null\);/);
+  assert.match(desk, /renderProject\(project, onChanged\)/);
+  assert.match(app, /renderProject=\{\(uuid, refreshNook\) =>[\s\S]*?onLeft=\{\(\) => \{ refreshNook\?\.\(\); navigate\('\/', \{ replace: true \}\); \}\}/);
+});
+
 test('someone not in a project sees its door, where asking to join is', () => {
   // The desk reads papers, boards and digs a non-member is never sent: the door comes first.
   const body = page.slice(page.indexOf('export default function ProjectPage'));

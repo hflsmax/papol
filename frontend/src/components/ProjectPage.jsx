@@ -578,7 +578,17 @@ export async function leaveProject({ project, currentUser, act, onLeft }) {
     alone ? `Leave ${project.name}? It ends when its last member leaves.` : `Leave ${project.name}?`,
     { confirmLabel: 'Leave', destructive: true },
   );
-  if (ok && await act(() => removeMember(project.uuid, currentUser.uuid))) onLeft?.();
+  if (ok && await act(() => removeMember(project.uuid, currentUser.uuid))) {
+    forgetLeft(project.uuid);
+    onLeft?.();
+  }
+}
+
+// What this browser kept of a project just left goes with the leaving, so
+// the page as a member last saw it is not shown again, to someone no
+// longer in it, while the server is asked.
+export function forgetLeft(projectUuid) {
+  keep(`project:${projectUuid}`, null);
 }
 
 function PresenceAvatar({ user }) {
