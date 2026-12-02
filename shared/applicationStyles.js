@@ -6159,9 +6159,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .thread-jacket-from blockquote + img { margin-top: var(--space-3); }
 .room-reactions { margin-left: var(--space-2); }
 .thread-jacket-paper { display: grid; gap: 2px; margin: var(--space-3) 0 0; }
+a.thread-jacket-paper { width: fit-content; max-width: 100%; text-decoration: none; }
+a.thread-jacket-paper:hover .thread-jacket-paper-title, a.thread-jacket-paper:focus-visible .thread-jacket-paper-title { color: var(--accent); text-decoration: underline; }
+a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .thread-jacket-paper-title { color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); }
 .thread-jacket-paper-meta { color: var(--ink-faint); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
-.thread-jacket .paper-actions .button { width: auto; }
 .thread-jacket-said { max-width: 44rem; margin-top: 0; padding-top: 0; border-top: 0; }
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
@@ -6179,7 +6181,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .thread-jacket-opening :is(.thread-links, .thread-attached, .reactions) { margin-top: var(--space-3); }
 .thread-jacket-origin { margin-bottom: var(--space-3); }
 .thread-jacket-origin .thread-jacket-from { margin-top: 0; }
-.thread-jacket-origin .paper-actions { margin-top: var(--space-3); }
 .thread-jacket-origin:last-child { margin-bottom: 0; }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }

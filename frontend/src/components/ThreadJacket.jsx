@@ -346,17 +346,18 @@ export default function ThreadJacket({
                       {picture && <img src={picture} alt={`A clip from page ${thread.page}`} />}
                     </figure>
                   )}
-                  {paper && (
-                    <p className="thread-jacket-paper">
-                      <span className="thread-jacket-paper-title"><PaperTitle title={paper.title} />, page {thread.page}</span>
-                      {metaOf(paper) && <span className="thread-jacket-paper-meta">{metaOf(paper)}</span>}
-                    </p>
-                  )}
-                  {place && paper && (
-                    <div className="paper-actions">
-                      <a className="button primary" href={place}>Open in the paper</a>
-                    </div>
-                  )}
+                  {/* The paper and page are the way to that place in it. */}
+                  {paper && (() => {
+                    const cited = (
+                      <>
+                        <span className="thread-jacket-paper-title"><PaperTitle title={paper.title} />, page {thread.page}</span>
+                        {metaOf(paper) && <span className="thread-jacket-paper-meta">{metaOf(paper)}</span>}
+                      </>
+                    );
+                    return place
+                      ? <a className="thread-jacket-paper" href={place} title="Open in the paper">{cited}</a>
+                      : <p className="thread-jacket-paper">{cited}</p>;
+                  })()}
                 </div>
               )}
             />
