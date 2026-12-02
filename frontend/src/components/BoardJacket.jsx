@@ -212,7 +212,6 @@ export default function BoardJacket({
                   className={mine ? 'board-jacket-editable' : undefined}
                   {...(mine ? {
                     tabIndex: 0,
-                    title: 'Rename this board',
                     onClick: () => beginEditing('name'),
                     onKeyDown: beginWithKeyboard('name'),
                   } : {})}
@@ -282,7 +281,6 @@ export default function BoardJacket({
           <p
             className={`board-jacket-description board-jacket-editable${board.description ? '' : ' empty'}`}
             tabIndex={0}
-            title="Edit the description"
             onClick={() => beginEditing('description')}
             onKeyDown={beginWithKeyboard('description')}
           >

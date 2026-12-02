@@ -4820,7 +4820,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 .board-staging-card:active { cursor: grabbing; }
 .board-staging-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .board-staging-kind { color: var(--accent); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.board-staging-drag { color: var(--ink-faint); font-size: var(--fs-2xs); }
 .board-staging-card blockquote { display: -webkit-box; margin: 0; padding: 11px 12px; overflow: hidden; color: var(--ink); font: var(--fs-sm) var(--font-serif); line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
 .board-staging-card > img { display: block; width: auto; height: auto; max-width: 100%; max-height: 170px; margin: 0 auto; object-fit: contain; background: var(--paper); }
 .board-staging-image-loading { display: grid; min-height: 96px; place-items: center; background: var(--paper); }
