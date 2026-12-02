@@ -108,8 +108,8 @@ const SHOTS = {
   'desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;"), size: wide },
   'mac-desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=desktop'), size: wide },
   'phone-desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=web'), size: phone },
-  // Manage: the project's name, description, members, invitation, and
-  // leaving or deleting it, in one tab; and Delete project pressed.
+  // Manage: the project's name, description, members and invitation, and
+  // for its keeper deleting it, in one tab; and Delete project pressed.
   'desk-manage': { ...desk('manage', '.project-manage-danger'), size: wide },
   'desk-manage-bottom': { ...desk('manage', '.project-manage-danger', "const go = () => { const d = document.querySelector('.project-manage-danger'); if (d) d.scrollIntoView({ block: 'end' }); else setTimeout(go, 100); }; go(); return true;"), size: wide },
   'mac-desk-manage': { ...desk('manage', '.project-manage-danger', null, '?shell=desktop'), size: wide },
