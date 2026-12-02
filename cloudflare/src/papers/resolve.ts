@@ -5,20 +5,23 @@
 // reference.
 //
 // The judgment is in choosing between what they answer, because a
-// bibliographic search always returns *something*. Two tests decide. Its
-// title must be in the printed reference (or, for a bibliography that
-// omits titles, the structured authors, venue and year must agree
-// exactly). Its year should be the printed year: titles are not unique
-// across time, and CrossRef will happily return the 2019 retrospective
-// for the 2016 conference paper. The year ranks rather than rejects,
-// because either index may hold the right answer.
+// bibliographic search always returns *something*. One test decides
+// whether a result is the reference's work: its title and one of its
+// authors are in the printed reference. A record that names no author —
+// a proceedings volume, a journal's masthead — is nobody's work. Both are
+// read from the line as printed, not from what the rules made of it, so a
+// misreading of the page cannot throw the right answer away.
+//
+// The printed year only ranks what passed: titles are not unique across
+// time, and of the 2016 conference paper and its 2019 retrospective the
+// one nearer the printed year is meant. It never rejects, being the
+// field most easily misread ("June 1992. TR 92-1852." was once of 1852).
 //
 // CrossRef is free and the better matcher, so it goes first. An OpenAlex
-// search is metered, so one is spent only when CrossRef has not answered
-// confidently. Looking up by DOI costs nothing, so enrichment is never
-// rationed. Whatever comes back is checked again before it is shown.
+// search is metered, so one is spent only when CrossRef has nothing of
+// the printed year. Looking up by DOI costs nothing, so enrichment is
+// never rationed. Whatever comes back is checked again before it is shown.
 
-import limits from "../../../config/app_limits.json";
 import {
   crossrefMatch, openalexByArxiv, openalexByDoi, openalexByTitle, summarizeCrossref, summarizeOpenalex, Throttled, Unavailable, type Summary,
 } from "./bibliography";
@@ -30,7 +33,6 @@ const STOPWORDS = new Set(["a", "an", "the", "of", "on", "in", "for", "and", "or
 const TITLE_AGREEMENT = 0.75;
 // At or below this many words, a title has no room to lose one.
 const SHORT_TITLE = 4;
-const YEAR_LIMIT = limits.matching.bibliography_year_distance_max;
 // What an unknown year counts as when ranking: worse than agreeing,
 // better than disagreeing.
 const YEAR_UNKNOWN = 1.5;
@@ -45,22 +47,36 @@ export interface Printed {
   arxiv_id?: string | null;
 }
 
-export interface Context { raw: string; title: string | null; year: number | null; authors: string[]; journal: string | null }
+export interface Context { raw: string; title: string | null; year: number | null }
 
 export function contextOf(reference: Printed): Context {
-  let authors: string[] = [];
-  try { authors = reference.authors ? JSON.parse(reference.authors) : []; } catch { authors = []; }
-  return { raw: (reference.raw ?? "").trim(), title: reference.title ?? null, year: reference.year ?? null, authors, journal: reference.journal ?? null };
+  return { raw: (reference.raw ?? "").trim(), title: reference.title ?? null, year: reference.year ?? null };
 }
 
-export function accepts(context: Context, summary: Summary): boolean {
-  return titleMatches(summary.title, context.raw, context.title) && yearDistance(summary.year, context.year) <= YEAR_LIMIT;
+// Is this result the work the reference prints? Its title is there, and
+// so is one of its authors.
+export function isTheWork(context: Context, summary: Summary): boolean {
+  return titleMatches(summary.title, context.raw, context.title) && authorPrinted(summary.authors ?? [], context.raw);
 }
+
+// A surname is looked for in the line's letters run together, so a name
+// broken by a line's end or by an accent set beside its letter
+// ("Bj¨ornsson") is still found.
+function authorPrinted(authors: string[], raw: string): boolean {
+  const printed = letters(raw);
+  return authors.some((author) => {
+    // "Reppy, John H." gives the surname first; "John H. Reppy" last.
+    const surname = letters((author.includes(",") ? author.split(",")[0] : author).trim().split(/\s+/).at(-1) ?? "");
+    return surname.length > 1 && printed.includes(surname);
+  });
+}
+
+const letters = (text: string) => text.normalize("NFKD").replace(/[^A-Za-z]/g, "").toLowerCase();
 
 interface Candidate { summary: Summary; provider: "crossref" | "openalex"; rank: number; yearDistance: number }
 
-const sortKey = (c: Candidate): [number, number, number] => [c.yearDistance, c.provider === "crossref" ? 0 : 1, c.rank];
-const before = (a: Candidate, b: Candidate) => { const [x, y] = [sortKey(a), sortKey(b)]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+// Nearest the printed year first; then CrossRef's; then as the index ranked them.
+const order = (a: Candidate, b: Candidate) => a.yearDistance - b.yearDistance || Number(b.provider === "crossref") - Number(a.provider === "crossref") || a.rank - b.rank;
 
 export type Outcome = { status: "ok"; summary: Summary } | { status: "miss" | "error"; summary: null };
 
@@ -69,91 +85,40 @@ export type Outcome = { status: "ok"; summary: Summary } | { status: "miss" | "e
 // again later, so the caller should not remember it as an answer.
 export async function resolve(env: Env, reference: Printed): Promise<Outcome> {
   const context = contextOf(reference);
-  let lookupFailed = false;
-  // Identifiers the reference prints, first: a DOI or an arXiv number is the work.
-  for (const [identifier, lookup] of [[reference.doi, openalexByDoi], [reference.arxiv_id || extractArxivId(reference.raw ?? ""), openalexByArxiv]] as const) {
-    if (!identifier) continue;
-    try {
-      const work = await lookup(env, identifier);
-      if (work) {
-        const summary = summarizeOpenalex(work);
-        if (accepts(context, summary)) return { status: "ok", summary };
-      }
-    } catch (error) {
+  let unavailable = false;
+  // An index that cannot be asked just now answers nothing.
+  const ask = async <T>(what: string, nothing: T, question: () => Promise<T>): Promise<T> => {
+    try { return await question(); } catch (error) {
       if (!(error instanceof Throttled || error instanceof Unavailable)) throw error;
-      lookupFailed = true;
-      console.warn(`Lookup of ${identifier} unavailable: ${error.message}`);
+      unavailable = true;
+      console.warn(`${what} unavailable: ${error.message}`);
+      return nothing;
     }
+  };
+
+  // An identifier the reference prints, first: a DOI or an arXiv number is the work.
+  for (const [identifier, lookup] of [[reference.doi, openalexByDoi], [reference.arxiv_id || extractArxivId(context.raw), openalexByArxiv]] as const) {
+    const work = identifier ? await ask(`Lookup of ${identifier}`, null, () => lookup(env, identifier)) : null;
+    if (work && isTheWork(context, summarizeOpenalex(work))) return { status: "ok", summary: summarizeOpenalex(work) };
   }
 
-  let fromCrossref: Candidate[] = [];
-  try {
-    fromCrossref = candidates(context.raw ? (await crossrefMatch(env, context.raw)).map(summarizeCrossref) : [], "crossref", context);
-  } catch (error) {
-    if (!(error instanceof Unavailable)) throw error;
-    lookupFailed = true;
-    console.warn(`CrossRef search unavailable: ${error.message}`);
+  const found = candidates(context.raw ? (await ask("CrossRef search", [], () => crossrefMatch(env, context.raw))).map(summarizeCrossref) : [], "crossref", context);
+  // A CrossRef match of the printed year is enough to avoid the metered search.
+  if (!found.some((c) => c.yearDistance === 0)) {
+    const works = await ask(`OpenAlex search${env.PAPOL_OPENALEX_KEY ? "" : " (set the PAPOL_OPENALEX_KEY secret)"}`, [], () => openalexByTitle(env, context.title || context.raw));
+    found.push(...candidates(works.map(summarizeOpenalex), "openalex", context));
   }
-  const all = [...fromCrossref];
-  // An exact-year CrossRef match is enough to avoid the metered search.
-  if (!fromCrossref.some((c) => c.yearDistance === 0)) {
-    try {
-      all.push(...candidates((await openalexByTitle(env, context.title || context.raw)).map(summarizeOpenalex), "openalex", context));
-    } catch (error) {
-      if (!(error instanceof Throttled || error instanceof Unavailable)) throw error;
-      lookupFailed = true;
-      console.warn(`OpenAlex search unavailable: ${error.message}${env.PAPOL_OPENALEX_KEY ? "" : " — set the PAPOL_OPENALEX_KEY secret"}`);
-    }
-  }
-  let best: Candidate | null = null;
-  for (const candidate of all) if (!best || before(candidate, best)) best = candidate;
-  if (!best || best.yearDistance > YEAR_LIMIT) return { status: lookupFailed ? "error" : "miss", summary: null };
+  const best = found.sort(order)[0];
+  if (!best) return { status: unavailable ? "error" : "miss", summary: null };
   return { status: "ok", summary: await enriched(env, best, context) };
 }
 
 export function candidates(summaries: Summary[], provider: "crossref" | "openalex", context: Context): Candidate[] {
-  const out: Candidate[] = [];
-  summaries.forEach((summary, rank) => {
-    const byTitle = titleMatches(summary.title, context.raw, context.title);
-    // A compact bibliography may omit article titles. CrossRef's search
-    // can still identify the work from authors, venue, year and pages:
-    // accept only its top result, and only when the structured fields
-    // agree exactly enough to make that unambiguous.
-    const byMetadata = provider === "crossref" && rank === 0 && !context.title && metadataMatchesUntitled(summary, context);
-    if (!byTitle && !byMetadata) return;
-    out.push({ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year) });
-  });
-  return out;
+  return summaries.flatMap((summary, rank) => isTheWork(context, summary) ? [{ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year) }] : []);
 }
 
-function metadataMatchesUntitled(summary: Summary, context: Context): boolean {
-  if (context.year === null || summary.year !== context.year || !context.journal || !context.authors.length) return false;
-  const venueWords = contentWords(context.journal);
-  const candidateVenue = contentWords(summary.venue ?? "");
-  // Printed physics venues are routinely abbreviated ("Appl. Phys. Lett.")
-  // while CrossRef returns their full names ("Applied Physics Letters").
-  // A token must still agree from its beginning, so an abbreviation cannot
-  // merely occur somewhere in an unrelated venue.
-  if (!venueWords.size || ![...venueWords].every((w) => [...candidateVenue].some((candidate) => candidate.startsWith(w) || w.startsWith(candidate)))) return false;
-  const candidateNames = nameWords((summary.authors ?? []).join(" "));
-  const surnames = new Set<string>();
-  for (const author of context.authors) {
-    const parts = author.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g);
-    if (parts) { const words = nameWords(parts[parts.length - 1]); if (words.size) surnames.add([...words][0]); }
-  }
-  // Two authors are decisive. A single-author paper is still safe when the
-  // exact year and a multi-word venue agree with CrossRef's first result;
-  // a one-word venue plus one surname is too little identity.
-  return (surnames.size >= 2 || (surnames.size === 1 && venueWords.size >= 2))
-    && [...surnames].every((s) => candidateNames.has(s));
-}
-
-function nameWords(text: string): Set<string> {
-  const ascii = text.normalize("NFKD").replace(/[^\x00-\x7f]/g, "");
-  return new Set((ascii.match(/[A-Za-z]+/g) ?? []).filter((w) => w.length > 1).map((w) => w.toLowerCase()));
-}
-
-// Add OpenAlex data to a CrossRef winner without changing its identity.
+// OpenAlex's record of a CrossRef winner adds what CrossRef lacks: an
+// abstract, a copy to read, a citation count.
 async function enriched(env: Env, candidate: Candidate, context: Context): Promise<Summary> {
   const summary = candidate.summary;
   if (candidate.provider !== "crossref" || !summary.doi) return summary;
@@ -162,9 +127,8 @@ async function enriched(env: Env, candidate: Candidate, context: Context): Promi
     if (error instanceof Throttled || error instanceof Unavailable) return summary;
     throw error;
   }
-  if (!work) return summary;
-  const merged = merge(summarizeOpenalex(work), summary, context.year);
-  return accepts(context, merged) ? merged : summary;
+  const merged = work ? merge(summarizeOpenalex(work), summary) : summary;
+  return isTheWork(context, merged) ? merged : summary;
 }
 
 function sane(year: number | null | undefined): year is number {
@@ -178,21 +142,15 @@ export function yearDistance(candidate: number | null | undefined, printed: numb
 
 const present = (value: unknown) => value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length);
 
-// Prefer the richer record, but never lose a field it happens to lack.
-// Except the year: where the two disagree, the one that agrees with the
-// printed reference is the one the user is looking at. And never
-// shorten a correctly matched title: OpenAlex calls the Emscripten paper
-// merely "Emscripten" while CrossRef keeps the printed subtitle.
-export function merge(primary: Summary, secondary: Summary, printedYear: number | null): Summary {
-  const merged: Record<string, unknown> = {};
-  const [one, two] = [primary, secondary] as unknown as Record<string, unknown>[];
-  for (const key of new Set([...Object.keys(one), ...Object.keys(two)])) merged[key] = present(one[key]) ? one[key] : two[key];
-  if (printedYear) {
-    for (const candidate of [primary.year, secondary.year]) if (candidate === printedYear) { merged.year = candidate; break; }
-  }
-  const titles = [primary.title, secondary.title].filter((t): t is string => Boolean(t));
-  if (titles.length) merged.title = titles.reduce((a, b) => (contentWords(b).size > contentWords(a).size ? b : a));
-  return merged as unknown as Summary;
+// OpenAlex's record, with CrossRef's for whatever it lacks. The year stays
+// CrossRef's, which the match was ranked by, and the title is the fuller
+// of the two: OpenAlex calls the Emscripten paper merely "Emscripten",
+// and CrossRef drops other papers' subtitles.
+export function merge(openalex: Summary, crossref: Summary): Summary {
+  const [one, two] = [openalex, crossref] as unknown as Record<string, unknown>[];
+  const merged = Object.fromEntries(Object.keys({ ...two, ...one }).map((key) => [key, present(one[key]) ? one[key] : two[key]])) as unknown as Summary;
+  const fuller = contentWords(openalex.title).size > contentWords(crossref.title).size ? openalex.title : crossref.title;
+  return { ...merged, year: crossref.year ?? openalex.year, title: fuller ?? merged.title };
 }
 
 // Is this candidate's title the one printed in the reference? The test

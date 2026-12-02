@@ -38,7 +38,10 @@ export function referenceRoutes(router: Router) {
   // a paper is remains public either way.
   router.on("GET", "/api/viewer/:digest/info", async ({ env, params, url }) => {
     const paper = await viewerPaper(env.DB, params.digest, url.searchParams.get("share"));
-    const raw = [paper.title, paper.journal, paper.year, paper.doi].filter((v) => v !== null && v !== undefined && v !== "").join(" ");
+    let authors: unknown[] = [];
+    try { authors = paper.authors ? JSON.parse(paper.authors) : []; } catch { authors = paper.authors ? [paper.authors] : []; }
+    // The paper as a reference to itself: a result is checked against this line.
+    const raw = [authors.join(", "), paper.title, paper.journal, paper.year, paper.doi].filter((v) => v !== null && v !== undefined && v !== "").join(" ");
     const outcome = await resolve(env, { raw, title: paper.title, year: paper.year, doi: paper.doi, arxiv_id: null });
     if (outcome.status === "ok") {
       const { host, ...summary } = outcome.summary;
@@ -46,8 +49,6 @@ export function referenceRoutes(router: Router) {
       // else the index's; else wherever a copy is held (arXiv).
       return json({ ...summary, venue: paper.journal || paperVenue(summary.venue) || host || null });
     }
-    let authors: unknown[] = [];
-    try { authors = paper.authors ? JSON.parse(paper.authors) : []; } catch { authors = paper.authors ? [paper.authors] : []; }
     return json({ title: paper.title, authors, year: paper.year, venue: paper.journal, abstract: null, citations: null, doi: paper.doi, url: paper.doi ? `https://doi.org/${paper.doi}` : null, pdf_url: null, source: null });
   });
 }

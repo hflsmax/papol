@@ -3,9 +3,9 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
-import { summarizeOpenalex, type Summary } from "../src/papers/bibliography";
+import { summarizeOpenalex } from "../src/papers/bibliography";
 import { bibliographyCard, type Reference } from "../src/papers/references";
-import { candidates, merge, resolve, titleMatches } from "../src/papers/resolve";
+import { contextOf, isTheWork, merge, resolve, titleMatches } from "../src/papers/resolve";
 import { normalizeTitle } from "../src/papers/reading";
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, type Account, type Json } from "./helpers";
 
@@ -41,7 +41,7 @@ const printed = (overrides: Partial<Reference> = {}): Reference => ({
   uuid: "reference-1", paper_sha256: PDF, key: "b0", index: 0, raw: "Vaswani et al. Attention Is All You Need. 2017.", title: "Attention Is All You Need", year: 2017,
   authors: null, journal: null, doi: null, arxiv_id: null, resolved_status: null, resolved_at: null, resolution: null, ...overrides,
 });
-const openalexWork = (title: string, year: number, extra: Record<string, unknown> = {}) => ({ display_name: title, publication_year: year, authorships: [], ...extra });
+const openalexWork = (title: string, year: number, extra: Record<string, unknown> = {}) => ({ display_name: title, publication_year: year, authorships: [{ author: { display_name: /Mistral/.test(title) ? "Albert Q. Jiang" : /KinetiX/.test(title) ? "A. Author" : "Ashish Vaswani" } }], ...extra });
 const crossrefItems = (...items: Record<string, unknown>[]) => jsonResponse({ message: { items } });
 
 describe("resolving a reference", () => {
@@ -60,7 +60,7 @@ describe("resolving a reference", () => {
 
   it("takes an exact-year CrossRef match without a metered search, enriched from OpenAlex without losing its identity", async () => {
     const calls = hosts({
-      "api.crossref.org": () => crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }),
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }),
       "api.openalex.org": () => jsonResponse(openalexWork("Attention Is All You Need", 2017, { doi: "https://doi.org/10.1/attention", cited_by_count: 90000, abstract_inverted_index: { The: [0], dominant: [1] } })),
     });
     const outcome = await resolve(env, printed());
@@ -71,7 +71,7 @@ describe("resolving a reference", () => {
 
   it("lets an OpenAlex search beat a wrong-year CrossRef result, and reports an error rather than a miss when an index was down", async () => {
     hosts({
-      "api.crossref.org": () => crossrefItems({ DOI: "10.1/cacm", title: ["Attention Is All You Need"], issued: { "date-parts": [[2021]] } }),
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1/cacm", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2021]] } }),
       "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: [openalexWork("Attention is all you need", 2017)] }) : jsonResponse({}, 404),
     });
     const outcome = await resolve(env, printed());
@@ -84,6 +84,30 @@ describe("resolving a reference", () => {
     expect((await resolve(env, printed())).status).toBe("miss");
   });
 
+  it("takes a result whose title and an author are in the printed line, whatever year was read off it", async () => {
+    // The report's number read as the year: "June 1992. TR 92-1852."
+    const reppy = { raw: "John Hamilton Reppy. Higher-order Concurrency. PhD thesis, Cornell University, Ithaca, NY, June 1992. TR 92-1852.", title: "Higher-order Concurrency", year: 1852 };
+    const by = (title: string, year: number, ...authors: string[]) => openalexWork(title, year, { authorships: authors.map((display_name) => ({ author: { display_name } })) });
+    const answering = (...works: Record<string, unknown>[]) => hosts({ "api.crossref.org": () => crossrefItems(), "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: works }) : jsonResponse({}, 404) });
+
+    answering(by("Higher-order concurrency", 1992, "John H. Reppy"));
+    expect((await resolve(env, printed(reppy))).summary).toMatchObject({ title: "Higher-order concurrency", year: 1992, authors: ["John H. Reppy"] });
+    // Someone else's work of the same title is not it.
+    answering(by("Higher-order concurrency", 1992, "Someone Else"));
+    expect((await resolve(env, printed(reppy))).status).toBe("miss");
+    // Of two that are, the one nearer the printed year.
+    answering(by("Higher-order concurrency", 2007, "John H. Reppy"), by("Higher-order concurrency", 1993, "John H. Reppy"));
+    expect((await resolve(env, printed({ ...reppy, year: 1992 }))).summary).toMatchObject({ year: 1993 });
+
+    const context = contextOf({ raw: "[Genesereth and Bj¨ornsson, 2013] Michael Genesereth and Yngvi Bj¨ornsson. The international general game playing competition. AI Magazine, 34(2):107–111, 2013.", title: "The international general game playing competition", year: 2013 });
+    const summary = (authors: string[]) => ({ title: "The International General Game Playing Competition", authors, year: 2013, venue: null, abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "openalex" as const });
+    expect(isTheWork(context, summary(["Yngvi Björnsson"]))).toBe(true);
+    expect(isTheWork(context, summary(["Genesereth, Michael"]))).toBe(true);
+    // A record that names nobody (a proceedings volume, a masthead) is not it.
+    expect(isTheWork(context, summary([]))).toBe(false);
+    expect(isTheWork(context, summary(["Stephan Schiffel", "Michael Thielscher"]))).toBe(false);
+  });
+
   it("matches titles by containment, strictly when short, and keeps the more informative title when merging", () => {
     const raw = "Y. Zhang, Structured attention networks, ICLR 2017.";
     expect(titleMatches("Graph Attention Networks", raw, "Structured attention networks")).toBe(false);
@@ -94,28 +118,10 @@ describe("resolving a reference", () => {
     const merged = merge(
       { title: "Emscripten", authors: [], year: 2011, venue: null, abstract: null, citations: 12, doi: null, url: null, pdf_url: null, source: "openalex" },
       { title: "Emscripten: an LLVM-to-JavaScript compiler", authors: ["Alon Zakai"], year: 2011, venue: "OOPSLA", abstract: null, citations: null, doi: "10.1/e", url: null, pdf_url: null, source: "crossref" },
-      2011,
     );
     expect(merged).toMatchObject({ title: "Emscripten: an LLVM-to-JavaScript compiler", authors: ["Alon Zakai"], venue: "OOPSLA", citations: 12, doi: "10.1/e" });
   });
 
-  it("accepts an untitled reference on exact CrossRef metadata and rejects a weak one", () => {
-    const context = { raw: "M. Schenk and S. D. Guest, PNAS 110, 3276 (2013).", title: null, year: 2013, authors: ["M Schenk", "S D Guest"], journal: "Proceedings of the National Academy of Sciences" };
-    const summary = (title: string, authors: string[]): Summary => ({ title, authors, year: 2013, venue: "Proceedings of the National Academy of Sciences", abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "crossref" });
-    expect(candidates([summary("Geometry of Miura-folded metamaterials", ["Mark Schenk", "Simon D. Guest"])], "crossref", context)).toHaveLength(1);
-    expect(candidates([summary("A different paper", ["Rita Guest", "Another Author"])], "crossref", context)).toHaveLength(0);
-
-    const abbreviated = { ...context, journal: "Appl. Phys. Lett." };
-    const fullVenue = { ...summary("The limiting switching speed of a nanomagnetic logic gate", ["Denis Mamaluy", "Xujiao Gao"]), venue: "Applied Physics Letters", year: 2015 };
-    abbreviated.raw = "D. Mamaluy and X. Gao, Appl. Phys. Lett. 106, 193503 (2015).";
-    abbreviated.year = 2015;
-    abbreviated.authors = ["D. Mamaluy", "X. Gao"];
-    expect(candidates([fullVenue], "crossref", abbreviated)).toHaveLength(1);
-
-    const singleAuthor = { ...abbreviated, raw: "R. Landauer, IBM J. Res. Dev. 5, 183 (1961).", journal: "IBM J. Res. Dev.", year: 1961, authors: ["R. Landauer"] };
-    const landauer = { ...fullVenue, title: "Irreversibility and Heat Generation in the Computing Process", authors: ["Rolf Landauer"], venue: "IBM Journal of Research and Development", year: 1961 };
-    expect(candidates([landauer], "crossref", singleAuthor)).toHaveLength(1);
-  });
 
   it("gives an unindexed web reference an honest card, inferring the repository and the year", () => {
     expect(bibliographyCard(printed({ raw: "MLC team. WebLLM, 2023b. URL https://github. com/mlc-ai/web-llm.", title: null, year: 2023 })))
@@ -141,7 +147,7 @@ describe("the viewer's references", () => {
     await kept(ada, OTHER, "Another");
     let asked = 0;
     hosts({
-      "api.crossref.org": () => { asked += 1; return crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }); },
+      "api.crossref.org": () => { asked += 1; return crossrefItems({ DOI: "10.1/attention", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2017]] }, "container-title": ["NeurIPS"] }); },
       "api.openalex.org": () => jsonResponse({}, 404),
     });
     const attention = { key: "b0", index: 0, raw: "Vaswani  et al. Attention Is All You Need.\n2017.", title: "Attention Is All You Need", authors: ["A. Vaswani"], year: 2017 };
