@@ -254,7 +254,7 @@ sidebar, toolbar and document windows.
   button on the right to the other one ("Lounge" from the nook, "My nook"
   from the Lounge). A thread, and a paper or board opened from the Lounge, stays in the
   Lounge (a thread under the Lounge's own title): its jacket takes the rows' place beside the Lounge's own rail
-  (Friends, Show), not the nook's shelves, and picking a friend or a kind in
+  (Friends), not the nook's shelves, and picking a friend in
   the rail returns to the rows narrowed so; Papol's mark or Escape steps
   back onto the rows as they were left. On a phone the jacket stands alone
   under the bar. A jacket opened from someone else's nook names that place
@@ -642,7 +642,7 @@ is a dig: one person's writing about one thing, under the one spade pin.
   beside "My nook". Above them a segmented switch, **My nook | Lounge**
   (⌘1, ⌘2), puts the whole window in one of two modes. In Lounge mode the
   sidebar takes a green tint (`--chrome-lounge`) and lists the Lounge's
-  own rail instead: Friends (with Find as the icon beside it), then Show,
+  own rail instead: Friends (with Find as the icon beside it),
   then Inbox; the Lounge page is its card alone. Pages opened in
   either mode (a paper, a friend's nook, the Inbox) keep it: in Lounge
   mode a paper opens on its own page, not beside the nook's list. Only the

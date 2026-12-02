@@ -6,7 +6,6 @@ import Avatar from './Avatar';
 import Glyph from './DesktopGlyph';
 import LoungeTip from './LoungeTip';
 import { PAPER_DRAG_TYPE, isBrowsing, listingPath } from '../desktopListings';
-import { KINDS, narrowed } from '../loungeStore';
 import { appPath } from '../base';
 import { DESKTOP, MAC } from '../../../shared/desktopShell';
 import { getSyncStatus, OFFLINE_MODE_MESSAGE } from '../../../shared/connectivity.js';
@@ -27,7 +26,7 @@ const MOD = MAC ? '⌘' : 'Ctrl+';
 // The window is in one of two modes, the member's nook or the Lounge, and
 // the switch at the top of the sidebar moves between them (⌘1, ⌘2). The
 // nook's sidebar lists its shelves, tags and projects; the Lounge's lists
-// its friends and what to show, the rail the Lounge has on the web. Pages
+// its friends, the rail the Lounge has on the web. Pages
 // opened from either (a paper, a friend's nook, the Inbox) keep the mode
 // they were opened in.
 export function desktopModes({ mode, nookPath = '/', roomNews = false }) {
@@ -37,14 +36,11 @@ export function desktopModes({ mode, nookPath = '/', roomNews = false }) {
   ];
 }
 
-const KIND_GLYPHS = { '': 'room', thread: 'feedback', paper: 'papers', board: 'boards', project: 'folder' };
-
-// The Lounge's rail as sidebar rows: whose news, then what kind. A row
+// The Lounge's rail as sidebar rows: whose news. A row
 // narrows the Lounge, and leads there from wherever the member is.
 function loungeNavigation({ route, lounge, friends = [], sent = [], onPick }) {
   const inRoom = route.page === 'room';
   const who = friends.some((f) => f.user.uuid === lounge.who) ? lounge.who : '';
-  const counted = (kind) => (lounge.rows ? narrowed(lounge.rows, { kind, who }).length : undefined);
   return [
     {
       label: 'Friends',
@@ -73,17 +69,6 @@ function loungeNavigation({ route, lounge, friends = [], sent = [], onPick }) {
         active: route.page === 'nook' && route.uuid === user.uuid,
       })),
     }] : []),
-    {
-      label: 'Show',
-      items: KINDS.map(([kind, name]) => ({
-        key: `kind:${kind || 'all'}`,
-        label: name,
-        glyph: KIND_GLYPHS[kind],
-        active: inRoom && lounge.kind === kind,
-        count: counted(kind),
-        onSelect: () => onPick({ kind }),
-      })),
-    },
   ];
 }
 
