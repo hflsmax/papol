@@ -13,6 +13,7 @@
 import limits from "../../../config/app_limits.json";
 import { textHtml } from "./letter";
 import { JobError } from "./queue";
+import { one } from "../db";
 
 export interface Mail {
   to: string;
@@ -20,8 +21,8 @@ export interface Mail {
   body: string;
   // An HTML form of the same message, for mail apps that show it; the
   // body is always sent too, as its plain text. Left out, the body
-  // itself is sent as HTML with its web addresses made links, so a link
-  // in any email can be clicked.
+  // itself is sent as HTML with the addresses on Papol's own site made
+  // links, so a link to Papol in any email can be clicked.
   html?: string;
 }
 
@@ -39,21 +40,27 @@ function emailApi(env: Env, path = "", init: RequestInit = {}): Promise<Response
   });
 }
 
-function outgoing(env: Env, mail: Mail) {
-  return { from: env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.body, html: mail.html || textHtml(mail.body) };
+export async function siteUrl(env: Env): Promise<string> {
+  const setting = await one<{ value: string }>(env.DB, "SELECT value FROM settings WHERE key = 'site_url'");
+  return env.PAPOL_URL || setting?.value || "https://papol.io/";
+}
+
+function outgoing(env: Env, mail: Mail, site: string) {
+  return { from: env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.body, html: mail.html || textHtml(mail.body, site) };
 }
 
 export async function sendEmail(env: Env, mail: Mail): Promise<void> {
-  const response = await emailApi(env, "", { method: "POST", body: JSON.stringify(outgoing(env, mail)) });
+  const response = await emailApi(env, "", { method: "POST", body: JSON.stringify(outgoing(env, mail, await siteUrl(env))) });
   if (!response.ok) throw new JobError(`Email to ${mail.to} failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
 }
 
 // Many emails, each to one recipient, a hundred to a request: one call
 // where one per recipient would run into the provider's rate limit.
 export async function sendEmails(env: Env, mails: Mail[]): Promise<void> {
+  const site = await siteUrl(env);
   for (let start = 0; start < mails.length; start += BATCH) {
     const chunk = mails.slice(start, start + BATCH);
-    const response = await emailApi(env, "/batch", { method: "POST", body: JSON.stringify(chunk.map((mail) => outgoing(env, mail))) });
+    const response = await emailApi(env, "/batch", { method: "POST", body: JSON.stringify(chunk.map((mail) => outgoing(env, mail, site))) });
     if (!response.ok) throw new JobError(`Email to ${chunk.length} recipients failed after ${start} sent: ${response.status} ${(await response.text()).slice(0, 200)}`);
   }
 }

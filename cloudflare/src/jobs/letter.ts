@@ -2,7 +2,7 @@
 // forms an email carries: HTML for mail apps that show it (pictures and
 // all, set plainly), and plain text for the ones that don't. Only what a letter uses:
 // headings, paragraphs, **bold**, *italics*, `code`, [links](url),
-// ![pictures](url), a bare web address (a link too), bullet lists, --- rules and a line ending in \ for a
+// ![pictures](url), a bare address on Papol's own site (a link too), bullet lists, --- rules and a line ending in \ for a
 // line break. A plain-text announcement is a Markdown one with nothing
 // marked, so it reads as before. The writer is the admin, but every
 // character is escaped anyway: nothing typed can become markup.
@@ -60,27 +60,41 @@ function addressEnd(found: string): number {
   }
 }
 
-// Escaped text with every web address in it made a link that can be
-// clicked. Only http and https addresses; everything else stays text.
-export function linked(escaped: string): string {
+// Whether an address is one of Papol's own: on the site's host, or a
+// host under it (files.papol.io). The address is parsed as a mail app
+// would, so "https://papol.io@elsewhere.test" is not.
+function ours(address: string, site: string): boolean {
+  try {
+    const host = new URL(address.replace(/&amp;/g, "&")).hostname.toLowerCase();
+    const home = new URL(site).hostname.toLowerCase();
+    return host === home || host.endsWith(`.${home}`);
+  } catch {
+    return false;
+  }
+}
+
+// Escaped text with every address on Papol's own site (`site`, its URL)
+// made a link that can be clicked. An address anywhere else stays text,
+// as whoever wrote it left it: Papol vouches only for its own pages.
+export function linked(escaped: string, site: string): string {
   return escaped.replace(BARE, (found) => {
     if (found[0] === "<") return found;
     const end = addressEnd(found);
     const address = found.slice(0, end);
-    if (!/^https?:\/\/[^/?#]/i.test(address)) return found;
+    if (!ours(address, site)) return found;
     return `<a href="${address}" style="${STYLE.a}">${address}</a>${found.slice(end)}`;
   });
 }
 
 // An email written as plain text, as the HTML a mail app shows: the same
-// words and lines, every character escaped, its web addresses links. A
+// words and lines, every character escaped, Papol's own addresses links. A
 // line of dashes alone, as between the emails of a digest, is a rule.
-export function textHtml(text: string): string {
+export function textHtml(text: string, site: string): string {
   const body = text.replace(/\r\n?/g, "\n").trim().split(/\n\s*\n/).map((chunk) => {
     if (/^\s*-{3,}\s*$/.test(chunk)) return `<hr style="${STYLE.hr}">`;
     const lines = chunk.split("\n").map((line) => {
       const indent = /^[ \t]*/.exec(line)![0].length;
-      return "&nbsp;".repeat(indent) + linked(escape(line.slice(indent)));
+      return "&nbsp;".repeat(indent) + linked(escape(line.slice(indent)), site);
     });
     return `<p style="${STYLE.p}">${lines.join("<br>")}</p>`;
   }).join("\n");
@@ -88,9 +102,9 @@ export function textHtml(text: string): string {
     + `<body style="${STYLE.body}"><div style="${STYLE.sheet}">${body}</div></body></html>`;
 }
 
-// Inline marks within one block of text, escaped first. An address
-// written out bare is a link too.
-function inline(text: string): string {
+// Inline marks within one block of text, escaped first. An address of
+// Papol's own written out bare is a link too.
+function inline(text: string, site: string): string {
   let out = escape(text);
   out = out.replace(PICTURE, (whole, alt, url) =>
     safeUrl(url) ? `<img src="${url}" alt="${alt}" style="${STYLE.img}">` : whole);
@@ -99,7 +113,7 @@ function inline(text: string): string {
   out = out.replace(/`([^`]+)`/g, (_, code) => `<code style="${STYLE.code}">${code}</code>`);
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, "$1<em>$2</em>");
-  return linked(out).replace(/\\\n/g, "<br>").replace(/\n/g, " ");
+  return linked(out, site).replace(/\\\n/g, "<br>").replace(/\n/g, " ");
 }
 
 type Block = { kind: "h" | "p" | "hr" | "ul" | "img"; level?: number; text?: string; items?: string[] };
@@ -120,17 +134,17 @@ function blocks(markdown: string): Block[] {
   return out;
 }
 
-export function letterHtml(markdown: string): string {
+export function letterHtml(markdown: string, site: string): string {
   const body = blocks(markdown).map((block) => {
     switch (block.kind) {
       case "h": {
         const tag = `h${block.level}`;
-        return `<${tag} style="${STYLE[tag as "h1" | "h2" | "h3"]}">${inline(block.text!)}</${tag}>`;
+        return `<${tag} style="${STYLE[tag as "h1" | "h2" | "h3"]}">${inline(block.text!, site)}</${tag}>`;
       }
       case "hr": return `<hr style="${STYLE.hr}">`;
-      case "ul": return `<ul style="${STYLE.ul}">${block.items!.map((item) => `<li>${inline(item)}</li>`).join("")}</ul>`;
-      case "img": return inline(block.text!);
-      default: return `<p style="${STYLE.p}">${inline(block.text!)}</p>`;
+      case "ul": return `<ul style="${STYLE.ul}">${block.items!.map((item) => `<li>${inline(item, site)}</li>`).join("")}</ul>`;
+      case "img": return inline(block.text!, site);
+      default: return `<p style="${STYLE.p}">${inline(block.text!, site)}</p>`;
     }
   }).join("\n");
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>`
