@@ -22,6 +22,22 @@ describe("notifications", () => {
     expect(await count("notifications", "user_uuid = ? AND read = 0", account.uuid)).toBe(0);
     expect(await count("notifications", "user_uuid = ? AND read = 0", other.uuid)).toBe(1);
   });
+
+  it("marks read what the Inbox showed, and leaves unread what came after", async () => {
+    const account = await register("seer@example.test", "Seer"), other = await register();
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+    const shown = uuid(), later = uuid();
+    await exec("INSERT INTO notifications (uuid, user_uuid, content, read, created_at) VALUES (?, ?, 'shown', 0, ?)", shown, account.uuid, at(1));
+    await exec("INSERT INTO notifications (uuid, user_uuid, content, read, created_at) VALUES (?, ?, 'later', 0, ?)", later, account.uuid, at(2));
+    // Nobody marks another's lines by naming one of them.
+    expect((await call("POST", "/api/notifications/seen", { headers: other.headers, json: { through: shown } })).status).toBe(404);
+    expect((await call("POST", "/api/notifications/seen", { headers: account.headers, json: {} })).status).toBe(422);
+    await ok("POST", "/api/notifications/seen", { headers: account.headers, json: { through: shown } });
+    // The welcome and the line shown are read; the one that came after is not.
+    expect((await ok("GET", "/api/notifications", { headers: account.headers })).notifications.map((n: any) => [n.content, n.read]))
+      .toEqual([["later", false], ["shown", true], [expect.stringContaining("Welcome"), true]]);
+    expect(await count("notifications", "user_uuid = ? AND read = 0", other.uuid)).toBe(1);
+  });
 });
 
 describe("admin messages", () => {

@@ -4,6 +4,7 @@ import {
   getNotifications,
   markNotificationRead,
   markNotificationsRead,
+  markNotificationsSeen,
 } from '../../../shared/api/notifications.js';
 import { keep, kept } from '../lastMember';
 import { inboxWhen, inboxWhenFull } from '../inboxWhen';
@@ -27,7 +28,9 @@ function leadsTo(n) {
 const unreadIn = (notifications) => notifications.filter((x) => !x.read).length;
 
 // What has come for a member, newest first, as a mail list: one line
-// each, the gold dot on those not yet read, the day at the end. It never
+// each, the gold dot on those not yet read, the day at the end. A line is
+// read once the Inbox has shown it: it wears the dot for that visit, or
+// until it is pressed, and comes back without it the next time. It never
 // titles itself: on the web it is a tab of the member's own page, and on
 // the Mac the window's toolbar says Inbox.
 export default function InboxPage({ onUnread }) {
@@ -37,6 +40,11 @@ export default function InboxPage({ onUnread }) {
   // Read here while the list was being asked for again: an answer that
   // left before the click must not bring the dot back.
   const readHere = useRef(new Set());
+  // The lines this visit found unread. The server is told they were seen,
+  // so `read` is true for them from then on; the dot stays until they are
+  // pressed or the Inbox is left.
+  const [newHere, setNewHere] = useState(() => new Set());
+  const isNew = (n) => !n.read || newHere.has(n.uuid);
   // A friend request is answered where it is read; whether it still
   // waits is what the member's friends say now, not what the list said.
   const friends = useFriends();
@@ -51,7 +59,7 @@ export default function InboxPage({ onUnread }) {
     setError(null);
     try {
       await act(n.actor.uuid);
-      if (!n.read) { markNotificationRead(n.uuid).catch(() => {}); applyRead([n.uuid]); }
+      if (isNew(n)) { markNotificationRead(n.uuid).catch(() => {}); applyRead([n.uuid]); }
     } catch (e) { setError(e.message); } finally { setAnswering(null); }
   };
   // An ask to join a project the member keeps is answered here too. The
@@ -64,6 +72,7 @@ export default function InboxPage({ onUnread }) {
     try {
       await act(askedProject(n), n.actor.uuid);
       readHere.current.add(n.uuid);
+      setNewHere((was) => { const next = new Set(was); next.delete(n.uuid); return next; });
       const notifications = latest.current.notifications.map((x) => (x.uuid === n.uuid ? { ...x, read: true, waiting: false, answered } : x));
       setData({ notifications });
       onUnread(unreadIn(notifications));
@@ -76,9 +85,16 @@ export default function InboxPage({ onUnread }) {
 
   useEffect(() => {
     getNotifications()
-      .then((fresh) => setData({
-        notifications: fresh.notifications.map((x) => (readHere.current.has(x.uuid) ? { ...x, read: true } : x)),
-      }))
+      .then((fresh) => {
+        const unread = fresh.notifications.filter((x) => !x.read && !readHere.current.has(x.uuid)).map((x) => x.uuid);
+        if (fresh.notifications.length && unread.length) {
+          setNewHere((was) => new Set([...was, ...unread]));
+          // The newest line shown: a line that comes after it is not read.
+          markNotificationsSeen(fresh.notifications[0].uuid).catch(() => {});
+        }
+        setData({ notifications: fresh.notifications.map((x) => ({ ...x, read: true })) });
+        onUnread(0);
+      })
       .catch((e) => setError(e.message));
   }, []);
 
@@ -87,6 +103,7 @@ export default function InboxPage({ onUnread }) {
 
   const applyRead = (ids) => {
     ids.forEach((id) => readHere.current.add(id));
+    setNewHere((was) => new Set([...was].filter((id) => !ids.includes(id))));
     const notifications = data.notifications.map((x) =>
       ids.includes(x.uuid) ? { ...x, read: true } : x
     );
@@ -95,7 +112,7 @@ export default function InboxPage({ onUnread }) {
   };
 
   const handleClick = (n) => {
-    if (!n.read) {
+    if (isNew(n)) {
       markNotificationRead(n.uuid).catch(() => {});
       applyRead([n.uuid]);
     }
@@ -111,7 +128,7 @@ export default function InboxPage({ onUnread }) {
 
   return (
     <div className="inbox">
-      {unreadIn(data.notifications) > 0 && (
+      {data.notifications.some(isNew) && (
         <div className="inbox-head">
           <button type="button" className="inbox-read-all" onClick={handleMarkAll}>
             Mark all as read
@@ -122,7 +139,7 @@ export default function InboxPage({ onUnread }) {
         {data.notifications.map((n) => (
           <li
             key={n.uuid}
-            className={`notification-item${n.read ? '' : ' unread'}${expanded[n.uuid] ? ' is-open' : ''}`}>
+            className={`notification-item${isNew(n) ? ' unread' : ''}${expanded[n.uuid] ? ' is-open' : ''}`}>
             {/* A real button, so a notification can be reached and opened
                 from the keyboard, not only clicked. */}
             <button
@@ -132,7 +149,7 @@ export default function InboxPage({ onUnread }) {
               onClick={() => handleClick(n)}
             >
               <span className="notification-mark">
-                {!n.read && <><span className="news-dot" aria-hidden="true" /><span className="visually-hidden">New: </span></>}
+                {isNew(n) && <><span className="news-dot" aria-hidden="true" /><span className="visually-hidden">New: </span></>}
               </span>
               <span className="notification-content">{n.content}</span>
               <time className="notification-date" dateTime={n.created_at} title={inboxWhenFull(n.created_at)}>
