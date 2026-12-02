@@ -77,33 +77,42 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // writer, a friend of its writer's while it is shown to friends, a member
 // of a project that holds it) and is a friend of theirs, or in such a
 // project with them.
-async function mentionable(env: Env, me: User, dig: Dig): Promise<Row[]> {
+function mentionableIn(env: Env, me: User, dig: Dig): D1PreparedStatement {
   const mine = userLiteral(me.uuid);
-  const holds = (member: string) => `EXISTS (SELECT 1 FROM project_members sm JOIN projects sp ON sp.uuid = sm.project_uuid AND sp.deleted_at IS NULL
-    WHERE sm.user_uuid = ${member} AND ${inProject("sm.project_uuid")})`;
+  const holds = `EXISTS (SELECT 1 FROM project_members sm JOIN projects sp ON sp.uuid = sm.project_uuid AND sp.deleted_at IS NULL
+    WHERE sm.user_uuid = u.uuid AND ${inProject("sm.project_uuid")})`;
   const together = `EXISTS (SELECT 1 FROM project_members sm JOIN project_members om ON om.project_uuid = sm.project_uuid AND om.user_uuid = ${mine}
     JOIN projects sp ON sp.uuid = sm.project_uuid AND sp.deleted_at IS NULL
     WHERE sm.user_uuid = u.uuid AND ${inProject("sm.project_uuid")})`;
-  return all<Row>(env.DB,
-    `SELECT ${PERSON} FROM users u JOIN digs d ON d.uuid = ?
-     WHERE u.deleted_at IS NULL AND u.uuid != ${mine}
-       AND (u.uuid = d.user_uuid OR ${friendSees("u.uuid")} OR ${holds("u.uuid")})
+  // Asked of the few who could be named, the writer's friends and those in
+  // a project with them, never of everyone.
+  return statement(env.DB,
+    `SELECT ${PERSON} FROM digs d JOIN users u ON u.uuid IN (SELECT * FROM ${friendsOf(mine)}
+         UNION SELECT fm.user_uuid FROM project_members fm JOIN project_members mm ON mm.project_uuid = fm.project_uuid AND mm.user_uuid = ${mine})
+     WHERE d.uuid = ? AND u.deleted_at IS NULL AND u.uuid != ${mine}
+       AND (u.uuid = d.user_uuid OR ${friendSees("u.uuid")} OR ${holds})
        AND (u.uuid IN ${friendsOf(mine)} OR ${together})
      ORDER BY lower(u.display_name), u.uuid`, dig.uuid);
 }
 
-// What a post carries and whom it names, by post, for every post in a dig.
+async function mentionable(env: Env, me: User, dig: Dig): Promise<Row[]> {
+  return (await mentionableIn(env, me, dig).all<Row>()).results;
+}
+
+// What a post carries and whom it names, by post, for every post in a
+// dig, and whom the reader can name there: read in one go.
 type Named = { uuid: string; name: string };
-async function carriedIn(env: Env, digUuid: string) {
+async function carriedIn(env: Env, dig: Dig, me: User) {
   const files = new Map<string, Row[]>();
   const named = new Map<string, Named[]>();
-  for (const row of await all<Row>(env.DB, "SELECT uuid, post_uuid, sha256, name, mime, size FROM dig_post_files WHERE dig_uuid = ? ORDER BY position", digUuid)) {
-    files.set(String(row.post_uuid), [...(files.get(String(row.post_uuid)) ?? []), row]);
-  }
-  for (const row of await all<Row>(env.DB, "SELECT post_uuid, user_uuid, name FROM dig_mentions WHERE dig_uuid = ? ORDER BY created_at, uuid", digUuid)) {
-    named.set(String(row.post_uuid), [...(named.get(String(row.post_uuid)) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
-  }
-  return { files, named };
+  const [attached, mentions, people] = (await env.DB.batch<Row>([
+    statement(env.DB, "SELECT uuid, post_uuid, sha256, name, mime, size FROM dig_post_files WHERE dig_uuid = ? ORDER BY position", dig.uuid),
+    statement(env.DB, "SELECT post_uuid, user_uuid, name FROM dig_mentions WHERE dig_uuid = ? ORDER BY created_at, uuid", dig.uuid),
+    mentionableIn(env, me, dig),
+  ])).map((r) => r.results);
+  for (const row of attached) files.set(String(row.post_uuid), [...(files.get(String(row.post_uuid)) ?? []), row]);
+  for (const row of mentions) named.set(String(row.post_uuid), [...(named.get(String(row.post_uuid)) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
+  return { files, named, people };
 }
 
 // What naming people in a post comes to, as naming a friend in a thread
@@ -301,7 +310,7 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
   const ownerOut = owner ? userPublic(owner) : null;
   // The emoji set on the dig's own words, and on each post.
   const reacted = (await reactionsIn(env, "dig", [dig.uuid], me)).get(dig.uuid);
-  const carried = await carriedIn(env, dig.uuid);
+  const carried = await carriedIn(env, dig, me);
   const postOut = (p: Row) => ({
     uuid: p.uuid, user: userPublic({ ...p, uuid: p.user_uuid }), body: p.body,
     created_at: p.created_at, edited_at: p.edited_at, is_mine: p.user_uuid === me.uuid,
@@ -318,7 +327,7 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
     // a friend may, and its writer once somebody has.
     can_post: open || posts.length > 0,
     // Whom the reader can name in a post here.
-    mentionable: (await mentionable(env, me, dig)).map(userPublic),
+    mentionable: carried.people.map(userPublic),
     posts: posts.map(postOut),
   };
 }
