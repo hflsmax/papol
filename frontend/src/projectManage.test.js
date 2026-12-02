@@ -61,3 +61,19 @@ test('a keeper answers an ask to join in Manage and in the Inbox', () => {
   assert.match(api, /export function acceptAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/accept`, \{ method: 'POST' \}\);/);
   assert.match(api, /export function declineAsk\(uuid, userUuid\) \{\s*return request\(`\/projects\/\$\{uuid\}\/asks\/\$\{userUuid\}\/decline`, \{ method: 'POST' \}\);/);
 });
+
+test('a project someone is not in has no papers to count, and the page does not ask for them', () => {
+  // The server sends a non-member the summary only (summaryOut): no papers.
+  assert.match(page, /const papers = project\.papers \?\? \[\];/);
+  const head = page.slice(page.indexOf('const papers = project.papers ?? [];'), page.indexOf('const title = <ProjectTitle'));
+  assert.doesNotMatch(head.replace('const papers = project.papers ?? [];', ''), /project\.papers/);
+});
+
+test('leaving forgets the kept page and asks the nook again, so no card leads back in', () => {
+  const app = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
+  const desk = readFileSync(new URL('./components/NookDesk.jsx', import.meta.url), 'utf8');
+  assert.match(page, /removeMember\(project\.uuid, currentUser\.uuid\)\)\) \{\s*forgetLeft\(project\.uuid\);\s*onLeft\?\.\(\);/);
+  assert.match(page, /export function forgetLeft\(projectUuid\) \{\s*keep\(`project:\$\{projectUuid\}`, null\);/);
+  assert.match(desk, /renderProject\(project, onChanged\)/);
+  assert.match(app, /renderProject=\{\(uuid, refreshNook\) =>[\s\S]*?onLeft=\{\(\) => \{ refreshNook\?\.\(\); navigate\('\/', \{ replace: true \}\); \}\}/);
+});

@@ -233,12 +233,16 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   const people = project.members.map((m) => m.user);
   const count = plural(people.length, 'member', 'members');
 
+  // Someone who is not a member is sent only the project's name and who
+  // is in it: no papers, boards or digs. That is also what comes back for
+  // a project just left, or one the keeper removed you from.
+  const papers = project.papers ?? [];
   const talkedAbout = project.digs ?? [];
   const boards = project.boards ?? [];
-  const newPapers = project.papers.some((p) => p.is_new);
+  const newPapers = papers.some((p) => p.is_new);
   const newTalk = talkedAbout.some((d) => d.is_new);
   const fresh = {
-    papers: project.papers.some((p) => p.is_new),
+    papers: newPapers,
     boards: boards.some((b) => b.is_new),
     digs: talkedAbout.some((d) => d.is_new),
     // Someone waits for the keeper's answer, in Manage.
@@ -246,7 +250,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   };
   const markAll = async () => {
     const items = [
-      ...project.papers.filter((x) => x.is_new).map((x) => ({ kind: 'paper', item: x.sha256, through: x.news_through })),
+      ...papers.filter((x) => x.is_new).map((x) => ({ kind: 'paper', item: x.sha256, through: x.news_through })),
       ...boards.filter((x) => x.is_new).map((x) => ({ kind: 'board', item: x.uuid, through: x.news_through })),
       ...talkedAbout.filter((x) => x.is_new).map((x) => ({ kind: 'dig', item: x.uuid, through: x.news_through })),
     ];
@@ -280,7 +284,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     <div className="project-tabs-row">
       <DeskTabs
         view={view} onView={setView}
-        counts={{ papers: project.papers.length, boards: boards.length, digs: talkedAbout.length }}
+        counts={{ papers: papers.length, boards: boards.length, digs: talkedAbout.length }}
         fresh={fresh}
       />
       {newPapers || boards.some((b) => b.is_new) || newTalk ? (
@@ -539,7 +543,17 @@ export async function leaveProject({ project, currentUser, act, onLeft }) {
     alone ? `Leave ${project.name}? It ends when its last member leaves.` : `Leave ${project.name}?`,
     { confirmLabel: 'Leave', destructive: true },
   );
-  if (ok && await act(() => removeMember(project.uuid, currentUser.uuid))) onLeft?.();
+  if (ok && await act(() => removeMember(project.uuid, currentUser.uuid))) {
+    forgetLeft(project.uuid);
+    onLeft?.();
+  }
+}
+
+// What this browser kept of a project just left goes with the leaving, so
+// the page as a member last saw it is not shown again, to someone no
+// longer in it, while the server is asked.
+export function forgetLeft(projectUuid) {
+  keep(`project:${projectUuid}`, null);
 }
 
 function PresenceAvatar({ user }) {

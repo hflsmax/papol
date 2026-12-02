@@ -938,14 +938,16 @@ export default function App({ startupUser = null, startupError = null }) {
                 onReportableError={offerErrorReport}
               />
             )}
-            renderProject={(uuid) => (
+            renderProject={(uuid, refreshNook) => (
               <ProjectPage
                 key={uuid}
                 projectUuid={uuid}
                 board={route.board ?? null}
                 currentUser={user}
                 onChanged={() => setProjectsRevision((r) => r + 1)}
-                onLeft={() => navigate('/', { replace: true })}
+                // The nook lists the projects its member is in: asked again
+                // on leaving, so the one just left is not still a card there.
+                onLeft={() => { refreshNook?.(); navigate('/', { replace: true }); }}
                 onOpenBoard={openProjectBoard(uuid)}
                 onOpenCanvas={openBoardCanvas}
               />
