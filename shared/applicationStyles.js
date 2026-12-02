@@ -184,9 +184,14 @@ ${commonStyles}
 #way-slot > .paper-way-head { flex: 0 1 auto; min-width: 0; display: grid; gap: 2px; }
 .paper-way-facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-4); }
 .paper-way-head h2 { margin: 0; font: 600 var(--fs-2xl)/1.25 var(--font-serif); color: var(--ink); }
-.paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-md) var(--font-serif); }
+/* The facts under the title read as one block: the authors in the serif's
+   italic, the venue, year and DOI in the sans, all one size and one line
+   height. */
+.paper-way-head { --fact-line: calc(var(--fs-sm) * 1.5); }
+.paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-sm)/var(--fact-line) var(--font-serif); }
+.paper-way-head .metadata, .paper-way-facts > .doi-fact { font: var(--fs-sm)/var(--fact-line) var(--font-ui); }
+.paper-way-head .metadata :is(span, a), .paper-way-facts > .doi-fact a { font: inherit; }
 .paper-way-head .metadata { margin: 0 0 0 auto; gap: var(--space-1); justify-content: flex-end; text-align: right; }
-.paper-way-head .metadata span, .paper-way-head .metadata a { font-size: var(--fs-sm); }
 /* The dot ends the fact before it, so a fact that wraps starts its line clean. */
 .paper-way-head .metadata span:not(:last-child)::after { content: '·'; margin-left: var(--space-1); }
 .paper-way-head .metadata .doi { overflow-wrap: anywhere; }
@@ -196,7 +201,7 @@ ${commonStyles}
   .paper-way-facts { align-items: center; justify-content: flex-start; }
   .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 100%; min-width: 0; }
   .paper-way-head .metadata { display: block; margin-left: 0; text-align: left; }
-  .paper-way-facts > .doi-fact a { font-size: var(--fs-sm); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+  .paper-way-facts > .doi-fact a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
   .paper-way-head .metadata span:not(:last-child)::after { margin-right: var(--space-1); }
 }
 /* A kept paper's jacket opens on one row: the actions, each a glyph in a
