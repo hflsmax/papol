@@ -29,7 +29,7 @@ import { all, now, statement, type Row } from "../db";
 import { frequencyOf, frequencySql, type Frequency } from "../emails";
 import { excerpt } from "../routes/projects";
 import { latest } from "../routes/room";
-import { escape, STYLE } from "./letter";
+import { escape, linked, STYLE } from "./letter";
 import { mailConfigured, sendEmails, type Mail } from "./mail";
 import { siteUrl } from "./notifications";
 import { enqueue, wake } from "./queue";
@@ -186,8 +186,8 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     + p(`Hi ${escape(to.display_name)},`) + p(escape(intro))
     + shown.map((item) => p(
       `${item.kind ? `<span style="${quiet}">${item.kind}:</span> ` : ""}<strong>${link(`${base}${item.path}`, item.title)}</strong>`
-      + (item.about ? `<br><span style="${quiet}">${escape(item.about)}</span>` : "")
-      + item.lines.map((line) => `<br>${escape(`${line.who} ${line.did}`)}${line.words ? `: <span style="${quiet}">“${escape(line.words)}”</span>` : ""}`).join("")
+      + (item.about ? `<br><span style="${quiet}">${linked(escape(item.about), site)}</span>` : "")
+      + item.lines.map((line) => `<br>${escape(`${line.who} ${line.did}`)}${line.words ? `: <span style="${quiet}">“${linked(escape(line.words), site)}”</span>` : ""}`).join("")
       + (more(item) ? `<br><span style="${quiet}">${more(item)}</span>` : ""))).join("")
     + (rest ? p(escape(rest)) : "")
     + p(`${link(`${base}/lounge`, "Catch up in the Lounge")}.`)

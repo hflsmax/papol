@@ -6,10 +6,12 @@
 // with it: queued to send now, held for the day's or the week's email
 // (digests.ts), or nothing at all.
 
-import { insert, newUuid, now, one, type Row } from "../db";
+import { insert, newUuid, now, type Row } from "../db";
 import { frequencyOf, type ChosenEmailKind, type EmailKind, type Mailed, type SureEmailKind } from "../emails";
 import { letterHtml, letterText } from "./letter";
-import { mailConfigured, sendEmail, sendEmails } from "./mail";
+import { mailConfigured, sendEmail, sendEmails, siteUrl } from "./mail";
+
+export { siteUrl };
 import { enqueue, type Enqueued } from "./queue";
 
 export const SEND_EMAIL = "send_email";
@@ -58,12 +60,7 @@ export async function sendAnnouncementJob(env: Env, payload: Row): Promise<Row> 
   if (!mailConfigured(env)) return { sent: false, skipped: "Email not configured" };
   const to = payload.to as string[];
   const markdown = String(payload.body);
-  const body = letterText(markdown), html = letterHtml(markdown);
+  const body = letterText(markdown), html = letterHtml(markdown, await siteUrl(env));
   await sendEmails(env, to.map((address) => ({ to: address, subject: String(payload.subject), body, html })));
   return { sent: true, recipients: to.length };
-}
-
-export async function siteUrl(env: Env): Promise<string> {
-  const setting = await one<{ value: string }>(env.DB, "SELECT value FROM settings WHERE key = 'site_url'");
-  return env.PAPOL_URL || setting?.value || "https://papol.io/";
 }
