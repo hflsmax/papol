@@ -5669,8 +5669,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .project-door-asked svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .project-door-asked p { margin: 0; }
 .project-door-asked strong { display: block; font-weight: 600; }
-.project-door-back { display: block; margin-top: var(--space-4); color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); text-align: center; }
-.project-door-back:hover { color: var(--accent); }
 @media (max-width: 640px) {
   .project-invitation { padding-top: var(--space-2); }
   .project-invitation-card { padding: var(--space-5) var(--space-4); }

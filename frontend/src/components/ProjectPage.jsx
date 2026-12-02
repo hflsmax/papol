@@ -529,7 +529,6 @@ function ProjectOutside({ project, currentUser, onAsked }) {
           </button>
         </>
       )}
-      <a className="project-door-back" href={appPath('/projects')}>All projects</a>
     </ProjectDoor>
   );
 }
