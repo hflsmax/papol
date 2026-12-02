@@ -103,6 +103,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = DAY_MS;
 const REFRESH_MS = 30 * DAY_MS;
 const LINK_PICTURE_LIMIT = 5 * 1024 * 1024;
+const LINK_PAGE_LIMIT = 1_000_000;
 const LINK_PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 const TITLE_MAX = 300, DESCRIPTION_MAX = 600, NAME_MAX = 120;
 
@@ -201,7 +202,11 @@ const clean = (text: unknown, most: number): string | null => {
 async function readLink(env: Env, url: string): Promise<Read | null> {
   const post = url.match(X_POST);
   if (post) return readXPost(post[1], post[2]);
-  const page = await preview(url, { fetch: outbound.fetch, timeout: limits.timeouts_ms.link_preview });
+  // linkpeek stops reading at the end of the page's head, or at 30 KB if
+  // that comes first. Bluesky names a post at 27 to 29 KB of its page
+  // (measured 2026-12-02), a hair inside that, and other sites write
+  // longer heads still, so the head is read as far as a megabyte.
+  const page = await preview(url, { fetch: outbound.fetch, timeout: limits.timeouts_ms.link_preview, maxBytes: LINK_PAGE_LIMIT });
   if (page.statusCode >= 400) return null;
   const title = clean(page.title, TITLE_MAX);
   if (!title) return null;

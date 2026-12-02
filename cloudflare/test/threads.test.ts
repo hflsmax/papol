@@ -379,3 +379,16 @@ describe("links in a thread", () => {
     expect([...asked].sort()).toEqual(["https://down.example/gone", "https://pictureless.example/a"]);
   });
 });
+
+describe("a link whose page has a long head", () => {
+  const originalOutbound = { ...outbound };
+  afterEach(() => { Object.assign(outbound, originalOutbound); });
+
+  // Bluesky names a post some 28 KB into its page; other sites later still.
+  it("is read past its scripts and styles to where the page names itself", async () => {
+    const ada = await register("ada@example.test", "Ada");
+    theWeb({ "https://long.example/post": page(`<style>${"a{}".repeat(40_000)}</style><meta property="og:title" content="Named late">`) });
+    const made = await (await start(ada, { words: "https://long.example/post" })).json() as Record<string, any>;
+    expect(await previews(ada, made.uuid)).toMatchObject({ [made.uuid]: [{ title: "Named late", site: "long.example" }] });
+  });
+});
