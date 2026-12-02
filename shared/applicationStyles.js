@@ -186,12 +186,21 @@ ${commonStyles}
 .paper-way-head h2 { margin: 0; font: 600 var(--fs-2xl)/1.25 var(--font-serif); color: var(--ink); }
 .paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-md) var(--font-serif); }
 .paper-way-head .metadata { margin: 0 0 0 auto; gap: var(--space-1); justify-content: flex-end; text-align: right; }
-.paper-way-head .metadata span { font-size: var(--fs-sm); }
-.paper-way-head .metadata span + span::before { content: '·'; margin-right: var(--space-1); }
-/* On a phone the venue and year start a line of their own under the
-   authors, from the same left edge as the title. */
+.paper-way-head .metadata span, .paper-way-head .metadata a { font-size: var(--fs-sm); }
+/* The dot ends the fact before it, so a fact that wraps starts its line clean. */
+.paper-way-head .metadata span:not(:last-child)::after { content: '·'; margin-left: var(--space-1); }
+.paper-way-head .metadata .doi { overflow-wrap: anywhere; }
+/* On a phone the venue, year and DOI start a line of their own under the
+   authors, from the same left edge as the title; the pin and the bin end
+   the head's last line, clear of the title. */
 @media (max-width: 560px) {
-  .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
+  .paper-way-facts { align-items: center; justify-content: flex-start; }
+  .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 0; min-width: 0; }
+  .paper-way-facts > :is(.authors, .metadata):not(:has(+ .title-tools)):not(:last-child) { flex-basis: 100%; }
+  .paper-way-head .metadata { display: block; margin-left: 0; text-align: left; }
+  .paper-way-facts > .doi-fact a { font-size: var(--fs-sm); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+  .paper-way-head .metadata span:not(:last-child)::after { margin-right: var(--space-1); }
+  .paper-way-facts > .title-tools { margin: -8px -10px -8px auto; gap: 0; }
 }
 /* A kept paper's jacket opens on one row: the actions, each a glyph in a
    square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
@@ -207,13 +216,8 @@ ${commonStyles}
 .paper-jacket .paper-actions .read-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; height: 34px; padding: 0 var(--space-4); }
 .paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* The pin and the bin are about the paper, not one of the things done with
-   it. On the web they end the DOI's line in the jacket, so the title on
-   the bar has the whole width; the DOI breaks inside itself before it
-   pushes them off. On the Mac they sit beside the title in the pane. */
-.doi-line { flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
-.doi-line > .doi { min-width: 0; overflow-wrap: anywhere; }
-.doi-line > .title-tools { margin: -6px -6px -6px auto; }
-/* With no DOI they end the row of actions instead. */
+   it: on the web they end the row of actions; on the Mac they sit beside
+   the title in the pane. */
 .paper-actions-row > .title-tools { margin: 0 -6px 0 auto; }
 .title-tools { flex: none; gap: var(--space-1); }
 .title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
@@ -2589,9 +2593,6 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .doi-line > .title-tools { margin-right: -10px; gap: 0; }
-  /* With no DOI they have a line of their own over the actions, at its end. */
-  .paper-actions-row > .title-tools { order: -1; flex: 1 1 100%; justify-content: flex-end; margin: -6px -10px -10px 0; gap: 0; }
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
      title, one over the other. */
   .detail-title-row > .title-tools { flex-direction: column; gap: 0; }

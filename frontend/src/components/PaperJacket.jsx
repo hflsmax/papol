@@ -35,6 +35,21 @@ import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
 
+// Whether the window is as narrow as a phone's: the width the stylesheet
+// lays the jacket out for a phone at.
+function usePhone(query = '(max-width: 560px)') {
+  const [phone, setPhone] = useState(() => Boolean(window.matchMedia?.(query).matches));
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return undefined;
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return phone;
+}
+
 // What a friend's dig is about, at its head: the whole paper, or a place
 // in it. A place opens the paper on its page, as far down as the mark
 // sits; the mark itself is its writer's and is not drawn for anyone else.
@@ -64,6 +79,7 @@ export default function PaperJacket({
 }) {
   // Under the bar the paper's title, authors and venue stand on it.
   const inBar = useContext(WayShown);
+  const phone = usePhone();
   const [paper, setPaper] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [editMode, setEditMode] = useState(null); // null | 'metadata' | 'summary'
@@ -692,10 +708,19 @@ export default function PaperJacket({
     </>
   );
   const titleTools = hasEntry && <span className="detail-toggle own-tools title-tools">{ownTools}</span>;
-  // Under the bar the title has the bar's line to itself: the pin and the
-  // bin end the DOI's line in the jacket, or, for a paper with no DOI, the
-  // row of its actions.
-  const toolsOnActionsRow = inBar && !paper?.doi;
+  // Under the bar the head says what the paper is, down to its DOI. The
+  // pin and the bin, the member's own, end the row of actions in the
+  // jacket; on a phone, where that row is full, they end the last line of
+  // the head instead, clear of the title.
+  // The DOI follows the venue and the year; on a phone it has the head's
+  // last line, with the pin and the bin at its end.
+  const doiFact = paper?.doi && (
+    <span className="doi-fact">
+      <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">{paper.doi}</a>
+    </span>
+  );
+  const toolsInHead = inBar && phone;
+  const toolsOnActionsRow = inBar && !phone;
   // The tags sit beside the shelf: both say where the paper is filed. They
   // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
@@ -977,23 +1002,18 @@ export default function PaperJacket({
                   <h2><PaperTitle title={paper.title} /></h2>
                   <div className="paper-way-facts">
                     {authors.length > 0 && <p className="authors">{authors.join(', ')}</p>}
-                    {(paper.journal || paper.year) && (
+                    {(paper.journal || paper.year || (doiFact && !phone)) && (
                       <p className="metadata">
                         {paper.journal && <span className="journal">{paper.journal}</span>}
                         {paper.year && <span className="year">{paper.year}</span>}
+                        {!phone && doiFact}
                       </p>
                     )}
+                    {phone && doiFact}
+                    {toolsInHead && titleTools}
                   </div>
                 </div>
               </InWay>
-              {paper.doi && (
-                <div className="metadata doi-line">
-                  <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">
-                    {paper.doi}
-                  </a>
-                  {titleTools}
-                </div>
-              )}
             </>
           ) : (
             <>
