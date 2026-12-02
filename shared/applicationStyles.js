@@ -6031,7 +6031,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-who-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .room-who-face .mini-avatar { width: 22px; height: 22px; font-size: var(--fs-2xs); }
 .room-pop { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: 22rem; max-width: 80vw; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-md); visibility: hidden; opacity: 0; transition: opacity 0.12s 0.2s, visibility 0s 0.32s; }
-.room-who.is-held .room-pop { width: 30rem; }
 .room-pop-who { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
 .room-pop-who .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-person { color: var(--ink); font: 600 var(--fs-sm) var(--font-ui); text-decoration: none; }
@@ -6041,7 +6040,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-pop .room-words, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
 .room-pop .room-posts { display: block; margin: 2px 0 0; }
 .room-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
-.room-who:hover .room-pop, .room-who:focus-within .room-pop, .room-who.is-held .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.room-who:hover .room-pop, .room-who:focus-within .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
 .room-row-text { flex: 1; min-width: 0; }
@@ -6055,16 +6054,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-said b { color: var(--ink); font-weight: 600; }
 .room-said time { margin-left: var(--space-2); color: var(--ink-faint); font-size: var(--fs-xs); white-space: nowrap; }
 .room-words { margin-left: var(--space-2); color: var(--ink); font: italic 400 var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
-/* A dig's words are its door: pressed, the dig opens under them. */
-.room-dig-open { display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* A dig's words are its door: pressed, they lead to the dig on the paper's jacket. */
+.room-dig-open { display: inline; text-decoration: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .room-dig-open:hover:not(:disabled) { background: none; }
 .room-dig-open:hover .room-words, .room-dig-open:focus-visible .room-words { color: var(--accent); }
 .room-posts { display: inline-block; margin-left: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
-.room-dig-open[aria-expanded='true'] .room-words, .room-dig-open[aria-expanded='true'] .room-posts { display: none; }
-.room-said .talk-card.is-inline { margin-top: var(--space-2); border: 0; border-radius: 0; background: none; box-shadow: none; max-height: none; overflow: visible; }
-.room-said .talk-card.is-inline .talk-card-body { overflow: visible; padding: 0; }
-.room-said .talk-posts { padding: 0; }
-.room-said .talk-post { margin: 0; padding: 6px 12px 8px; border-radius: var(--radius); background: var(--accent-soft); }
 
 /* A thread: something sent to the Lounge from a paper, and the replies
    under it. Its row is told from a paper's by the word before it; opened,
@@ -6161,7 +6155,7 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
   .room-thread-about { display: inline; max-width: none; }
-  .room-pop, .room-who.is-held .room-pop { left: 0; right: 0; width: auto; max-width: none; }
+  .room-pop { left: 0; right: 0; width: auto; max-width: none; }
     .their-head { flex-wrap: wrap; }
 }
 

@@ -8,7 +8,7 @@ import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import Face, { FacesLead } from '../../../shared/ui/Face.jsx';
-import { TalkCard, when } from '../../../shared/ui/Talk.jsx';
+import { when } from '../../../shared/ui/Talk.jsx';
 import { ReactionTally } from '../../../shared/ui/Reactions.jsx';
 import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
@@ -24,10 +24,10 @@ const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
 
 // What someone did with a paper, in a line: their face, the act, their
-// words if they wrote any, and when. A dig or a post in one opens the dig
-// right there, to read and to post in.
-function Line({ line, title, currentUser, onOpen }) {
-  const [open, setOpen] = useState(false);
+// words if they wrote any, and when. A dig or a post in one leads to that
+// dig on the paper's jacket, where it is read whole and posted in; the
+// card a face brings out says what was done and holds no dig.
+function Line({ line, paper, currentUser }) {
   const whose = line.dig?.owner?.uuid === currentUser.uuid ? 'your' : line.dig?.owner?.uuid === line.user.uuid ? 'their' : `${first(line.dig?.owner)}’s`;
   const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
   const did = line.did === 'added' ? 'added it'
@@ -43,17 +43,11 @@ function Line({ line, title, currentUser, onOpen }) {
         <span className="room-did">{did[0].toUpperCase() + did.slice(1)}</span>
         <time dateTime={line.at} title={when(line.at, { time: true })}>{when(line.at)}</time>
         {line.dig ? (
-          <button type="button" className="room-dig-open" aria-expanded={open} onClick={() => { onOpen?.(!open); setOpen(!open); }}>
+          <a className="room-dig-open" href={appPath(`/paper/${paperName(paper.sha256)}#dig-${line.dig.uuid}`)}>
             {words}
             {line.dig.post_count > 0 && <span className="room-posts">{line.dig.post_count} {line.dig.post_count === 1 ? 'post' : 'posts'}</span>}
-          </button>
+          </a>
         ) : words}
-        {open && (
-          <TalkCard
-            inline single conversation tucked only projectUuid={null} dig={line.dig.uuid}
-            subject={`dig:${line.dig.uuid}`} label={title} currentUser={currentUser}
-          />
-        )}
       </span>
     </li>
   );
@@ -62,7 +56,7 @@ function Line({ line, title, currentUser, onOpen }) {
 // A face in a row leads to its person's nook, and resting on it brings up
 // what they did. Where nothing can rest, the first press brings that up
 // and the next one leads.
-function Who({ user, held = false, children }) {
+function Who({ user, children }) {
   const shown = useRef(false);
   const press = (event) => {
     if (shown.current || !window.matchMedia?.('(hover: none)').matches) return;
@@ -71,7 +65,7 @@ function Who({ user, held = false, children }) {
     event.currentTarget.focus();
   };
   return (
-    <span className={`room-who${held ? ' is-held' : ''}`}>
+    <span className="room-who">
       <a
         className="room-who-face" href={appPath(`/u/${user.uuid}`)} aria-label={`${user.display_name}’s nook`}
         onClick={press} onBlur={() => { shown.current = false; }}
@@ -101,13 +95,12 @@ function Said({ at, children }) {
   );
 }
 
-function PaperWho({ user, lines, title, currentUser }) {
-  const [held, setHeld] = useState(false);
+function PaperWho({ user, lines, paper, currentUser }) {
   return (
-    <Who user={user} held={held}>
+    <Who user={user}>
       <ul className="room-lines">
         {lines.map((line) => (
-          <Line key={`${line.did}:${line.dig?.uuid ?? ''}`} line={line} title={title} currentUser={currentUser} onOpen={setHeld} />
+          <Line key={`${line.did}:${line.dig?.uuid ?? ''}`} line={line} paper={paper} currentUser={currentUser} />
         ))}
       </ul>
     </Who>
@@ -135,7 +128,7 @@ function PaperRow({ row, currentUser }) {
         </div>
         <span className="room-faces">
           {byPerson(row.lines).map(({ user, lines }) => (
-            <PaperWho key={user.uuid} user={user} lines={lines} title={row.paper.title} currentUser={currentUser} />
+            <PaperWho key={user.uuid} user={user} lines={lines} paper={row.paper} currentUser={currentUser} />
           ))}
         </span>
         <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
