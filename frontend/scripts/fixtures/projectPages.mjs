@@ -170,6 +170,13 @@ const PERSONAL_DIG = 'e1b2c3d4-0000-4000-8000-000000000050';
 const personal = [
   { uuid: PERSONAL_DIG, subject: subject.paperSurvey, text: 'Read section 2 before the group meets: its taxonomy is the one we should use.\n\nThe table on page 14 compares every controller on the same bench; worth copying for the thesis.', created_at: daysAgo(4) },
 ];
+// The member's own digs at places in the survey: on two of their anchors.
+const markSubject = (n, page, down) => ({ key: `annotation:a9000000-0000-4000-8000-00000000001${n}`, kind: 'annotation', annotation_uuid: `a9000000-0000-4000-8000-00000000001${n}`, paper_sha256: P_SURVEY, paper_title: 'A survey of predictive control for telescopes', annotation_kind: 'anchor', page, down, user_uuid: ME, by: 'Dana Okafor', label: `An anchor on page ${page}` });
+const personalMarks = [
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000071', subject: markSubject(1, 6, 0.3), text: 'This is where the loop delay enters the model. Check it against our bench: we measured 1.3 frames, not one.', created_at: hoursAgo(5) },
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000072', subject: markSubject(2, 6, 0.7), text: 'The predictor here assumes frozen flow. Does it hold at our wind speeds?', created_at: hoursAgo(4) },
+];
+personal.push(...personalMarks);
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, phase: 'digging', can_moderate: false, posts: [] });
 
 const project = {
@@ -540,6 +547,7 @@ function answer(method, path, search, sent = {}) {
       rows: roomRows(),
     };
   }
+  if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
   if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed] : [] };
   if (path === `/digs/${FRIEND_DIG}`) return friendDig;
   if (path === `/digs/${FRIEND_DIG}/posts` && method === 'POST') {

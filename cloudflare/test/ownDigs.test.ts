@@ -50,6 +50,35 @@ describe("a dig of one's own", () => {
     expect((await ok("GET", `/api/papers/${name}/digs`, { headers: ada.headers })).digs).toEqual({});
   });
 
+  it("is listed for its owner's jacket with the others at places in the paper, in reading order", async () => {
+    const ada = await register(), grace = await register();
+    await paperWithCopy(ada, PAPER, "Alone", { shelfUuid: await defaultShelf(ada) });
+    const at = (page: number, y: number) => ok("POST", `/api/papers/${name}/annotations`, { headers: ada.headers, json: { kind: "anchor", page, body: { anchor: { x: 0.4, y } } } });
+    const low = await at(6, 0.2), high = await at(6, 0.9), early = await at(2, 0.5);
+    const marks = async (who = ada) => (await ok("GET", `/api/papers/${name}/mark-digs`, { headers: who.headers })).digs;
+    expect(await marks()).toEqual([]);
+
+    const dig = (subject: string, text: string) => ok("POST", "/api/digs", { headers: ada.headers, json: { subject, text } });
+    const onLow = await dig(`annotation:${low.uuid}`, "Lower on six");
+    const onHigh = await dig(`annotation:${high.uuid}`, "Higher on six");
+    const onEarly = await dig(`annotation:${early.uuid}`, "On two");
+    await dig(`paper:${PAPER}`, "The whole paper");
+
+    // The paper's own dig is not among them; nobody else is answered any.
+    expect((await marks()).map((d: any) => [d.uuid, d.text, d.is_mine, d.subject.page, d.subject.annotation_uuid])).toEqual([
+      [onEarly.uuid, "On two", true, 2, early.uuid],
+      [onHigh.uuid, "Higher on six", true, 6, high.uuid],
+      [onLow.uuid, "Lower on six", true, 6, low.uuid],
+    ]);
+    expect(await marks(grace)).toEqual([]);
+
+    // A dig goes with its mark, and comes back with it.
+    await ok("DELETE", `/api/annotations/${high.uuid}`, { headers: ada.headers });
+    expect((await marks()).map((d: any) => d.uuid)).toEqual([onEarly.uuid, onLow.uuid]);
+    await ok("POST", `/api/annotations/${high.uuid}/restore`, { headers: ada.headers });
+    expect((await marks()).map((d: any) => d.uuid)).toEqual([onEarly.uuid, onHigh.uuid, onLow.uuid]);
+  });
+
   it("comes back with its anchor when a removed anchor is restored", async () => {
     const ada = await register(), grace = await register();
     await paperWithCopy(ada, PAPER, "Alone", { shelfUuid: await defaultShelf(ada) });

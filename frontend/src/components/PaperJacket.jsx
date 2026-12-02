@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useContext, useState, useEffect, useRef } from 'react';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
@@ -31,6 +31,7 @@ import { VISIBILITY_TIP, isFeatureStateSet, setFeatureState } from '../../../sha
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
+import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
 
@@ -38,12 +39,15 @@ import PinButton from './PinButton';
 // in it. A place opens the paper on its page, as far down as the mark
 // sits; the mark itself is its writer's and is not drawn for anyone else.
 function FriendDigFocus({ dig, paper }) {
-  const { kind, page, down, annotation_kind: mark } = dig.subject;
+  const { kind, page, down, annotation_kind: mark, annotation_uuid: markUuid } = dig.subject;
   if (kind !== 'annotation' || !page) {
     return <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>;
   }
   const what = mark === 'ink' ? 'painted text' : mark === 'clip' ? 'a clip' : 'an anchor';
-  const place = appPath(`/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
+  // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
+  const place = appPath(dig.is_mine
+    ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
+    : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
   return (
     <p className="friend-dig-focus">
       <a className="friend-dig-focus-on" href={place} data-document>
@@ -74,16 +78,27 @@ export default function PaperJacket({
   const [friendDigs, setFriendDigs] = useState([]);
   const friends = useFriends(Boolean(currentUser));
   const isFriend = (uuid) => relationTo(friends, uuid) === 'friend';
+  // My own digs on my marks in the paper, in reading order, under my dig
+  // on the paper itself. They are written in the viewer, which on the Mac
+  // is a window of its own, so they are read again when this one comes back.
+  const [markDigs, setMarkDigs] = useState([]);
+  const readMarkDigs = useCallback(() => markDigsOn(paperSha256)
+    .then((found) => found.digs ?? [])
+    .catch(() => null), [paperSha256]);
   useEffect(() => {
     setFriendDigs([]);
+    setMarkDigs([]);
     if (!currentUser) return undefined;
     let active = true;
-    friendDigsOn(paperName(paperSha256))
+    const mine = readMarkDigs().then((digs) => { if (active && digs) setMarkDigs(digs); });
+    const theirs = friendDigsOn(paperName(paperSha256))
       .then((found) => { if (active) setFriendDigs(found.digs ?? []); })
-      .catch(() => {})
-      .finally(() => { if (active) setDigsRead(paperSha256); });
-    return () => { active = false; };
-  }, [paperSha256, currentUser?.uuid, friends?.friends.length]);
+      .catch(() => {});
+    Promise.all([mine, theirs]).finally(() => { if (active) setDigsRead(paperSha256); });
+    const again = () => readMarkDigs().then((digs) => { if (active && digs) setMarkDigs(digs); });
+    window.addEventListener('focus', again);
+    return () => { active = false; window.removeEventListener('focus', again); };
+  }, [paperSha256, currentUser?.uuid, friends?.friends.length, readMarkDigs]);
   // A link from the inbox or an email names one dig (#dig-<uuid>): once the
   // friends' digs are in, the jacket goes to it, a friend's by its own row
   // and otherwise mine, and marks it for a moment.
@@ -533,7 +548,7 @@ export default function PaperJacket({
   const yourDig = (
     <section className="paper-dig" id="your-dig" aria-labelledby="paper-dig-title">
       <h4 id="paper-dig-title">
-        Your dig
+        {markDigs.length > 0 ? 'Your digs' : 'Your dig'}
         {/* A dig goes where its paper goes: on a public shelf, or not
             in my nook at all (never added, or taken out), my friends
             can read it and post in it, and nobody else. Only a
@@ -544,10 +559,29 @@ export default function PaperJacket({
             : 'Your friends can read this dig and post in it. Nobody else can. To keep it to yourself, add the paper to your nook and move it to a private shelf.'}>friends</span>
           : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
+      {/* With digs at places under it, the paper's own says what it is on, as each of them does. */}
+      {markDigs.length > 0 && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
       <TalkCard
         key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
+      {/* Then their digs at places in it: on their own anchors, painted
+          text and clips, in reading order, each led by its place, which
+          opens the paper there. */}
+      {markDigs.length > 0 && (
+        <ul className="friend-digs paper-mark-digs">
+          {markDigs.map((dig) => (
+            <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
+              <FriendDigFocus dig={dig} paper={paper} />
+              <TalkCard
+                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
+                onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
   // A link hands over a PDF, so there has to be one to hand over: a paper

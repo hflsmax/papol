@@ -374,6 +374,26 @@ export function digRoutes(router: Router) {
     return json({ digs, paper_digs: pins[paperKey] ?? null });
   });
 
+  // The reader's own digs on their marks on a paper, in reading order: what
+  // the paper's jacket lists under their dig on the paper itself. A dig
+  // whose mark is removed is kept, unshown, and comes back with it.
+  router.on("GET", "/api/papers/:name/mark-digs", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const paper = await paperOr404(env.DB, params.name);
+    const { results } = await statement(env.DB,
+      `SELECT d.*, ${SUBJECT_COLUMNS},
+              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count, 0 AS unread,
+              (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL)) AS voices
+       FROM digs d ${SUBJECT_JOINS}
+       WHERE d.project_uuid IS NULL AND d.user_uuid = ? AND d.paper_sha256 = ? AND d.annotation_uuid IS NOT NULL
+         AND an.user_uuid = d.user_uuid AND an.deleted_at IS NULL
+       ORDER BY an.page, d.created_at, d.uuid`, me.uuid, paper.sha256).all<Row>();
+    const digs = await digsFrom(env, results, me);
+    // Down the page within a page; SQLite's sort is stable, so two at one height keep the order written.
+    digs.sort((a: any, b: any) => (a.subject.page ?? 0) - (b.subject.page ?? 0) || (a.subject.down ?? 0) - (b.subject.down ?? 0));
+    return json({ digs });
+  });
+
   // What the reader's friends dug on a paper and on their marks on it,
   // each while its writer's writing on the paper is shown: the paper's
   // own first, then by place.
