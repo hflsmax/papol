@@ -191,16 +191,13 @@ ${commonStyles}
 .paper-way-head .metadata span:not(:last-child)::after { content: '·'; margin-left: var(--space-1); }
 .paper-way-head .metadata .doi { overflow-wrap: anywhere; }
 /* On a phone the venue, year and DOI start a line of their own under the
-   authors, from the same left edge as the title; the pin and the bin end
-   the head's last line, clear of the title. */
+   authors, from the same left edge as the title. */
 @media (max-width: 560px) {
   .paper-way-facts { align-items: center; justify-content: flex-start; }
-  .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 0; min-width: 0; }
-  .paper-way-facts > :is(.authors, .metadata):not(:has(+ .title-tools)):not(:last-child) { flex-basis: 100%; }
+  .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 100%; min-width: 0; }
   .paper-way-head .metadata { display: block; margin-left: 0; text-align: left; }
   .paper-way-facts > .doi-fact a { font-size: var(--fs-sm); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
   .paper-way-head .metadata span:not(:last-child)::after { margin-right: var(--space-1); }
-  .paper-way-facts > .title-tools { margin: -8px -10px -8px auto; gap: 0; }
 }
 /* A kept paper's jacket opens on one row: the actions, each a glyph in a
    square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
@@ -2593,6 +2590,8 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
+  /* The pin and the bin follow the shelf on its row. */
+  .paper-filing > .title-tools { gap: var(--space-1); margin-right: -6px; }
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
      title, one over the other. */
   .detail-title-row > .title-tools { flex-direction: column; gap: 0; }

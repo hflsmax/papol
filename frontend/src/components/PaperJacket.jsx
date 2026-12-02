@@ -709,18 +709,18 @@ export default function PaperJacket({
   );
   const titleTools = hasEntry && <span className="detail-toggle own-tools title-tools">{ownTools}</span>;
   // Under the bar the head says what the paper is, down to its DOI. The
-  // pin and the bin, the member's own, end the row of actions in the
-  // jacket; on a phone, where that row is full, they end the last line of
-  // the head instead, clear of the title.
-  // The DOI follows the venue and the year; on a phone it has the head's
-  // last line, with the pin and the bin at its end.
+  // pin and the bin, the member's own, are in the jacket: at the end of the
+  // row of actions, or on a phone beside the shelf, as all three say how
+  // the paper is kept in the nook.
+  const toolsOnActionsRow = inBar && !phone;
+  const toolsByShelf = inBar && phone;
+  // The DOI follows the venue and the year; on a phone it has a line of
+  // its own under them.
   const doiFact = paper?.doi && (
     <span className="doi-fact">
       <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">{paper.doi}</a>
     </span>
   );
-  const toolsInHead = inBar && phone;
-  const toolsOnActionsRow = inBar && !phone;
   // The tags sit beside the shelf: both say where the paper is filed. They
   // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
@@ -1010,7 +1010,6 @@ export default function PaperJacket({
                       </p>
                     )}
                     {phone && doiFact}
-                    {toolsInHead && titleTools}
                   </div>
                 </div>
               </InWay>
@@ -1231,7 +1230,7 @@ export default function PaperJacket({
                 <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
               )}
             </div>
-            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}</div>}
+            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}{toolsByShelf && titleTools}</div>}
             {tagsField}
             {toolsOnActionsRow && titleTools}
           </div>
