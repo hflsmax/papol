@@ -445,7 +445,8 @@ const ROWS = { paper: PaperRow, board: BoardRow, project: ProjectRow, thread: Th
 const PAGE = 50;
 
 // The Lounge: what the member's friends are reading and what they make of
-// it, a paper to a row, newest first, and nobody else's. It is laid out as
+// it, and what the member did themselves as those friends see it, a paper
+// to a row, newest first, and nobody else's. It is laid out as
 // the nook is: a rail that says whose news, as the nook's
 // says which shelf, and the rows in the nook's own card beside it. In the
 // Mac app that rail is the window's sidebar, in Lounge mode
@@ -518,9 +519,11 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const rows = room?.rows ?? [];
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
-  // A friend who has since left the list is no longer narrowed to.
-  const who = mine.some((f) => f.user.uuid === pickedWho) ? pickedWho : '';
-  const chosen = mine.find((f) => f.user.uuid === who)?.user;
+  // A friend who has since left the list is no longer narrowed to. The
+  // member themselves can be: "You" in the rail.
+  const isMe = pickedWho === currentUser.uuid;
+  const who = isMe || mine.some((f) => f.user.uuid === pickedWho) ? pickedWho : '';
+  const chosen = isMe ? currentUser : mine.find((f) => f.user.uuid === who)?.user;
   const shown = narrowed(rows, who);
 
   return (
@@ -540,6 +543,14 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                   <button type="button" className={who ? 'desk-row' : 'desk-row is-on'} aria-pressed={!who} onClick={() => setWho('')}>
                     <span className="desk-row-name">All friends</span>
                     <span className="desk-count">{mine.length}</span>
+                  </button>
+                </li>
+                {/* The member's own: what they did, as their friends see it. */}
+                <li className="room-friend-item">
+                  <Face user={currentUser} />
+                  <button type="button" className={isMe ? 'desk-row room-friend room-me is-on' : 'desk-row room-friend room-me'} aria-pressed={isMe} onClick={() => setWho(isMe ? '' : currentUser.uuid)}>
+                    <span className="room-friend-gap" aria-hidden="true" />
+                    <span className="desk-row-name">You</span>
                   </button>
                 </li>
                 {mine.map(({ user }) => (
@@ -584,17 +595,17 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
         <section className="desk-main" aria-label="The Lounge" hidden={Boolean(jacket)}>
           {DESKTOP && finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
           {titled && !(jacket && jacketTitled) && (
-            <InWay><h2 className="desk-main-title">{chosen && !jacket ? chosen.display_name : 'Lounge'}{chosen && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
+            <InWay><h2 className="desk-main-title">{chosen && !jacket ? (isMe ? 'You' : chosen.display_name) : 'Lounge'}{chosen && !isMe && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
           {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
-            <p className="room-empty">The Lounge shows your friends’ activities.</p>
+            <p className="room-empty">The Lounge shows your friends’ activities, and your own as they see them.</p>
           )}
           {room && room.friend_count > 0 && rows.length === 0 && (
-            <p className="room-empty">Your friends have been quiet this month. Start a thread above, or select something in a paper and send it here.</p>
+            <p className="room-empty">You and your friends have been quiet this month. Start a thread above, or select something in a paper and send it here.</p>
           )}
           {rows.length > 0 && (
             <>

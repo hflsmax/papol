@@ -38,15 +38,17 @@ export function desktopModes({ mode, nookPath = '/', roomNews = false }) {
 
 // The Lounge's rail as sidebar rows: whose news. A row
 // narrows the Lounge, and leads there from wherever the member is.
-function loungeNavigation({ route, lounge, friends = [], sent = [], onPick }) {
+function loungeNavigation({ user: me, route, lounge, friends = [], sent = [], onPick }) {
   const inRoom = route.page === 'room';
-  const who = friends.some((f) => f.user.uuid === lounge.who) ? lounge.who : '';
+  const who = lounge.who === me.uuid || friends.some((f) => f.user.uuid === lounge.who) ? lounge.who : '';
   return [
     {
       label: 'Friends',
       find: true,
       items: [
         { key: 'friends', label: 'All friends', glyph: 'room', active: inRoom && !who, count: friends.length, onSelect: () => onPick({ who: '' }) },
+        // The member's own: what they did, as their friends see it.
+        { key: 'me', label: 'You', person: me, active: inRoom && who === me.uuid, onSelect: () => onPick({ who: who === me.uuid ? '' : me.uuid }) },
         ...friends.map(({ user }) => ({
           key: `friend:${user.uuid}`,
           label: user.display_name,
@@ -99,7 +101,7 @@ export function desktopNavigation({
     ],
   };
   if (mode === 'lounge' && lounge) {
-    return [...loungeNavigation({ route, lounge, friends, sent, onPick: onPickLounge }), papol];
+    return [...loungeNavigation({ user, route, lounge, friends, sent, onPick: onPickLounge }), papol];
   }
   const browsing = isBrowsing(route, user);
   const at = (key) => browsing && listing === key;

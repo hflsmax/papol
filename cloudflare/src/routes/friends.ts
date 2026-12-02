@@ -52,8 +52,18 @@ export function friendsOf(user: string): string {
 // expression for the reader's uuid. The rule a project follows
 // (inProject), with friendship where the project stood.
 export function friendSees(reader: string): string {
+  return shownTo(`d.user_uuid IN ${friendsOf(reader)}`);
+}
+
+// Whether dig `d` is one of `writer`'s own that their friends see: the
+// same rule, asked of the writer.
+export function friendsSeeOf(writer: string): string {
+  return shownTo(`d.user_uuid = ${writer}`);
+}
+
+function shownTo(whose: string): string {
   return `(d.project_uuid IS NULL AND d.board_item_uuid IS NULL AND d.paper_sha256 IS NOT NULL
-    AND d.user_uuid IN ${friendsOf(reader)}
+    AND ${whose}
     AND ${writingShown("d.user_uuid", "d.paper_sha256")}
     AND (d.annotation_uuid IS NULL OR EXISTS (SELECT 1 FROM annotations la
       WHERE la.uuid = d.annotation_uuid AND la.paper_sha256 = d.paper_sha256 AND la.deleted_at IS NULL AND la.kind != 'note')))`;
