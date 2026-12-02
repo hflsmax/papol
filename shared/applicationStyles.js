@@ -206,11 +206,15 @@ ${commonStyles}
 /* Read is the one action in a word: as tall as the glyphs beside it. */
 .paper-jacket .paper-actions .read-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; height: 34px; padding: 0 var(--space-4); }
 .paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* The pin and the bin sit beside the paper's title, in the bar on the web
-   and in the pane on the Mac: they are about the paper, not one of the
-   things done with it. */
-#way-slot:has(> .title-tools) { flex-wrap: nowrap; }
-#way-slot > .title-tools { margin-left: auto; align-self: center; }
+/* The pin and the bin are about the paper, not one of the things done with
+   it. On the web they end the DOI's line in the jacket, so the title on
+   the bar has the whole width; the DOI breaks inside itself before it
+   pushes them off. On the Mac they sit beside the title in the pane. */
+.doi-line { flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
+.doi-line > .doi { min-width: 0; overflow-wrap: anywhere; }
+.doi-line > .title-tools { margin: -6px -6px -6px auto; }
+/* With no DOI they end the row of actions instead. */
+.paper-actions-row > .title-tools { margin: 0 -6px 0 auto; }
 .title-tools { flex: none; gap: var(--space-1); }
 .title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
@@ -2585,11 +2589,9 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  /* The pin and the bin end the DOI's line, so the title above has the
-     whole width; the DOI breaks inside itself before it pushes them off. */
-  .doi-line { flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
-  .doi-line > .doi { min-width: 0; overflow-wrap: anywhere; }
-  .doi-line > .title-tools { margin: -6px -10px -6px auto; gap: 0; }
+  .doi-line > .title-tools { margin-right: -10px; gap: 0; }
+  /* With no DOI they have a line of their own over the actions, at its end. */
+  .paper-actions-row > .title-tools { order: -1; flex: 1 1 100%; justify-content: flex-end; margin: -6px -10px -10px 0; gap: 0; }
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
      title, one over the other. */
   .detail-title-row > .title-tools { flex-direction: column; gap: 0; }

@@ -58,7 +58,7 @@ const papers = [
   },
   {
     sha256: P_ERROR, title: 'Error dynamics in adaptive optics loops', authors: "[\"L. Chen\", \"M. Patel\"]",
-    journal: 'Optics Letters', year: 2024, doi: null, added_by: me, added_at: daysAgo(3), is_new: false, in_my_nook: true,
+    journal: 'Optics Letters', year: 2024, doi: '10.1364/OL.512345', added_by: me, added_at: daysAgo(3), is_new: false, in_my_nook: true,
     users: [
       { user: ana, thought: 'Section 3 is where our model breaks.' },
       { user: me, thought: 'The clearest account of why the loop lags.' },
