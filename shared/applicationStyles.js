@@ -4360,6 +4360,8 @@ a.button:hover {
   width: 100%;
   padding: 8px 12px;
   border-radius: var(--radius);
+  /* The size of the words that will take its place. */
+  font-size: var(--fs-md);
   text-align: left;
 }
 
