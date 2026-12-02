@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linkSelection, plainWords, prefixLines, wrapSelection } from '../../shared/markdownFormat.js';
+import { linkSelection, plainWords, prefixLines, shortLink, wrapSelection } from '../../shared/markdownFormat.js';
 
 test('a mark wraps the selection, and comes off when pressed again', () => {
   const bold = wrapSelection({ text: 'the gain halves', start: 4, end: 8 }, '**');
@@ -31,4 +31,14 @@ test('a link takes the selection as its words, or as its address when it is one'
 test('a title is the words with their marks off', () => {
   assert.equal(plainWords('Split a **poster session**? See [the call](https://x.test/a_b).\n\n- one\n- *two*\n> `three` ~~four~~'), 'Split a poster session? See the call. one two three four');
   assert.equal(plainWords('snake_case_name and 2 * 3 * 4'), 'snake_case_name and 2 * 3 * 4');
+});
+
+test('a link with a card is written as its site and the start of the rest', () => {
+  assert.equal(shortLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.equal(shortLink('https://x.com/txyyss/status/2128019908831359211'), 'x.com/txyyss/status/212801…');
+  assert.equal(shortLink('https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l'), 'bsky.app/profile/bsky.app/pos…');
+  assert.equal(shortLink('https://papol.io/projects/join/e1FDVpCujW'), 'papol.io/projects/join/e1FDVp…');
+  assert.equal(shortLink('https://vimeo.com/76979871/'), 'vimeo.com/76979871');
+  assert.equal(shortLink('https://example.org'), 'example.org');
+  assert.equal(shortLink('not a link'), 'not a link');
 });

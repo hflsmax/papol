@@ -44,6 +44,8 @@ import ThreadComposer, { FileGlyph } from './ThreadComposer';
  * A link in what was said is shown under the words that carry it as the
  * page it leads to describes itself: a post on X or Bluesky, a video, an
  * article, with its site, title, first lines and picture (LinkCards).
+ * Its address in the words is then written short, the whole of it shown
+ * on resting there; a link with no card keeps its address as written.
  *
  * A thread lives in the Lounge alone, so Back always leads there.
  */
@@ -148,7 +150,7 @@ function Said({ user, at, mine, words, files = [], links = [], mentions = [], pe
         )}
       </p>
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} />}
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
