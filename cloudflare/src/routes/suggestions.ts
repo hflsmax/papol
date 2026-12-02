@@ -1,5 +1,4 @@
-// People to ask: whom Papol suggests a user befriend, in the Lounge and
-// in the weekly email (jobs/suggestions.ts).
+// People to ask: whom Papol suggests a user befriend, in the Lounge.
 //
 // In the Lounge anyone may be suggested: a handful of users drawn by lot,
 // so the room has someone to ask from a user's first visit. The lot is
@@ -7,8 +6,7 @@
 // is likelier to come up than a stranger, though a stranger still may.
 // It is drawn afresh each time it is asked, so somebody else may stand
 // there at the next visit. What two users share is said beside a name where there is
-// any: a project both are in, and friends they have in common. The email
-// is made only of those, the likeliest first: it names people for a reason.
+// any: a project both are in, and friends they have in common.
 // Of the friends in common only how many is said, never who: nobody is
 // shown another user's friends (routes/friends.ts), and a count gives
 // away the least of them that a suggestion can.
@@ -18,7 +16,8 @@
 // (asked, declined or taken back), or whom the user said Not interested
 // to. So someone asked from the Lounge leaves it at once, as someone sent
 // away does, and the next draw fills their place. A suggestion is not kept;
-// friend_suggestions keeps only that no, and whom the email already named.
+// friend_suggestions keeps only that no (and, in `mailed_at`, whom an
+// email named while Papol sent one of suggestions).
 
 import { currentUser } from "../auth";
 import { all, now, one, statement, type Row } from "../db";
@@ -81,9 +80,8 @@ export function lotOf(seed: string, themUuid: string, weight: number): number {
 // by weighted lot, whatever they share. Every
 // call is a draw of its own unless a `seed` is given, which names one.
 // Without it they are those who share something, the likeliest first: a
-// shared project counts for more than a friend in common. `unmailed`
-// leaves out whomever the email already named to them.
-export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN, unmailed = false, anyone = false, seed = crypto.randomUUID() } = {}): Promise<Suggestion[]> {
+// shared project counts for more than a friend in common.
+export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN, anyone = false, seed = crypto.randomUUID() } = {}): Promise<Suggestion[]> {
   let people = await all<Row>(env.DB,
     `WITH mine(uuid) AS ${friendsOf("?1")}, friend_hits AS (
        SELECT CASE WHEN f.asker_uuid = mine.uuid THEN f.asked_uuid ELSE f.asker_uuid END AS user_uuid, count(DISTINCT mine.uuid) AS n
@@ -102,7 +100,7 @@ export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN
        AND NOT EXISTS (SELECT 1 FROM friendships f
          WHERE (f.asker_uuid = ?1 AND f.asked_uuid = u.uuid) OR (f.asker_uuid = u.uuid AND f.asked_uuid = ?1))
        AND NOT EXISTS (SELECT 1 FROM friend_suggestions fs
-         WHERE fs.user_uuid = ?1 AND fs.suggested_uuid = u.uuid AND (fs.hidden_at IS NOT NULL${unmailed ? " OR fs.mailed_at IS NOT NULL" : ""}))
+         WHERE fs.user_uuid = ?1 AND fs.suggested_uuid = u.uuid AND fs.hidden_at IS NOT NULL)
      ORDER BY 3 * coalesce(jh.n, 0) + coalesce(fh.n, 0) DESC, lower(u.display_name), u.uuid LIMIT ?2`,
     userUuid, anyone ? -1 : limit);
   if (anyone) {
@@ -134,8 +132,7 @@ export function suggestionRoutes(router: Router) {
     return json(await suggestionsFor(env, me.uuid, { anyone: true }));
   });
 
-  // Not interested: they are not suggested to this user again, here or by
-  // email. Nobody is told, and they can still be found and asked.
+  // Not interested: they are not suggested to this user again. Nobody is told, and they can still be found and asked.
   router.on("DELETE", "/api/friends/suggestions/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const them = UUID.test(params.uuid) ? params.uuid.toLowerCase() : refuse(404, "User not found");

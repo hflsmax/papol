@@ -19,11 +19,8 @@ const EVERY = ['now', 'daily', 'weekly', 'never'];
 const SCHEDULED = ['daily', 'weekly', 'never'];
 const EMAILS = [
   ['lounge_activity', 'Lounge activity', SCHEDULED],
-  ['friend_dig', 'Friends’ digs on papers in your nook', EVERY],
-  ['dig_reply', 'Replies in digs you wrote or posted in', EVERY],
-  ['mention', 'A friend mentions you in a thread', EVERY],
+  ['thread_activity', 'Activity in threads you’re involved in', EVERY],
   ['friend_request', 'Friend requests', EVERY],
-  ['friend_suggestions', 'Friend suggestions', SCHEDULED],
   ['feedback_report', 'Feedback reports', EVERY],
 ];
 

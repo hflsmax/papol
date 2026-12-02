@@ -6,7 +6,6 @@ import { json, Router } from "./http";
 import { consume, sweep, type Wakeup } from "./jobs/run";
 import { DAILY_CRON, queueDigests, WEEKLY_CRON } from "./jobs/digests";
 import { queueLoungeNews } from "./jobs/lounge";
-import { queueSuggestions } from "./jobs/suggestions";
 import { accountRoutes } from "./routes/account";
 import { activityRoutes } from "./routes/activity";
 import { userStateRoutes } from "./routes/userStates";
@@ -106,14 +105,13 @@ export default {
   },
 
   // Every two minutes, what nobody was woken for; once a day, the emails
-  // sent daily (held emails, people to ask, the Lounge's news); and on
+  // sent daily (held emails, the Lounge's news); and on
   // Sunday evening, those sent weekly, as jobs the sweep's own machinery
   // runs.
   async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
     if (controller.cron === DAILY_CRON || controller.cron === WEEKLY_CRON) {
       const weekly = controller.cron === WEEKLY_CRON;
       await queueDigests(env, weekly);
-      await queueSuggestions(env, weekly);
       await queueLoungeNews(env, weekly);
     } else await sweep(env);
   },

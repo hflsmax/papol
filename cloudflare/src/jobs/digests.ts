@@ -18,7 +18,7 @@
 // who since chose "now" is sent what was waiting.
 //
 // The job writes to a chunk of users, in uuid order, and queues the next
-// chunk after itself, as the suggestions job does. Rows are deleted once
+// chunk after itself. Rows are deleted once
 // the batch is sent; a job that died between the two is taken up again
 // and may send the same twice, where the other order would lose them.
 
