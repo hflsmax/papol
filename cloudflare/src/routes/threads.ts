@@ -28,6 +28,7 @@ import { blobKey, boardFileKey, DIGEST, fileUrl, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
+import { linkPicture, linkPreviews, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { friendsOf, notice, PERSON, userLiteral } from "./friends";
@@ -159,11 +160,11 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 }
 
 // A file's bytes go when nothing names its digest any more: no card on a
-// board, no thread's picture, no thread's attachment.
+// board, no thread's picture, no thread's attachment, no link's picture.
 export async function dropUnnamedFiles(env: Env, digests: string[]) {
   for (const sha256 of new Set(digests)) {
     if (!DIGEST.test(sha256)) continue;
-    if (await one(env.DB, "SELECT 1 FROM board_items WHERE sha256 = ?1 UNION ALL SELECT 1 FROM threads WHERE picture_sha256 = ?1 UNION ALL SELECT 1 FROM thread_files WHERE sha256 = ?1 LIMIT 1", sha256)) continue;
+    if (await one(env.DB, "SELECT 1 FROM board_items WHERE sha256 = ?1 UNION ALL SELECT 1 FROM threads WHERE picture_sha256 = ?1 UNION ALL SELECT 1 FROM thread_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM link_previews WHERE picture_sha256 = ?1 LIMIT 1", sha256)) continue;
     await env.FILES.delete(boardFileKey(blobKey(sha256)));
   }
 }
@@ -315,6 +316,38 @@ export function threadRoutes(router: Router) {
   router.on("GET", "/api/threads/:uuid", async ({ request, env, params }) => {
     return answer(env, params.uuid, await currentUser(request, env));
   });
+
+  // The links in what was said in a thread the reader sees, each as the
+  // page it leads to describes itself (linkPreview.ts): by what carries
+  // it, the thread's uuid for its starter's words, else the reply's. Asked
+  // for apart from the thread, which is not kept waiting on other sites;
+  // the links are the thread's own, so nobody has a page read by naming it.
+  // A link to Papol itself (an invitation to a project, a paper) is said
+  // from what Papol holds.
+  router.on("GET", "/api/threads/:uuid/link-previews", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const thread = await seenThread(env, params.uuid, me);
+    const uuid = String(thread.thread_uuid);
+    const said: [string, string[]][] = [[uuid, linksIn(thread.words as string | null)]];
+    for (const reply of (await repliesOf(env, [uuid])).get(uuid) ?? []) said.push([String(reply.reply_uuid), linksIn(reply.body as string)]);
+    // A link to Papol itself is said from here, and is never fetched.
+    const here = new Set([new URL(request.url).origin, new URL(await siteUrl(env)).origin]);
+    const written = [...new Set(said.flatMap(([, links]) => links))];
+    const read: Map<string, LinkPreview> = await linkPreviews(env, written.filter((link) => !ownLink(link, here)));
+    for (const link of written.filter((each) => ownLink(each, here))) {
+      const own = await ownLinkPreview(env, link);
+      if (own) read.set(link, own);
+    }
+    const previews: Record<string, unknown[]> = {};
+    for (const [on, links] of said) {
+      const found = links.flatMap((link) => read.get(link) ?? []);
+      if (found.length) previews[on] = found;
+    }
+    return json({ previews });
+  });
+
+  // A link's picture, where the bucket has no address of its own.
+  router.on("GET", "/api/link-pictures/:sha256", async ({ env, params }) => linkPicture(env, params.sha256));
 
   // Reply in a thread the reader sees.
   router.on("POST", "/api/threads/:uuid/replies", async ({ request, env, params }) => {

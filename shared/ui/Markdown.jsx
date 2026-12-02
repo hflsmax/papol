@@ -1,5 +1,6 @@
 import React from 'react';
 import { appPath } from '../appUrls.js';
+import { shortLink } from '../markdownFormat.js';
 import { mentionPattern } from '../mentions.js';
 
 // A small Markdown subset for the prose a user writes — summaries and
@@ -33,9 +34,9 @@ const inlineRe = (named) =>
     'g'
   );
 
-const link = (href, label, key) =>
+const link = (href, label, key, title) =>
   SAFE_HREF.test(href) ? (
-    <a key={key} href={href} target="_blank" rel="noopener noreferrer">
+    <a key={key} href={href} title={title} target="_blank" rel="noopener noreferrer">
       {label}
     </a>
   ) : (
@@ -83,7 +84,9 @@ function renderInline(text, key, ctx) {
     else if (m[6] !== undefined)
       out.push(<del key={k}>{renderInline(m[6], k, ctx)}</del>);
     else if (m[8] !== undefined) out.push(link(m[8], renderInline(m[7], k, ctx), k));
-    else if (m[9] !== undefined) out.push(link(m[9], m[9], k));
+    // An address with a card under the words is written short: the card
+    // says what it leads to, and resting on it shows the whole of it.
+    else if (m[9] !== undefined) out.push(ctx?.short?.has(m[9]) ? link(m[9], shortLink(m[9]), k, m[9]) : link(m[9], m[9], k));
     else if (m[10] !== undefined)
       out.push(<a key={k} className="md-mention" href={appPath(`/u/${ctx.people.get(m[10].slice(1))}`)}>{m[10]}</a>);
     last = m.index + m[0].length;
@@ -242,10 +245,13 @@ function renderBlocks(blocks, key, bare = false, ctx = null) {
 
 // `mentions` are the people the words name ({ uuid, name }), where the
 // words are ones that can name people: a thread in the Lounge.
-export default function Markdown({ text, className, mentions }) {
+// `shortLinks` are the addresses written short: the links a card under
+// the words already describes.
+export default function Markdown({ text, className, mentions, shortLinks }) {
   if (!text) return null;
   const named = mentions?.length ? mentionPattern(mentions.map((m) => m.name)) : null;
-  const ctx = named ? { named, people: new Map(mentions.map((m) => [m.name, m.uuid])) } : null;
+  const short = shortLinks?.length ? new Set(shortLinks) : null;
+  const ctx = named || short ? { named, people: new Map((mentions ?? []).map((m) => [m.name, m.uuid])), short } : null;
   const blocks = parseBlocks(String(text).replace(/\r\n?/g, '\n').split('\n'));
   return (
     <div className={className ? `md ${className}` : 'md'}>

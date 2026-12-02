@@ -334,6 +334,21 @@ let suggestionsNow = suggestionState();
 // A clip as a reader cuts one from a page: a figure with its caption,
 // drawn here so the pictures need no file.
 const CLIP = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="620" height="330" viewBox="0 0 620 330"><rect width="620" height="330" fill="#fff"/><g stroke="#222" stroke-width="1.2" fill="none"><path d="M70 30v220h500"/><path d="M70 60c80 4 120 40 170 90s110 78 330 84" stroke="#1f4e79" stroke-width="2.2"/><path d="M70 60c90 10 150 70 210 120s120 56 290 60" stroke="#b5552d" stroke-width="2.2" stroke-dasharray="7 5"/></g><g font-family="Times New Roman, serif" font-size="13" fill="#222"><text x="300" y="275">Temporal frequency (Hz)</text><text transform="translate(40 190) rotate(-90)">Rejection (dB)</text><text x="430" y="70" fill="#1f4e79">integrator</text><text x="430" y="90" fill="#b5552d">predictive, 40 frames</text><text x="70" y="312" font-size="12.5"><tspan font-weight="bold">Figure 4.</tspan> Rejection transfer functions measured on sky for the two controllers.</text></g></svg>`)}`;
+// The links in a thread as each platform's own embedding service
+// describes them: a post is headed by its writer with its words under, a
+// video by its title with whose it is. The words are the platforms' own
+// answers (read 2026-12-02; X's is as its documentation gives one); the
+// pictures are drawn here, so the fixture needs no file.
+const still = (ground, mark) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><rect width="480" height="360" fill="${ground}"/><circle cx="240" cy="180" r="46" fill="rgb(0 0 0 / .55)"/><path d="M226 156v48l40-24z" fill="${mark}"/></svg>`)}`;
+const LINKS = [
+  { url: 'https://x.com/jack/status/20', site: 'X', title: 'jack (@jack)', description: 'just setting up my twttr', author: null, picture_url: null },
+  { url: 'https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', site: 'Bluesky', title: 'Bluesky (@bsky.app)', description: '👋 Bluesky is an open social network that gives creators independence from platforms, developers the freedom to build, and users a choice in their experience. We\u2019re so excited to have you here!\n\nWe share Bluesky updates & news from this account. A quick orientation thread: 🧵✨', author: null, picture_url: null },
+  { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', site: 'YouTube', title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', description: null, author: 'Rick Astley', picture_url: still('#7d8ea3', '#fff') },
+  { url: 'https://vimeo.com/76979871', site: 'Vimeo', title: 'The New Vimeo Player (You Know, For Videos)', description: 'It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player. Here\u2019s a quick rundown of some of the coolest new features:\n\n\u2022 Lightning fast playback\n\u2022 Redesigned Share screen', author: 'Vimeo', picture_url: still('#1c2a3a', '#19b7ea') },
+  // Papol's own links: an invitation to the fixture project, and a paper.
+  { url: 'https://papol.io/projects/join/Ab3dE5gH7j', kind: 'invitation', site: 'Papol', title: 'Adaptive optics control', description: 'Kept by Dana Okafor · 4 members', author: null, picture_url: null },
+  { url: `https://papol.io/paper/${P_SURVEY.slice(0, 32)}`, kind: 'paper', site: 'Papol', title: 'A survey of predictive control for telescopes', description: 'S. Olsen · 2023 · Annual Review of Astronomy and Astrophysics', author: null, picture_url: null },
+];
 const threadState = () => [
   {
     uuid: 'e2b2c3d4-0000-4000-8000-000000000070', user: ana, is_mine: false, paper_sha256: P_SURVEY, page: 7, y: 0.42, mark: 'W1s3LDAuMTMsMC44NywwLjQyLDAuMDIxXV0=', box: null,
@@ -358,7 +373,9 @@ const threadState = () => [
     excerpt: null, picture_url: null, words: 'Who is going to the adaptive optics meeting in June? I could use someone to split a **poster session** with. Draft and abstract attached:\n\n- the figure is the one from our last run\n- the abstract is due on the 12th', created_at: hoursAgo(50),
     files: [{ uuid: 'e2b2c3d4-0000-4000-8000-000000000101', name: 'poster-figure.png', mime: 'image/png', size: 184320, is_picture: true, url: CLIP }, { uuid: 'e2b2c3d4-0000-4000-8000-000000000102', name: 'abstract-draft.pdf', mime: 'application/pdf', size: 412877, is_picture: false, url: '/thread-files/e2b2c3d4-0000-4000-8000-000000000102' }],
     replies: [
-      { uuid: 'e2b2c3d4-0000-4000-8000-000000000079', user: ben, body: 'Me, if the travel money comes through.', created_at: hoursAgo(47), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000079', user: ben, body: 'Me, if the travel money comes through. Two posts to try the cards on: https://x.com/jack/status/20 and https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', created_at: hoursAgo(47), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-00000000007a', user: ana, body: 'And two videos, one from each place: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nhttps://vimeo.com/76979871', created_at: hoursAgo(44), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-00000000007b', user: me, body: `If you come, join the project first: https://papol.io/projects/join/Ab3dE5gH7j and skim https://papol.io/paper/${P_SURVEY.slice(0, 32)} on the way.`, created_at: hoursAgo(40), is_mine: true },
     ],
   },
   {
@@ -472,6 +489,16 @@ function answer(method, path, search, sent = {}) {
   if (read) {
     const thread = threadsNow.find((t) => t.uuid === read[1]);
     return thread ? { ...thread, paper: thread.paper_sha256 ? paperOut(papers.find((p) => p.sha256 === thread.paper_sha256)) : null, mentionable: [ana, ben] } : undefined;
+  }
+  // The links in what was said in a thread, as their pages describe themselves.
+  const linked = method === 'GET' && path.match(/^\/threads\/([0-9a-f-]{36})\/link-previews$/);
+  if (linked) {
+    const previews = {};
+    for (const said of [threadsNow.find((t) => t.uuid === linked[1]), ...(threadsNow.find((t) => t.uuid === linked[1])?.replies ?? [])]) {
+      const found = LINKS.filter((link) => (said?.words ?? said?.body ?? '').includes(link.url));
+      if (found.length) previews[said.uuid] = found;
+    }
+    return { previews };
   }
   // A reply in a thread, a reply taken back, a thread removed.
   const replying = method === 'POST' && path.match(/^\/threads\/([0-9a-f-]{36})\/replies$/);
