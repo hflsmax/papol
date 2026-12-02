@@ -539,7 +539,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       // Someone else's clip is a view they cut and placed. It is theirs to
       // move, so here it is simply part of the page — picked out, with a
       // project on, only to say whose it is.
-      title={telescope ? undefined : readOnly ? (clip.user ? `${clip.user.display_name}’s clipped view` : 'A clipped view of this paper') : 'Drag clipped view'}
+      title={!telescope && readOnly && clip.user ? `${clip.user.display_name}’s clipped view` : undefined}
       onPointerDown={readOnly && !telescope ? undefined : (event) => begin(event, 'move')}
       onPointerMove={readOnly && !telescope ? undefined : move}
       onPointerUp={readOnly && !telescope ? undefined : finish}

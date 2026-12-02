@@ -2172,7 +2172,6 @@ export default function BoardPage({ boardUuid, onHome, homeHref }) {
               >
                 <div className="board-staging-card-head">
                   <span className={`board-staging-kind ${item.kind}`}>{item.kind === 'image' ? 'Clip' : 'Excerpt'}</span>
-                  <span className="board-staging-drag" aria-hidden="true">Drag to place</span>
                 </div>
                 {item.kind === 'image' && imageUrls[item.uuid]
                   ? <img src={imageUrls[item.uuid]} alt="Clipped paper content" draggable="false" />
@@ -2275,7 +2274,7 @@ export default function BoardPage({ boardUuid, onHome, homeHref }) {
             : <p className={`board-youtube-description${item.content ? '' : ' empty'}`} style={{ textAlign: item.text_align }} onPointerDown={prepareCardTextPointerDown} onClick={(event) => { if (!board.can_edit) return; if (event.shiftKey || event.metaKey || event.ctrlKey) { setSelectedItems(mergeSelection(selectedItems, [item.uuid], selectionMode(event))); return; } setSelectedItems([]); setSelectedBooklet(null); setDescriptionDraft(item.content || ''); setEditingDescription(item.uuid); }}>{item.content || 'Add description'}</p>)}
           {['excerpt', 'image'].includes(item.kind) && item.source_url && <a className="board-excerpt-source" href={item.source_url} target="_blank" rel="noreferrer" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { if (!DESKTOP || !localViewerBacklink(item.source_url, appPath)) return; event.preventDefault(); openSource(item.source_url); }}><PaperTitle title={item.source_label || 'Open source'} /></a>}
           </div>
-          {board.can_edit && <button className="board-resize-handle" aria-label="Resize card" title="Resize card" onPointerDown={(event) => startResize(event, item)} />}
+          {board.can_edit && <button className="board-resize-handle" aria-label="Resize card" onPointerDown={(event) => startResize(event, item)} />}
         </article>)}
       </div>
     </main>
