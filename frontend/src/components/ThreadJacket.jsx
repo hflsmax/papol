@@ -88,8 +88,10 @@ function Attached({ files }) {
 }
 
 // The links in something said, each as its page describes itself: the
-// site and whose it is, a title, a line or two, and its picture if it
-// names one: a post headed by its writer, a video by its title. The
+// site and whose it is with a title on one line, its first words on two
+// more, and its picture, if it names one, as a thumbnail: a post headed by
+// its writer, a video by its title. Set small behind a rule, as an aside
+// to the talk. The
 // whole card is the link. The picture is one Papol keeps, so opening a
 // thread sends the reader's browser nowhere else.
 // What a link to Papol itself leads to, as its card says it: Papol says
@@ -109,8 +111,10 @@ function LinkCards({ links }) {
           <li key={link.url}>
             <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
               <span className="link-card-text">
-                <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
-                <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
+                <span className="link-card-head">
+                  <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
+                  <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
+                </span>
                 {link.description && <span className="link-card-description">{link.description}</span>}
               </span>
               {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}

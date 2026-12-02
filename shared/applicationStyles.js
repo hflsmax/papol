@@ -6090,22 +6090,28 @@ ${talkStyles}
 .thread-attached-pictures.is-one img { height: auto; max-height: 26rem; object-fit: contain; }
 .thread-attached-files a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.4 var(--font-ui); text-decoration: none; }
 .thread-attached-files a:hover, .thread-attached-files a:focus-visible { border-color: var(--accent); color: var(--accent); }
-/* A link in what was said, as the page it leads to describes itself: the
-   site, a title, a line or two, and its picture beside them. */
-.thread-links { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
-.link-card { display: flex; max-width: 36rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); text-decoration: none; }
-.link-card:hover, .link-card:focus-visible { border-color: var(--accent); }
-.link-card:hover .link-card-title, .link-card:focus-visible .link-card-title { color: var(--accent); }
-.link-card-text { display: grid; flex: 1; align-content: start; gap: 2px; min-width: 0; padding: 9px 12px 10px; font: 400 var(--fs-sm)/1.45 var(--font-ui); }
+/* A link in what was said, as the page it leads to describes itself. A
+   card is an aside to the talk and is set as one: small type behind a
+   rule down its leading edge, as a quotation is, with no box of its own.
+   One line says the site and the title, two more its first words, and a
+   picture is a thumbnail beside them, so a card stands no taller than the
+   line or two of talk that carries it. */
+.thread-links { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.link-card { display: flex; align-items: center; gap: 10px; max-width: 30rem; padding: 1px 0 1px 10px; border-left: 2px solid var(--line-strong); color: var(--ink-soft); text-decoration: none; }
+.link-card:hover, .link-card:focus-visible { border-left-color: var(--accent); }
+.link-card:hover .link-card-title, .link-card:focus-visible .link-card-title { color: var(--accent); text-decoration: underline; }
 /* A link to Papol itself: marked as Papol's own down its leading edge. */
-.link-card.is-own { border-left: 3px solid var(--accent); }
-.link-card-site { overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
-.link-card-title, .link-card-description { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.link-card-title { -webkit-line-clamp: 2; font-weight: 600; }
-.link-card-description { -webkit-line-clamp: 3; color: var(--ink-soft); white-space: pre-line; }
-.link-card-picture { position: relative; flex: none; width: 9rem; min-height: 6rem; border-left: 1px solid var(--line); background: #fff; }
-.link-card-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-@media (max-width: 520px) { .link-card-picture { width: 5.5rem; } }
+.link-card.is-own { border-left-color: var(--accent); }
+.link-card-text { display: grid; flex: 1; gap: 1px; min-width: 0; font: 400 var(--fs-xs)/1.45 var(--font-ui); }
+.link-card-head { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* With no words under it, the title has their two lines. */
+.link-card-head:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: normal; }
+.link-card-site { color: var(--ink-faint); }
+.link-card-site::after { content: " · "; }
+.link-card-title { color: var(--ink); font-weight: 600; }
+.link-card-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.link-card-picture { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.link-card-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .room-thread-open { display: block; text-decoration: none; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .room-thread-open:hover:not(:disabled) { background: none; }
 .room-thread-open:hover .room-thread-about, .room-thread-open:focus-visible .room-thread-about { color: var(--accent); text-decoration: underline; }
