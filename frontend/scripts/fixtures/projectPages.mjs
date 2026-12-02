@@ -217,6 +217,8 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 export const pinnedNow = new Set();
 // The papers the member has removed from their nook in a picture, by sha256.
 export const removedNow = new Set();
+// Whether the Inbox has shown its lines in this visit: they are read after.
+export const inboxSeen = { yes: false };
 
 const listed = (p, mine = false) => {
   const own = p.users.find((u) => u.user.uuid === ME);
@@ -508,8 +510,12 @@ function answer(method, path, search, sent = {}) {
     else if (method === 'PUT') emailsNow = { ...emailsNow, ...sent.emails };
     return { ...me, is_admin: admin, email: 'dana@example.org', emails: emailsNow };
   }
+  if (path === '/notifications/seen' && method === 'POST') {
+    inboxSeen.yes = true;
+    return { message: 'Notifications seen marked read' };
+  }
   if (path === '/notifications') {
-    const note = (n, content, h, read, more = {}) => ({ uuid: `fa000000-0000-4000-8000-00000000000${n}`, content, created_at: hoursAgo(h), read, kind: null, link: null, actor: null, ...more });
+    const note = (n, content, h, read, more = {}) => ({ uuid: `fa000000-0000-4000-8000-00000000000${n}`, content, created_at: hoursAgo(h), read: read || inboxSeen.yes, kind: null, link: null, actor: null, ...more });
     return {
       notifications: [
         ...(project.asks.length ? [note(7, 'Leo Marsh asks to join Adaptive optics control.', 1, false, { kind: 'project_ask', link: `/project/${PROJECT}`, actor: leo, waiting: true })] : []),

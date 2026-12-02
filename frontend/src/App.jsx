@@ -549,6 +549,9 @@ export default function App({ startupUser = null, startupError = null }) {
       setUnreadCount(0);
       return;
     }
+    // The Inbox reads its own lines by showing them, and says so itself:
+    // a count asked for here could come back after and undo it.
+    if (route.page === 'inbox') return;
     getNotifications()
       .then((d) => setUnreadCount(d.notifications.filter((n) => !n.read).length))
       .catch(() => {});

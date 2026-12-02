@@ -10,6 +10,12 @@ export function markNotificationRead(uuid) {
   return request(`/notifications/${uuid}/read`, { method: 'POST' });
 }
 
+// The Inbox was opened and showed its lines down from this one, the
+// newest: they are read from now on.
+export function markNotificationsSeen(through) {
+  return request('/notifications/seen', { method: 'POST', body: JSON.stringify({ through }) });
+}
+
 export function markNotificationsRead() {
   return request('/notifications/read', { method: 'POST' });
 }

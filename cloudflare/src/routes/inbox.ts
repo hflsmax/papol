@@ -98,6 +98,23 @@ export function inboxRoutes(router: Router) {
     return json({ message: "Notification marked read" });
   });
 
+  // Reading also happens by seeing: opening the Inbox says which line was
+  // the newest it showed, and that line and all before it are read. A
+  // line that came after the list was asked for stays unread.
+  router.on("POST", "/api/notifications/seen", async ({ request, env }) => {
+    const user = await currentUser(request, env);
+    const data = await readJson<Row>(request);
+    const check = validate.checking();
+    const through = check.string("through", data.through, { min: 1, max: 64 });
+    check.done();
+    const newest = await one<{ created_at: string; uuid: string }>(env.DB, "SELECT created_at, uuid FROM notifications WHERE uuid = ? AND user_uuid = ?", through, user.uuid);
+    if (!newest) refuse(404, "Notification not found");
+    await statement(env.DB,
+      "UPDATE notifications SET read = 1 WHERE user_uuid = ? AND read = 0 AND (created_at < ? OR (created_at = ? AND uuid <= ?))",
+      user.uuid, newest.created_at, newest.created_at, newest.uuid).run();
+    return json({ message: "Notifications seen marked read" });
+  });
+
   router.on("POST", "/api/notifications/read", async ({ request, env }) => {
     const user = await currentUser(request, env);
     await statement(env.DB, "UPDATE notifications SET read = 1 WHERE user_uuid = ? AND read = 0", user.uuid).run();

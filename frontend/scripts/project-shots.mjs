@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { ME, P_ERROR, P_SURVEY, PROJECT, held, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
+import { ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -348,6 +348,10 @@ const SHOTS = {
   'you-inbox-reaction': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", then: "return new Promise((done) => setTimeout(() => { [...document.querySelectorAll('.notification-toggle')].find((b) => b.textContent.includes('reacted')).click(); done(true); }, 800));", settled: "document.querySelector('.notification-toggle[aria-expanded=true]')", size: wide },
   // One notification opened in the inbox.
   'you-open': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", then: "return new Promise((done) => setTimeout(() => { const all = document.querySelectorAll('.notification-toggle'); all[all.length - 1].click(); done(true); }, 800));", settled: "document.querySelector('.notification-toggle[aria-expanded=true]')", size: wide },
+  // The Inbox opened a second time: what the first visit showed is read,
+  // on the page and in the count beside the member's name.
+  'you-inbox-again': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", again: '/?shell=web', size: wide },
+  'mac-inbox-again': { path: '/inbox?shell=desktop', ready: "document.querySelector('.notification-item')", again: '/?shell=desktop', size: wide },
   'mac-inbox': { path: '/inbox?shell=desktop', ready: "document.querySelector('.notification-item')", size: wide },
   // The nook while it waits: for the sign-in to be checked, then for its
   // papers.
@@ -434,6 +438,7 @@ try {
     held.clear();
     pinnedNow.clear();
     removedNow.clear();
+    inboxSeen.yes = false;
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);
     uploadReads.as = shot.reads ?? 'known';
     for (const path of shot.hold ?? []) held.add(path);
@@ -441,6 +446,15 @@ try {
     // The Mac shell is remembered per tab, so a web shot says so.
     await browser.navigate(origin + shot.path);
     await browser.waitFor(shot.ready, { timeout: 40_000, what: `${name} to be ready` });
+    // A page left for another and come back to.
+    if (shot.again) {
+      await new Promise((done) => setTimeout(done, 500));
+      await browser.navigate(origin + shot.again);
+      await new Promise((done) => setTimeout(done, 1000));
+      await browser.navigate(origin + shot.path);
+      await browser.waitFor(shot.ready, { timeout: 40_000, what: `${name} to be ready again` });
+      await new Promise((done) => setTimeout(done, 800));
+    }
     for (const path of shot.holdThen ?? []) held.add(path);
     if (shot.then) { await browser.evaluate(shot.then); await new Promise((done) => setTimeout(done, 300)); }
     if (shot.settled) await browser.waitFor(shot.settled, { what: `${name} to settle` });
