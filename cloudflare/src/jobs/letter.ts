@@ -2,7 +2,7 @@
 // forms an email carries: HTML for mail apps that show it (pictures and
 // all, set plainly), and plain text for the ones that don't. Only what a letter uses:
 // headings, paragraphs, **bold**, *italics*, `code`, [links](url),
-// ![pictures](url), bullet lists, --- rules and a line ending in \ for a
+// ![pictures](url), a bare web address (a link too), bullet lists, --- rules and a line ending in \ for a
 // line break. A plain-text announcement is a Markdown one with nothing
 // marked, so it reads as before. The writer is the admin, but every
 // character is escaped anyway: nothing typed can become markup.
@@ -38,7 +38,58 @@ export const STYLE = {
   ul: "margin:0 0 12px;padding-left:22px;",
 };
 
-// Inline marks within one block of text, escaped first.
+// A web address written out bare, in text already escaped: it runs to the
+// next space, bracket or quote. Before it in the pattern, what is passed
+// over whole: a link or picture already made, and code.
+const BARE = /<a\b[^>]*>.*?<\/a>|<img\b[^>]*>|<code\b[^>]*>.*?<\/code>|https?:\/\/[^\s<>]+/gis;
+
+// Where a bare address ends: at an escaped quote or angle bracket, and
+// before the punctuation of the sentence around it. A closing bracket
+// stays only if the address opened it ("…/wiki/Lisp_(language)").
+function addressEnd(found: string): number {
+  let end = found.search(/&(?:quot|lt|gt);/);
+  if (end < 0) end = found.length;
+  for (;;) {
+    const address = found.slice(0, end);
+    const last = address[end - 1];
+    const closes = ({ ")": "(", "]": "[", "}": "{" } as Record<string, string>)[last];
+    if (/&amp;$/.test(address)) end -= 5;
+    else if (/[.,;:!?'*_~’”»…]/.test(last)) end -= 1;
+    else if (closes && address.split(last).length > address.split(closes).length) end -= 1;
+    else return end;
+  }
+}
+
+// Escaped text with every web address in it made a link that can be
+// clicked. Only http and https addresses; everything else stays text.
+export function linked(escaped: string): string {
+  return escaped.replace(BARE, (found) => {
+    if (found[0] === "<") return found;
+    const end = addressEnd(found);
+    const address = found.slice(0, end);
+    if (!/^https?:\/\/[^/?#]/i.test(address)) return found;
+    return `<a href="${address}" style="${STYLE.a}">${address}</a>${found.slice(end)}`;
+  });
+}
+
+// An email written as plain text, as the HTML a mail app shows: the same
+// words and lines, every character escaped, its web addresses links. A
+// line of dashes alone, as between the emails of a digest, is a rule.
+export function textHtml(text: string): string {
+  const body = text.replace(/\r\n?/g, "\n").trim().split(/\n\s*\n/).map((chunk) => {
+    if (/^\s*-{3,}\s*$/.test(chunk)) return `<hr style="${STYLE.hr}">`;
+    const lines = chunk.split("\n").map((line) => {
+      const indent = /^[ \t]*/.exec(line)![0].length;
+      return "&nbsp;".repeat(indent) + linked(escape(line.slice(indent)));
+    });
+    return `<p style="${STYLE.p}">${lines.join("<br>")}</p>`;
+  }).join("\n");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>`
+    + `<body style="${STYLE.body}"><div style="${STYLE.sheet}">${body}</div></body></html>`;
+}
+
+// Inline marks within one block of text, escaped first. An address
+// written out bare is a link too.
 function inline(text: string): string {
   let out = escape(text);
   out = out.replace(PICTURE, (whole, alt, url) =>
@@ -48,7 +99,7 @@ function inline(text: string): string {
   out = out.replace(/`([^`]+)`/g, (_, code) => `<code style="${STYLE.code}">${code}</code>`);
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, "$1<em>$2</em>");
-  return out.replace(/\\\n/g, "<br>").replace(/\n/g, " ");
+  return linked(out).replace(/\\\n/g, "<br>").replace(/\n/g, " ");
 }
 
 type Block = { kind: "h" | "p" | "hr" | "ul" | "img"; level?: number; text?: string; items?: string[] };

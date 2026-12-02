@@ -1,7 +1,7 @@
 // Outgoing email, through Resend's HTTP API.
 //
 // A Worker has no place for an SMTP conversation, so mail is one HTTP
-// call: from, to, subject, text (and HTML, for an announcement), a bearer key. EMAIL_API_URL is Resend's
+// call: from, to, subject, text and HTML, a bearer key. EMAIL_API_URL is Resend's
 // emails endpoint (https://api.resend.com/emails); a batch is posted to
 // its /batch, and the admin page's record of what was sent is read back
 // from the same endpoint, so Resend is the one record of every email.
@@ -11,6 +11,7 @@
 // User-Agent of its own, and Resend refuses a request without one.
 
 import limits from "../../../config/app_limits.json";
+import { textHtml } from "./letter";
 import { JobError } from "./queue";
 
 export interface Mail {
@@ -18,7 +19,9 @@ export interface Mail {
   subject: string;
   body: string;
   // An HTML form of the same message, for mail apps that show it; the
-  // body is always sent too, as its plain text.
+  // body is always sent too, as its plain text. Left out, the body
+  // itself is sent as HTML with its web addresses made links, so a link
+  // in any email can be clicked.
   html?: string;
 }
 
@@ -37,7 +40,7 @@ function emailApi(env: Env, path = "", init: RequestInit = {}): Promise<Response
 }
 
 function outgoing(env: Env, mail: Mail) {
-  return { from: env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.body, ...(mail.html ? { html: mail.html } : {}) };
+  return { from: env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.body, html: mail.html || textHtml(mail.body) };
 }
 
 export async function sendEmail(env: Env, mail: Mail): Promise<void> {

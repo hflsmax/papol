@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { letterHtml, letterText } from "../src/jobs/letter";
+import { escape, letterHtml, letterText, linked, textHtml } from "../src/jobs/letter";
 
 describe("an announcement's Markdown, as an email", () => {
   const letter = [
@@ -54,5 +54,39 @@ describe("an announcement's Markdown, as an email", () => {
 
   it("leaves a plain-text announcement as it was written", () => {
     expect(letterText("Hello,\n\nPapol is live.")).toBe("Hello,\n\nPapol is live.");
+  });
+});
+
+describe("a web address in an email", () => {
+  const a = (url: string, words = url) => `<a href="${url}" style="color:#1a5fb4;">${words}</a>`;
+  const link = (text: string) => linked(escape(text));
+
+  it("is a link, without the punctuation around it", () => {
+    expect(link("See https://papol.io/lounge.")).toBe(`See ${a("https://papol.io/lounge")}.`);
+    expect(link("(at http://papol.io/u/1), then")).toBe(`(at ${a("http://papol.io/u/1")}), then`);
+    expect(link("https://en.wikipedia.org/wiki/Lisp_(language)!")).toBe(`${a("https://en.wikipedia.org/wiki/Lisp_(language)")}!`);
+    expect(link("“https://papol.io/a?b=1&c=2”")).toBe(`“${a("https://papol.io/a?b=1&amp;c=2")}”`);
+  });
+
+  it("cannot become markup, and only a web address is linked", () => {
+    expect(link('https://papol.io/"onmouseover="x" <b>')).toBe(`${a("https://papol.io/")}&quot;onmouseover=&quot;x&quot; &lt;b&gt;`);
+    expect(link("https://papol.io/<script>")).toBe(`${a("https://papol.io/")}&lt;script&gt;`);
+    expect(link("javascript:alert(1) ftp://x.test mailto:a@b.test https://")).toBe("javascript:alert(1) ftp://x.test mailto:a@b.test https://");
+  });
+
+  it("is a link written bare in an announcement, and a Markdown link is left as written", () => {
+    const html = letterHtml("Read https://papol.io/learn, or [https://papol.io](https://papol.io), not `https://code.test`.\n\n**https://papol.io/b**");
+    expect(html).toContain(`Read ${a("https://papol.io/learn")}, or ${a("https://papol.io")}, not <code`);
+    expect(html).toContain(">https://code.test</code>");
+    expect(html).toContain(`<strong>${a("https://papol.io/b")}</strong>`);
+    expect(html.match(/<a /g)).toHaveLength(3);
+  });
+
+  it("is a link in an email written as plain text, which keeps its lines", () => {
+    const html = textHtml("Hi <Ada>,\n\nAda wrote:\n  see https://papol.io/dig/1\n\n----------\n\n— Papol");
+    expect(html).toContain(`<p style="margin:0 0 12px;">Hi &lt;Ada&gt;,</p>`);
+    expect(html).toContain(`Ada wrote:<br>&nbsp;&nbsp;see ${a("https://papol.io/dig/1")}</p>`);
+    expect(html).toContain("<hr ");
+    expect(html).toContain("— Papol</p>");
   });
 });

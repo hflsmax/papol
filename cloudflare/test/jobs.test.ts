@@ -138,11 +138,11 @@ describe("mail", () => {
   const configured = { EMAIL_API_URL: "https://mail.example.test/emails", EMAIL_API_KEY: "key", EMAIL_FROM: "papol@example.test" };
 
   it("sends one job's mail through the email API", async () => {
-    const queued = queueEmail(env.DB, "password_reset", { email: "reader@example.test" }, "Papol: 1 new message today", "Hello");
+    const queued = queueEmail(env.DB, "password_reset", { email: "reader@example.test" }, "Papol: 1 new message today", "Hello: https://papol.io/reset?a=1&b=2.");
     await queued.statement.run();
     emailApi();
     await runOne({ ...env, ...configured } as Env, await claim(env.DB, queued.wake[0], "test") as Job);
-    expect(posted).toEqual([{ from: "papol@example.test", to: ["reader@example.test"], subject: "Papol: 1 new message today", text: "Hello" }]);
+    expect(posted).toEqual([{ from: "papol@example.test", to: ["reader@example.test"], subject: "Papol: 1 new message today", text: "Hello: https://papol.io/reset?a=1&b=2.", html: expect.stringContaining('Hello: <a href="https://papol.io/reset?a=1&amp;b=2" style="color:#1a5fb4;">https://papol.io/reset?a=1&amp;b=2</a>.') }]);
     expect((await job(queued.wake[0])).status).toBe("done");
   });
 
