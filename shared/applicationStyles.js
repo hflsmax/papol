@@ -6153,22 +6153,16 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-thread-about.is-quote { font-style: italic; }
 /* A thread's jacket: the passage it started from set as the page's
    subject, then who sent it, the paper, and everything said. */
-.thread-jacket-title-row { align-items: center; }
-.thread-jacket-title-row .thread-jacket-kind { margin: 0; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; }
-.thread-jacket-title-row .action-glyph { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .thread-jacket-from { margin: var(--space-3) 0 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
 .thread-jacket-from blockquote { margin: 0; color: var(--ink); font: 400 var(--fs-lg)/1.5 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread-jacket-from img { display: block; max-width: 100%; max-height: 28rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .thread-jacket-from blockquote + img { margin-top: var(--space-3); }
-.thread-jacket .thread-jacket-facts { margin: var(--space-3) 0 0 -16px; }
-.thread-jacket-reactions { margin-top: var(--space-2); }
 .room-reactions { margin-left: var(--space-2); }
 .thread-jacket-paper { display: grid; gap: 2px; margin: var(--space-3) 0 0; }
 .thread-jacket-paper-title { color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); }
 .thread-jacket-paper-meta { color: var(--ink-faint); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
 .thread-jacket .paper-actions .button { width: auto; }
-.thread-jacket-said { max-width: 44rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
-.thread-jacket-said.is-all { margin-top: var(--space-3); padding-top: 0; border-top: 0; }
+.thread-jacket-said { max-width: 44rem; margin-top: 0; padding-top: 0; border-top: 0; }
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
@@ -6183,6 +6177,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
 .thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
 .thread-jacket-opening :is(.thread-links, .thread-attached, .reactions) { margin-top: var(--space-3); }
+.thread-jacket-origin { margin-bottom: var(--space-3); }
+.thread-jacket-origin .thread-jacket-from { margin-top: 0; }
+.thread-jacket-origin .paper-actions { margin-top: var(--space-3); }
+.thread-jacket-origin:last-child { margin-bottom: 0; }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
