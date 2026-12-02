@@ -41,8 +41,9 @@ than design tokens.
 Every colour token has a dark value (`darkTokens` in
 `shared/designTokens.js`), and `themedTokens()` writes both: the dark
 values apply when the system is dark and the member has not chosen Light,
-or when they chose Dark (Preferences, Appearance, kept per device in
-`localStorage` by `shared/theme.js`, which sets `data-theme` on `<html>`).
+or when they chose Dark (Preferences, Appearance, or the switch under the
+viewer's gear: one choice, kept per device in `localStorage` by
+`shared/theme.js`, which sets `data-theme` on `<html>`).
 Because only token values change, a rule that uses tokens is themed for
 free; never write a colour that only works on a light ground.
 
@@ -54,9 +55,11 @@ free; never write a colour that only works on a light ground.
   `rgba(var(--accent-rgb), a)`, and a wash of the text colour (a hover)
   `rgba(var(--ink-rgb), a)`, so their opacity holds while their colour
   follows the theme.
-- `--page` is white in both themes: it stands for paper. PDF pages, and the
-  landing page's printed specimen, stay light, as do the highlights, ink,
-  citation washes and anchors drawn on them.
+- `--page` is white in both themes: it stands for paper, and the landing
+  page's printed specimen stays light. The viewer's PDF pages do not: when
+  dark is on show `shared/theme.js` also sets `data-pdf-pages="dark"` on
+  `<html>`, and the viewer's styles draw the paper, and the highlights, ink
+  and washes on it, light on dark.
 - `--accent-band` / `--accent-band-ink` is a band of brand navy across the
   page (the Mac download announcement): navy in both themes.
 - The rare colour that is a component's own (a lesson's picture, a shelf's

@@ -3,9 +3,9 @@ import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
 import { PAPER, PROJECT, viewerServer } from './fixtures/projectViewer.mjs';
 
-// Pictures of the fixture paper with dark pages off and on, for a pull
-// request: the gear's menu that holds the switch, the reader's own marks, a thing picked out, a project's inks, a
-// figure, and each under the dark theme too.
+// Pictures of the fixture paper light and dark, for a pull request: the
+// gear's menu that holds the switch, the reader's own marks, a thing picked
+// out, a project's inks and a figure.
 //
 //   node scripts/dark-pages-shots.mjs <out dir> [name ...]
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 900)))";
@@ -31,10 +31,7 @@ const SHOTS = {
   printed: { path: alone, ready: painted },
   // The tip under the gear, before the reader has been told.
   hint: { path: alone, ready: painted, hint: true, settled: '.dark-pages-tip' },
-  'dark-theme-hint': { path: alone, ready: painted, hint: true, theme: 'dark', settled: '.dark-pages-tip' },
   dark: { path: alone, ready: painted, dark: true },
-  'dark-theme-printed': { path: alone, ready: painted, theme: 'dark' },
-  'dark-theme-dark': { path: alone, ready: painted, dark: true, theme: 'dark' },
   // The gear pressed: the marks, and the switch under them.
   'printed-menu': { path: alone, ready: painted, then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-pages' },
   'dark-menu': { path: alone, ready: painted, dark: true, then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-pages' },
@@ -66,9 +63,8 @@ try {
     await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 2, mobile: false, ...wide });
     await browser.navigate(origin + shot.path);
     await browser.evaluate(`
-      ${shot.dark ? "localStorage.setItem('papol_pdf_pages', 'dark')" : "localStorage.removeItem('papol_pdf_pages')"};
       ${shot.hint ? "localStorage.removeItem('papol_learn_dark_pages')" : "localStorage.setItem('papol_learn_dark_pages', 'seen')"};
-      ${shot.theme ? `localStorage.setItem('papol_theme', '${shot.theme}')` : "localStorage.removeItem('papol_theme')"};
+      ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);
     await browser.navigate(origin + shot.path);
     await browser.waitFor(shot.ready, { timeout: 60_000, what: `${name} to be ready` });

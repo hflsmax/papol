@@ -20,7 +20,7 @@ import { withinSpan } from './selectionInk.js';
 import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import { memberInk } from './project.js';
-import { darkPagesShown, subscribeDarkPages } from '../../shared/theme.js';
+import { darkShown, subscribeTheme } from '../../shared/theme.js';
 import ThingBar from './ThingBar.jsx';
 import DebugLayer from './DebugLayer.jsx';
 import { telescopeHolds } from './telescope.js';
@@ -690,7 +690,7 @@ function PdfPage({
   // What the drawing on show was made for, { doc, scale }: the text layer
   // waits for the first one, and the sharp detail for each.
   const [drawn, setDrawn] = useState(null);
-  const darkPages = useSyncExternalStore(subscribeDarkPages, darkPagesShown, () => false);
+  const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
   // A sharper drawing of the part on screen, over a limited bitmap:
   // { canvas, doc, scale, region }, the region in fractions of the page.
   const detailRef = useRef(null);

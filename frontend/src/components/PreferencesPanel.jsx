@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { updateProfile } from '../../../shared/api/account.js';
-import { chooseDarkPages, chooseTheme, readDarkPages, readTheme } from '../../../shared/theme.js';
+import { chooseTheme, readTheme, subscribeTheme } from '../../../shared/theme.js';
 
 // Every choice a member makes about how Papol behaves for them, in one
 // place: how it looks, who sees and finds them, and how often Papol
@@ -32,8 +32,8 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
   const allOff = mine.every((kind) => emails[kind] === 'never');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [theme, setTheme] = useState(readTheme);
-  const [darkPages, setDarkPages] = useState(readDarkPages);
+  // Also changed under the viewer's gear, perhaps in another tab.
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => 'system');
 
   const keep = async (change) => {
     if (busy) return;
@@ -59,18 +59,9 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
         <h2 className="panel-title" id="preferences-appearance">Appearance</h2>
         <div className="local-setting-row preferences-row">
           <label htmlFor="preference-theme"><strong>Theme</strong></label>
-          <select id="preference-theme" value={theme} onChange={(e) => setTheme(chooseTheme(e.target.value))}>
+          <select id="preference-theme" value={theme} onChange={(e) => chooseTheme(e.target.value)}>
             <option value="system">Same as system</option>
             <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </div>
-        {/* The paper itself, apart from the theme: the viewer's bar has the
-            same switch. */}
-        <div className="local-setting-row preferences-row">
-          <label htmlFor="preference-pdf-pages"><strong>Viewer</strong></label>
-          <select id="preference-pdf-pages" value={darkPages ? 'dark' : 'printed'} onChange={(e) => setDarkPages(chooseDarkPages(e.target.value === 'dark'))}>
-            <option value="printed">Normal</option>
             <option value="dark">Dark</option>
           </select>
         </div>
