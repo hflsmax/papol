@@ -148,7 +148,7 @@ describe("the email of the Lounge", () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     // Grace keeps the paper: Ada's dig on it has no email of its own, so the Lounge's says it.
-    // Grace's post in it, and her reply in Ada's thread, are Ada's "threads you're involved in" email.
+    // Grace's post in it, and her reply in Ada's thread, are Ada's "replies and mentions" email.
     await paperWithCopy(grace, DIGEST, "Attention at depth", { shelfUuid: await defaultShelf(grace) });
     await exec("UPDATE copies SET created_at = '2026-01-01T00:00:00.000Z' WHERE user_uuid = ?", grace.uuid);
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${DIGEST}`, text: "The bound is loose" } });
