@@ -12,11 +12,18 @@ test('a project has a Manage tab, last after Papers, Boards and Digs', () => {
 
 test('only a keeper is offered Delete project, and it asks first', () => {
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
-  assert.match(manage, /\{keeper && \(\s*<div className="project-manage-row">[\s\S]*Delete project/);
+  assert.match(manage, /\{keeper && \(\s*<section className="project-manage-section project-manage-danger"[\s\S]*Delete project/);
   assert.match(manage, /confirmAction\([\s\S]*confirmLabel: 'Delete project', destructive: true/);
   assert.match(manage, /if \(!ok\) return;[\s\S]*deleteProject\(project\.uuid\)/);
   assert.match(manage, /onDeleted\?\.\(\)/);
   assert.match(api, /export function deleteProject\(uuid\) \{\s*return request\(`\/projects\/\$\{uuid\}`, \{ method: 'DELETE' \}\);/);
+});
+
+test('leaving is on your own row among the members, not in a section of its own', () => {
+  const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
+  assert.doesNotMatch(manage, /Leave or delete|Leave this project/);
+  assert.equal(manage.match(/leaveProject\(/g).length, 1);
+  assert.match(manage, /<MemberList[^>]*onLeave=\{\(\) => leaveProject\(/);
 });
 
 test('deleting leaves the papers where they are, and says so', () => {

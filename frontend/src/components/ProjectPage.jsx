@@ -637,9 +637,9 @@ function Invitation({ project, act, plain = false }) {
 }
 
 // Everything about the project itself in one place: its name and what it
-// is about, who is in it and how others get in, and leaving or deleting
-// it. A member who is not a keeper sees the same page, with only Leave to
-// press. Deleting a project takes away its boards and digs with it; the
+// is about, who is in it and how others get in, and, for its keeper,
+// deleting it. Leaving is on your own row among the members, so a member
+// who is not a keeper has only that Leave to press. Deleting a project takes away its boards and digs with it; the
 // papers in it are each member's own and stay in their nooks.
 function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft, onDeleted }) {
   const keeper = project.is_keeper;
@@ -682,25 +682,15 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           </div>
         )}
       </section>
-      <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
-        <h3 id="project-manage-end">Leave or delete</h3>
-        <div className="project-manage-row">
-          <div>
-            <strong>Leave this project</strong>
-            <p>{project.members.length === 1 ? 'You are its last member, so leaving ends it.' : keeper ? 'Make another member keeper first. What you added stays.' : 'What you added stays for the others.'}</p>
-          </div>
-          <button type="button" disabled={keeperStays(project)} onClick={() => leaveProject({ project, currentUser, act, onLeft })}>Leave</button>
-        </div>
-        {keeper && (
+      {keeper && (
+        <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
+          <h3 id="project-manage-end">Delete project</h3>
           <div className="project-manage-row">
-            <div>
-              <strong>Delete this project</strong>
-              <p>For everyone in it, with its boards and digs. The papers stay in each member&rsquo;s nook.</p>
-            </div>
+            <p>For everyone in it, with its boards and digs. The papers stay in each member&rsquo;s nook.</p>
             <button type="button" className="danger project-manage-delete" onClick={remove}>Delete project</button>
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
