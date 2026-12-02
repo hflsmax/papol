@@ -44,7 +44,7 @@ import ThreadComposer, { FileGlyph } from './ThreadComposer';
  * A link in what was said is shown under the words that carry it as the
  * page it leads to describes itself: a post on X or Bluesky, a video, an
  * article, with its site, title, first lines and picture (LinkCards).
- * Its address in the words is then written short, the whole of it shown
+ * Its address in the words is then written as its site alone, the whole of it shown
  * on resting there; a link with no card keeps its address as written.
  *
  * A thread lives in the Lounge alone, so Back always leads there.

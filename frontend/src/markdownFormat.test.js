@@ -33,12 +33,10 @@ test('a title is the words with their marks off', () => {
   assert.equal(plainWords('snake_case_name and 2 * 3 * 4'), 'snake_case_name and 2 * 3 * 4');
 });
 
-test('a link with a card is written as its site and the start of the rest', () => {
-  assert.equal(shortLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'youtube.com/watch?v=dQw4w9WgXcQ');
-  assert.equal(shortLink('https://x.com/txyyss/status/2128019908831359211'), 'x.com/txyyss/status/212801…');
-  assert.equal(shortLink('https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l'), 'bsky.app/profile/bsky.app/pos…');
-  assert.equal(shortLink('https://papol.io/projects/join/e1FDVpCujW'), 'papol.io/projects/join/e1FDVp…');
-  assert.equal(shortLink('https://vimeo.com/76979871/'), 'vimeo.com/76979871');
-  assert.equal(shortLink('https://example.org'), 'example.org');
+test('a link with a card is written as its site alone', () => {
+  assert.equal(shortLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'youtube.com');
+  assert.equal(shortLink('https://x.com/txyyss/status/2128019908831359211'), 'x.com');
+  assert.equal(shortLink('https://papol.io/projects/join/e1FDVpCujW'), 'papol.io');
+  assert.equal(shortLink('http://localhost:8787/paper/abc'), 'localhost:8787');
   assert.equal(shortLink('not a link'), 'not a link');
 });
