@@ -184,14 +184,25 @@ ${commonStyles}
 #way-slot > .paper-way-head { flex: 0 1 auto; min-width: 0; display: grid; gap: 2px; }
 .paper-way-facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-4); }
 .paper-way-head h2 { margin: 0; font: 600 var(--fs-2xl)/1.25 var(--font-serif); color: var(--ink); }
-.paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-md) var(--font-serif); }
+/* The facts under the title read as one block: the authors in the serif's
+   italic, the venue, year and DOI in the sans, all one size and one line
+   height. */
+.paper-way-head { --fact-line: calc(var(--fs-sm) * 1.5); }
+.paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-sm)/var(--fact-line) var(--font-serif); }
+.paper-way-head .metadata, .paper-way-facts > .doi-fact { font: var(--fs-sm)/var(--fact-line) var(--font-ui); }
+.paper-way-head .metadata :is(span, a), .paper-way-facts > .doi-fact a { font: inherit; }
 .paper-way-head .metadata { margin: 0 0 0 auto; gap: var(--space-1); justify-content: flex-end; text-align: right; }
-.paper-way-head .metadata span { font-size: var(--fs-sm); }
-.paper-way-head .metadata span + span::before { content: '·'; margin-right: var(--space-1); }
-/* On a phone the venue and year start a line of their own under the
+/* The dot ends the fact before it, so a fact that wraps starts its line clean. */
+.paper-way-head .metadata span:not(:last-child)::after { content: '·'; margin-left: var(--space-1); }
+.paper-way-head .metadata .doi { overflow-wrap: anywhere; }
+/* On a phone the venue, year and DOI start a line of their own under the
    authors, from the same left edge as the title. */
 @media (max-width: 560px) {
-  .paper-way-head .metadata { margin-left: 0; justify-content: flex-start; text-align: left; }
+  .paper-way-facts { align-items: center; justify-content: flex-start; }
+  .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 100%; min-width: 0; }
+  .paper-way-head .metadata { display: block; margin-left: 0; text-align: left; }
+  .paper-way-facts > .doi-fact a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+  .paper-way-head .metadata span:not(:last-child)::after { margin-right: var(--space-1); }
 }
 /* A kept paper's jacket opens on one row: the actions, each a glyph in a
    square button; where the paper is filed, its shelf and its tags. Who else keeps it has a quiet line of
@@ -206,12 +217,10 @@ ${commonStyles}
 /* Read is the one action in a word: as tall as the glyphs beside it. */
 .paper-jacket .paper-actions .read-action { --cap-room: 0px; display: inline-grid; place-items: center; box-sizing: border-box; height: 34px; padding: 0 var(--space-4); }
 .paper-actions .glyph-action .action-glyph { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* The pin and the bin sit beside the paper's title, in the bar on the web
-   and in the pane on the Mac: they are about the paper, not one of the
-   things done with it. */
-#way-slot:has(> .title-tools) { flex-wrap: nowrap; }
-#way-slot > .title-tools { margin-left: auto; align-self: center; }
-@media (max-width: 560px) { #way-slot > .title-tools { align-self: flex-start; } }
+/* The pin and the bin are about the paper, not one of the things done with
+   it: on the web they end the row of actions; on the Mac they sit beside
+   the title in the pane. */
+.paper-actions-row > .title-tools { margin: 0 -6px 0 auto; }
 .title-tools { flex: none; gap: var(--space-1); }
 .title-tools > :is(.icon-button, .pin-button) { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
 /* Here the bin waits in grey beside the pin and reddens under the pointer. */
@@ -2586,7 +2595,13 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
-  .title-tools { flex-direction: column; gap: 0; }
+  /* A tag reads at the size of the field it sits in and the shelf over it. */
+  .paper-actions-row > .paper-tags .tag-editor .tag-chip { font-size: 16px; }
+  /* The pin and the bin follow the shelf on its row. */
+  .paper-filing > .title-tools { gap: var(--space-1); margin-right: -6px; }
+  /* Outside the bar (the Mac app in a narrow window) they stay beside the
+     title, one over the other. */
+  .detail-title-row > .title-tools { flex-direction: column; gap: 0; }
   .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
@@ -4347,6 +4362,8 @@ a.button:hover {
   width: 100%;
   padding: 8px 12px;
   border-radius: var(--radius);
+  /* The size of the words that will take its place. */
+  font-size: var(--fs-md);
   text-align: left;
 }
 
@@ -6094,28 +6111,54 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-thread-about.is-quote { font-style: italic; }
 /* A thread's jacket: the passage it started from set as the page's
    subject, then who sent it, the paper, and everything said. */
-.thread-jacket-title-row { align-items: center; }
-.thread-jacket-title-row .thread-jacket-kind { margin: 0; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; line-height: 1.4; }
-.thread-jacket-title-row .action-glyph { display: block; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .thread-jacket-from { margin: var(--space-3) 0 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
 .thread-jacket-from blockquote { margin: 0; color: var(--ink); font: 400 var(--fs-lg)/1.5 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread-jacket-from img { display: block; max-width: 100%; max-height: 28rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .thread-jacket-from blockquote + img { margin-top: var(--space-3); }
-.thread-jacket .thread-jacket-facts { margin: var(--space-3) 0 0 -16px; }
-.thread-jacket-reactions { margin-top: var(--space-2); }
 .room-reactions { margin-left: var(--space-2); }
 .thread-jacket-paper { display: grid; gap: 2px; margin: var(--space-3) 0 0; }
+a.thread-jacket-paper { width: fit-content; max-width: 100%; text-decoration: none; }
+a.thread-jacket-paper:hover .thread-jacket-paper-title, a.thread-jacket-paper:focus-visible .thread-jacket-paper-title { color: var(--accent); text-decoration: underline; }
+a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .thread-jacket-paper-title { color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); }
 .thread-jacket-paper-meta { color: var(--ink-faint); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
-.thread-jacket .paper-actions .button { width: auto; }
-.thread-jacket-said { max-width: 44rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
-.thread-jacket-said.is-all { margin-top: var(--space-3); padding-top: 0; border-top: 0; }
+.thread-jacket-said { max-width: 44rem; margin-top: 0; padding-top: 0; border-top: 0; }
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
+/* The starter's words are the thread's subject, not one message among
+   many: a larger face and name, the words at the size a passage is quoted
+   at, and the replies under a counted rule. A reply is drawn as before. */
+/* The page's spaces keep one scale: 8px between what belongs together (the
+   passage and its paper, words and their reactions), 12px between the
+   parts of one post, 16px between replies, and 20px over the line that
+   counts them. The first and last things said stand on the panel's own
+   padding. */
+.thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
+.thread-jacket-replies .talk-post + .talk-post { margin-top: var(--space-1); }
+.thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
+.thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
+.thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
+.thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
+.thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-3); }
+.thread-jacket-opening .reactions { margin-top: var(--space-2); }
+/* What a thread started from, behind one rule: the passage or the clip,
+   and under it the paper it is from. */
+.thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.thread-jacket-origin .thread-jacket-from { margin: 0; padding: 0; border-left: 0; }
+.thread-jacket-origin .thread-jacket-paper { margin-top: var(--space-2); }
+.thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
+.thread-jacket-origin:last-child { margin-bottom: 0; }
+.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
-.thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
+.thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 

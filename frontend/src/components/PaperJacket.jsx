@@ -35,6 +35,21 @@ import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
 
+// Whether the window is as narrow as a phone's: the width the stylesheet
+// lays the jacket out for a phone at.
+function usePhone(query = '(max-width: 560px)') {
+  const [phone, setPhone] = useState(() => Boolean(window.matchMedia?.(query).matches));
+  useEffect(() => {
+    const media = window.matchMedia?.(query);
+    if (!media) return undefined;
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return phone;
+}
+
 // What a friend's dig is about, at its head: the whole paper, or a place
 // in it. A place opens the paper on its page, as far down as the mark
 // sits; the mark itself is its writer's and is not drawn for anyone else.
@@ -64,6 +79,7 @@ export default function PaperJacket({
 }) {
   // Under the bar the paper's title, authors and venue stand on it.
   const inBar = useContext(WayShown);
+  const phone = usePhone();
   const [paper, setPaper] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [editMode, setEditMode] = useState(null); // null | 'metadata' | 'summary'
@@ -692,6 +708,19 @@ export default function PaperJacket({
     </>
   );
   const titleTools = hasEntry && <span className="detail-toggle own-tools title-tools">{ownTools}</span>;
+  // Under the bar the head says what the paper is, down to its DOI. The
+  // pin and the bin, the member's own, are in the jacket: at the end of the
+  // row of actions, or on a phone beside the shelf, as all three say how
+  // the paper is kept in the nook.
+  const toolsOnActionsRow = inBar && !phone;
+  const toolsByShelf = inBar && phone;
+  // The DOI follows the venue and the year; on a phone it has a line of
+  // its own under them.
+  const doiFact = paper?.doi && (
+    <span className="doi-fact">
+      <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">{paper.doi}</a>
+    </span>
+  );
   // The tags sit beside the shelf: both say where the paper is filed. They
   // carry no label: the # and the field's own words say what they are.
   const tagsField = hasEntry && (
@@ -973,23 +1002,17 @@ export default function PaperJacket({
                   <h2><PaperTitle title={paper.title} /></h2>
                   <div className="paper-way-facts">
                     {authors.length > 0 && <p className="authors">{authors.join(', ')}</p>}
-                    {(paper.journal || paper.year) && (
+                    {(paper.journal || paper.year || (doiFact && !phone)) && (
                       <p className="metadata">
                         {paper.journal && <span className="journal">{paper.journal}</span>}
                         {paper.year && <span className="year">{paper.year}</span>}
+                        {!phone && doiFact}
                       </p>
                     )}
+                    {phone && doiFact}
                   </div>
                 </div>
-                {titleTools}
               </InWay>
-              {paper.doi && (
-                <div className="metadata">
-                  <a href={`https://doi.org/${paper.doi}`} target="_blank" rel="noopener noreferrer" className="doi">
-                    {paper.doi}
-                  </a>
-                </div>
-              )}
             </>
           ) : (
             <>
@@ -1207,8 +1230,9 @@ export default function PaperJacket({
                 <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
               )}
             </div>
-            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}</div>}
+            {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}{toolsByShelf && titleTools}</div>}
             {tagsField}
+            {toolsOnActionsRow && titleTools}
           </div>
 
           {/* A link out is a state of this paper, not an item in a menu.
