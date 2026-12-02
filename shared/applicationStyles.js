@@ -2595,6 +2595,8 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
+  /* A tag reads at the size of the field it sits in and the shelf over it. */
+  .paper-actions-row > .paper-tags .tag-editor .tag-chip { font-size: 16px; }
   /* The pin and the bin follow the shelf on its row. */
   .paper-filing > .title-tools { gap: var(--space-1); margin-right: -6px; }
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
