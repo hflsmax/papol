@@ -15,7 +15,6 @@ import { claim, claimDue, fail, finish, JobError, payloadOf, wake, type Job } fr
 import { SEND_ANNOUNCEMENT, SEND_EMAIL, sendAnnouncementJob, sendEmailJob } from "./notifications";
 import { SEND_DIGESTS, sendDigestsJob } from "./digests";
 import { LOUNGE_NEWS, loungeNewsJob } from "./lounge";
-import { SUGGEST_FRIENDS, suggestFriendsJob } from "./suggestions";
 
 export type Handler = (env: Env, payload: Row) => Promise<unknown>;
 
@@ -26,7 +25,6 @@ export const HANDLERS: Record<string, Handler> = {
   [EXTRACT]: extractMetadataJob,
   [VENUES]: refreshVenuesJob,
   [OCR]: ocrPaperJob,
-  [SUGGEST_FRIENDS]: suggestFriendsJob,
   [SEND_DIGESTS]: sendDigestsJob,
   [LOUNGE_NEWS]: loungeNewsJob,
 };

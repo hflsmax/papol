@@ -22,7 +22,7 @@
 // Mail to a user is queued by queueEmail (jobs/notifications.ts), which
 // takes the kind and asks here: it sends now, holds for the day's or the
 // week's email (jobs/digests.ts), or does nothing. A job that picks its
-// own recipients in SQL (jobs/suggestions.ts, jobs/lounge.ts) filters
+// own recipients in SQL (jobs/lounge.ts) filters
 // with frequencySql.
 
 import { refuse } from "./http";
@@ -41,16 +41,13 @@ const EVERY: readonly Frequency[] = ["now", "daily", "weekly", "never"];
 
 const CHOSEN = {
   friend_request: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new friend requests on Papol` },
-  // Made on a schedule, not by something happening: there is no "now".
-  friend_suggestions: { choices: ["daily", "weekly", "never"], preset: "weekly", admins: false },
-  // What friends did in the Lounge since the last (jobs/lounge.ts).
+  // What friends did in the Lounge since the last (jobs/lounge.ts). Made
+  // on a schedule, not by something happening: there is no "now".
   lounge_activity: { choices: ["daily", "weekly", "never"], preset: "daily", admins: false },
-  // A friend dug a paper on a shelf of the reader's nook (routes/digs.ts).
-  friend_dig: { choices: EVERY, preset: "daily", admins: false, many: (count) => `${count} new digs from friends on papers in your nook` },
-  // Someone posted in a dig the reader wrote or posted in.
-  dig_reply: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new replies in digs you’re part of` },
-  // A friend named the reader in a thread in the Lounge (routes/threads.ts).
-  mention: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new mentions in the Lounge` },
+  // Talk the reader is in: someone replied in a thread they started or
+  // replied in, or named them in one (routes/threads.ts), or posted in a
+  // dig they wrote or posted in (routes/digs.ts).
+  thread_activity: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new replies and mentions in threads you’re part of` },
   feedback_report: { choices: EVERY, preset: "now", admins: true, many: (count) => `${count} new feedback reports for Papol` },
 } satisfies Record<string, Choice>;
 

@@ -545,7 +545,7 @@ function answer(method, path, search, sent = {}) {
   if (path === '/auth/me' || path === '/auth/profile') {
     const admin = process.env.PAPOL_ADMIN === '1';
     // How often each email comes, as Preferences left it.
-    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', friend_dig: 'daily', dig_reply: 'now', mention: 'now', friend_request: 'now', friend_suggestions: 'weekly', ...(admin ? { feedback_report: 'now' } : {}) };
+    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', thread_activity: 'now', friend_request: 'now', ...(admin ? { feedback_report: 'now' } : {}) };
     else if (method === 'PUT') emailsNow = { ...emailsNow, ...sent.emails };
     return { ...me, is_admin: admin, email: 'dana@example.org', emails: emailsNow };
   }

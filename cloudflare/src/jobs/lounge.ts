@@ -17,8 +17,7 @@
 // The daily cron trigger queues one job, which writes to those who chose
 // every day; the weekly one, on Sunday evening, queues one for those who
 // chose every week. A job writes to a chunk of users, in
-// uuid order, and queues the next chunk after itself, as the suggestions
-// job does. Someone with no friends has no Lounge and is passed over.
+// uuid order, and queues the next chunk after itself. Someone with no friends has no Lounge and is passed over.
 //
 // The time is recorded once the batch is sent. A job that died between
 // the two is taken up again and may say the same twice; the other order
@@ -88,10 +87,11 @@ function didWith(line: Row, reader: string): string {
 // done after `since` by someone other than the reader, oldest first
 // under each as a conversation reads.
 //
-// `told` names what the reader is emailed about on its own, at once or daily
-// (emails.ts): a friend's dig on a paper in their nook, a post in a dig
-// they are in. Those lines are left out, so nothing is said twice.
-export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { friend_dig?: boolean; dig_reply?: boolean } = {}): Item[] {
+// `told` says the reader is emailed on its own, at once or daily
+// (emails.ts), about talk they are in: a reply in a thread they started
+// or replied in, a post in a dig they wrote or posted in. Those lines
+// are left out, so nothing is said twice.
+export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { thread_activity?: boolean } = {}): Item[] {
   const items: Item[] = [];
   const put = (item: Omit<Item, "more">) => {
     if (!item.lines.length) return;
@@ -102,8 +102,7 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
     if (row.kind === "paper") {
       const paper = row.paper as Row;
       const said = (row.lines as Row[]).filter((line) => String(line.at) > since).reverse()
-        .filter((line) => !(told.friend_dig && line.did === "dug" && row.in_my_nook))
-        .filter((line) => !(told.dig_reply && line.did === "posted" && (line.dig as { involved?: boolean } | undefined)?.involved));
+        .filter((line) => !(told.thread_activity && line.did === "posted" && (line.dig as { involved?: boolean } | undefined)?.involved));
       put({
         kind: "", title: String(paper.title || "Untitled paper"), path: paperPath(paper.sha256),
         lines: said.map((line) => ({ who: name(line.user), did: didWith(line, reader), words: quoted(line.words) })),
@@ -126,7 +125,8 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
       const about = quoted(thread.words) ?? (quoted(thread.excerpt) ? `“${quoted(thread.excerpt)}”` : carried || "A clip");
       const lines: Item["lines"] = [];
       if (!thread.is_mine && String(thread.created_at) > since) lines.push({ who: name(thread.user), did: "started it" });
-      for (const reply of thread.replies) {
+      const involved = thread.is_mine || thread.replies.some((reply) => reply.is_mine);
+      for (const reply of told.thread_activity && involved ? [] : thread.replies) {
         if (!reply.is_mine && String(reply.created_at) > since) lines.push({ who: name(reply.user), did: "replied", words: quoted(reply.body) });
       }
       put({
@@ -234,7 +234,7 @@ export async function loungeNewsJob(env: Env, payload: Row): Promise<Row> {
   for (const user of users) {
     const since = newsSince(user, user.often, Date.parse(at));
     const items = itemsOf((await latest(env, user, since)).rows, user.uuid, since,
-      { friend_dig: SOON.includes(frequencyOf(user, "friend_dig")), dig_reply: SOON.includes(frequencyOf(user, "dig_reply")) });
+      { thread_activity: SOON.includes(frequencyOf(user, "thread_activity")) });
     if (items.length) mails.push(loungeMail(user, items, site, user.often));
   }
   if (mails.length) await sendEmails(env, mails);

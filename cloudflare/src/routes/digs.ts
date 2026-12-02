@@ -141,9 +141,9 @@ export const digLink = (dig: Dig) => `/paper/${String(dig.paper_sha256).slice(0,
 
 // A dig of one's own on a paper is news to the friends who keep that
 // paper on a shelf of their nook, while they can read it (friendSees):
-// a line in each one's inbox, and an email as often as they chose for
-// friends' digs (emails.ts). A paper only read or written on, under
-// Passing, is not kept and its reader is not told.
+// a line in each one's inbox. The email of the Lounge says it too
+// (jobs/lounge.ts). A paper only read or written on, under Passing, is
+// not kept and its reader is not told.
 async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<void> {
   if (!dig.paper_sha256) return;
   const keepers = await all<User>(env.DB,
@@ -152,19 +152,8 @@ async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<vo
        AND EXISTS (SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees("u.uuid")})`, me.uuid, dig.paper_sha256, dig.uuid);
   if (!keepers.length) return;
   const paper = await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256);
-  const link = digLink(dig);
-  const site = (await siteUrl(env)).replace(/\/$/, "");
   const line = `${me.display_name} dug ${paper?.title ?? "a paper"}, a paper in your nook.`;
-  const mails: Queued[] = [];
-  const told = keepers.map((them) => {
-    const inInbox = newUuid();
-    const mail = queueEmail(env.DB, "friend_dig", them, `${me.display_name} dug a paper in your nook`,
-      [line, "", `“${excerpt(dig.text)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
-    if (mail) mails.push(mail);
-    return notice(env, them.uuid, line, "friend_dig", me, link, at, inInbox);
-  });
-  await batch(env.DB, [...told, ...mails.map((mail) => mail.statement)]);
-  await wake(env, mails.flatMap((mail) => mail.wake));
+  await batch(env.DB, keepers.map((them) => notice(env, them.uuid, line, "friend_dig", me, digLink(dig), at)));
 }
 
 async function ownDigsOn(env: Env, me: User, subject: string) {
@@ -467,9 +456,9 @@ export function digRoutes(router: Router) {
         const line = `${me.display_name} replied in ${whose} on ${paper?.title ?? "a paper"}.`;
         const inInbox = newUuid();
         told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));
-        // And by email, as often as they chose for replies (emails.ts).
+        // And by email, as often as they chose for talk they are in (emails.ts).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
-        const mail = them && queueEmail(env.DB, "dig_reply", them, `${me.display_name} replied in ${whose} on Papol`,
+        const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
           [line, "", `“${excerpt(body)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
       }

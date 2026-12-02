@@ -57,7 +57,9 @@ describe("the email of the Lounge", () => {
     // Grace keeps a paper where friends see it, and says what she thinks.
     const copy = await paperWithCopy(grace, DIGEST, "Attention at depth", { shelfUuid: await defaultShelf(grace) });
     await exec("UPDATE copies SET thought = 'Worth a *second* read' WHERE uuid = ?", copy);
-    // Ada starts a thread in the Lounge; Alan and Grace reply, and so does she.
+    // Ada starts a thread in the Lounge; Alan and Grace reply, and so does she. Nobody here is
+    // emailed about a thread they are in on its own, so this email says it.
+    for (const who of [ada, alan, grace]) await ok("PUT", "/api/auth/profile", { headers: who.headers, json: { emails: { thread_activity: "never" } } });
     const thread = await start(ada, { words: "Split a **poster session**?" });
     await reply(alan, thread, "Yes, [the call](https://x.test/call) is out");
     await reply(grace, thread, "<i>Count me in</i>");
@@ -142,35 +144,32 @@ describe("the email of the Lounge", () => {
     expect(to(grace)).toBeUndefined();
   });
 
-  it("leaves out a friend's dig and a reply the reader is emailed about on their own, unless they chose never", async () => {
+  it("leaves out talk the reader is emailed about on its own, unless they chose weekly or never", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
-    // Grace keeps the paper, so Ada's dig on it is her "friends' digs" email; Grace's post in it is Ada's "replies" email.
+    // Grace keeps the paper: Ada's dig on it has no email of its own, so the Lounge's says it.
+    // Grace's post in it, and her reply in Ada's thread, are Ada's "your threads activity" email.
     await paperWithCopy(grace, DIGEST, "Attention at depth", { shelfUuid: await defaultShelf(grace) });
     await exec("UPDATE copies SET created_at = '2026-01-01T00:00:00.000Z' WHERE user_uuid = ?", grace.uuid);
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${DIGEST}`, text: "The bound is loose" } });
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "Tight for d = 2" } });
-    emailApi();
-    await day();
-    expect(sent()).toEqual([]);
-
-    // Chosen never for those, the Lounge email says it instead.
-    await exec("UPDATE users SET lounge_mailed_at = NULL");
-    await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { friend_dig: "never" } } });
-    await ok("PUT", "/api/auth/profile", { headers: ada.headers, json: { emails: { dig_reply: "never" } } });
-    await exec("UPDATE jobs SET status = 'done' WHERE kind = 'lounge_news'");
+    const thread = await start(ada, { words: "Reading group on Friday" });
+    await reply(grace, thread, "I am in");
     emailApi();
     await day();
     expect(to(grace).text).toContain("Ada dug");
-    expect(to(ada).text).toContain("Grace posted in your dig");
+    expect(to(ada)).toBeUndefined();
 
-    // Chosen weekly, it is said here too: nobody waits a week for what the Lounge would say today.
-    await exec("UPDATE users SET lounge_mailed_at = NULL");
-    await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { friend_dig: "weekly" } } });
-    await exec("UPDATE jobs SET status = 'done' WHERE kind = 'lounge_news'");
-    emailApi();
-    await day();
-    expect(to(grace).text).toContain("Ada dug");
+    // Chosen never or weekly, the Lounge email says it instead: nobody waits a week for what the Lounge would say today.
+    for (const often of ["never", "weekly"]) {
+      await exec("UPDATE users SET lounge_mailed_at = NULL");
+      await ok("PUT", "/api/auth/profile", { headers: ada.headers, json: { emails: { thread_activity: often } } });
+      await exec("UPDATE jobs SET status = 'done' WHERE kind = 'lounge_news'");
+      emailApi();
+      await day();
+      expect(to(ada).text, often).toContain("Grace posted in your dig");
+      expect(to(ada).text, often).toContain("Grace replied");
+    }
   });
 
   it("is sent as often as each user chose in Preferences", async () => {
