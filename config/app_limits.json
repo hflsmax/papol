@@ -109,7 +109,6 @@
     "ink_point_step_min": 1.2
   },
   "matching": {
-    "bibliography_year_distance_max": 3,
     "title_search_length_min": 8
   },
   "activity": {

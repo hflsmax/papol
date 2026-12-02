@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { summarizeOpenalex, type Summary } from "../src/papers/bibliography";
 import { bibliographyCard, type Reference } from "../src/papers/references";
-import { candidates, contextOf, merge, resolve, sameWork, titleMatches } from "../src/papers/resolve";
+import { candidates, contextOf, isTheWork, merge, resolve, titleMatches } from "../src/papers/resolve";
 import { normalizeTitle } from "../src/papers/reading";
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, type Account, type Json } from "./helpers";
 
@@ -84,32 +84,27 @@ describe("resolving a reference", () => {
     expect((await resolve(env, printed())).status).toBe("miss");
   });
 
-  it("takes the printed title by the printed first author whatever year was read, and nothing less", async () => {
+  it("takes a result whose title and an author are in the printed line, whatever year was read off it", async () => {
     // The report's number read as the year: "June 1992. TR 92-1852."
-    const reppy = { raw: "John Hamilton Reppy. Higher-order Concurrency. PhD thesis, Cornell University, Ithaca, NY, June 1992. TR 92-1852.", title: "Higher-order Concurrency", year: 1852, authors: JSON.stringify(["John Hamilton Reppy"]) };
-    const thesis = openalexWork("Higher-order concurrency", 1992, { authorships: [{ author: { display_name: "John H. Reppy" } }] });
+    const reppy = { raw: "John Hamilton Reppy. Higher-order Concurrency. PhD thesis, Cornell University, Ithaca, NY, June 1992. TR 92-1852.", title: "Higher-order Concurrency", year: 1852 };
+    const by = (title: string, year: number, ...authors: string[]) => openalexWork(title, year, { authorships: authors.map((display_name) => ({ author: { display_name } })) });
     const answering = (...works: Record<string, unknown>[]) => hosts({ "api.crossref.org": () => crossrefItems(), "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: works }) : jsonResponse({}, 404) });
 
-    answering(thesis);
+    answering(by("Higher-order concurrency", 1992, "John H. Reppy"));
     expect((await resolve(env, printed(reppy))).summary).toMatchObject({ title: "Higher-order concurrency", year: 1992, authors: ["John H. Reppy"] });
-    // Someone else's work of the same title, a longer title that holds the
-    // printed one, and a reference whose authors were not read: still a miss.
-    answering(openalexWork("Higher-order concurrency", 1992, { authorships: [{ author: { display_name: "Someone Else" } }] }));
+    // Someone else's work of the same title is not it.
+    answering(by("Higher-order concurrency", 1992, "Someone Else"));
     expect((await resolve(env, printed(reppy))).status).toBe("miss");
-    answering(thesis);
-    expect((await resolve(env, printed({ ...reppy, authors: null }))).status).toBe("miss");
-    expect((await resolve(env, printed({ ...reppy, raw: `${reppy.raw} Higher-order concurrency for microcontrollers.` }))).status).toBe("ok");
-    answering(openalexWork("Higher-order concurrency for microcontrollers", 2021, { authorships: [{ author: { display_name: "John H. Reppy" } }] }));
-    expect((await resolve(env, printed({ ...reppy, raw: `${reppy.raw} Higher-order concurrency for microcontrollers.` }))).status).toBe("miss");
-    // A result near in year still beats the same work far off.
-    answering(thesis, openalexWork("Higher-order concurrency", 1993, { authorships: [{ author: { display_name: "John H. Reppy" } }] }));
-    expect((await resolve(env, printed({ ...reppy, year: 1995 }))).summary).toMatchObject({ year: 1993 });
+    // Of two that are, the one nearer the printed year.
+    answering(by("Higher-order concurrency", 2007, "John H. Reppy"), by("Higher-order concurrency", 1993, "John H. Reppy"));
+    expect((await resolve(env, printed({ ...reppy, year: 1992 }))).summary).toMatchObject({ year: 1993 });
 
-    const context = contextOf(reppy);
-    const summary = (title: string, authors: string[]) => ({ title, authors, year: 1992, venue: null, abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "openalex" as const });
-    expect(sameWork(context, summary("Higher-Order Concurrency", ["Reppy, John H."]))).toBe(true);
-    expect(sameWork({ ...context, authors: ["Reppy, J. H."] }, summary("Higher-order concurrency", ["John H. Reppy"]))).toBe(true);
-    expect(sameWork({ ...context, title: "Concurrency" }, summary("Concurrency", ["John H. Reppy"]))).toBe(false);
+    const context = contextOf({ raw: "[Genesereth and Bj¨ornsson, 2013] Michael Genesereth and Yngvi Bj¨ornsson. The international general game playing competition. AI Magazine, 34(2):107–111, 2013.", title: "The international general game playing competition", year: 2013 });
+    const summary = (authors: string[]) => ({ title: "The International General Game Playing Competition", authors, year: 2013, venue: null, abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "openalex" as const });
+    expect(isTheWork(context, summary(["Yngvi Björnsson"]))).toBe(true);
+    expect(isTheWork(context, summary(["Genesereth, Michael"]))).toBe(true);
+    expect(isTheWork(context, summary([]))).toBe(true);
+    expect(isTheWork(context, summary(["Stephan Schiffel", "Michael Thielscher"]))).toBe(false);
   });
 
   it("matches titles by containment, strictly when short, and keeps the more informative title when merging", () => {
