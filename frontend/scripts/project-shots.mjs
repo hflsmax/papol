@@ -55,7 +55,29 @@ const REMOVED = "location.pathname.includes('/paper/') && !document.querySelecto
 const OPEN_PAPER = "const go = () => { const t = document.querySelector('.is-paper a.room-title'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;";
 const PAPER_OPEN = "location.pathname.startsWith('/paper/') && document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')";
 const NO_LESSON = "localStorage.setItem('papol_learn_visibility', 'seen');";
+// A reply written in the open thread: its box opened and words typed, an
+// "@" and the start of a friend's name; that friend picked from the list;
+// and a picture and a file dropped on the box.
+const REPLY_FIELD = "document.querySelector('.thread-jacket-reply .md-field')";
+const REPLY_AT = `const type = () => { const f = ${REPLY_FIELD}; if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('.thread-jacket-reply .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Forty frames fits best, not the hundred they fix. @b'); }; type();`;
+const REPLY_PICK = "const pick = () => { const p = document.querySelector('.mention-list li'); if (!p) return setTimeout(pick, 100); p.click(); setTimeout(() => document.execCommand('insertText', false, 'can you rerun your **night of the 14th** with it?'), 100); }; setTimeout(pick, 300);";
+const REPLY_DROP = "const drop = () => { if (!document.querySelector('.thread-jacket-reply .mdf-mention') || !document.querySelector('.thread-jacket-reply .mdf-b')) return setTimeout(drop, 100); const c = document.createElement('canvas'); c.width = 480; c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 480, 320); g.strokeStyle = '#222'; g.strokeRect(50, 30, 400, 240); g.strokeStyle = '#1f4e79'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= 400; x += 8) g.lineTo(50 + x, 150 - 80 * Math.sin(x / 55) * Math.exp(-x / 300)); g.stroke(); c.toBlob((png) => { const data = new DataTransfer(); data.items.add(new File([png], 'window-length-fit.png', { type: 'image/png' })); data.items.add(new File([new Uint8Array(48211)], 'fit-notes.pdf', { type: 'application/pdf' })); document.querySelector('.thread-jacket-reply').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data })); }, 'image/png'); }; drop();";
+const REPLY_STORED = "document.querySelector('.thread-jacket-reply .thread-composer-attached li.is-stored') && document.querySelector('.thread-jacket-reply .thread-composer-pictures li.is-stored')";
+const REPLY_SEND = `const sendIt = () => { const b = document.querySelector('.thread-jacket-reply .talk-send'); if (!(${REPLY_STORED}) || !b || b.disabled) return setTimeout(sendIt, 100); b.click(); const show = () => { const last = document.querySelector('.thread-jacket .talk-post:nth-child(5) .thread-attached'); if (!last) return setTimeout(show, 100); document.querySelector('.thread-jacket-reply').scrollIntoView({ block: 'end' }); }; show(); }; sendIt();`;
+const OPEN_THEN = (...steps) => `${OPEN_THREAD.replace('return true;', '')} ${steps.join(' ')} return true;`;
 const SHOTS = {
+  // A reply in a thread, written as a thread is started: the box at rest
+  // under the thread; opened, a friend asked for with "@"; the friend
+  // named, words made bold, a picture and a file attached; and the reply
+  // sent, the friend's name leading to their nook. And a friend asked for
+  // in the Lounge's own box.
+  'room-thread-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT), settled: "document.querySelector('.mention-list li')", size: wide },
+  'room-thread-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP), settled: REPLY_STORED, size: wide },
+  'room-thread-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP, REPLY_SEND), settled: "document.querySelectorAll('.thread-jacket .talk-post').length === 5 && document.querySelector('.thread-jacket .talk-post:nth-child(5) .thread-attached img') && document.querySelector('.thread-jacket .talk-post:nth-child(5) .md-mention')", size: wide },
+  'phone-room-thread-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT), settled: "document.querySelector('.mention-list li')", size: phone },
+  'phone-room-thread-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP), settled: REPLY_STORED, size: phone },
+  'phone-room-thread-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP, REPLY_SEND), settled: "document.querySelectorAll('.thread-jacket .talk-post').length === 5 && document.querySelector('.thread-jacket .talk-post:nth-child(5) .thread-attached img')", size: phone },
+  'room-start-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.thread-composer')", then: "const type = () => { const f = document.querySelector('.thread-composer .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('.thread-composer-tool[aria-label=Bold]')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Seeing was 0.6 arcsec all night. @'); }; type(); return true;", settled: "document.querySelectorAll('.mention-list li').length === 2", size: wide },
   'sign-in': { path: '/signin?shell=web', ready: "document.querySelector('#auth-password')", size: wide },
   'join': { path: '/join?shell=web', ready: "document.querySelector('#auth-display-name')", size: wide },
   'about': { path: '/about?shell=web', ready: "document.querySelector('.about-story')", size: wide },

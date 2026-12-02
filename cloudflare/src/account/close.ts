@@ -45,7 +45,7 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
   const inDigs = goneDigs.length ? goneDigs.map(() => "?").join(",") : "NULL";
   const files = await boardFiles(env, boardUuids);
   // What they attached to their threads, read before the rows go.
-  const attached = (await all<{ sha256: string }>(env.DB, "SELECT DISTINCT f.sha256 FROM thread_files f JOIN threads t ON t.uuid = f.thread_uuid WHERE t.user_uuid = ?", user.uuid)).map((f) => f.sha256);
+  const attached = (await all<{ sha256: string }>(env.DB, "SELECT DISTINCT f.sha256 FROM thread_files f JOIN threads t ON t.uuid = f.thread_uuid WHERE t.user_uuid = ?1 OR f.reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)", user.uuid)).map((f) => f.sha256);
   const projects = await leaveAllProjects(env, user.uuid);
 
   // Private, and theirs alone; then signed out and forgotten by the
@@ -62,6 +62,12 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     // What they said in the Lounge: the threads they started, with every
     // reply in them, and their replies in other people's, with the emoji
     // set on those (a reaction is a reply, so theirs go as replies do).
+    // What their replies carried and whom anything of theirs named go
+    // first, while the replies are there to say whose they were; and
+    // where others named them, the words stay and lead nowhere.
+    ["thread_reply_files", statement(db, "DELETE FROM thread_files WHERE reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?)", user.uuid)],
+    ["thread_mentions", statement(db, `DELETE FROM thread_mentions WHERE user_uuid = ?1 OR thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?1)
+       OR reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)`, user.uuid)],
     ["thread_replies", statement(db, `DELETE FROM thread_replies WHERE user_uuid = ?1 OR thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?1)
        OR on_reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)`, user.uuid)],
     ["thread_files", statement(db, "DELETE FROM thread_files WHERE thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?)", user.uuid)],

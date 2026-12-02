@@ -6041,7 +6041,7 @@ ${talkStyles}
 /* The box the Lounge opens with: start a thread from no paper. Words on
    top, what is attached under them, then the bar: formatting and
    attaching on the left, sending on the right. */
-.thread-composer { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); }
+.thread-composer { display: grid; gap: var(--space-2); scroll-margin-bottom: var(--space-4); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); }
 .thread-composer:not(.is-open) { padding: var(--space-3) var(--space-4); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: var(--accent-soft); box-shadow: var(--shadow-sm); cursor: text; transition: border-color .15s, box-shadow .15s; }
 .thread-composer:not(.is-open):hover { border-color: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
 .thread-composer:not(.is-open) .thread-composer-write { grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
@@ -6063,6 +6063,7 @@ ${talkStyles}
 .thread-composer-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .thread-composer-tool svg circle { fill: currentColor; stroke: none; }
 .thread-composer-tool svg rect + circle { fill: none; stroke: currentColor; }
+.thread-composer-tool svg circle.is-open { fill: none; stroke: currentColor; }
 .thread-composer-tool:hover:not(:disabled), .thread-composer-tool:focus-visible { border: 0; background: var(--accent-soft); color: var(--accent); }
 .thread-composer-tool:disabled { opacity: .4; cursor: default; }
 .thread-composer .error { margin: 0 0 0 calc(22px + var(--space-2)); }
@@ -6117,6 +6118,17 @@ ${talkStyles}
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
 .thread-jacket-said .talk-compose { margin-top: var(--space-3); padding: 0; background: none; }
+/* The box a reply is written in: the Lounge's own, quieter at rest since
+   it follows a conversation and does not open a page. */
+.thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
+.thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-2) var(--space-3); border-color: var(--line); background: var(--paper); box-shadow: none; }
+.thread-composer.thread-jacket-reply:not(.is-open):hover { border-color: var(--accent); box-shadow: none; }
+.thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }
+.thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 22px; height: 22px; font-size: 11px; }
+.thread-composer.thread-jacket-reply:not(.is-open) .md-field { font-size: var(--fs-md); }
+.thread-composer.thread-jacket-reply:not(.is-open) .md-field[data-empty]::before { color: var(--ink-faint); }
+.thread-composer.thread-jacket-reply .thread-composer-cue { width: 22px; height: 22px; color: var(--ink-faint); }
+.thread-composer.thread-jacket-reply .thread-composer-cue svg { width: 16px; height: 16px; }
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 

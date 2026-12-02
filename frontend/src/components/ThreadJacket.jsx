@@ -9,6 +9,7 @@ import Face from '../../../shared/ui/Face.jsx';
 import Markdown from '../../../shared/ui/Markdown.jsx';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
+import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
 import { ReactionAdd, ReactionChips } from '../../../shared/ui/Reactions.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import { appPath, backendPath } from '../base';
@@ -17,7 +18,7 @@ import { keep, kept } from '../lastMember';
 import { loungeState, setLounge, withThread } from '../loungeStore';
 import { formatBytes } from '../../../shared/waiting.js';
 import Avatar from './Avatar';
-import { FileGlyph } from './ThreadComposer';
+import ThreadComposer, { FileGlyph } from './ThreadComposer';
 
 /**
  * A thread's jacket: the one screen a thread has.
@@ -35,6 +36,11 @@ import { FileGlyph } from './ThreadComposer';
  * own words and each reply, with the pencil a dig's post has. What was
  * selected in the paper and what was attached stay as sent.
  *
+ * A reply is written as a thread is started (ThreadComposer.jsx): words
+ * with the bar's marks, and pictures and files attached. A friend named
+ * in what was said ("@Ana Reyes") is a link to their nook; whoever writes
+ * names the friends of theirs who see the thread, which the thread says.
+ *
  * A thread lives in the Lounge alone, so Back always leads there.
  */
 
@@ -44,7 +50,7 @@ const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journ
 // the service's route for it.
 const fetched = (url) => (url.startsWith('/') ? backendPath(url) : url);
 
-// What a thread's starter attached: the pictures shown, each opening
+// What was attached to the starter's words or to a reply: the pictures shown, each opening
 // whole in a tab of its own, and the files by name, to open.
 function Attached({ files }) {
   const pictures = files.filter((f) => f.is_picture);
@@ -79,7 +85,7 @@ function Attached({ files }) {
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
-function Said({ user, at, mine, words, files = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
+function Said({ user, at, mine, words, files = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react }) {
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}`}>
       <p className="talk-post-head">
@@ -102,26 +108,37 @@ function Said({ user, at, mine, words, files = [], editLabel, onEdit, removeLabe
           </span>
         )}
       </p>
-      {edit ? (
-        <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(); }}>
-          <MarkdownField
-            rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
-            maxLength={appLimits.text.thread_words} aria-label={editLabel} autoFocus
-            onChange={(event) => edit.change(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(); }
-              if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
-            }}
-          />
-          <span className="talk-post-edit-foot">
-            <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
-            <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
-          </span>
-        </form>
-      ) : words && <Markdown className="talk-post-body" text={words} />}
+      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} />
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
     </li>
+  );
+}
+
+// Words being reworded, in the box they are reworded in. Whoever they
+// name stays named while the name is there, and a friend is added with "@".
+function Rewording({ edit, label, people, mentions }) {
+  const field = useRef(null);
+  const naming = useMentions(field, people, mentions);
+  return (
+    <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>
+      <MarkdownField
+        ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
+        maxLength={appLimits.text.thread_words} aria-label={label} autoFocus mentionNames={naming.names}
+        onChange={(event) => { edit.change(event.target.value); naming.look(); }} onKeyUp={naming.look} onClick={naming.look}
+        onKeyDown={(event) => {
+          if (naming.keyDown(event)) return;
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }
+          if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
+        }}
+      />
+      {naming.list}
+      <span className="talk-post-edit-foot">
+        <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
+        <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
+      </span>
+    </form>
   );
 }
 
@@ -139,7 +156,6 @@ export default function ThreadJacket({
 }) {
   const [thread, setThread] = useState(() => kept(`thread:${threadUuid}`));
   const [error, setError] = useState(null);
-  const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   // What is being reworded: the thread's uuid for its starter's words, or
   // a reply's, with the words so far.
@@ -152,7 +168,6 @@ export default function ThreadJacket({
     let gone = false;
     setThread(kept(`thread:${threadUuid}`));
     setError(null);
-    setBody('');
     setEditing(null);
     getThread(threadUuid)
       .then((found) => { if (!gone) setThread(found); })
@@ -195,14 +210,14 @@ export default function ThreadJacket({
   };
   // The thread as it now stands, with the paper it was read with.
   const changed = (next) => {
-    setThread({ ...next, paper: next.paper ?? paper });
+    setThread({ ...next, paper: next.paper ?? paper, mentionable: next.mentionable ?? latest.current?.mentionable });
     tellLounge(thread.uuid, next);
   };
-  const send = (event) => {
-    event?.preventDefault();
-    const text = body.trim();
-    if (!text || busy) return;
-    act(async () => { changed(await replyInThread(thread.uuid, text)); setBody(''); });
+  // The friends of the reader's who see this thread: whom they can name here.
+  const people = thread.mentionable ?? [];
+  const send = async ({ words, files, mentions }) => {
+    setError(null);
+    changed(await replyInThread(thread.uuid, words ?? '', files, mentions));
   };
   const remove = async () => {
     if (!(await confirmAction(replies ? 'Remove this thread and its replies?' : 'Remove this thread?', { confirmLabel: 'Remove', destructive: true }))) return;
@@ -222,10 +237,10 @@ export default function ThreadJacket({
       body: editing.body, ready,
       change: (next) => setEditing({ uuid, body: next }),
       cancel: () => setEditing(null),
-      save: () => {
+      save: (mentions = []) => {
         if (!ready) return;
         act(async () => {
-          changed(uuid === thread.uuid ? await editThread(uuid, text) : await editThreadReply(uuid, text));
+          changed(uuid === thread.uuid ? await editThread(uuid, text, mentions) : await editThreadReply(uuid, text, mentions));
           setEditing(null);
         });
       },
@@ -314,30 +329,24 @@ export default function ThreadJacket({
             {worded && (
               <Said
                 react={onThread}
-                user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached}
+                user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} mentions={thread.mentions} people={people}
                 editLabel={thread.words ? 'Edit your words' : 'Add words of your own'} onEdit={() => setEditing({ uuid: thread.uuid, body: thread.words ?? '' })} edit={editingWords}
               />
             )}
             {thread.replies.map((reply) => (
               <Said
                 key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
-                editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid)}
+                files={reply.files} mentions={reply.mentions} people={people}
+                editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, (reply.files ?? []).length > 0)}
                 removeLabel="Delete reply" onRemove={() => takeBack(reply)}
               />
             ))}
           </ol>
           {error && <div className="error" role="alert">{error}</div>}
-          <form className="talk-compose thread-jacket-reply" onSubmit={send}>
-            <Face user={currentUser} />
-            <MarkdownField
-              rows={2} value={body} maxLength={appLimits.text.thread_words} placeholder="Reply" aria-label="Reply in this thread"
-              onChange={(event) => setBody(event.target.value)}
-              onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send(event); }}
-            />
-            <button type="submit" className="talk-send" disabled={busy || !body.trim()} aria-label="Reply" title="Reply (⌘↩)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-            </button>
-          </form>
+          <ThreadComposer
+            key={thread.uuid} className="thread-jacket-reply" currentUser={currentUser} people={people} onSend={send}
+            label="Reply" sendLabel="Reply" filesNoun="A reply"
+          />
         </section>
       </div>
     </div>

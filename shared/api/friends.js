@@ -67,24 +67,27 @@ export function getThread(threadUuid) {
 
 // A thread started in the Lounge itself, from no paper: words, and the
 // pictures and files attached, each uploaded already and named by its
-// digest ({ sha256, name, mime, size }).
-export function startThread(words, files = []) {
-  return jsonRequest('/threads', 'POST', { words, files });
+// digest ({ sha256, name, mime, size }). `mentions` are the uuids of the
+// friends the words name ("@Ana Reyes"); the service keeps those the
+// words do name and who will see the thread, and tells each.
+export function startThread(words, files = [], mentions = []) {
+  return jsonRequest('/threads', 'POST', { words, files, mentions });
 }
 
-export function replyInThread(threadUuid, body) {
-  return jsonRequest(`/threads/${threadUuid}/replies`, 'POST', { body });
+// A reply: words, pictures and files, or both, and whom the words name.
+export function replyInThread(threadUuid, body, files = [], mentions = []) {
+  return jsonRequest(`/threads/${threadUuid}/replies`, 'POST', { body, files, mentions });
 }
 
 // My own words on a thread I started, reworded (or added, or taken away
 // where something else is left to read).
-export function editThread(threadUuid, words) {
-  return jsonRequest(`/threads/${threadUuid}`, 'PUT', { words });
+export function editThread(threadUuid, words, mentions = []) {
+  return jsonRequest(`/threads/${threadUuid}`, 'PUT', { words, mentions });
 }
 
 // A reply of mine, reworded.
-export function editThreadReply(replyUuid, body) {
-  return jsonRequest(`/thread-replies/${replyUuid}`, 'PUT', { body });
+export function editThreadReply(replyUuid, body, mentions = []) {
+  return jsonRequest(`/thread-replies/${replyUuid}`, 'PUT', { body, mentions });
 }
 
 export function removeThread(threadUuid) {

@@ -76,20 +76,25 @@ function select(root, start, end = start) {
   sel.addRange(range);
 }
 
-const draw = (root, text) => {
-  root.innerHTML = `${styledMarkdown(text)}<br data-end="1">`;
+const paint = (root, text, names) => {
+  root.innerHTML = `${styledMarkdown(text, names)}<br data-end="1">`;
   if (text) root.removeAttribute('data-empty');
   else root.setAttribute('data-empty', '');
 };
 
 const MarkdownField = forwardRef(function MarkdownField({
-  value = '', onChange, onKeyDown, onFocus, onBlur, onPointerDown, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, ...rest
+  value = '', onChange, onKeyDown, onFocus, onBlur, onPointerDown, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, mentionNames, ...rest
 }, ref) {
   const box = useRef(null);
   const text = useRef(value);
   const history = useRef({ past: [], future: [], at: 0 });
   const composing = useRef(false);
   const editable = useRef('true');
+  // The people the words may name (mentions.js), each drawn as a mention.
+  const names = useRef(mentionNames);
+  names.current = mentionNames;
+  const namesKey = (mentionNames ?? []).join('\n');
+  const draw = (root, words) => paint(root, words, names.current);
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -194,6 +199,17 @@ const MarkdownField = forwardRef(function MarkdownField({
     if (caret) select(box.current, Math.min(caret[0], value.length), Math.min(caret[1], value.length));
   }, [value]);
 
+  // Someone newly named is drawn so, the caret left where it is.
+  const drawnFor = useRef(namesKey);
+  useLayoutEffect(() => {
+    if (drawnFor.current === namesKey) return;
+    drawnFor.current = namesKey;
+    const root = box.current;
+    const caret = document.activeElement === root ? selectionIn(root) : null;
+    draw(root, text.current);
+    if (caret) select(root, caret[0], caret[1]);
+  }, [namesKey]);
+
   useLayoutEffect(() => {
     const root = box.current;
     if (rows <= 1) return;
@@ -208,6 +224,16 @@ const MarkdownField = forwardRef(function MarkdownField({
     return {
       element: root,
       get value() { return text.current; },
+      // Where the caret is in the words, and on the screen; null without it.
+      get selection() { return selectionIn(root); },
+      caretRect: () => {
+        const sel = window.getSelection();
+        if (!sel?.rangeCount || !root.contains(sel.anchorNode)) return null;
+        const range = sel.getRangeAt(0).cloneRange();
+        range.collapse(false);
+        const [rect] = range.getClientRects();
+        return rect ?? root.getBoundingClientRect();
+      },
       focus: (options) => root.focus(options),
       blur: () => root.blur(),
       // A formatting button's change: `change` is told the words and the
