@@ -19,7 +19,7 @@ const EVERY = ['now', 'daily', 'weekly', 'never'];
 const SCHEDULED = ['daily', 'weekly', 'never'];
 const EMAILS = [
   ['lounge_activity', 'Lounge activity', SCHEDULED],
-  ['thread_activity', 'Replies and mentions', EVERY],
+  ['thread_activity', 'Your threads', EVERY],
   ['friend_request', 'Friend requests', EVERY],
   ['feedback_report', 'Feedback reports', EVERY],
 ];
