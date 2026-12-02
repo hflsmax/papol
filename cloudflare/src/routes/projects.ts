@@ -507,7 +507,11 @@ export function projectRoutes(router: Router) {
       liveProject(env, params.uuid),
       one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", params.uuid, me.uuid),
     ]);
-    if (!member) return json(summaryOut(project, await membersOf(env, [project.uuid]), me));
+    if (!member) {
+      // Its door: the summary, and whether I have asked to be let in.
+      const asked = await one(env.DB, "SELECT 1 FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid);
+      return json({ ...summaryOut(project, await membersOf(env, [project.uuid]), me), asked: Boolean(asked) });
+    }
     return json(await projectOut(env, project, me, member));
   });
 

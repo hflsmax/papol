@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -11,6 +11,8 @@ import { ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServ
 //
 //   node scripts/project-shots.mjs <out dir> [name ...]
 const paper = P_ERROR.slice(0, 32);
+// A project the member is not in.
+const CLOSED = 'b1b2c3d4-0000-4000-8000-000000000012';
 const settled = "document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true)))))";
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844, mobile: true };
@@ -225,6 +227,19 @@ const SHOTS = {
   'nook-paper': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); return true;", settled: "document.querySelector('.desk-paper-view .paper-jacket') && document.querySelector('.detail-title-row h2, .paper-way-head h2')", size: wide },
   'nook-board-paper': { path: '/board/ad000000-0000-4000-8000-000000000002?shell=web', ready: "document.querySelector('.board-jacket-papers a')", then: "document.querySelector('.board-jacket-papers a').click(); return true;", settled: "document.querySelector('.desk-paper-view .paper-jacket') && document.querySelector('.detail-title-row h2, .paper-way-head h2')", size: wide },
   // Every project, one the member is not in and can ask to join.
+  // Joining a project: the list on a phone; the page of a project I am
+  // not in, before and after asking; where an invitation link lands; and
+  // the keeper's side, an ask waiting in the Inbox and in Manage.
+  'phone-projects': { path: '/projects?shell=web', ready: "document.querySelector('.projects-row.closed')", size: phone },
+  'phone-projects-asked': { path: '/projects?shell=web', ready: "document.querySelector('.projects-ask')", then: "document.querySelector('.projects-ask').click(); return true;", settled: "!document.querySelector('.projects-ask')", size: phone },
+  'project-closed': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", size: wide },
+  'phone-project-closed': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", size: phone },
+  'project-closed-asked': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", then: "document.querySelector('.project-door-ask').click(); return true;", settled: "document.querySelector('.project-door-asked')", size: wide },
+  'phone-project-closed-asked': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", then: "document.querySelector('.project-door-ask').click(); return true;", settled: "document.querySelector('.project-door-asked')", size: phone },
+  'invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
+  'phone-invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: phone },
+  'invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
+  'inbox-ask': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", size: wide },
   'bazaar-projects': { path: '/projects?shell=web', ready: "document.querySelector('.projects-row.closed')", size: wide },
   // The Lounge, where the Bazaar was: my friends' news a paper to a
   // row; a dig opened from a face; on

@@ -165,7 +165,7 @@ function BoardRow({ row }) {
   );
 }
 
-// A project I am in opens; one I am not in leads to the Projects page,
+// A project I am in opens on its desk; one I am not in opens on its door,
 // where asking to join is.
 function ProjectRow({ row }) {
   return (
@@ -173,7 +173,7 @@ function ProjectRow({ row }) {
       <div className="room-row-head">
         <div className="room-row-text">
           <span className="room-kind">Project</span>
-          <a className="desk-title room-title" href={appPath(row.project.is_member ? `/project/${row.project.uuid}` : '/projects')}>{row.project.name}</a>
+          <a className="desk-title room-title" href={appPath(`/project/${row.project.uuid}`)}>{row.project.name}</a>
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">
             {row.project.member_count} {row.project.member_count === 1 ? 'member' : 'members'}

@@ -4,6 +4,8 @@ import { createProject, listProjects } from '../../../shared/api/projects.js';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import { appPath } from '../base';
 import ProjectMembers from './ProjectMembers';
+import { keepersOf } from './ProjectDoor';
+import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { forgetArrivals } from './ProjectPage';
 import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
@@ -24,7 +26,8 @@ function Crowd({ members, currentUser }) {
 }
 
 // Every project: mine first, where the work is, then everyone else's by
-// name and keepers, each with a way to ask its keepers to be let in.
+// name, each saying who keeps it, with a way to ask
+// its keepers to be let in. Its name opens its door (ProjectDoor).
 export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) {
   const [projects, setProjects] = useState(() => kept('projects'));
   const [error, setError] = useState(null);
@@ -60,15 +63,18 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
     }
   };
 
-  // Asking is once: the keepers get it in their Inbox, and the button says so.
+  // Asking is once: the keepers get it in their Inbox, and the row says so.
+  const [asking, setAsking] = useState(null);
   const ask = async (project) => {
+    if (asking) return;
+    setAsking(project.uuid);
     setError(null);
     try {
       await askToJoinProject(project.uuid);
       setProjects((list) => list.map((p) => (p.uuid === project.uuid ? { ...p, asked: true } : p)));
     } catch (err) {
       setError(err.message);
-    }
+    } finally { setAsking(null); }
   };
 
   const stopNaming = () => { setNaming(false); setName(''); };
@@ -134,13 +140,24 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
                 <ul className="projects-list">
                   {others.map((project) => (
                     <li key={project.uuid} className="projects-row closed">
+                      {/* Who keeps it, and how many are in it: whom the ask goes to. */}
                       <div className="projects-row-text">
-                        <span className="projects-row-name">{project.name}</span>
+                        <a className="projects-row-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+                        <span className="projects-row-about">
+                          Kept by {keepersOf(project)} · {project.members.length} {project.members.length === 1 ? 'member' : 'members'}
+                        </span>
                       </div>
-                      {project.asked
-                        ? <span className="projects-row-note">Asked to join</span>
-                        : <button type="button" className="projects-ask" onClick={() => ask(project)}>Ask to join</button>}
                       <Crowd members={project.members} currentUser={currentUser} />
+                      {/* The one thing to do here, at the row's end so every row's lines up. */}
+                      <span className="projects-row-act">
+                        {project.asked
+                          ? <span className="projects-row-note" title={`${keepersOf(project)} will answer`}><ActionGlyph name="seen" />Asked to join</span>
+                          : (
+                            <button type="button" className="projects-ask" disabled={asking === project.uuid} aria-busy={asking === project.uuid} onClick={() => ask(project)}>
+                              {asking === project.uuid ? 'Asking…' : 'Ask to join'}
+                            </button>
+                          )}
+                      </span>
                     </li>
                   ))}
                 </ul>

@@ -21,6 +21,8 @@ import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import Face from '../../../shared/ui/Face.jsx';
 import { keeperNames } from './ProjectMembers';
+import ProjectDoor, { keepersOf } from './ProjectDoor';
+import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
 import PaperBrief from './PaperBrief';
@@ -194,6 +196,8 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     );
   }
   if (!project) return <div className="loading"><Working label="Loading project…" /></div>;
+  // Someone not in it sees its door, not its desk.
+  if (!project.is_member) return <ProjectOutside project={project} currentUser={currentUser} onAsked={() => setProject((p) => ({ ...p, asked: true }))} />;
 
   // How a dig card or a brief tells the page it changed something.
   const reload = () => getProject(project.uuid).then((next) => setProject(show(next)));
@@ -367,58 +371,52 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
       {notice && <div className="error" role="alert">{notice}</div>}
       {readStatus && <span className="visually-hidden" role="status">{readStatus}</span>}
 
-      {!project.is_member ? (
-        <p className="project-closed">By invitation. Kept by {keeperNames(project.members)}.</p>
-      ) : (
-        <>
-          <div className="project-desk" role="tabpanel" id="project-view" aria-labelledby={`project-tab-${view}`}>
-            {view === 'papers' && (
-              <ProjectPapers
-                project={project}
-                hasNews={hasNews}
-                currentUser={currentUser}
-                picked={focusedPaper}
-                onPick={(sha256) => {
-                  pick(sha256);
-                  if (paper) onOpenPaper(sha256, { replace: true });
-                  const selectedPaper = project.papers.find((x) => x.sha256 === sha256);
-                  if (selectedPaper?.is_new) void readItem('paper', sha256, selectedPaper.news_through);
-                }}
-                onChanged={reload}
-                onRead={onRead}
-                adder={(
-                  <>
-                    <ProjectAddPapers
-                      project={project} currentUser={currentUser}
-                      onAdd={async (sha256) => Boolean(await act(() => addPaperToProject(project.uuid, sha256)))}
-                      onFiles={(files) => { void takeFiles.current(files); }}
-                    />
-                    <ArrivingPapers rows={arriving} onDismiss={(key) => setArriving((current) => current.filter((row) => row.key !== key))} />
-                  </>
-                )}
-              />
+      <div className="project-desk" role="tabpanel" id="project-view" aria-labelledby={`project-tab-${view}`}>
+        {view === 'papers' && (
+          <ProjectPapers
+            project={project}
+            hasNews={hasNews}
+            currentUser={currentUser}
+            picked={focusedPaper}
+            onPick={(sha256) => {
+              pick(sha256);
+              if (paper) onOpenPaper(sha256, { replace: true });
+              const selectedPaper = project.papers.find((x) => x.sha256 === sha256);
+              if (selectedPaper?.is_new) void readItem('paper', sha256, selectedPaper.news_through);
+            }}
+            onChanged={reload}
+            onRead={onRead}
+            adder={(
+              <>
+                <ProjectAddPapers
+                  project={project} currentUser={currentUser}
+                  onAdd={async (sha256) => Boolean(await act(() => addPaperToProject(project.uuid, sha256)))}
+                  onFiles={(files) => { void takeFiles.current(files); }}
+                />
+                <ArrivingPapers rows={arriving} onDismiss={(key) => setArriving((current) => current.filter((row) => row.key !== key))} />
+              </>
             )}
-            {view === 'boards' && (
-              <ProjectBoards
-                project={project} board={board} act={act} hasNews={hasNews}
-                onOpenBoard={onOpenBoard} onOpenCanvas={onOpenCanvas} onChanged={talked}
-                onViewed={(b) => { if (b?.is_new) void readItem('board', b.uuid, b.news_through); }}
-              />
-            )}
-            {view === 'manage' && (
-              <ProjectManage
-                project={project} currentUser={currentUser} act={act}
-                onRename={(name) => act(() => renameProject(project.uuid, name))}
-                onDescribe={(text) => act(() => describeProject(project.uuid, text))}
-                onLeft={onLeft}
-                onDeleted={() => { onChanged?.(); onLeft?.(); }}
-              />
-            )}
-            {view === 'digs' && <ProjectTalk project={project} currentUser={currentUser} onTalked={talked}
-              onRead={(d) => { if (d?.is_new) void readItem('dig', d.uuid, d.news_through); }} onOpenPaper={openPaper} />}
-          </div>
-        </>
-      )}
+          />
+        )}
+        {view === 'boards' && (
+          <ProjectBoards
+            project={project} board={board} act={act} hasNews={hasNews}
+            onOpenBoard={onOpenBoard} onOpenCanvas={onOpenCanvas} onChanged={talked}
+            onViewed={(b) => { if (b?.is_new) void readItem('board', b.uuid, b.news_through); }}
+          />
+        )}
+        {view === 'manage' && (
+          <ProjectManage
+            project={project} currentUser={currentUser} act={act}
+            onRename={(name) => act(() => renameProject(project.uuid, name))}
+            onDescribe={(text) => act(() => describeProject(project.uuid, text))}
+            onLeft={onLeft}
+            onDeleted={() => { onChanged?.(); onLeft?.(); }}
+          />
+        )}
+        {view === 'digs' && <ProjectTalk project={project} currentUser={currentUser} onTalked={talked}
+          onRead={(d) => { if (d?.is_new) void readItem('dig', d.uuid, d.news_through); }} onOpenPaper={openPaper} />}
+      </div>
     </div>
   );
 }
@@ -495,6 +493,46 @@ export function MemberList({ project, currentUser, act, onLeave }) {
   );
 }
 
+// The project to someone not in it: its door, and asking to be let in.
+// Asking is once; after it the card says who has the ask and where the
+// answer will come.
+function ProjectOutside({ project, currentUser, onAsked }) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState(null);
+  const keepers = project.members.filter((m) => m.is_keeper).length;
+  const ask = async () => {
+    setAsking(true);
+    setError(null);
+    try {
+      await askToJoinProject(project.uuid);
+      onAsked();
+    } catch (err) { setError(err.message); } finally { setAsking(false); }
+  };
+  return (
+    <ProjectDoor kicker="Project" project={project} currentUser={currentUser}>
+      {error && <div className="error" role="alert">{error}</div>}
+      {project.asked ? (
+        <div className="project-door-asked" role="status">
+          <ActionGlyph name="seen" />
+          <p>
+            <strong>You asked to join</strong>
+            {keepersOf(project)} {keepers === 1 ? 'has' : 'have'} your ask. If you’re let in, your Inbox will say so.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="project-door-note">
+            Its papers, boards and digs are for members. Your ask goes to {keepersOf(project)}, who can let you in.
+          </p>
+          <button type="button" className="primary full-width project-door-ask" onClick={ask} disabled={asking} aria-busy={asking}>
+            {asking ? 'Asking…' : 'Ask to join'}
+          </button>
+        </>
+      )}
+    </ProjectDoor>
+  );
+}
+
 // Those who asked to join and wait for the keeper's answer, over the
 // members they would join. Accept lets one in at once; Not now is quiet,
 // and the keeper can still add them by name.
@@ -509,11 +547,12 @@ function Asks({ project, act }) {
     <div className="project-asks">
       <h3 id="project-manage-asks">Asking to join <span className="project-manage-count">{project.asks.length}</span></h3>
       <ul className="project-people-list" aria-labelledby="project-manage-asks">
-        {project.asks.map(({ user }) => (
-          <li key={user.uuid} className="project-person">
+        {project.asks.map(({ user, asked_at }) => (
+          <li key={user.uuid} className="project-person project-ask">
             <Face user={user} />
             <a className="project-person-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
             {user.affiliation && <span className="project-person-role">{user.affiliation}</span>}
+            <time className="project-person-role project-ask-when" dateTime={asked_at} title={when(asked_at, { time: true })}>asked {when(asked_at)}</time>
             {/* Accept is the tab's one filled button, the answer someone
                 waits for; Not now is quiet, as a row's other choices are. */}
             <span className="project-person-actions">

@@ -457,7 +457,13 @@ describe("the Lounge", () => {
     // Her own project is not news to her.
     expect((await room(grace)).rows.some((r: any) => r.kind === "project")).toBe(false);
 
+    // Its door, to someone not in it: its name, who is in it, and that she has not asked.
+    const door = await ok("GET", `/api/projects/${project.uuid}`, { headers: ada.headers });
+    expect(door).toMatchObject({ name: "Effects", is_member: false, asked: false });
+    expect(door).not.toHaveProperty("papers");
+    expect(door).not.toHaveProperty("description");
     expect(await ok("POST", `/api/projects/${project.uuid}/ask`, { headers: ada.headers })).toEqual({ asked: true });
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ada.headers })).asked).toBe(true);
     await ok("POST", `/api/projects/${project.uuid}/ask`, { headers: ada.headers });
     expect((await inbox(grace)).filter((n: any) => n.kind === "project_ask")).toMatchObject([{ content: "Ada asks to join Effects.", link: `/project/${project.uuid}`, actor: { uuid: ada.uuid } }]);
     expect((await room(ada)).rows.find((r: any) => r.kind === "project").project.asked).toBe(true);
