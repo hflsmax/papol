@@ -18,7 +18,7 @@ import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
 import ThreadComposer from './ThreadComposer';
 import { DESKTOP } from '../../../shared/desktopShell';
-import { KINDS, narrowed, setLounge, useLounge } from '../loungeStore';
+import { narrowed, setLounge, useLounge } from '../loungeStore';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
@@ -441,13 +441,13 @@ function Suggestions({ currentUser, requests, sent }) {
 
 const ROWS = { paper: PaperRow, board: BoardRow, project: ProjectRow, thread: ThreadRow };
 
-const NONE = { kind: '', who: '' };
 // How many rows the room shows before Show more.
 const PAGE = 50;
 
 // The Lounge: what the member's friends are reading and what they make of
-// it, a paper to a row, newest first, and nobody else's. It is laid out as
-// the nook is: a rail that says whose news and what kind, as the nook's
+// it, and what the member did themselves as those friends see it, a paper
+// to a row, newest first, and nobody else's. It is laid out as
+// the nook is: a rail that says whose news, as the nook's
 // says which shelf, and the rows in the nook's own card beside it. In the
 // Mac app that rail is the window's sidebar, in Lounge mode
 // (DesktopChrome.jsx), and the page is the card alone.
@@ -464,14 +464,13 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const titled = useContext(WayShown);
   // What the room is narrowed to lives beside the page, so the Mac's
   // sidebar can narrow it too.
-  const { kind, who: pickedWho, finding } = useLounge();
-  const pick = { kind, who: pickedWho };
+  const { who: pickedWho, finding } = useLounge();
   const setFinding = (next) => setLounge({ finding: next });
   // The room is shown a part at a time; narrowing starts it from the top.
   const [upTo, setUpTo] = useState(PAGE);
-  useEffect(() => { setUpTo(PAGE); }, [kind, pickedWho]);
-  const set = (name, value) => {
-    setLounge({ [name]: value });
+  useEffect(() => { setUpTo(PAGE); }, [pickedWho]);
+  const setWho = (next) => {
+    setLounge({ who: next });
     if (jacket) onLeave?.();
   };
   // The room is marked seen once per visit: what was new when it opened
@@ -486,14 +485,12 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     let active = true;
     setError(null);
     setRoom(kept('room'));
-    if (kept('room')) setLounge({ rows: kept('room').rows ?? [] });
     getRoom()
       .then((next) => {
         if (!active) return;
         keep('room', next);
         setRoom(next);
         setFresh(true);
-        setLounge({ rows: next.rows ?? [] });
       })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
@@ -517,17 +514,17 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     const changed = { ...(room ?? {}), rows: [row, ...(room?.rows ?? [])] };
     keep('room', changed);
     setRoom(changed);
-    setLounge({ rows: changed.rows });
   };
 
   const rows = room?.rows ?? [];
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
-  // A friend who has since left the list is no longer narrowed to.
-  const who = mine.some((f) => f.user.uuid === pick.who) ? pick.who : '';
-  const chosen = mine.find((f) => f.user.uuid === who)?.user;
-  const shown = narrowed(rows, { ...pick, who });
-  const count = (kind) => narrowed(rows, { ...NONE, who, kind }).length;
+  // A friend who has since left the list is no longer narrowed to. The
+  // member themselves can be: "You" in the rail.
+  const isMe = pickedWho === currentUser.uuid;
+  const who = isMe || mine.some((f) => f.user.uuid === pickedWho) ? pickedWho : '';
+  const chosen = isMe ? currentUser : mine.find((f) => f.user.uuid === who)?.user;
+  const shown = narrowed(rows, who);
 
   return (
     <FacesLead.Provider value>
@@ -543,16 +540,24 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
               {finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
               <ul className="desk-rail-list">
                 <li>
-                  <button type="button" className={who ? 'desk-row' : 'desk-row is-on'} aria-pressed={!who} onClick={() => set('who', '')}>
+                  <button type="button" className={who ? 'desk-row' : 'desk-row is-on'} aria-pressed={!who} onClick={() => setWho('')}>
                     <span className="desk-row-name">All friends</span>
                     <span className="desk-count">{mine.length}</span>
+                  </button>
+                </li>
+                {/* The member's own: what they did, as their friends see it. */}
+                <li className="room-friend-item">
+                  <Face user={currentUser} />
+                  <button type="button" className={isMe ? 'desk-row room-friend room-me is-on' : 'desk-row room-friend room-me'} aria-pressed={isMe} onClick={() => setWho(isMe ? '' : currentUser.uuid)}>
+                    <span className="room-friend-gap" aria-hidden="true" />
+                    <span className="desk-row-name">You</span>
                   </button>
                 </li>
                 {mine.map(({ user }) => (
                   <li key={user.uuid} className="room-friend-item">
                     {/* The face leads to their nook; the name narrows the news to them. */}
                     <Face user={user} />
-                    <button type="button" className={who === user.uuid ? 'desk-row room-friend is-on' : 'desk-row room-friend'} aria-pressed={who === user.uuid} onClick={() => set('who', who === user.uuid ? '' : user.uuid)}>
+                    <button type="button" className={who === user.uuid ? 'desk-row room-friend is-on' : 'desk-row room-friend'} aria-pressed={who === user.uuid} onClick={() => setWho(who === user.uuid ? '' : user.uuid)}>
                       <span className="room-friend-gap" aria-hidden="true" />
                       <span className="desk-row-name">{user.display_name}</span>
                     </button>
@@ -582,19 +587,6 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                 </ul>
               </section>
             )}
-            <section className="desk-rail-part" aria-labelledby="room-kinds">
-              <div className="desk-rail-head"><h3 id="room-kinds">Show</h3></div>
-              <ul className="desk-rail-list">
-                {KINDS.map(([kind, name]) => (
-                  <li key={kind || 'all'}>
-                    <button type="button" className={pick.kind === kind ? 'desk-row is-on' : 'desk-row'} aria-pressed={pick.kind === kind} onClick={() => set('kind', kind)}>
-                      <span className="desk-row-name">{name}</span>
-                      <span className="desk-count">{count(kind)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
           </div>
         </aside>
         )}
@@ -603,17 +595,17 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
         <section className="desk-main" aria-label="The Lounge" hidden={Boolean(jacket)}>
           {DESKTOP && finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
           {titled && !(jacket && jacketTitled) && (
-            <InWay><h2 className="desk-main-title">{chosen && !jacket ? chosen.display_name : 'Lounge'}{chosen && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
+            <InWay><h2 className="desk-main-title">{chosen && !jacket ? (isMe ? 'You' : chosen.display_name) : 'Lounge'}{chosen && !isMe && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
           {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
-            <p className="room-empty">The Lounge shows your friends’ activities.</p>
+            <p className="room-empty">The Lounge shows your friends’ activities, and your own as they see them.</p>
           )}
           {room && room.friend_count > 0 && rows.length === 0 && (
-            <p className="room-empty">Your friends have been quiet this month. Start a thread above, or select something in a paper and send it here.</p>
+            <p className="room-empty">You and your friends have been quiet this month. Start a thread above, or select something in a paper and send it here.</p>
           )}
           {rows.length > 0 && (
             <>

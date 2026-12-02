@@ -404,6 +404,10 @@ const roomRows = () => {
       line(ben, 'thought', hoursAgo(5), { words: 'Worth trying on the bench this month.' }),
       line(ana, 'added', hoursAgo(30)),
     ] },
+    // What the member did themselves, as their friends see it.
+    { kind: 'paper', key: `paper:${papers[1].sha256}`, paper: paperOut(papers[1]), in_my_nook: true, at: hoursAgo(20), is_new: false, lines: [
+      line(me, 'added', hoursAgo(20), { words: 'The delay estimate in section 3 is what we need.' }),
+    ] },
     { kind: 'board', key: 'board:1', user: ana, board: { uuid: BOARD_MAP, name: 'Wavefront sensors compared', description: null, item_count: 7 }, at: daysAgo(4), is_new: false },
     { kind: 'paper', key: `paper:${P_PYRAMID}`, paper: paperOut(papers[3]), in_my_nook: false, at: daysAgo(9), is_new: false, lines: [
       line(ana, 'added', daysAgo(9)),

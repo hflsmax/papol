@@ -8,7 +8,9 @@
 // something private again takes its line out: every line is asked of the
 // same shelf and the same field that shows it anywhere else.
 //
-// The room is made from the reader's friends and nobody else. What a
+// The room is made from the reader's friends and, on the page, the reader
+// themselves: their own lines are what their friends see of them, by the
+// same rules, and are never news. Nobody else is in it. What a
 // friend reads, and for how long, is never in it. It holds one month; the page shows it a part at a time.
 //
 // One thing is kept for it: a thread (routes/threads.ts), something a
@@ -20,7 +22,7 @@ import { all, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
 import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
-import { friendsOf, friendSees, PERSON, userLiteral } from "./friends";
+import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
 import { excerpt, onPublicShelf } from "./projects";
 import { threadRows } from "./threads";
 
@@ -55,10 +57,13 @@ async function hasNews(env: Env, me: User): Promise<{ news: boolean }> {
 // The room's rows, newest first. A row is new when a friend did something
 // in it after `seen`: the reader's last visit, or whatever time the
 // caller counts news from (the email of the Lounge, jobs/lounge.ts).
-export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "9999") {
+// With `own`, what the reader did themselves is in the rows too, as their
+// friends see it; it never makes a row new.
+export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "9999", own = false) {
   const mine = userLiteral(me.uuid);
   const friends = friendsOf(mine);
-  const people = friends;
+  const people = own ? `(SELECT ${mine} UNION SELECT * FROM ${friends})` : friends;
+  const theirs = (user: unknown) => (user as { uuid: string }).uuid !== me.uuid;
   const since = new Date(Date.now() - DAYS * DAY).toISOString();
   const digOn = "d.uuid AS dig_uuid, d.user_uuid AS owner_uuid, d.paper_sha256, d.created_at AS dug_at, d.text, an.page AS on_page, an.kind AS on_kind";
 
@@ -75,13 +80,13 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     statement(env.DB,
       `SELECT ${digOn}, (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count, ${PERSON}
        FROM digs d LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = d.user_uuid
-       WHERE d.created_at > ? AND ${friendSees(mine)}`, since),
+       WHERE d.created_at > ? AND (${friendSees(mine)}${own ? ` OR ${friendsSeeOf(mine)}` : ""})`, since),
     // A post in a dig the reader can see, a friend's or their own.
     statement(env.DB,
       `SELECT ${digOn}, dp.body, dp.created_at AS posted_at,
               (d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.emoji IS NULL AND x.user_uuid = ${mine})) AS involved, ${PERSON}
        FROM dig_posts dp JOIN digs d ON d.uuid = dp.dig_uuid LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.emoji IS NULL AND dp.created_at > ? AND dp.user_uuid != ${mine} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
+       WHERE dp.emoji IS NULL AND dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
        ORDER BY dp.created_at`, since),
     // A board put on a public shelf.
     statement(env.DB,
@@ -164,11 +169,11 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   for (const [digest, said] of lines) {
     if (!paperOf.has(digest)) continue;
     said.sort((a, b) => b.at.localeCompare(a.at));
-    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said[0].at > seen, paper: paperOf.get(digest), in_my_nook: inNook.has(digest), lines: said });
+    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), lines: said });
   }
   for (const b of boards) {
     rows.push({
-      kind: "board", key: `board:${b.board_uuid}`, at: b.made_at as string, is_new: (b.made_at as string) > seen,
+      kind: "board", key: `board:${b.board_uuid}`, at: b.made_at as string, is_new: b.uuid !== me.uuid && (b.made_at as string) > seen,
       board: { uuid: b.board_uuid, name: b.name, description: b.description, item_count: b.item_count, updated_at: b.edited_at }, user: who(b),
     });
   }
@@ -183,7 +188,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     // Whoever was there when it began started it; the rest joined.
     (row.lines as { user: unknown; did: string; at: string }[]).push({ user: who(j), did: j.joined_at === j.started_at ? "started" : "joined", at: j.joined_at as string });
     if ((j.joined_at as string) > row.at) row.at = j.joined_at as string;
-    row.is_new = row.at > seen;
+    if (j.uuid !== me.uuid && (j.joined_at as string) > seen) row.is_new = true;
     projects.set(String(j.project_uuid), row);
   }
   rows.push(...projects.values());
@@ -202,13 +207,12 @@ async function ownersOf(env: Env, uuids: string[]): Promise<Map<string, unknown>
 
 export function roomRoutes(router: Router) {
   // The room: its rows, newest first.
-  // It is made from the user's friends and nobody else: with no friends
-  // yet it is empty.
+  // It is made from the user's friends and the user themselves.
   router.on("GET", "/api/room", async ({ request, env }) => {
     const me = await currentUser(request, env);
     const mine = userLiteral(me.uuid);
     const friendCount = (await statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>())?.n ?? 0;
-    const feed = await latest(env, me);
+    const feed = await latest(env, me, undefined, true);
     return json({ friend_count: friendCount, seen_at: me.room_seen_at ?? null, ...feed });
   });
 

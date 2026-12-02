@@ -315,7 +315,7 @@ describe("what a friend is told", () => {
 });
 
 describe("the Lounge", () => {
-  it("is empty until there is a friend, then the friends' own news, a paper to a row", async () => {
+  it("holds only the reader's own until there is a friend, then the friends' news too, a paper to a row", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
     await paperWithCopy(grace, digest("a"), "Grace's paper", { shelfUuid: await defaultShelf(grace) });
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "A classic" } });
@@ -339,8 +339,10 @@ describe("the Lounge", () => {
     expect(papers(mine)[0].lines.find((l: any) => l.did === "dug").dig).toMatchObject({ uuid: dig.uuid, page: null, post_count: 0 });
     // The room is papers, boards and projects: a friendship is not a row.
     expect(mine.rows.every((r: any) => ["paper", "board", "project"].includes(r.kind))).toBe(true);
-    // Alan, who is nobody's friend, sees nothing of it.
-    expect((await room(alan)).rows).toEqual([]);
+    // Alan, who is nobody's friend, sees nothing of it: only what he did himself, where friends would see it.
+    const alone = (await room(alan)).rows;
+    expect(alone.map((r: any) => r.paper.title).sort()).toEqual(["Alan's paper", "Grace's paper"]);
+    expect(alone.flatMap((r: any) => r.lines.map((l: any) => l.user.uuid)).every((who: string) => who === alan.uuid)).toBe(true);
 
     // A thought kept private says nothing; a paper moved to a private shelf leaves the room.
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought_public: false } });
@@ -375,6 +377,33 @@ describe("the Lounge", () => {
     expect((await call("POST", "/api/room/seen", { headers: ada.headers })).status).toBe(204);
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
     expect((await room(ada)).rows.some((r: any) => r.is_new)).toBe(false);
+  });
+
+  it("holds what the reader did themselves, as their friends see it, and never as news", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    await befriend(ada, grace);
+    await exec("UPDATE users SET room_seen_at = ? WHERE uuid = ?", new Date(Date.now() - 60_000).toISOString(), ada.uuid);
+    // Ada keeps one paper where her friends see it and one where they do not.
+    await paperWithCopy(ada, digest("a"), "Shown", { shelfUuid: await defaultShelf(ada) });
+    await paperWithCopy(ada, digest("b"), "Hidden", { shelfUuid: await privateShelf(ada) });
+    const mine = (await room(ada)).rows.filter((r: any) => r.kind === "paper");
+    expect(mine.map((r: any) => [r.paper.title, r.is_new, r.lines.map((l: any) => l.user.uuid)])).toEqual([["Shown", false, [ada.uuid]]]);
+    expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
+    // Grace sees the same row, and to her it is news once she has been in the room.
+    expect((await room(grace)).rows.filter((r: any) => r.kind === "paper").map((r: any) => r.paper.title)).toEqual(["Shown"]);
+    // Grace keeps it too: one row with both of them, new to Ada for what Grace did.
+    await exec(
+      "INSERT INTO copies (uuid, paper_sha256, user_uuid, shelf_uuid, is_author, created_at, updated_at, revision) VALUES (?, ?, ?, ?, 0, ?, ?, 0)",
+      uuid(), digest("a"), grace.uuid, await defaultShelf(grace), new Date().toISOString(), new Date().toISOString(),
+    );
+    const both = (await room(ada)).rows.filter((r: any) => r.kind === "paper");
+    expect(both.length).toBe(1);
+    expect(both[0].is_new).toBe(true);
+    expect(both[0].lines.map((l: any) => l.user.uuid).sort()).toEqual([ada.uuid, grace.uuid].sort());
+    // With no friends the room still holds the reader's own.
+    const lone = await register("lone@example.test", "Lone");
+    await paperWithCopy(lone, digest("c"), "Alone", { shelfUuid: await defaultShelf(lone) });
+    expect((await room(lone)).rows.map((r: any) => r.paper.title)).toEqual(["Alone"]);
   });
 
   it("says when a thought changed, and not when a copy only moved", async () => {
@@ -452,8 +481,8 @@ describe("the Lounge", () => {
     const project = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Effects" } });
     const shown = (await room(ada)).rows.find((r: any) => r.kind === "project");
     expect(shown).toMatchObject({ project: { uuid: project.uuid, name: "Effects", is_member: false, asked: false }, lines: [{ did: "started", user: { uuid: grace.uuid } }] });
-    // Her own project is not news to her.
-    expect((await room(grace)).rows.some((r: any) => r.kind === "project")).toBe(false);
+    // Her own project is in her room, and is not news to her.
+    expect((await room(grace)).rows.filter((r: any) => r.kind === "project").map((r: any) => [r.project.uuid, r.is_new])).toEqual([[project.uuid, false]]);
 
     // Its door, to someone not in it: its name, who is in it, and that she has not asked.
     const door = await ok("GET", `/api/projects/${project.uuid}`, { headers: ada.headers });

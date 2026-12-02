@@ -15,7 +15,7 @@ import { when } from '../../../shared/ui/Talk.jsx';
 import { appPath, backendPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { keep, kept } from '../lastMember';
-import { loungeState, setLounge, withThread } from '../loungeStore';
+import { withThread } from '../loungeStore';
 import { formatBytes } from '../../../shared/waiting.js';
 import Avatar from './Avatar';
 import ThreadComposer, { FileGlyph } from './ThreadComposer';
@@ -193,8 +193,6 @@ function Rewording({ edit, label, people, mentions }) {
 function tellLounge(uuid, next) {
   const room = kept('room');
   if (room?.rows) keep('room', { ...room, rows: withThread(room.rows, uuid, next) });
-  const { rows } = loungeState();
-  if (rows) setLounge({ rows: withThread(rows, uuid, next) });
 }
 
 export default function ThreadJacket({
