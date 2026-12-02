@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { darkTokens, designTokens, themedTokens } from '../../shared/designTokens.js';
 import { applicationStyles } from '../../shared/applicationStyles.js';
-import { applyTheme, chooseDarkPages, chooseTheme, darkPagesShown, PAGES_KEY, readDarkPages, readTheme, subscribeDarkPages, THEME_KEY } from '../../shared/theme.js';
+import { applyTheme, chooseTheme, darkShown, followTheme, readTheme, subscribeTheme, THEME_KEY } from '../../shared/theme.js';
 
 const colourTokens = (sheet) => new Set([...sheet.matchAll(/(--[a-z0-9-]+):\s*(#|rgba?\()/gi)].map((match) => match[1]));
 
@@ -48,7 +48,7 @@ test('the choice is kept per device and worn on <html>', () => {
   }
 });
 
-test('dark pages are off until chosen, kept on the device, and heard of', () => {
+test('the pages go dark with the theme, by choice or by the system, and a change is heard of', () => {
   const kept = new Map();
   globalThis.localStorage = {
     getItem: (key) => kept.get(key) ?? null,
@@ -56,26 +56,40 @@ test('dark pages are off until chosen, kept on the device, and heard of', () => 
     removeItem: (key) => kept.delete(key),
   };
   const before = globalThis.document;
+  const beforeMedia = globalThis.matchMedia;
   globalThis.document = { documentElement: { dataset: {} } };
+  const system = { matches: false, heard: null, addEventListener(_, heard) { this.heard = heard; }, removeEventListener() { this.heard = null; } };
+  globalThis.matchMedia = () => system;
   let heard = 0;
-  const stop = subscribeDarkPages(() => { heard += 1; });
+  const stop = subscribeTheme(() => { heard += 1; });
+  // A choice the pages once had of their own is forgotten.
+  kept.set('papol_pdf_pages', 'dark');
+  const unfollow = followTheme();
   try {
-    assert.equal(readDarkPages(), false);
-    assert.equal(darkPagesShown(), false);
-    assert.equal(chooseDarkPages(true), true);
-    assert.equal(kept.get(PAGES_KEY), 'dark');
-    assert.equal(document.documentElement.dataset.pdfPages, 'dark');
-    assert.equal(darkPagesShown(), true);
+    assert.equal(kept.has('papol_pdf_pages'), false);
+    assert.equal(darkShown(), false);
     assert.equal(heard, 1);
-    chooseDarkPages(false);
-    assert.equal(kept.has(PAGES_KEY), false);
-    assert.equal('pdfPages' in document.documentElement.dataset, false);
+    chooseTheme('dark');
+    assert.equal(document.documentElement.dataset.pdfPages, 'dark');
+    assert.equal(darkShown(), true);
     assert.equal(heard, 2);
-    // The theme is not touched by it.
+    chooseTheme('light');
+    assert.equal('pdfPages' in document.documentElement.dataset, false);
+    assert.equal(darkShown(), false);
+    // Left to the system, they follow it, and a choice of light holds.
+    chooseTheme('system');
+    assert.equal(darkShown(), false);
+    system.matches = true;
+    system.heard();
+    assert.equal(darkShown(), true);
     assert.equal('theme' in document.documentElement.dataset, false);
+    chooseTheme('light');
+    assert.equal(darkShown(), false);
   } finally {
+    unfollow();
     stop();
     globalThis.document = before;
+    globalThis.matchMedia = beforeMedia;
     delete globalThis.localStorage;
   }
 });

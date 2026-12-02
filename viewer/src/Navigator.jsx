@@ -8,7 +8,7 @@ import { positionOf, sectionStops } from './sectionStops';
 import { NAV_KINDS, NAV_NAMES, NAV_SHOWN, floatMarks } from './navMarks';
 import SectionStrip from './SectionStrip';
 import { PHONE } from './styles';
-import { chooseDarkPages, darkPagesShown, subscribeDarkPages } from '../../shared/theme.js';
+import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
@@ -713,14 +713,15 @@ export default function Navigator({
 // The gear at the bar's right end, and what it opens: every kind the bar
 // can mark, each with its glyph and name, pressed to mark it or not (for a
 // reader with an account to keep the choice, so `onShown`); and, for
-// everyone, whether the pages are drawn dark (shared/theme.js); and the
+// everyone, light or dark, Papol and the pages as one (shared/theme.js,
+// the same choice as Preferences has); and the
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
 function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm }) {
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
-  const darkPages = useSyncExternalStore(subscribeDarkPages, darkPagesShown, () => false);
+  const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
   // That dark pages are in here, said under the gear until the reader has
   // been told: by dismissing the card, by opening the gear, or by already
   // reading that way. `hint` is the bar's leave to say it, withheld while
@@ -780,12 +781,12 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
       {open && (
         <div className="navigator-choices">
           <div className="navigator-section" role="group" aria-labelledby="navigator-section-pages">
-          <span className="navigator-section-name" id="navigator-section-pages">Pages</span>
+          <span className="navigator-section-name" id="navigator-section-pages">Appearance</span>
           <button
             type="button"
             className="navigator-kind navigator-pages"
             aria-pressed={darkPages}
-            onClick={() => chooseDarkPages(!darkPages)}
+            onClick={() => chooseTheme(darkPages ? 'light' : 'dark')}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">
               <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M10 7.2A4.3 4.3 0 0 1 4.8 2a4.3 4.3 0 1 0 5.2 5.2Z" />
