@@ -6179,8 +6179,11 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
 .thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
 .thread-jacket-opening :is(.thread-links, .thread-attached, .reactions) { margin-top: var(--space-3); }
-.thread-jacket-origin { margin-bottom: var(--space-3); }
-.thread-jacket-origin .thread-jacket-from { margin-top: 0; }
+/* What a thread started from, behind one rule: the passage or the clip,
+   and under it the paper it is from. */
+.thread-jacket-origin { margin-bottom: var(--space-3); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.thread-jacket-origin .thread-jacket-from { margin: 0; padding: 0; border-left: 0; }
+.thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
 .thread-jacket-origin:last-child { margin-bottom: 0; }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
