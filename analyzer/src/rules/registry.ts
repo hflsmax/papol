@@ -746,9 +746,25 @@ export const FIELD_YEAR_AFTER_AUTHORS = rule({
   matches: ["Joseph P. Near. 2025. Efficient, Portable", "Abel and Thierry Coquand. 2007a. Untyped"],
   rejects: ["pages 2025–2030.", "vol. 12. 1999x"],
 });
+export const FIELD_YEAR_MONTH = rule({
+  id: "field.year-month", stage: "field",
+  summary: "Otherwise, a year printed after a month, \"June 1992\" or \"Jan. 12, 2004\", is the entry's year.",
+  why: "Theses, technical reports and talks are dated by month, and a report's own number (\"TR 92-1852\") often follows the date.",
+  pattern: /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s+(?:\d{1,2}(?:st|nd|rd|th)?(?:\s?[-–]\s?\d{1,2})?,?\s+)?(?<year>1[5-9]\d\d|20\d\d)(?<suffix>[a-z])?\b/g,
+  matches: ["PhD thesis, Cornell University, Ithaca, NY, June 1992. TR 92-1852.", "Jan. 12, 2004", "September 3–5, 1997"],
+  rejects: ["TR 92-1852", "Maybe 1992", "may 1992", "June, pages 1992–1999"],
+});
+export const FIELD_NUMBER_NOT_YEAR = rule({
+  id: "field.number-not-year", stage: "field",
+  summary: "A four-digit number in a report's or a series' number (\"TR 92-1852\", \"RFC 1945\", \"CS-TR-1852\", \"LNCS 1853\", \"volume 1973\"), in a page range (\"pp. 1852–1860\") or in an ISSN or ISBN is not the entry's year where another number could be.",
+  why: "Technical reports, RFCs and Springer's lecture notes are numbered in the thousands, and such a number set after the date was read as the year: Reppy's 1992 thesis, TR 92-1852, as of 1852.",
+  pattern: /(?:\b(?:TR|RR|RFC|LNCS|LNAI|[Tt]ech(?:nical)?\.?\s+[Rr]ep(?:ort|t)?\.?|[Rr]es(?:earch)?\.?\s+[Rr]ep(?:ort)?\.?|[Rr]eport|[Mm]emo(?:randum)?|[Nn]ote|[Vv]ol(?:ume|\.)?|[Nn]o\.|[Nn]umber|Nr\.)\s*(?:(?:[Nn]o\.|[Nn]umber|Nr\.)\s*)?[#:]?\s*(?:[A-Za-z]*\d*[-/])*\d{4}\b|\b(?:[A-Z]{2,}|\d{1,3})-\d{4}\b|\b(?:[Pp]p?\.?|[Pp]ages?)\s*\d+\s?[-–—]+\s?\d+|\bISSN:?\s*\d{4}-\d{3}[\dXx]|\bISBN(?:-1[03])?:?\s*\d[\d -]{8,}[\dXx])/g,
+  matches: ["TR 92-1852", "Technical Report 1852", "RFC 1945", "CS-TR-1852", "volume 1973 of LNCS", "LNCS 1853", "pp. 1852–1860", "pages 2001-2010", "Tech. Rep. MIT-LCS-TR-1999", "ISSN 1573-0557", "ISBN 978-1-4503-2010-8"],
+  rejects: ["June 1992", "Springer, 2000", "1979-1980", "Technical Report, 1992", "Proc. POPL, 2013.", "mid-1990", "Novel 1999"],
+});
 export const FIELD_YEAR_ANY = rule({
   id: "field.year-any", stage: "field",
-  summary: "Otherwise, the last four-digit number that could be a year is the entry's year.",
+  summary: "Otherwise, the last four-digit number that could be a year is the entry's year: one that is not a report's number or a page, and not later than next year, where there is one.",
   why: "IEEE and Springer styles put the year near the end.",
   pattern: /\b(?<year>1[5-9]\d\d|20\d\d)(?<suffix>[a-z])?\b/g,
   matches: ["Proc. POPL, 2013."],

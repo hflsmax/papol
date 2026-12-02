@@ -6,7 +6,7 @@ import { flowOf, scannedPage, type Layout, type Line } from "./layout";
 import {
   BIB_BIOS, BIB_EDITORIAL, BIB_HEADING, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE, ENTRY_SCANNED,
   FIELD_AUTHORS_INVERTED, FIELD_AUTHORS_YEAR_FIRST, FIELD_DOI, FIELD_TITLE_QUOTED, FIELD_YEAR_AFTER_AUTHORS,
-  FIELD_YEAR_ANY, FIELD_YEAR_PAREN, type Rule,
+  FIELD_NUMBER_NOT_YEAR, FIELD_YEAR_ANY, FIELD_YEAR_MONTH, FIELD_YEAR_PAREN, type Rule,
 } from "./registry";
 import { Trace } from "./trace";
 
@@ -497,9 +497,22 @@ export function parseEntry(printed: string): Pick<Entry, "title" | "authors" | "
     if (m) { year = Number(m.groups!.year); suffix = m.groups!.suffix ?? ""; rules.push(rule.id); break; }
   }
   if (year === null) {
-    const all = [...withoutUrls.matchAll(FIELD_YEAR_ANY.pattern!)];
-    const m = all[all.length - 1];
-    if (m) { year = Number(m.groups!.year); suffix = m.groups!.suffix ?? ""; rules.push(FIELD_YEAR_ANY.id); }
+    // A year by its month, else the last number that could be a year. A
+    // report's number or a page is passed over for either ("June 1992.
+    // TR 92-1852." is of 1992), and so is a year not yet come, unless the
+    // entry has no other.
+    const numbers = [...withoutUrls.matchAll(FIELD_NUMBER_NOT_YEAR.pattern!)].map((m) => [m.index, m.index + m[0].length]);
+    const aNumber = (m: RegExpMatchArray) => numbers.some(([from, to]) => m.index! + m[0].length > from && m.index! + m[0].length <= to);
+    const latest = new Date().getUTCFullYear() + 1;
+    const last = (found: RegExpMatchArray[]) => {
+      const years = found.filter((m) => !aNumber(m));
+      const kept = years.length ? years : found;
+      const come = kept.filter((m) => Number(m.groups!.year) <= latest);
+      return (come.length ? come : kept).at(-1);
+    };
+    const dated = [...withoutUrls.matchAll(FIELD_YEAR_MONTH.pattern!)].filter((m) => !aNumber(m));
+    const m = dated.at(-1) ?? last([...withoutUrls.matchAll(FIELD_YEAR_ANY.pattern!)]);
+    if (m) { year = Number(m.groups!.year); suffix = m.groups!.suffix ?? ""; rules.push(dated.length ? FIELD_YEAR_MONTH.id : FIELD_YEAR_ANY.id); }
   }
   let authors: string[] = [], title: string | null = null, journal: string | null = null;
   const compact = initialsFirstEntry(raw);
