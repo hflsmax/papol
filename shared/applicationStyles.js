@@ -6172,6 +6172,20 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
+/* The starter's words are the thread's subject, not one message among
+   many: a larger face and name, the words at the size a passage is quoted
+   at, and the replies under a counted rule. A reply is drawn as before. */
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
+.thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
+.thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
+.thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
+.thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening :is(.thread-links, .thread-attached, .reactions) { margin-top: var(--space-3); }
+.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
 .thread-jacket-said .talk-compose { margin-top: var(--space-3); padding: 0; background: none; }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */

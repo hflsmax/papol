@@ -360,15 +360,16 @@ export default function ThreadJacket({
         )}
         {from && !worded && <ReactionChips {...onThread} withAdd className="thread-jacket-reactions" />}
 
-        {/* Words alone say who and when on their own first line. */}
-        {from && (
+        {/* The starter's words say who and when on their own first line. */}
+        {from && !worded && (
           <p className="board-jacket-facts thread-jacket-facts" aria-label="About this thread">
             <a className="board-jacket-owner" href={appPath(`/u/${thread.user.uuid}`)}>
               <Avatar user={thread.user} className="mini-avatar" />
               {thread.is_mine ? 'You' : thread.user.display_name}
             </a>
             <time dateTime={thread.created_at}>{when(thread.created_at, { time: true })}</time>
-            <span>{replies === 0 ? 'No replies yet' : `${replies} ${replies === 1 ? 'reply' : 'replies'}`}</span>
+            {/* Replies there are, are counted over them. */}
+            {replies === 0 && <span>No replies yet</span>}
           </p>
         )}
 
@@ -386,14 +387,19 @@ export default function ThreadJacket({
         )}
 
         <section className={`board-jacket-section thread-jacket-said${from ? '' : ' is-all'}`} aria-label="What was said">
-          <ol className="talk-posts">
-            {worded && (
+          {/* The starter's words are the thread's subject: set apart from
+              the replies, which are counted on a line of their own. */}
+          {worded && (
+            <ol className="talk-posts thread-jacket-opening">
               <Said
                 react={onThread}
                 user={thread.user} at={thread.created_at} mine={thread.is_mine} words={thread.words} files={attached} links={links[thread.uuid]} mentions={thread.mentions} people={people}
                 editLabel={thread.words ? 'Edit your words' : 'Add words of your own'} onEdit={() => setEditing({ uuid: thread.uuid, body: thread.words ?? '' })} edit={editingWords}
               />
-            )}
+            </ol>
+          )}
+          {replies > 0 && <h3 className="thread-jacket-replies-head">{replies} {replies === 1 ? 'reply' : 'replies'}</h3>}
+          <ol className="talk-posts thread-jacket-replies">
             {thread.replies.map((reply) => (
               <Said
                 key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
