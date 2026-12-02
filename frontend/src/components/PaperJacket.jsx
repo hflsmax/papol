@@ -46,7 +46,7 @@ function FriendDigFocus({ dig, paper }) {
   const place = appPath(`/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
   return (
     <p className="friend-dig-focus">
-      <a className="friend-dig-focus-on" href={place} data-document title={`Open the paper on page ${page}`}>
+      <a className="friend-dig-focus-on" href={place} data-document>
         On page {page}
       </a>
       <span className="friend-dig-focus-what">at {what}</span>
@@ -612,7 +612,7 @@ export default function PaperJacket({
   // What is the member's own about the paper: its shelf, its removal, and
   // whether they wrote it.
   const shelfPicker = hasEntry && (
-    <span className="hint-anchor paper-shelf-picker" title="Shelf">
+    <span className="hint-anchor paper-shelf-picker">
       <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
       <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
         {shelves.map((shelf) => (

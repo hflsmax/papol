@@ -1362,7 +1362,7 @@ function ProjectTitle({ project, onRename }) {
   return (
     <h2 className="project-title project-title-sizer" data-value={name}>
       <input
-        className="project-title-input" value={name} size={1} maxLength={80} aria-label="Project name" title="Rename"
+        className="project-title-input" value={name} size={1} maxLength={80} aria-label="Project name"
         onChange={(e) => setName(e.target.value)}
         onBlur={keep}
         onKeyDown={(e) => {
