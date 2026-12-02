@@ -11,7 +11,12 @@
 // exactly). Its year should be the printed year: titles are not unique
 // across time, and CrossRef will happily return the 2019 retrospective
 // for the 2016 conference paper. The year ranks rather than rejects,
-// because either index may hold the right answer.
+// because either index may hold the right answer. A year too far off
+// does reject, with one exception: a result whose title is the printed
+// title word for word, by the printed first author, is the work whatever
+// year was read off the page. The year is the field most easily misread
+// ("June 1992. TR 92-1852." was once of 1852), and a misreading must not
+// throw the right answer away.
 //
 // CrossRef is free and the better matcher, so it goes first. An OpenAlex
 // search is metered, so one is spent only when CrossRef has not answered
@@ -54,10 +59,24 @@ export function contextOf(reference: Printed): Context {
 }
 
 export function accepts(context: Context, summary: Summary): boolean {
-  return titleMatches(summary.title, context.raw, context.title) && yearDistance(summary.year, context.year) <= YEAR_LIMIT;
+  return titleMatches(summary.title, context.raw, context.title) && (yearDistance(summary.year, context.year) <= YEAR_LIMIT || sameWork(context, summary));
 }
 
-interface Candidate { summary: Summary; provider: "crossref" | "openalex"; rank: number; yearDistance: number }
+// The printed title word for word (not merely contained in the reference)
+// and the printed first author among the result's: the work itself, even
+// where the years disagree. A title of one word, or a reference whose
+// authors were not read, has too little identity for that.
+export function sameWork(context: Context, summary: Summary): boolean {
+  const [printed, theirs] = [contentWords(context.title), contentWords(summary.title)];
+  if (printed.size < 2 || printed.size !== theirs.size || ![...printed].every((w) => theirs.has(w))) return false;
+  const first = context.authors[0] ?? "";
+  // "Reppy, J. H." gives the surname first; "John H. Reppy" last.
+  const parts = (first.includes(",") ? first.split(",")[0] : first).match(/[\p{L}]+/gu);
+  const surname = parts ? [...nameWords(parts[parts.length - 1])][0] : undefined;
+  return Boolean(surname) && nameWords((summary.authors ?? []).join(" ")).has(surname!);
+}
+
+interface Candidate { summary: Summary; provider: "crossref" | "openalex"; rank: number; yearDistance: number; sameWork: boolean }
 
 const sortKey = (c: Candidate): [number, number, number] => [c.yearDistance, c.provider === "crossref" ? 0 : 1, c.rank];
 const before = (a: Candidate, b: Candidate) => { const [x, y] = [sortKey(a), sortKey(b)]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
@@ -105,9 +124,11 @@ export async function resolve(env: Env, reference: Printed): Promise<Outcome> {
       console.warn(`OpenAlex search unavailable: ${error.message}${env.PAPOL_OPENALEX_KEY ? "" : " — set the PAPOL_OPENALEX_KEY secret"}`);
     }
   }
+  // The nearest in year of those near enough, or of those that are the
+  // work whatever their year.
   let best: Candidate | null = null;
-  for (const candidate of all) if (!best || before(candidate, best)) best = candidate;
-  if (!best || best.yearDistance > YEAR_LIMIT) return { status: lookupFailed ? "error" : "miss", summary: null };
+  for (const candidate of all) if ((candidate.yearDistance <= YEAR_LIMIT || candidate.sameWork) && (!best || before(candidate, best))) best = candidate;
+  if (!best) return { status: lookupFailed ? "error" : "miss", summary: null };
   return { status: "ok", summary: await enriched(env, best, context) };
 }
 
@@ -121,7 +142,7 @@ export function candidates(summaries: Summary[], provider: "crossref" | "openale
     // agree exactly enough to make that unambiguous.
     const byMetadata = provider === "crossref" && rank === 0 && !context.title && metadataMatchesUntitled(summary, context);
     if (!byTitle && !byMetadata) return;
-    out.push({ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year) });
+    out.push({ summary, provider, rank, yearDistance: yearDistance(summary.year, context.year), sameWork: byTitle && sameWork(context, summary) });
   });
   return out;
 }
