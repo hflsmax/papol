@@ -65,9 +65,14 @@ export function plainWords(text) {
 }
 
 // A link's address as it is written out once a card under the words says
-// what it leads to: its site alone, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-// as "youtube.com". The card says the rest, and the whole address shows on
-// resting there. An address nobody can read is left as it is.
+// what it leads to: its site, and "/…" where the address goes on past it,
+// so it reads as an address cut short and not as the site's front page.
+// "https://www.youtube.com/watch?v=dQw4w9WgXcQ" is "youtube.com/…". The
+// card says the rest, and the whole address shows on resting there. An
+// address nobody can read is left as it is.
 export function shortLink(url) {
-  try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; }
+  let at;
+  try { at = new URL(url); } catch { return url; }
+  const more = at.pathname.replace(/\/+$/, '') || at.search || at.hash;
+  return `${at.host.replace(/^www\./, '')}${more ? '/…' : ''}`;
 }
