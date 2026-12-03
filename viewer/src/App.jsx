@@ -5083,8 +5083,8 @@ export default function App() {
                           {projectView.myShelf === 'public'
                             ? 'Members of this project can see your digs and ink because this paper is on a public shelf.'
                             : projectView.showsPrivateShelf
-                              ? 'Members of this project can see your digs and ink, because you show it your private-shelf papers. Your friends cannot: this paper is on a private shelf.'
-                              : 'Only you can see your digs and ink because this paper is on a private shelf. You can show them to this project and still keep them from your friends.'}
+                              ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one. Your friends cannot.'
+                              : 'Only you can see your digs and ink because this paper is on a private shelf.'}
                         </span>
                         <label className="storage-notice-opt-out">
                           <input
@@ -5097,7 +5097,7 @@ export default function App() {
                         <span className="pdf-viewer-tip-actions">
                           {projectView.myShelf === 'private' && (
                             <button type="button" onClick={() => showProjectPrivateShelf(!projectView.showsPrivateShelf)} disabled={movingShelf}>
-                              {projectView.showsPrivateShelf ? 'Stop showing this project' : 'Show this project'}
+                              {projectView.showsPrivateShelf ? 'Stop showing them here' : 'Show my private-shelf digs here'}
                             </button>
                           )}
                           {!(projectView.myShelf === 'private' && projectView.showsPrivateShelf) && (

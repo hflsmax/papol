@@ -742,12 +742,8 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
           />
           <span>
-            <strong>Show this project what I write on private-shelf papers</strong>
-            <span className="project-manage-choice-note">
-              {project.shows_private_shelf
-                ? 'Members read your digs and see your ink on every paper here, whichever shelf you keep it on. Your friends and the Lounge still see nothing from a private shelf.'
-                : 'Members read your digs and see your ink only on papers you keep on a public shelf. Turn this on to keep a paper from your friends and the Lounge and still dig it here.'}
-            </span>
+            <strong>Show my private-shelf digs here</strong>
+            <span className="project-manage-choice-note">Your ink too. Your friends still won&rsquo;t see them.</span>
           </span>
         </label>
       </section>
