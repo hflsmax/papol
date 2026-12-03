@@ -157,14 +157,31 @@ export function foldAidText(text) {
 
 export const plainAidText = (text) => foldAidText(text).folded.trim();
 
-/** Where a phrase is first printed in folded text: { index, length } into the text it was folded from, or null. */
-export function findPhrase(fold, phrase, taken = []) {
+/**
+ * Where a phrase is first printed in folded text: { index, length } into
+ * the text it was folded from, or null. `within`, the words around the
+ * use that is meant, says which when the text prints the phrase more than
+ * once; where those words are not found, the first use is taken.
+ */
+export function findPhrase(fold, phrase, taken = [], within = '') {
   const wanted = plainAidText(phrase);
   if (!wanted) return null;
-  for (let at = fold.folded.indexOf(wanted); at >= 0; at = fold.folded.indexOf(wanted, at + 1)) {
+  const free = (at) => {
     const index = fold.starts[at];
     const length = fold.ends[at + wanted.length - 1] - index;
-    if (!taken.some((other) => index < other.index + other.length && other.index < index + length)) return { index, length };
+    return taken.some((other) => index < other.index + other.length && other.index < index + length) ? null : { index, length };
+  };
+  const around = plainAidText(within);
+  const inside = around.indexOf(wanted);
+  if (inside >= 0) {
+    for (let at = fold.folded.indexOf(around); at >= 0; at = fold.folded.indexOf(around, at + 1)) {
+      const found = free(at + inside);
+      if (found) return found;
+    }
+  }
+  for (let at = fold.folded.indexOf(wanted); at >= 0; at = fold.folded.indexOf(wanted, at + 1)) {
+    const found = free(at);
+    if (found) return found;
   }
   return null;
 }
@@ -294,7 +311,7 @@ export async function pageAids(doc, pageNumber, aids) {
   }
   const found = [];
   glosses.forEach((gloss, index) => {
-    const at = findPhrase(fold, gloss.phrase, taken);
+    const at = findPhrase(fold, gloss.phrase, taken, gloss.within);
     const boxes = at ? boxesAt(at) : [];
     if (!boxes.length) return;
     taken.push(at);

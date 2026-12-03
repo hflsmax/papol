@@ -5,7 +5,7 @@ import { createExecutionContext, createMessageBatch, env, getQueueResult } from 
 import { describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index";
-import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey } from "../src/papers/aids";
+import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey, VERSION } from "../src/papers/aids";
 import type { Wakeup } from "../src/jobs/run";
 import { call, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
 
@@ -114,6 +114,13 @@ describe("a paper's reading aids", () => {
     expect(cards[0].places.map((p) => p.page)).toEqual([1, 2]);
     // Quotes and spacing aside.
     expect(kept({ glosses: [{ page: 1, phrase: "don’t  you", note: "A note." }] }, [{ page: 1, text: "Why don't you?" }]).glosses.length).toBe(1);
+    // The words around a phrase are kept only when the page prints them, the phrase inside.
+    const page = [{ page: 1, text: "The stags stood by. One of the unfortunate stags left." }];
+    const around = (within: string) => kept({ glosses: [{ page: 1, phrase: "stags", within, note: "A note." }] }, page).glosses[0].within;
+    expect(around("the unfortunate stags left")).toBe("the unfortunate stags left");
+    expect(around("the lonely stags")).toBeUndefined();
+    expect(around("One of the")).toBeUndefined();
+    expect(around("")).toBeUndefined();
   });
 
   it("are written once from the pages a reader sent, and kept beside the PDF", async () => {
@@ -141,7 +148,7 @@ describe("a paper's reading aids", () => {
       expect(sent[0].text).toContain('<page number="2">\nWhen the music stopped');
 
       const aids = await (await env.FILES.get(aidsKey(digest)))!.json<Json>();
-      expect(aids).toMatchObject({ version: 1, model: MODEL });
+      expect(aids).toMatchObject({ version: VERSION, model: MODEL });
       expect(aids.glosses.length).toBe(2);
       expect(aids.cards[0]).toMatchObject({
         id: "cutting-in", title: "Cutting in",
@@ -154,7 +161,7 @@ describe("a paper's reading aids", () => {
 
       // Kept aids are anyone's who can open the paper.
       const ready = await standing(null, digest);
-      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.aids.json` });
+      expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
       expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(1);
       // And are not written twice.
       expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "ready" });

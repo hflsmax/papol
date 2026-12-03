@@ -33,7 +33,10 @@ import { fileUrl, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 
 export const KIND = "reading_aids";
-export const VERSION = 1;
+// The shape and the asking of the aids. Aids written by an earlier
+// version are not shown: they are kept under another name, and the paper
+// can have its aids prepared again.
+export const VERSION = 2;
 // The model that writes the aids. Its thinking adapts to the text; the
 // effort is said outright, since the model's own default is lower.
 export const MODEL = "claude-opus-5-5";
@@ -46,7 +49,7 @@ const {
   phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX, picture_kb_max: PICTURE_KB_MAX,
 } = limits.reading_aids;
 
-export const aidsKey = (sha256: string): string => `${UPLOADS}${sha256}.aids.json`;
+export const aidsKey = (sha256: string): string => `${UPLOADS}${sha256}.aids.v${VERSION}.json`;
 export const sourceKey = (sha256: string): string => `${UPLOADS}${sha256}.aids-source.json`;
 const pictureKey = (sha256: string, n: number, extension: string): string => `${UPLOADS}${sha256}.aid-${n}.${extension}`;
 const urlOf = (env: Env, key: string): string => fileUrl(env, key) ?? `/${key}`;
@@ -137,7 +140,9 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
 
 // ---------------------------------------------------------------- Claude
 
-export interface Gloss { page: number; phrase: string; note: string }
+// `within`: the words around the phrase, when the page prints the phrase
+// more than once and the first is not the one meant.
+export interface Gloss { page: number; phrase: string; note: string; within?: string }
 export interface Place { page: number; phrase: string; why: string }
 export interface Picture { url: string; width: number; height: number; caption: string; source: string }
 export interface Card { id: string; title: string; body: string[]; places: Place[]; picture?: Picture }
@@ -148,6 +153,7 @@ const SYSTEM = `You prepare reading aids for a reader of older literary fiction,
 You write two kinds of aid.
 
 1. Word glosses. A gloss marks a word or short phrase (one to four words) that a modern reader is likely not to know, or that meant something else when the story was written: period slang, dated or regional words, a rare literary word, a foreign phrase, an idiom whose sense cannot be guessed from its words, a brand or institution of the time. The note is one or two plain sentences saying what it means in this sentence. It has no title, does not repeat the word, and does not begin "This means". Example: for "stags", the note is "A young man at a dance without a date, expected to ask many girls to dance."
+The phrase of a gloss is only the words the note explains, because exactly those words are underlined for the reader: "butterflies", not "butterflies with whom"; "tumbrel", not "in a tumbrel"; "bum time", not "She has a bum time". Each gloss also has "within": when the phrase is printed more than once on its page, the few words around the use you mean, copied from the page and containing the phrase, so that the right one is underlined; otherwise an empty string.
 Gloss a word where the story first uses it in that sense, and again only if it returns many pages later. Do not gloss words an ordinary adult reader knows, and do not gloss a phrase that is already part of a context card on the same page.
 
 2. Context cards. A card is for a custom, institution, social rule or piece of history that the reader must understand to see what is going on in a scene, and that a dictionary note cannot carry. A text has few of these: a short story may have three to eight, and a text that leans on nothing unfamiliar has none. Each card has:
@@ -158,7 +164,7 @@ Gloss a word where the story first uses it in that sense, and again only if it r
 
 Rules for every phrase you mark, gloss or place:
 - It is copied character for character from one page of the text, with the same spelling, punctuation and capitals, and it lies wholly on the page you name. If a sentence runs over a page break, mark only the part on one page.
-- It is long enough to be found once on that page. If the same words are printed more than once on the page, extend the phrase to include a neighbouring word or two.
+- A card's place is long enough to be found once on that page. A gloss is never lengthened for that: its "within" says which use is meant.
 - A gloss phrase and a card phrase never overlap.
 
 Write in plain, modern English, in complete sentences, without quotation from the text beyond the marked phrase itself. Do not summarise the plot and do not give away what happens later than the place being explained.`;
@@ -173,8 +179,8 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["page", "phrase", "note"],
-        properties: { page: { type: "integer" }, phrase: { type: "string" }, note: { type: "string" } },
+        required: ["page", "phrase", "within", "note"],
+        properties: { page: { type: "integer" }, phrase: { type: "string" }, within: { type: "string" }, note: { type: "string" } },
       },
     },
     cards: {
@@ -209,7 +215,7 @@ const userTurn = (pages: PageText[]): string => [
 ].join("\n");
 
 interface Written {
-  glosses?: { page?: unknown; phrase?: unknown; note?: unknown }[];
+  glosses?: { page?: unknown; phrase?: unknown; within?: unknown; note?: unknown }[];
   cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown; why?: unknown }[]; wikipedia?: unknown }[];
 }
 
@@ -273,10 +279,13 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     const phrase = line(gloss?.phrase, PHRASE_MAX);
     const note = line(gloss?.note, NOTE_MAX);
     if (!note || !prints(gloss?.page, phrase)) continue;
-    const mark = `${gloss.page}:${plain(phrase)}`;
+    // Kept only when it does say where: printed on the page, the phrase inside it.
+    const around = line(gloss?.within, 240);
+    const within = around && plain(around) !== plain(phrase) && plain(around).includes(plain(phrase)) && prints(gloss.page, around) ? around : "";
+    const mark = `${gloss.page}:${plain(phrase)}:${plain(within)}`;
     if (marked.has(mark)) continue;
     marked.add(mark);
-    glosses.push({ page: gloss.page, phrase, note });
+    glosses.push({ page: gloss.page, phrase, note, ...(within ? { within } : {}) });
   }
   const cards: (Card & { wikipedia?: string })[] = [];
   const ids = new Set<string>();

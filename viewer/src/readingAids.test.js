@@ -50,6 +50,17 @@ test('a phrase printed twice is found again past the place already taken', () =>
   assert.equal(findPhrase(fold, 'bobbed hair', [first, second]), null);
 });
 
+test('the words around a phrase say which of its uses is meant', () => {
+  const text = 'The stags stood by the wall. Warren, one of the unfortunate stags, felt for a cigarette.';
+  const fold = foldAidText(text);
+  assert.equal(findPhrase(fold, 'stags').index, 4);
+  const second = findPhrase(fold, 'stags', [], 'the unfortunate stags, felt');
+  assert.equal(second.index, text.lastIndexOf('stags'));
+  assert.equal(second.length, 5);
+  // Words that are not on the page: the first use.
+  assert.equal(findPhrase(fold, 'stags', [], 'the lonely stags').index, 4);
+});
+
 test('a paragraph ends before an indented line, a wider gap, or after a short line', () => {
   const line = (y, x = 0.1, w = 0.8) => ({ x, y, w, h: 0.02 });
   // Two paragraphs, the second begun with an indent.
