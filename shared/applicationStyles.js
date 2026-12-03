@@ -6166,8 +6166,9 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
    nearness: 4px inside one thing said (its line, its words, its
    reactions), 8px between things that belong together (a heading and its
    field, a dig and what is said back, one reply and the next, the tools
-   and who keeps the paper), 12px on each side of the line between digs,
-   and 16px between sections. */
+   and who keeps the paper), and 16px between one dig and the next and
+   between sections. No line parts the digs: each starts at its writer's
+   face, and the wider space says where one ends. */
 .paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
 .paper-jacket .paper-info > .inline-thought,
 .paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--space-4) 0 0; }
@@ -6180,9 +6181,9 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--space-1); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 .paper-jacket .paper-dig .reactions { margin-top: var(--space-1); }
-.paper-jacket .friend-digs { gap: var(--space-3); }
-.paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-3); }
-.paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--space-3); padding-top: var(--space-3); }
+.paper-jacket .friend-digs { gap: var(--space-4); }
+.paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: 0; border-top: 0; }
+.paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--space-4); padding-top: 0; border-top: 0; }
 /* A friend's dig on a paper's jacket: whose, where, then the dig itself. */
 .paper-friend-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
@@ -6200,8 +6201,7 @@ a.friend-dig-focus-on { color: var(--accent); font-weight: 600; text-decoration:
 a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset: 2px; }
 .friend-dig-focus-what { color: var(--ink-faint); }
 /* No tint and no box: a dig is its writer's line and words on the page,
-   what is said back is set in under those words, Reply after it, and a
-   hairline parts one dig from the next. */
+   what is said back is set in under those words, and Reply after it. */
 .paper-dig .talk-card.is-conversation .talk-post { padding: 0; border-radius: 0; background: none; }
 .paper-dig .talk-card.is-conversation .talk-post:first-child:hover { background: none; }
 .paper-dig .talk-card.is-conversation .talk-post-body { font-size: var(--fs-md); }
