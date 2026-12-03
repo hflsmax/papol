@@ -10,7 +10,7 @@ import {
   getPaperByPdf, getPaperLink, getPaperAnchors, getNookPaperByPdf, addOpenedFileToNook,
   lookUpViewerReference, getViewerPaperInfo,
   listAnnotations, createAnnotation, updateAnnotation, deleteAnnotation, restoreAnnotation,
-  listTerms, defineTerm, removeTerm, startThread,
+  listTerms, defineTerm, removeTerm, startThread, readingAids,
   getToken, getReader,
 } from './api.js';
 import { listProjectAnnotations, personalDigsOn } from '../../shared/api/projects.js';
@@ -124,6 +124,9 @@ function apiSource(
       define: (term) => defineTerm(pdfHash, term),
       remove: (uuid) => removeTerm(uuid),
     },
+    // The paper's reading aids: word glosses and context cards, written
+    // once for the paper and anyone's who reads it (readingAids.js).
+    aids: readingAids(pdfHash),
     // The Lounge, as a place to send what is selected here: a paper Papol
     // holds, read by someone signed in.
     threads: {
@@ -211,7 +214,7 @@ function sharedSource(shareUuid, load = () => readSharable(shareUuid)) {
 // so nothing is attributed; the references and the paper's card need no
 // link to be read, so the viewer's own lookups serve them.
 export function paperLinkSource(pdfHash, load = () => getPaperLink(pdfHash), project = null) {
-  return linkSource({
+  return { aids: readingAids(pdfHash), ...linkSource({
     load,
     project,
     // Its way home is the project's page for the paper, as for a reader who keeps it.
@@ -221,7 +224,7 @@ export function paperLinkSource(pdfHash, load = () => getPaperLink(pdfHash), pro
     // nothing: there is no copy to offer, only the chance to make one.
     loadNookPaper: async () => null,
     addToNook: () => addPaperToNook(pdfHash),
-  });
+  }) };
 }
 
 // What every source opened by link has in common: one request settles the

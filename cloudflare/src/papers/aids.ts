@@ -1,0 +1,348 @@
+// Reading aids for older fiction: word glosses and context cards, written
+// once for a paper by Claude and kept beside its PDF, for the viewer to
+// lay over the pages (viewer/src/readingAids.js).
+//
+// A gloss is a word or short phrase and a plain note of what it means. A
+// context card explains a custom or a piece of history a sentence leans
+// on: a title, two or three paragraphs, and, for each place the story
+// leans on it, a line on what it changes about that sentence.
+//
+// The viewer is what reads a paper's text (the Worker never opens a PDF),
+// so a reader who asks for the aids sends the pages' running text with
+// the asking: `POST /api/papers/:name/aids`. The text is kept as
+// `uploads/<sha256>.aids-source.json` until the job (`reading_aids`) has
+// read it; what Claude wrote is kept as `uploads/<sha256>.aids.json`,
+// written once, and a card's picture beside it. One live job a paper, by
+// the job's key. Every phrase kept is one the page it names really
+// prints, so the aids of a paper can only ever point into that paper.
+//
+// What it costs is held down three ways: a paper is annotated once, ever,
+// and only when a signed-in reader asks; a reader starts no more than
+// `reading_aids.papers_per_user_per_day`; and no more papers are sent in
+// a calendar month than `reading_aids.papers_per_month`.
+//
+// One secret turns it on (secrets.d.ts): ANTHROPIC_API_KEY. Without it
+// nothing is asked of Claude, and the viewer offers no aids to prepare.
+
+import Anthropic from "@anthropic-ai/sdk";
+
+import limits from "../../../config/app_limits.json";
+import type { User } from "../auth";
+import { batch, one, type Row } from "../db";
+import { fileUrl, UPLOADS } from "../files";
+import { enqueue, JobError, wake } from "../jobs/queue";
+
+export const KIND = "reading_aids";
+export const VERSION = 1;
+// The model that writes the aids. Its thinking adapts to the text; the
+// effort is said outright, since the model's own default is lower.
+export const MODEL = "claude-opus-5-5";
+const EFFORT = "high";
+const MAX_TOKENS = 64000;
+
+const {
+  text_chars_max: TEXT_MAX, page_chars_max: PAGE_MAX, pages_max: PAGES_MAX,
+  papers_per_user_per_day: PER_USER_PER_DAY, papers_per_month: PER_MONTH,
+  phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX, picture_kb_max: PICTURE_KB_MAX,
+} = limits.reading_aids;
+
+export const aidsKey = (sha256: string): string => `${UPLOADS}${sha256}.aids.json`;
+export const sourceKey = (sha256: string): string => `${UPLOADS}${sha256}.aids-source.json`;
+const pictureKey = (sha256: string, n: number, extension: string): string => `${UPLOADS}${sha256}.aid-${n}.${extension}`;
+const urlOf = (env: Env, key: string): string => fileUrl(env, key) ?? `/${key}`;
+
+// Everything kept for a paper's aids, for when the paper is dropped.
+export async function dropAids(env: Env, sha256: string): Promise<void> {
+  const listed = await env.FILES.list({ prefix: `${UPLOADS}${sha256}.aid` });
+  if (listed.objects.length) await env.FILES.delete(listed.objects.map((object) => object.key));
+}
+
+export function configured(env: Env): boolean {
+  return Boolean(env.ANTHROPIC_API_KEY);
+}
+
+export interface PageText { page: number; text: string }
+
+// The pages as a reader sent them: each a page number and its running
+// text, in order, each once. Null when they are not that, or are more
+// than is read.
+export function pagesGiven(given: unknown): PageText[] | null {
+  if (!Array.isArray(given) || !given.length || given.length > PAGES_MAX) return null;
+  const pages: PageText[] = [];
+  let total = 0;
+  for (const entry of given) {
+    if (!entry || typeof entry !== "object") return null;
+    const { page, text } = entry as Row;
+    if (!Number.isInteger(page) || (page as number) < 1 || (page as number) > 100000) return null;
+    if (typeof text !== "string" || text.length > PAGE_MAX) return null;
+    if (pages.length && (page as number) <= pages[pages.length - 1].page) return null;
+    total += text.length;
+    pages.push({ page: page as number, text });
+  }
+  if (total > TEXT_MAX || !pages.some((page) => /\p{L}{3}/u.test(page.text))) return null;
+  return pages;
+}
+
+async function startedSince(db: D1Database, since: Date, userUuid: string | null): Promise<number> {
+  const row = await one<{ n: number }>(
+    db,
+    `SELECT count(*) AS n FROM jobs WHERE kind = ? AND status != 'failed' AND created_at >= ?${userUuid ? " AND user_uuid = ?" : ""}`,
+    ...[KIND, since.toISOString(), ...(userUuid ? [userUuid] : [])],
+  );
+  return row?.n ?? 0;
+}
+
+export type Asked =
+  | { status: "ready"; url: string }
+  | { status: "pending" | "failed" }
+  // None kept. `can_prepare` says whether asking with the pages would set
+  // the writing going; `why` says why not, in words for the reader.
+  | { status: "none"; can_prepare: boolean; why?: string };
+
+// How a paper's aids stand, without starting anything.
+export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
+  if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: urlOf(env, aidsKey(sha256)) };
+  if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
+  if (!user) return { status: "none", can_prepare: false, why: "Sign in to prepare reading aids." };
+  const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);
+  if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
+  if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 10 * 60 * 1000) return { status: "failed" };
+  return { status: "none", can_prepare: true };
+}
+
+// Set the writing going, from the pages a reader sent. Says how the
+// aids stand afterwards; null when the pages are not a paper's text.
+export async function prepareAids(env: Env, sha256: string, user: User, given: unknown): Promise<Asked | null> {
+  const standing = await aidsFor(env, sha256, user);
+  // A try that failed a moment ago may be made again by asking again.
+  if (standing.status === "ready" || standing.status === "pending") return standing;
+  if (standing.status === "none" && !standing.can_prepare) return standing;
+  const pages = pagesGiven(given);
+  if (!pages) return null;
+  const at = new Date();
+  const day = new Date(at.getTime() - 24 * 60 * 60 * 1000);
+  const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
+  if ((await startedSince(env.DB, day, user.uuid)) >= PER_USER_PER_DAY) {
+    return { status: "none", can_prepare: false, why: `Reading aids can be prepared for ${PER_USER_PER_DAY} papers a day. Try again tomorrow.` };
+  }
+  if ((await startedSince(env.DB, month, null)) >= PER_MONTH) {
+    return { status: "none", can_prepare: false, why: "Papol has prepared all the reading aids it can this month." };
+  }
+  await env.FILES.put(sourceKey(sha256), JSON.stringify({ pages }), { httpMetadata: { contentType: "application/json" } });
+  const job = enqueue(env.DB, KIND, { sha256 }, { key: `${KIND}:${sha256}`, userUuid: user.uuid });
+  await batch(env.DB, [job.statement]);
+  await wake(env, [job.uuid]);
+  return { status: "pending" };
+}
+
+// ---------------------------------------------------------------- Claude
+
+export interface Gloss { page: number; phrase: string; note: string }
+export interface Place { page: number; phrase: string; why: string }
+export interface Picture { url: string; width: number; height: number; caption: string; source: string }
+export interface Card { id: string; title: string; body: string[]; places: Place[]; picture?: Picture }
+export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[] }
+
+const SYSTEM = `You prepare reading aids for a reader of older literary fiction, shown inside a reading app. The reader is a capable adult today, often not a native English speaker, who gets stuck on two things: words they do not know, and old customs or history that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the story, so each one is short, plain and exact, and there are no more of them than the text needs.
+
+You write two kinds of aid.
+
+1. Word glosses. A gloss marks a word or short phrase (one to four words) that a modern reader is likely not to know, or that meant something else when the story was written: period slang, dated or regional words, a rare literary word, a foreign phrase, an idiom whose sense cannot be guessed from its words, a brand or institution of the time. The note is one or two plain sentences saying what it means in this sentence. It has no title, does not repeat the word, and does not begin "This means". Example: for "stags", the note is "A young man at a dance without a date, expected to ask many girls to dance."
+Gloss a word where the story first uses it in that sense, and again only if it returns many pages later. Do not gloss words an ordinary adult reader knows, and do not gloss a phrase that is already part of a context card on the same page.
+
+2. Context cards. A card is for a custom, institution, social rule or piece of history that the reader must understand to see what is going on in a scene, and that a dictionary note cannot carry. A text has few of these: a short story may have three to eight, and a text that leans on nothing unfamiliar has none. Each card has:
+- a title: the name of the custom, a few words, such as "Cutting in";
+- a body: two or three short paragraphs of plain explanation of the custom or background, written for someone who has never heard of it. Facts only, as a careful historian would give them; say less if you are not sure;
+- places: every place in the text where a sentence depends on this custom, in reading order. For each, the phrase or whole sentence that depends on it, quoted from the page, and "why": one to three sentences on what this background changes about that exact sentence, what the reader would otherwise miss there. "Why" is about this sentence in this scene, never a second general explanation;
+- wikipedia: the exact title of the English Wikipedia article about this custom or thing, only when you are confident such an article exists and that its lead picture would be a period photograph or illustration of it. Otherwise null.
+
+Rules for every phrase you mark, gloss or place:
+- It is copied character for character from one page of the text, with the same spelling, punctuation and capitals, and it lies wholly on the page you name. If a sentence runs over a page break, mark only the part on one page.
+- It is long enough to be found once on that page. If the same words are printed more than once on the page, extend the phrase to include a neighbouring word or two.
+- A gloss phrase and a card phrase never overlap.
+
+Write in plain, modern English, in complete sentences, without quotation from the text beyond the marked phrase itself. Do not summarise the plot and do not give away what happens later than the place being explained.`;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["glosses", "cards"],
+  properties: {
+    glosses: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["page", "phrase", "note"],
+        properties: { page: { type: "integer" }, phrase: { type: "string" }, note: { type: "string" } },
+      },
+    },
+    cards: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "body", "places", "wikipedia"],
+        properties: {
+          title: { type: "string" },
+          body: { type: "array", items: { type: "string" } },
+          places: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["page", "phrase", "why"],
+              properties: { page: { type: "integer" }, phrase: { type: "string" }, why: { type: "string" } },
+            },
+          },
+          wikipedia: { type: ["string", "null"] },
+        },
+      },
+    },
+  },
+};
+
+const userTurn = (pages: PageText[]): string => [
+  "Here is the text, page by page. Prepare its word glosses and context cards.",
+  "",
+  ...pages.map(({ page, text }) => `<page number="${page}">\n${text}\n</page>`),
+].join("\n");
+
+interface Written {
+  glosses?: { page?: unknown; phrase?: unknown; note?: unknown }[];
+  cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown; why?: unknown }[]; wikipedia?: unknown }[];
+}
+
+// What Claude answered, as the JSON the format asks for. Streamed, since
+// a long story's aids take minutes to write.
+async function ask(env: Env, pages: PageText[]): Promise<Written> {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  let message;
+  try {
+    message = await client.beta.messages.stream({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      thinking: { type: "adaptive" },
+      output_config: { effort: EFFORT, format: { type: "json_schema", schema: SCHEMA } },
+      // A request the model declines is taken up by the one the API
+      // names for it, inside the same call.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SYSTEM,
+      messages: [{ role: "user", content: userTurn(pages) }],
+    }).finalMessage();
+  } catch (error) {
+    if (error instanceof Anthropic.AuthenticationError) throw new JobError("ANTHROPIC_API_KEY was refused");
+    if (error instanceof Anthropic.RateLimitError) throw new JobError("Claude is busy; try again in a little while");
+    if (error instanceof Anthropic.APIError) throw new JobError(`Claude could not be asked (${error.status ?? "no answer"})`);
+    throw error;
+  }
+  if (message.stop_reason === "refusal") throw new JobError("Claude declined to annotate this text");
+  if (message.stop_reason === "max_tokens") throw new JobError("The aids for this text ran too long to keep");
+  const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  try {
+    return JSON.parse(text) as Written;
+  } catch {
+    throw new JobError("Claude's answer was not the aids it was asked for");
+  }
+}
+
+// Text as a phrase is looked for in it: spacing, case, hyphens and the
+// shape of quotes aside; a word broken over a line ("terrify- ing") is
+// the word whole. The viewer's `foldAidText` (readingAids.js).
+export const plain = (text: string): string => text.normalize("NFKC")
+  .replace(/[\u2018\u2019\u201B\u2032]/g, "'").replace(/[\u201C\u201D\u201F\u2033]/g, '"')
+  .replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\s+/g, " ")
+  .replace(/(?<=\p{L})- (?=\p{L})/gu, "").replace(/-/g, "")
+  .replace(/ +/g, " ").trim().toLowerCase();
+
+const line = (value: unknown, max: number): string => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+const slug = (title: string): string => title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "card";
+
+// What is kept of what was written: every gloss and place whose phrase
+// its page prints, with its words held to length. A card with no place
+// left, or nothing to say, is not kept.
+export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: (Card & { wikipedia?: string })[] } {
+  const printed = new Map(pages.map(({ page, text }) => [page, plain(text)]));
+  const prints = (page: unknown, phrase: string): page is number =>
+    typeof page === "number" && phrase.length > 0 && Boolean(printed.get(page)?.includes(plain(phrase)));
+  const glosses: Gloss[] = [];
+  const marked = new Set<string>();
+  for (const gloss of Array.isArray(written.glosses) ? written.glosses : []) {
+    const phrase = line(gloss?.phrase, PHRASE_MAX);
+    const note = line(gloss?.note, NOTE_MAX);
+    if (!note || !prints(gloss?.page, phrase)) continue;
+    const mark = `${gloss.page}:${plain(phrase)}`;
+    if (marked.has(mark)) continue;
+    marked.add(mark);
+    glosses.push({ page: gloss.page, phrase, note });
+  }
+  const cards: (Card & { wikipedia?: string })[] = [];
+  const ids = new Set<string>();
+  for (const card of Array.isArray(written.cards) ? written.cards : []) {
+    const title = line(card?.title, 80);
+    const body = (Array.isArray(card?.body) ? card.body : []).map((paragraph) => line(paragraph, 900)).filter(Boolean).slice(0, 4);
+    const places: Place[] = [];
+    for (const place of Array.isArray(card?.places) ? card.places : []) {
+      const phrase = line(place?.phrase, 600);
+      const why = line(place?.why, 700);
+      if (why && prints(place?.page, phrase)) places.push({ page: place.page, phrase, why });
+    }
+    if (!title || !body.length || !places.length) continue;
+    places.sort((a, b) => a.page - b.page);
+    let id = slug(title);
+    for (let n = 2; ids.has(id); n += 1) id = `${slug(title)}-${n}`;
+    ids.add(id);
+    const wikipedia = line(card?.wikipedia, 200);
+    cards.push({ id, title, body, places, ...(wikipedia ? { wikipedia } : {}) });
+  }
+  return { glosses, cards };
+}
+
+// A card's picture: the lead picture of the Wikipedia article Claude
+// named, fetched once and kept beside the aids, so a reader's page asks
+// nothing of anyone but Papol. Null when there is none to be had; a card
+// reads the same without one.
+async function pictureFor(env: Env, sha256: string, n: number, article: string): Promise<Picture | null> {
+  try {
+    const contact = env.PAPOL_CONTACT_EMAIL ? `; mailto:${env.PAPOL_CONTACT_EMAIL}` : "";
+    const headers = { "user-agent": `Papol/1.0 (Paper Reading App${contact})` };
+    const summary = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(article.replace(/ /g, "_"))}`, { headers, signal: AbortSignal.timeout(10_000) });
+    if (!summary.ok) return null;
+    const about = await summary.json() as { type?: string; title?: string; thumbnail?: { source?: string; width?: number; height?: number }; content_urls?: { desktop?: { page?: string } } };
+    const thumbnail = about.thumbnail;
+    const source = about.content_urls?.desktop?.page;
+    if (about.type !== "standard" || !thumbnail?.source || !source || !/^https:\/\/upload\.wikimedia\.org\//.test(thumbnail.source)) return null;
+    const picture = await fetch(thumbnail.source, { headers, signal: AbortSignal.timeout(15_000) });
+    const mime = (picture.headers.get("content-type") ?? "").split(";")[0].trim();
+    const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[mime];
+    if (!picture.ok || !extension) return null;
+    const bytes = await picture.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > PICTURE_KB_MAX * 1024) return null;
+    const key = pictureKey(sha256, n, extension);
+    await env.FILES.put(key, bytes, { httpMetadata: { contentType: mime } });
+    return { url: urlOf(env, key), width: thumbnail.width ?? 0, height: thumbnail.height ?? 0, caption: line(about.title, 120) || article, source };
+  } catch {
+    return null;
+  }
+}
+
+export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses: number; cards: number }> {
+  const sha256 = String(payload.sha256 ?? "");
+  if (await env.FILES.head(aidsKey(sha256))) return { glosses: 0, cards: 0 };
+  if (!configured(env)) throw new JobError("Reading aids are not set up");
+  const source = await env.FILES.get(sourceKey(sha256));
+  const pages = pagesGiven(source ? (await source.json<{ pages?: unknown }>().catch(() => null))?.pages : null);
+  if (!pages) throw new JobError("The paper's text was not kept to be read");
+  const { glosses, cards } = kept(await ask(env, pages), pages);
+  const pictured: Card[] = [];
+  for (const [n, { wikipedia, ...card }] of cards.entries()) {
+    const picture = wikipedia ? await pictureFor(env, sha256, n + 1, wikipedia) : null;
+    pictured.push(picture ? { ...card, picture } : card);
+  }
+  const aids: Aids = { version: VERSION, model: MODEL, glosses, cards: pictured };
+  await env.FILES.put(aidsKey(sha256), JSON.stringify(aids), { httpMetadata: { contentType: "application/json" } });
+  await env.FILES.delete(sourceKey(sha256));
+  return { glosses: glosses.length, cards: pictured.length };
+}

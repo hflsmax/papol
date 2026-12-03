@@ -1,0 +1,194 @@
+// A paper's reading aids, written by Claude (src/papers/aids.ts): who may
+// have them prepared, what is sent, and what is kept. Claude and
+// Wikipedia are stood in for.
+import { createExecutionContext, createMessageBatch, env, getQueueResult } from "cloudflare:test";
+import { describe, expect, it, vi } from "vitest";
+
+import worker from "../src/index";
+import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey } from "../src/papers/aids";
+import type { Wakeup } from "../src/jobs/run";
+import { call, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
+
+async function woken(id: string) {
+  const batch = createMessageBatch<Wakeup>("papol-jobs", [{ id: uuid(), timestamp: new Date(), body: { job: id }, attempts: 1 }]);
+  const ctx = createExecutionContext();
+  await worker.queue(batch, env, ctx);
+  return getQueueResult(batch, ctx);
+}
+
+const PAGES = [
+  { page: 1, text: "The stags lined the walls. No one had cut in on her all evening, and she knew what that meant." },
+  { page: 2, text: "When the music stopped a dozen men who had meant to cut in fell back, and the chaperons nodded." },
+];
+
+const WRITTEN = {
+  glosses: [
+    { page: 1, phrase: "stags", note: "A young man at a dance without a date, expected to ask many girls to dance." },
+    { page: 2, phrase: "chaperons", note: "Older women who came to watch over the young people." },
+    // Not printed on the page it names: not kept.
+    { page: 2, phrase: "stags", note: "Printed on page 1, not here." },
+  ],
+  cards: [
+    {
+      title: "Cutting in",
+      body: ["At a dance a man without a partner could tap a dancing man on the shoulder and take over his partner.", "Girls were judged by how often it happened to them."],
+      places: [
+        { page: 2, phrase: "a dozen men who had meant to cut in fell back", why: "The music stopped just as they stepped out, so they retreat." },
+        { page: 1, phrase: "No one had cut in on her all evening", why: "She has been left with one partner, which everyone can see." },
+      ],
+      wikipedia: "Cutting in",
+    },
+    // Nothing of it is printed: the card is not kept.
+    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat", why: "No such words." }], wikipedia: null },
+  ],
+};
+
+interface Sent { model: string; system: string; text: string; betas: string | null; body: Json }
+
+// Claude's streamed answer, and Wikipedia's picture.
+function claude(sent: Sent[], { status = 200, written = WRITTEN as Json, stop = "end_turn" } = {}) {
+  vi.stubGlobal("fetch", async (input: string | URL | Request, init: RequestInit = {}) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith("https://en.wikipedia.org/api/rest_v1/page/summary/")) {
+      return Response.json({ type: "standard", title: "Cutting in", thumbnail: { source: "https://upload.wikimedia.org/thumb/dance.jpg", width: 320, height: 240 }, content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Cutting_in" } } });
+    }
+    if (url === "https://upload.wikimedia.org/thumb/dance.jpg") return new Response(new Uint8Array([255, 216, 255, 224]), { headers: { "content-type": "image/jpeg" } });
+    if (url !== "https://api.anthropic.com/v1/messages") throw new Error(`Nothing stands in for ${url}`);
+    const request = input instanceof Request ? input : new Request(url, init);
+    const body = await request.json<Json>();
+    sent.push({ model: body.model, system: body.system, text: body.messages[0].content, betas: request.headers.get("anthropic-beta"), body });
+    if (status !== 200) return Response.json({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, { status });
+    const events: [string, Json][] = [
+      ["message_start", { type: "message_start", message: { id: "msg_1", type: "message", role: "assistant", model: MODEL, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 0 } } }],
+      ["content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }],
+      ["content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: JSON.stringify(written) } }],
+      ["content_block_stop", { type: "content_block_stop", index: 0 }],
+      ["message_delta", { type: "message_delta", delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 50 } }],
+      ["message_stop", { type: "message_stop" }],
+    ];
+    return new Response(events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+  });
+}
+
+async function story(account: Account): Promise<string> {
+  const digest = await sha256(`%PDF-1.4 ${uuid()}`);
+  await paperWithCopy(account, digest, "A story");
+  return digest;
+}
+
+const standing = (account: Account | null, digest: string): Promise<Json> =>
+  ok("GET", `/api/papers/${digest.slice(0, 32)}/aids`, { headers: account?.headers ?? {} });
+const prepare = (account: Account, digest: string, pages: unknown) =>
+  call("POST", `/api/papers/${digest.slice(0, 32)}/aids`, { headers: account.headers, json: { pages } });
+
+describe("a paper's reading aids", () => {
+  it("are off without the secret, and nobody signed out has them prepared", async () => {
+    const account = await register();
+    const digest = await story(account);
+    expect(await standing(account, digest)).toMatchObject({ status: "none", can_prepare: false });
+    expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect(await standing(null, digest)).toMatchObject({ status: "none", can_prepare: false });
+      expect(await standing(account, digest)).toEqual({ status: "none", can_prepare: true });
+      expect((await call("POST", `/api/papers/${digest.slice(0, 32)}/aids`, { json: { pages: PAGES } })).status).toBe(401);
+      expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("takes pages only as numbered text, in order", () => {
+    expect(pagesGiven(PAGES)).toEqual(PAGES);
+    expect(pagesGiven([])).toBeNull();
+    expect(pagesGiven([{ page: 2, text: "words here" }, { page: 1, text: "words here" }])).toBeNull();
+    expect(pagesGiven([{ page: 1, text: 7 }])).toBeNull();
+    expect(pagesGiven([{ page: 1, text: "   " }])).toBeNull();
+  });
+
+  it("keeps only what its page prints", () => {
+    const { glosses, cards } = kept(WRITTEN, PAGES);
+    expect(glosses.map((g) => [g.page, g.phrase])).toEqual([[1, "stags"], [2, "chaperons"]]);
+    expect(cards.map((c) => c.id)).toEqual(["cutting-in"]);
+    // In reading order, whatever order they were written in.
+    expect(cards[0].places.map((p) => p.page)).toEqual([1, 2]);
+    // Quotes and spacing aside.
+    expect(kept({ glosses: [{ page: 1, phrase: "don’t  you", note: "A note." }] }, [{ page: 1, text: "Why don't you?" }]).glosses.length).toBe(1);
+  });
+
+  it("are written once from the pages a reader sent, and kept beside the PDF", async () => {
+    const account = await register();
+    const digest = await story(account);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect((await prepare(account, digest, "the text")).status).toBe(422);
+      expect(await (await prepare(account, digest, PAGES)).json()).toEqual({ status: "pending" });
+      // Asked again while it is written: the same one job.
+      expect(await (await prepare(account, digest, PAGES)).json()).toEqual({ status: "pending" });
+      expect(await standing(account, digest)).toEqual({ status: "pending" });
+      const jobs = await env.DB.prepare("SELECT uuid FROM jobs WHERE kind = ?").bind(KIND).all<{ uuid: string }>();
+      expect(jobs.results.length).toBe(1);
+
+      const sent: Sent[] = [];
+      claude(sent);
+      await woken(jobs.results[0].uuid);
+      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 1 }) });
+
+      expect(sent.length).toBe(1);
+      expect(sent[0].model).toBe("claude-opus-5-5");
+      expect(sent[0].betas).toContain("server-side-fallback-2026-07-01");
+      expect(sent[0].body).toMatchObject({ stream: true, thinking: { type: "adaptive" }, fallbacks: "default", output_config: { effort: "high", format: { type: "json_schema" } } });
+      expect(sent[0].text).toContain('<page number="2">\nWhen the music stopped');
+
+      const aids = await (await env.FILES.get(aidsKey(digest)))!.json<Json>();
+      expect(aids).toMatchObject({ version: 1, model: MODEL });
+      expect(aids.glosses.length).toBe(2);
+      expect(aids.cards[0]).toMatchObject({
+        id: "cutting-in", title: "Cutting in",
+        picture: { url: `/uploads/${digest}.aid-1.jpg`, caption: "Cutting in", source: "https://en.wikipedia.org/wiki/Cutting_in" },
+      });
+      expect(aids.cards[0].wikipedia).toBeUndefined();
+      expect(await env.FILES.head(`uploads/${digest}.aid-1.jpg`)).not.toBeNull();
+      // The text is not kept past the writing.
+      expect(await env.FILES.head(sourceKey(digest))).toBeNull();
+
+      // Kept aids are anyone's who can open the paper.
+      const ready = await standing(null, digest);
+      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.aids.json` });
+      expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(1);
+      // And are not written twice.
+      expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "ready" });
+      expect(await env.DB.prepare("SELECT uuid FROM jobs WHERE kind = ?").bind(KIND).all()).toMatchObject({ results: [{}] });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("say so when Claude refuses the key, and may be asked for again", async () => {
+    const account = await register();
+    const digest = await story(account);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-wrong" });
+    try {
+      await prepare(account, digest, PAGES);
+      const job = await row<Json>('SELECT uuid FROM jobs WHERE "key" = ?', `${KIND}:${digest}`);
+      claude([], { status: 401 });
+      await woken(job!.uuid);
+      expect(await row<Json>("SELECT status, error FROM jobs WHERE uuid = ?", job!.uuid)).toEqual({ status: "failed", error: "ANTHROPIC_API_KEY was refused" });
+      expect(await standing(account, digest)).toEqual({ status: "failed" });
+      expect(await (await prepare(account, digest, PAGES)).json()).toEqual({ status: "pending" });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("are prepared for only so many papers a day by one reader", async () => {
+    const account = await register();
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      for (let n = 0; n < 5; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });
+      expect(await (await prepare(account, await story(account), PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+});

@@ -57,6 +57,8 @@ import { citationOccurrences, placeAmong, readNamedReference, stillToLookUp } fr
 import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from './floatView.js';
 import { telescopeFrame } from './telescope.js';
 import { definableTerm, definitionsIn, termKey, termSpot } from './definedTerms.js';
+import { AidedPage } from './ReadingAids.jsx';
+import { openCard, openNote, paperText } from './readingAids.js';
 import DefinitionPicture from './DefinitionPicture.jsx';
 import TermBoxer from './TermBoxer.jsx';
 import { ToolGlyph } from './glyphs';
@@ -1004,6 +1006,62 @@ export default function App() {
       .catch(() => {});
     return () => { gone = true; };
   }, [source]);
+  // The paper's reading aids (readingAids.js): word glosses and context
+  // cards, written once for the paper by Papol. `aids` is how they stand:
+  // { status: 'ready', data } with them, 'pending' while they are written,
+  // 'none' (with whether this reader may have them prepared, and why not)
+  // or 'failed'.
+  const [aids, setAids] = useState(null);
+  const aidsAskRef = useRef(() => {});
+  useEffect(() => {
+    setAids(null);
+    openCard.set(null);
+    openNote.set(null);
+    if (!source?.aids) return undefined;
+    let gone = false;
+    let timer = null;
+    let tries = 0;
+    const ask = async () => {
+      let asked;
+      try { asked = await source.aids.ask(); } catch { return; }
+      if (gone) return;
+      if (asked?.status === 'ready') {
+        try {
+          const data = await source.aids.fetch(asked.url);
+          if (!gone) setAids({ status: 'ready', data });
+        } catch { /* None to show; the paper reads as it always has. */ }
+        return;
+      }
+      setAids(asked);
+      // Being written: asked after again, less and less often.
+      if (asked?.status === 'pending' && tries < 60) {
+        tries += 1;
+        timer = window.setTimeout(ask, Math.min(20000, 4000 + tries * 1000));
+      }
+    };
+    aidsAskRef.current = () => { tries = 0; window.clearTimeout(timer); ask(); };
+    ask();
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [source]);
+  const [aidsPreparing, setAidsPreparing] = useState(false);
+  const prepareAids = async () => {
+    if (!source?.aids || !doc || aidsPreparing) return;
+    setAidsPreparing(true);
+    try {
+      const asked = await source.aids.prepare(await paperText(doc));
+      setAids(asked);
+      if (asked?.status === 'pending' || asked?.status === 'ready') aidsAskRef.current();
+    } catch (e) {
+      setAids({ status: 'none', can_prepare: e.status !== 401 && e.status !== 422, why: e.status === 401 ? 'Sign in to prepare reading aids.' : e.status === 422 ? 'This paper has no text to prepare aids from.' : e.message });
+    } finally {
+      setAidsPreparing(false);
+    }
+  };
+  // What a page is given of them: the paper they belong to, the aids, and
+  // where a picture kept beside them is fetched from.
+  const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc && paper?.sha256
+    ? { sha: paper.sha256, data: aids.data, resolve: (url) => (url.startsWith('/') ? backendPath(url) : url) }
+    : null), [aids, doc, paper?.sha256]);
   // The term being defined: the words, while the reader chooses which of
   // the paper's definitions is theirs.
   const [defining, setDefining] = useState(null);
@@ -3596,6 +3654,7 @@ export default function App() {
       widest = Math.max(widest, width * value);
       pageEl.style.width = `${width * value}px`;
       pageEl.style.height = `${height * value}px`;
+      pageEl.style.setProperty('--page-h', `${height * value}px`);
       if (inner && drawnAt) {
         inner.style.transform = value === drawnAt ? '' : `scale(${value / drawnAt})`;
         // Pins and their bar scale back by as much, so they keep their size.
@@ -4709,6 +4768,8 @@ export default function App() {
           onShown={navChoosable ? chooseNavKinds : null}
           debug={debugOffered}
           terms={source?.terms ? terms : null}
+          aids={source?.aids ? (aidsPreparing ? { status: 'pending' } : aids) : null}
+          onPrepareAids={prepareAids}
           onRemoveTerm={removeTerm}
           onTerm={(term) => followLink(termSpot(term))}
           // The gear's own tip stands where the paper's cards and the
@@ -5451,7 +5512,9 @@ export default function App() {
                   scale={scale}
                   previewUrl={previewUrls.get(n)}
                 />
-              )}><PdfPage
+              )}><AidedPage
+              Page={PdfPage}
+              aids={pageAidsProp}
               doc={doc}
               pageNumber={n}
               initiallyNear={n === initiallyVisiblePage}

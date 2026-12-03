@@ -9,6 +9,7 @@ import { enqueue, wake } from "../jobs/queue";
 import { copyOf, defaultShelf, keepPaper, paperDetail, paperOr404, requireCopy, type Copy, type Paper, joinsNook } from "../papers/detail";
 import { KIND as EXTRACT, indexedMetadata, knownVersion, reextractedMetadata, type Identifier } from "../papers/extract";
 import * as ocr from "../papers/ocr";
+import * as aids from "../papers/aids";
 import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
@@ -31,6 +32,8 @@ async function dropUnreferenced(env: Env, filePath: string): Promise<boolean> {
   await env.FILES.delete(`${UPLOADS}${filePath}`);
   // And a scan's better words with it, where they were fetched.
   await env.FILES.delete(ocr.ocrKeys(filePath.slice(0, 64)));
+  // And its reading aids, where they were written.
+  await aids.dropAids(env, filePath.slice(0, 64));
   return true;
 }
 
@@ -276,6 +279,27 @@ export function paperRoutes(router: Router) {
     const paper = await paperOr404(env.DB, params.name);
     const asked = await ocr.wordsFor(env, paper.sha256, () => optionalUser(request, env), async () => (await readJson<Row>(request).catch(() => ({} as Row))).pages);
     if (!asked) refuse(422, "pages must be the scanned pages' numbers");
+    return json(asked);
+  });
+
+  // A paper's reading aids: word glosses and context cards, written once
+  // by Claude (papers/aids.ts). Asked how they stand, the answer is where
+  // they are kept ("ready"), that they are being written ("pending"), that
+  // the last try failed ("failed"), or that there are none ("none", with
+  // whether this reader may have them prepared). Kept aids are anyone's
+  // who can open the paper, as the PDF is.
+  router.on("GET", "/api/papers/:name/aids", async ({ request, env, params }) => {
+    const paper = await paperOr404(env.DB, params.name);
+    return json(await aids.aidsFor(env, paper.sha256, await optionalUser(request, env)));
+  });
+
+  // Have them prepared: only somebody signed in, who sends the pages'
+  // text as their viewer read it.
+  router.on("POST", "/api/papers/:name/aids", async ({ request, env, params }) => {
+    const user = await currentUser(request, env);
+    const paper = await paperOr404(env.DB, params.name);
+    const asked = await aids.prepareAids(env, paper.sha256, user, (await readJson<Row>(request).catch(() => ({} as Row))).pages);
+    if (!asked) refuse(422, "pages must be the paper's pages, each with its number and its text");
     return json(asked);
   });
 

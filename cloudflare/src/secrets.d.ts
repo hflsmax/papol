@@ -23,6 +23,9 @@ interface Secrets {
   // `projects/…/locations/…/processors/…`.
   GOOGLE_OCR_KEY?: string;
   GOOGLE_OCR_PROCESSOR?: string;
+  // Claude, which writes a paper's reading aids: word glosses and context
+  // cards for older fiction (src/papers/aids.ts).
+  ANTHROPIC_API_KEY?: string;
   // "manual" in the suite: wake-ups are handed to the consumer by the
   // test, not sent (src/jobs/queue.ts).
   QUEUE_DELIVERY?: string;
