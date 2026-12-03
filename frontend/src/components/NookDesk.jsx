@@ -88,6 +88,10 @@ const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users
 // still chosen. Search and tags narrow what the main area shows. Every place
 // is a link the app follows without reloading; the papers stay mounted
 // behind whatever opens, so Back finds them filtered and scrolled as left.
+// The title's width, in percent, on each empty row drawn when a filter
+// matches no paper.
+const GHOST_ROWS = [62, 48, 71, 39, 55];
+
 export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onManage, board: boardAsked = null, shelf: shelfAsked = null, marked: markedAsked = false, project = null, renderProject, paper = null, renderPaper, onOpenCanvas, onChanged, onOpenProject }) {
   const board = project ? null : boardAsked;
   const shelf = nook.shelves.some((s) => s.uuid === shelfAsked) ? shelfAsked : null;
@@ -355,6 +359,14 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               </tr>
             </thead>
             <tbody>
+              {/* A filter no paper answers leaves the list's rows drawn empty. */}
+              {papers.length === 0 && GHOST_ROWS.map((width) => (
+                <tr key={width} className="desk-ghost" aria-hidden="true">
+                  <td className="desk-col-title"><span className="desk-ghost-bar" style={{ width: `${width}%` }} /><span className="desk-ghost-bar is-meta" /></td>
+                  <td className="desk-col-effort"><span className="desk-ghost-bar" /></td>
+                  <td className="desk-col-date"><span className="desk-ghost-bar" /></td>
+                </tr>
+              ))}
               {papers.map((paper) => (
                 <tr
                   key={paper.sha256}

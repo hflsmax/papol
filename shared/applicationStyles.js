@@ -5867,6 +5867,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
+/* The rows of a list no paper answers: where a title, its line beneath,
+   an effort and a date would be, each a still faint bar. */
+.desk-ghost-bar { display: block; height: 10px; border-radius: 3px; background: var(--line); }
+.desk-ghost-bar.is-meta { width: 30%; height: 8px; margin-top: 8px; opacity: .7; }
+.desk-ghost .desk-col-effort .desk-ghost-bar { width: 2.5rem; }
+.desk-ghost .desk-col-date .desk-ghost-bar { width: 2.5rem; margin-left: auto; }
+.desk-table tbody tr.desk-ghost:hover td { background: transparent; }
+.desk-table .desk-ghost td.desk-col-title::before { background: var(--line); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .desk-marked .desk-col-date { width: 6rem; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }

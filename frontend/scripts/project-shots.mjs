@@ -190,8 +190,8 @@ const SHOTS = {
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
   // A filter that no paper answers: the list keeps its frame and headings,
   // with no rows under them.
-  'nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table tbody tr')", size: wide },
-  'phone-nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table tbody tr')", size: phone },
+  'nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table .desk-title')", size: wide },
+  'phone-nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table .desk-title')", size: phone },
   // My nook on a phone: the page from its top, and the whole of it down to
   // the shelves and boards under the papers.
   'phone-nook': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: phone },
