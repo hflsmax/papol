@@ -6185,15 +6185,16 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post-edit { gap: var(--space-2); margin-top: var(--space-1); }
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
-/* What is said back hangs from the dig on one rule. */
-.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: 0 0 0 14px; padding: var(--space-3) 14px 0 20px; border-left: 2px solid var(--line); border-radius: 0; background: none; }
-/* Reply is one small word at the end of that rule, so it reads as the
-   next thing said under the dig; pressed, the box takes its place. */
-.paper-dig .talk-card.is-conversation .talk-reply { margin: 0 0 0 14px; padding: var(--space-2) 0 0 20px; border-left: 2px solid var(--line); }
+/* A dig and what is said back are one card on the dig's own tint: the
+   replies under a hairline, set in from the dig, and Reply after them. */
+.paper-dig .talk-card.is-conversation:has(.talk-posts) { border-radius: var(--radius); background: var(--accent-soft); }
+.paper-dig .talk-card.is-conversation .talk-post { background: none; }
+.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: 0 14px 0 36px; padding: 10px 0 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 0; }
+.paper-dig .talk-card.is-conversation .talk-reply { margin: 0 14px 0 36px; padding: 0 0 10px; }
 .paper-dig .talk-reply button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
 .paper-dig .talk-reply button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .paper-dig .talk-reply button:hover, .paper-dig .talk-reply button:focus-visible { background: none; color: var(--accent); }
-.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-3) 0 0 36px; }
+.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: 0 14px 12px 36px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
   .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
