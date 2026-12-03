@@ -152,21 +152,9 @@ const digsTagPath = (key) => appPath(`/digs?tag=${encodeURIComponent(key)}`);
 function Rewording({ edit, label, people, mentions, limit, tagged }) {
   const field = useRef(null);
   const naming = useMentions(field, people, mentions);
-  return tagged
-    ? <TaggedRewording edit={edit} label={label} limit={limit} />
-    : <RewordingBox field={field} naming={naming} tagging={null} edit={edit} label={label} limit={limit} />;
-}
-
-// A dig's own words reworded by their writer: nobody is named in them,
-// and "#" offers the writer's tags.
-function TaggedRewording({ edit, label, limit }) {
-  const field = useRef(null);
-  const naming = useMentions(field, [], []);
-  const tagging = useDigTags(field);
-  return <RewordingBox field={field} naming={naming} tagging={tagging} edit={edit} label={label} limit={limit} />;
-}
-
-function RewordingBox({ field, naming, tagging, edit, label, limit }) {
+  // A dig's own words reworded by their writer: "#" offers their tags.
+  const offered = useDigTags(field, tagged);
+  const tagging = tagged ? offered : null;
   const look = () => { naming.look(); tagging?.look(); };
   return (
     <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>

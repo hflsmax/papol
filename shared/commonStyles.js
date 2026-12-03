@@ -790,6 +790,6 @@ button:disabled {
 .mention-list.is-tags .mention-list-name { flex: 0 1 auto; min-width: 0; color: var(--accent); font-weight: 500; }
 .mention-list.is-tags .mention-list-hash { margin-right: 5px; opacity: .7; }
 .mention-list.is-tags li.is-on .mention-list-name { color: var(--accent-strong); }
-.mention-list.is-tags .mention-list-from { flex: none; font-variant-numeric: tabular-nums; }
+.mention-list.is-tags .mention-list-from { flex: none; }
 .mention-list.is-tags li.is-fresh:not(:first-child) { margin-top: 3px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius, 6px) var(--radius, 6px); }
 `;

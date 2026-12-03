@@ -12,7 +12,8 @@ import { insertTag, tagCounts, tagKey, tagQuery, tagsIn } from '../digTags.js';
  * Only a dig's own words take a tag, and only for their writer: a reply,
  * a post and a thread are talk with others, and offer none.
  *
- * `field` is the ref of a MarkdownField. It answers with:
+ * `field` is the ref of a MarkdownField; with `enabled` false nothing is
+ * ever offered. It answers with:
  *
  *   keyDown(event)  to call first from the box's onKeyDown; true when the
  *                   key was the list's (arrows, Enter, Tab, Escape)
@@ -38,7 +39,7 @@ export async function myTags() {
   return tags;
 }
 
-export function useDigTags(field) {
+export function useDigTags(field, enabled = true) {
   const [tags, setTags] = useState([]);
   const [asking, setAsking] = useState(null); // { at, query, tags, end, rect }
   const [on, setOn] = useState(0);
@@ -59,6 +60,7 @@ export function useDigTags(field) {
 
   const look = useCallback(() => {
     const box = field.current;
+    if (!enabled) return;
     const caret = box?.selection;
     if (!loaded.current && box?.value.includes('#')) {
       loaded.current = true;
@@ -74,7 +76,7 @@ export function useDigTags(field) {
     const rect = box.caretRect();
     setAsking({ ...found, end: caret[0], rect: rect && { left: rect.left, top: rect.top, bottom: rect.bottom } });
     setOn((now) => (asked.current?.query === found.query ? Math.min(now, found.tags.length - 1) : 0));
-  }, [field]);
+  }, [field, enabled]);
 
   const pick = useCallback((tag) => {
     const from = asked.current;
