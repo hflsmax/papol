@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -379,6 +379,9 @@ const SHOTS = {
   // The whole of a paper's jacket on a tall window, for its spacing: the
   // tools, the notes, my digs and my friends'.
   'paper-jacket-whole': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 1440, height: 1250 } },
+  // The same before I have dug the paper itself: the box for my dig, then my digs at places and my friends'.
+  'paper-jacket-undug': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 1440, height: 1250 }, undug: true },
+  'phone-paper-jacket-undug': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 390, height: 2100, mobile: true }, undug: true },
   'phone-paper-jacket-whole': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 390, height: 2100, mobile: true } },
   'paper-friend-digs': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'center' }); return true;", size: wide },
   paper: { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket') && document.querySelector('.detail-title-row h2, .paper-way-head h2')", size: wide },
@@ -492,6 +495,7 @@ try {
     pinnedNow.clear();
     removedNow.clear();
     inboxSeen.yes = false;
+    undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);
     uploadReads.as = shot.reads ?? 'known';
     for (const path of shot.hold ?? []) held.add(path);
