@@ -26,7 +26,9 @@ export interface Queued {
 // A kind nobody chooses is always queued, to an address; one its
 // recipient chose never to be sent is nothing. `noticeUuid` is the inbox
 // line written with the email, if one is: a held email names it, and is
-// not sent once the line was read (digests.ts).
+// not sent once the line was read (digests.ts). With none, the Lounge
+// marks the thing instead, and a held email is not sent once the Lounge
+// was opened.
 export function queueEmail(db: D1Database, kind: SureEmailKind, to: { email: string }, subject: string, body: string): Queued;
 export function queueEmail(db: D1Database, kind: ChosenEmailKind, to: Mailed, subject: string, body: string, noticeUuid?: string): Queued | null;
 export function queueEmail(db: D1Database, kind: EmailKind, to: { email: string } | Mailed, subject: string, body: string, noticeUuid?: string): Queued | null {

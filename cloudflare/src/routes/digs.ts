@@ -37,7 +37,7 @@ import { copyOf, holdPaper, paperOr404 } from "../papers/detail";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
 import { blobKey, boardFileKey, stored } from "../files";
-import { friendSees, friendsOf, notice, userLiteral } from "./friends";
+import { friendSees, friendsOf, loungeMarks, notice, userLiteral } from "./friends";
 import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
 import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, writingShown, type Member, type Project } from "./projects";
@@ -119,8 +119,10 @@ async function carriedIn(env: Env, dig: Dig, me: User) {
 // does (threads.ts): the rows to keep, and a line in the inbox and an
 // email for each one newly named. A name no longer in the words is a
 // mention taken back; someone named before stays named while their name
-// is there, and is not told again.
-async function naming(env: Env, me: User, dig: Dig, project: Project | null, postUuid: string, words: string, wanted: string[], at: string) {
+// is there, and is not told again. A post just made (`news`) in a dig
+// that is a line of their Lounge is marked there, and has no line in the
+// inbox as well (inLounge); a post reworded is not news.
+async function naming(env: Env, me: User, dig: Dig, project: Project | null, postUuid: string, words: string, wanted: string[], at: string, news: boolean) {
   const before = await all<Row>(env.DB, "SELECT uuid, user_uuid, name FROM dig_mentions WHERE post_uuid = ?", postUuid);
   const statements: D1PreparedStatement[] = [];
   const mails: Queued[] = [];
@@ -143,15 +145,25 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
       // Where they read it: in the project, if they are in it, else on the paper's jacket.
       const link = project && (members!.has(uuid) || !dig.paper_sha256) ? `/project/${project.uuid}` : digLink(dig);
       const line = `${me.display_name} mentioned you in a dig${paper ? ` on ${paper.title}` : project ? ` in ${project.name}` : ""}.`;
-      const inInbox = newUuid();
-      statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
+      const inInbox = news && them && (await inLounge(env, dig, them)) ? undefined : newUuid();
+      if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${excerpt(words)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
   }
   return { statements: [...statements, ...mails.map((m) => m.statement)], wake: mails.flatMap((m) => m.wake), named };
+}
+
+// Whether a post just made in this dig is a line the Lounge marks for
+// this user (room.ts): a dig on a paper, outside a project, that is
+// theirs or a friend's they can read, once they have opened the Lounge.
+// What the Lounge marks is not said in the inbox too.
+async function inLounge(env: Env, dig: Dig, them: User): Promise<boolean> {
+  if (!loungeMarks(them) || dig.project_uuid || !dig.paper_sha256) return false;
+  if (!(await one(env.DB, "SELECT 1 FROM papers WHERE sha256 = ? AND deleted_at IS NULL", dig.paper_sha256))) return false;
+  return dig.user_uuid === them.uuid || Boolean(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(them.uuid))}`, dig.uuid));
 }
 
 export interface Subject {
@@ -231,16 +243,19 @@ const OWN: Member = { seen_at: "9999" } as Member;
 export const digLink = (dig: Dig) => `/paper/${String(dig.paper_sha256).slice(0, 32)}#dig-${dig.uuid}`;
 
 // A dig of one's own on a paper is news to the friends who keep that
-// paper on a shelf of their nook, while they can read it (friendSees):
-// a line in each one's inbox. The email of the Lounge says it too
-// (jobs/lounge.ts). A paper only read or written on, under Passing, is
-// not kept and its reader is not told.
+// paper on a shelf of their nook, while they can read it (friendSees).
+// The Lounge marks it for them, and its email says it too
+// (jobs/lounge.ts), so it has no line in the inbox; only a keeper who
+// has never opened the Lounge, where nothing is marked yet, has the line
+// there (loungeMarks). A paper only read or written on, under Passing,
+// is not kept and its reader is not told.
 async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<void> {
   if (!dig.paper_sha256) return;
-  const keepers = await all<User>(env.DB,
+  const everyKeeper = await all<User>(env.DB,
     `SELECT u.* FROM users u WHERE u.deleted_at IS NULL AND u.uuid != ?
        AND EXISTS (SELECT 1 FROM copies c WHERE c.user_uuid = u.uuid AND c.paper_sha256 = ? AND c.deleted_at IS NULL AND c.kept)
        AND EXISTS (SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees("u.uuid")})`, me.uuid, dig.paper_sha256, dig.uuid);
+  const keepers = everyKeeper.filter((them) => !loungeMarks(them));
   if (!keepers.length) return;
   const paper = await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256);
   const line = `${me.display_name} dug ${paper?.title ?? "a paper"}, a paper in your nook.`;
@@ -570,7 +585,7 @@ export function digRoutes(router: Router) {
     const uuid = newUuid();
     const at = now();
     // Whoever the post names is told that, once, and not that it was posted.
-    const names = await naming(env, me, dig, project, uuid, body, wanted, at);
+    const names = await naming(env, me, dig, project, uuid, body, wanted, at, true);
     const said = body ? `“${excerpt(body)}”` : attached.length === 1 ? "A file." : `${attached.length} files.`;
     const told: D1PreparedStatement[] = [];
     const mails: Queued[] = [];
@@ -587,10 +602,12 @@ export function digRoutes(router: Router) {
         if (uuid !== dig.user_uuid && !(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(uuid))}`, dig.uuid))) continue;
         const whose = uuid === dig.user_uuid ? "your dig" : dig.user_uuid === me.uuid ? "a dig you posted in" : `${owner?.display_name ?? "a friend"}'s dig`;
         const line = `${me.display_name} replied in ${whose} on ${paper?.title ?? "a paper"}.`;
-        const inInbox = newUuid();
-        told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));
-        // And by email, as often as they chose for talk they are in (emails.ts).
+        // The Lounge marks the post for them, so the inbox does not say it
+        // too, unless they have never opened the Lounge (inLounge).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
+        const inInbox = them && (await inLounge(env, dig, them)) ? undefined : newUuid();
+        if (inInbox) told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));
+        // And by email, as often as they chose for talk they are in (emails.ts).
         const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
           [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
@@ -621,7 +638,7 @@ export function digRoutes(router: Router) {
     const wanted = asked(check, data.mentions);
     check.done();
     const at = now();
-    const names = await naming(env, me, dig, project, String(post.uuid), body, wanted, at);
+    const names = await naming(env, me, dig, project, String(post.uuid), body, wanted, at, false);
     await batch(env.DB, [...(body !== post.body ? [update(env.DB, "dig_posts", "uuid", post.uuid as string, { body, edited_at: at })] : []), ...names.statements]);
     await wake(env, names.wake);
     return json(await digOut(env, dig, project, me, member, open));

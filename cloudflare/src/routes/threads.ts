@@ -31,7 +31,7 @@ import { wake } from "../jobs/queue";
 import { linkPicture, linkPreviews, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { friendsOf, notice, PERSON, userLiteral } from "./friends";
+import { friendsOf, loungeMarks, notice, PERSON, userLiteral } from "./friends";
 import { reactionsIn, type Reaction } from "./reactions";
 
 const FILES_MAX = limits.counts.thread_files;
@@ -145,8 +145,10 @@ export function attaching(check: ReturnType<typeof validate.checking>, given: un
 // line in the inbox, and an email, for each one newly named. `words` are
 // the words as they now stand; a name no longer in them is a mention
 // taken back. Someone named before stays named while their name is there,
-// and is not told again.
-async function naming(env: Env, me: User, thread: Row, replyUuid: string | null, words: string | null, wanted: string[], at: string) {
+// and is not told again. Words just said (`news`) are a row the Lounge
+// marks for whoever is named, so they get no line in the inbox as well
+// (loungeMarks); words reworded are not news, and the inbox says it.
+async function naming(env: Env, me: User, thread: Row, replyUuid: string | null, words: string | null, wanted: string[], at: string, news: boolean) {
   const threadUuid = String(thread.thread_uuid ?? thread.uuid);
   const before = await all<Row>(env.DB,
     `SELECT uuid, user_uuid, name FROM thread_mentions WHERE thread_uuid = ? AND coalesce(reply_uuid, '') = ?`, threadUuid, replyUuid ?? "");
@@ -170,9 +172,9 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
       statements.push(insert(env.DB, "thread_mentions", { uuid: newUuid(), thread_uuid: threadUuid, reply_uuid: replyUuid, user_uuid: uuid, name: person.display_name, created_at: at }));
       named.add(uuid);
       const line = `${me.display_name} mentioned you in a thread.`;
-      const inInbox = newUuid();
-      statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
+      const inInbox = news && them && loungeMarks(them) ? undefined : newUuid();
+      if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
@@ -182,9 +184,12 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 }
 
 // A reply is news to the others in its thread, its starter and whoever
-// replied in it, while they still see it: a line in each one's inbox,
-// and an email as often as they chose for talk they are in (emails.ts).
-// Whoever the reply names is told that instead (naming), once.
+// replied in it, while they still see it: the Lounge marks the thread's
+// row for them, and Papol emails it as often as they chose for talk they
+// are in (emails.ts). What the Lounge marks has no line in the inbox;
+// one who has never opened the Lounge has the line there instead
+// (loungeMarks). Whoever the reply names is told that instead (naming),
+// once.
 async function tellThread(env: Env, me: User, thread: Row, body: string, files: number, named: Set<string>, at: string) {
   const threadUuid = String(thread.thread_uuid);
   const others = await all<User>(env.DB,
@@ -202,8 +207,8 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
     if (named.has(them.uuid)) continue;
     const whose = them.uuid === thread.user_uuid ? "your thread" : "a thread you replied in";
     const line = `${me.display_name} replied in ${whose}.`;
-    const inInbox = newUuid();
-    statements.push(notice(env, them.uuid, line, "thread_reply", me, link, at, inInbox));
+    const inInbox = loungeMarks(them) ? undefined : newUuid();
+    if (inInbox) statements.push(notice(env, them.uuid, line, "thread_reply", me, link, at, inInbox));
     const mail = queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
       [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
     if (mail) mails.push(mail);
@@ -357,7 +362,7 @@ export function threadRoutes(router: Router) {
     if (picture && !(await stored(env, boardFileKey(blobKey(picture))))) refuse(409, "The picture has not been uploaded");
     const uuid = newUuid();
     const at = now();
-    const told = await naming(env, me, { uuid, user_uuid: me.uuid }, null, words, wanted, at);
+    const told = await naming(env, me, { uuid, user_uuid: me.uuid }, null, words, wanted, at, true);
     await batch(env.DB, [insert(env.DB, "threads", {
       uuid, user_uuid: me.uuid, paper_sha256: digest, page, y, mark: mark ?? null, box: box ?? null,
       excerpt, picture_sha256: picture ?? null, words, created_at: at,
@@ -418,7 +423,7 @@ export function threadRoutes(router: Router) {
     }
     const uuid = newUuid();
     const at = now();
-    const told = await naming(env, me, thread, uuid, body, wanted, at);
+    const told = await naming(env, me, thread, uuid, body, wanted, at, true);
     const others = await tellThread(env, me, thread, body, attached.length, told.named, at);
     await batch(env.DB, [
       insert(env.DB, "thread_replies", { uuid, thread_uuid: thread.thread_uuid, user_uuid: me.uuid, body, created_at: at }),
@@ -444,7 +449,7 @@ export function threadRoutes(router: Router) {
     const wanted = asked(check, data.mentions);
     check.done();
     const at = now();
-    const told = await naming(env, me, thread, null, words, wanted, at);
+    const told = await naming(env, me, thread, null, words, wanted, at, false);
     await batch(env.DB, [...(words !== (thread.words ?? null) ? [update(env.DB, "threads", "uuid", thread.thread_uuid, { words, edited_at: at })] : []), ...told.statements]);
     await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
@@ -497,7 +502,7 @@ export function threadRoutes(router: Router) {
     const wanted = asked(check, data.mentions);
     check.done();
     const at = now();
-    const told = await naming(env, me, thread, String(reply.uuid), body, wanted, at);
+    const told = await naming(env, me, thread, String(reply.uuid), body, wanted, at, false);
     await batch(env.DB, [...(body !== reply.body ? [update(env.DB, "thread_replies", "uuid", reply.uuid, { body, edited_at: at })] : []), ...told.statements]);
     await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);

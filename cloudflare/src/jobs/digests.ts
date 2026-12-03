@@ -12,6 +12,9 @@
 // An email held with a line in the inbox is not sent once that line was
 // read, or is gone (a request answered): its user saw it in Papol. Such
 // rows go on any day's run, and a user left with nothing is sent nothing.
+// An email held with no line is of something the Lounge marks instead
+// (a reply in a thread, a post in a dig: friends.ts, loungeMarks), and
+// is not sent once its user opened the Lounge after it was held.
 //
 // How often is asked when the job runs, not when the email was held: a
 // user who since chose "never" is sent nothing and the rows go, and one
@@ -77,7 +80,8 @@ export async function sendDigestsJob(env: Env, payload: Row): Promise<Row> {
   for (const user of users) {
     const all_ = await all<Held & { seen: number }>(env.DB,
       `SELECT h.uuid, h.kind, h.subject, h.body,
-         (h.notification_uuid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.uuid = h.notification_uuid AND n.read = 0)) AS seen
+         CASE WHEN h.notification_uuid IS NOT NULL THEN NOT EXISTS (SELECT 1 FROM notifications n WHERE n.uuid = h.notification_uuid AND n.read = 0)
+              ELSE coalesce((SELECT u.room_seen_at FROM users u WHERE u.uuid = h.user_uuid) > h.created_at, 0) END AS seen
        FROM email_held h WHERE h.user_uuid = ? ORDER BY h.created_at, h.uuid`, user.uuid);
     gone.push(...all_.filter((mail) => mail.seen).map((mail) => mail.uuid));
     const held = all_.filter((mail) => !mail.seen);
