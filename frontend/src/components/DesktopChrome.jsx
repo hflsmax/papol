@@ -77,7 +77,7 @@ function loungeNavigation({ user: me, route, lounge, friends = [], sent = [], on
 // The sidebar's destinations, in groups. Items numbered with `shortcut`
 // are also reachable with ⌘3; ⌘1 and ⌘2 are the modes.
 export function desktopNavigation({
-  user, route, unreadCount, projects = [], nook, listing,
+  user, route, unreadCount, projects = [], nook, listing, digCount = null,
   mode = 'nook', lounge = null, friends = [], sent = [], onPickLounge = () => {},
 }) {
   const page = route.page;
@@ -125,6 +125,7 @@ export function desktopNavigation({
           count: shelf.paper_count,
         })),
         { key: 'boards', label: 'Boards', path: listingPath('boards'), glyph: 'boards', active: at('boards'), count: nook?.boards.length },
+        { key: 'digs', label: 'Digs', path: listingPath('digs'), glyph: 'digs', active: at('digs'), count: digCount ?? undefined },
       ],
     },
     ...(tags.length > 0 ? [{

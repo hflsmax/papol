@@ -4,6 +4,8 @@ import React from 'react';
 // grid so each takes its colour and size from the control around it.
 const GLYPHS = {
   papers: <><path d="M8 3.5h7l4 4V18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" /><path d="M15 3.5v4h4M4.5 7v12.5a1 1 0 0 0 1 1H15" /></>,
+  // The dig mark: a spade, tipped as if in use (shared/ui/Talk.jsx).
+  digs: <g transform="rotate(32 12 12)"><path d="M6.8 10.5h10.4v4.6c0 3-2.4 5.6-5.2 7.1-2.8-1.5-5.2-4.1-5.2-7.1Z" /><path d="M12 10.5V4.2M9.6 2.2h4.8v2H9.6Z" /></g>,
   boards: <path d="M4.5 4.5h6v6h-6zm9 0h6v6h-6zm-9 9h6v6h-6zm9 0h6v6h-6z" />,
   nook: <><path d="M4.5 11 12 4.5l7.5 6.5" /><path d="M6.5 9.5v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-9" /><path d="M10 19.5v-5h4v5" /></>,
   // Drawn half a unit up, so its ink is centred on the grid like the rest.

@@ -777,4 +777,17 @@ button:disabled {
 .mention-list .mini-avatar { flex: none; width: 24px; height: 24px; font-size: 11px; }
 .mention-list-name { flex: none; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .mention-list-from { min-width: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+/* A tag in a dig's own words, as its writer sees it: in the box while it
+   is written, and in the words once read, where it leads to their digs
+   that carry it. Whoever else reads the dig reads plain words. */
+.md-field .mdf-tag, .md .md-tag { color: var(--accent); font: 400 .9em var(--font-ui); }
+.md .md-tag { text-decoration: none; }
+.md .md-tag:hover, .md .md-tag:focus-visible { color: var(--accent-strong); text-decoration: underline; }
+/* The writer's tags, offered under the caret: a small list, a tag a line. */
+.mention-list.is-tags { font-size: var(--fs-xs); }
+.mention-list.is-tags li { justify-content: space-between; min-height: 28px; padding: 2px 8px; }
+.mention-list.is-tags .mention-list-name { flex: 0 1 auto; min-width: 0; color: var(--accent); font-weight: 500; }
+.mention-list.is-tags li.is-on .mention-list-name { color: var(--accent-strong); }
+.mention-list.is-tags .mention-list-from { flex: none; font-variant-numeric: tabular-nums; }
+.mention-list.is-tags li.is-fresh:not(:first-child) { margin-top: 3px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius, 6px) var(--radius, 6px); }
 `;

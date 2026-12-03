@@ -27,6 +27,8 @@ export function parseRoute(pathname = window.location.pathname || '/') {
   // and one picked from them.
   if (/^\/passing\/?$/i.test(path)) return { page: 'marked' };
   if ((uuid = at(`/passing/paper/${PAPER}`))) return { page: 'paper', uuid, marked: true };
+  // Digs: every dig the member wrote, gathered by the tags in them.
+  if (/^\/digs\/?$/i.test(path)) return { page: 'digs' };
   if ((uuid = at(`/shelf/${UUID}`))) return { page: 'shelf', uuid };
   if ((uuid = at(`/board/${UUID}`))) return { page: 'board', uuid };
   // A thread's jacket: the one screen a thread in the Lounge has.
@@ -63,7 +65,7 @@ export function parseRoute(pathname = window.location.pathname || '/') {
 // The pages a visitor is asked to sign in for, in place, when they arrive
 // signed out.
 export const SIGN_IN_PAGES = new Set([
-  'nook', 'shelf', 'marked', 'room', 'thread', 'inbox', 'admin', 'profile',
+  'nook', 'shelf', 'marked', 'digs', 'room', 'thread', 'inbox', 'admin', 'profile',
   'projects', 'project', 'invitation',
 ]);
 

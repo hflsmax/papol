@@ -5869,6 +5869,25 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .desk-marked .desk-col-date { width: 6rem; }
+/* Digs: every dig the member wrote, a row each: its words on up to two
+   lines, the tags in them tinted, then where it lives. */
+.desk-mark-dig { display: inline-flex; stroke: none; }
+.desk-mark-dig .talk-glyph { width: 15px; height: 15px; margin: -1px 0 0 -1px; overflow: visible; color: var(--ink-soft); }
+.desk-tag-count { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.desk-tag.is-on .desk-tag-count { color: inherit; opacity: .75; }
+.desk-digs-table td { height: auto; padding-block: var(--space-3); }
+.desk-digs-table td.desk-col-title { padding-left: var(--space-3); padding-right: var(--space-3); }
+.desk-digs-table td.desk-col-title::before { content: none; }
+.desk-dig-words { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); text-decoration: none; overflow-wrap: anywhere; }
+.desk-dig-words:hover, .desk-dig-words:focus-visible { color: var(--accent); }
+.dig-row-tag { color: var(--accent); font: 400 .9em var(--font-ui); }
+.desk-dig-where { display: flex; gap: 0; margin-top: 3px; }
+.desk-dig-where > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desk-dig-where > span + span::before { content: "·"; margin: 0 6px; color: var(--ink-faint); }
+.desk-dig-where .desk-dig-on { flex: none; color: var(--accent); }
+.desk-dig-where > span:nth-child(2) { color: var(--ink-soft); }
+.desk-dig-when { display: none; }
+.desk-col-replies { width: 5.5rem; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-align: right; white-space: nowrap; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
 /* Inside a project there is no rail: the project takes the width. */
 .nook-desk.is-project { grid-template-columns: minmax(0, 1fr); }
@@ -5916,6 +5935,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   .desk-table tbody tr:last-child { border-bottom: 0; }
   .desk-table td { display: block; height: auto; border: 0; }
   .desk-meta { white-space: normal; }
+  .desk-table .desk-col-replies { display: none; }
+  .desk-dig-where { display: block; }
+  .desk-dig-where > span, .desk-dig-where > .desk-dig-when { display: inline; white-space: normal; }
 }
 
 /* ---------- Friends ---------- */
