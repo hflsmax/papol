@@ -828,6 +828,7 @@ ${fileDropStyles}
   --aid-ink: #1d2129;
   --aid-ink-soft: #4d5561;
   --aid-context: #a36a12;
+  --aid-gloss: #2f6fb5;
   --aid-context-rgb: 196, 136, 34;
   --aid-rule: rgba(29, 33, 41, 0.14);
 }
@@ -836,6 +837,7 @@ ${fileDropStyles}
   --aid-ink: #e6e6e6;
   --aid-ink-soft: #b4b9c2;
   --aid-context: #e0b060;
+  --aid-gloss: #7fb2ee;
   --aid-context-rgb: 224, 176, 96;
   --aid-rule: rgba(255, 255, 255, 0.16);
 }
@@ -844,7 +846,9 @@ ${fileDropStyles}
    a marked word is selected, copied and searched as any other. */
 .aid-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .aid-mark { position: absolute; box-sizing: border-box; }
-.aid-mark.is-gloss,
+/* A gloss: dotted, in the accent, heavy enough to be seen at a glance
+   down the page. A card already read keeps the fainter line. */
+.aid-mark.is-gloss { border-bottom: 2.5px dotted var(--aid-gloss); }
 .aid-mark.is-earlier { border-bottom: 1.5px dotted color-mix(in srgb, var(--aid-ink) 58%, transparent); }
 .aid-mark.is-context {
   border-bottom: 1.5px solid var(--aid-context);
