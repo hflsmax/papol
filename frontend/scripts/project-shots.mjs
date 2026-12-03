@@ -85,7 +85,7 @@ const OPEN_THEN = (...steps) => `${OPEN_THREAD.replace('return true;', '')} ${st
 // PAPOL_SHOTS_BEFORE=1 takes the same pictures of a Papol without tags.
 const BEFORE_TAGS = process.env.PAPOL_SHOTS_BEFORE === '1';
 const TAGS_SETTLED = BEFORE_TAGS ? "document.querySelector('.paper-dig .md-field').textContent.includes('#')" : "document.querySelectorAll('.mention-list.is-tags li').length > 2";
-const TAGS_WRITTEN = BEFORE_TAGS ? "document.querySelector('.paper-dig .md-field').textContent.includes('#todo')" : "document.querySelectorAll('.paper-dig .mdf-tag').length === 2 && document.querySelector('.dig-tag-hint')";
+const TAGS_WRITTEN = BEFORE_TAGS ? "document.querySelector('.paper-dig .md-field').textContent.includes('#todo')" : "document.querySelectorAll('.paper-dig .mdf-tag').length === 2";
 const TAGS_READ = BEFORE_TAGS ? "document.querySelectorAll('#your-dig .talk-post').length === 3" : "document.querySelectorAll('#your-dig .md-tag').length === 5";
 const SHOTS = {
   // A reply in a thread, written as a thread is started: the box at rest

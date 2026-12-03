@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { listTags } from '../api/papers.js';
 import { listMyDigs, onMyDigsChanged } from '../api/projects.js';
-import { insertTag, tagCounts, tagKey, tagQuery, tagsIn } from '../digTags.js';
+import { insertTag, tagCounts, tagKey, tagQuery } from '../digTags.js';
 
 /**
  * Tagging a dig in the box its own words are written in: type "#" and
@@ -127,13 +127,7 @@ export function useDigTags(field, enabled = true) {
     <TagList asking={asking} on={Math.min(on, asking.tags.length - 1)} onPick={pick} onOver={setOn} />, document.body,
   ) : null;
 
-  return { keyDown, look, list, open: Boolean(asking), hint: tagHint };
-}
-
-// Said under the box while its words hold a tag: a tag is the writer's
-// own, and whoever else reads the dig reads it as the words it is.
-export function tagHint(text) {
-  return tagsIn(text).length > 0 ? <p className="dig-tag-hint">Readers see your tags as plain text.</p> : null;
+  return { keyDown, look, list, open: Boolean(asking) };
 }
 
 // As wide as its longest tag, within these, and a short row each.
