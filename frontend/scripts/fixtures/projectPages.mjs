@@ -362,6 +362,7 @@ const LINKS = [
   { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', site: 'YouTube', title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', description: null, author: 'Rick Astley', picture_url: still('#7d8ea3', '#fff') },
   { url: 'https://vimeo.com/76979871', site: 'Vimeo', title: 'The New Vimeo Player (You Know, For Videos)', description: 'It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player. Here\u2019s a quick rundown of some of the coolest new features:\n\n\u2022 Lightning fast playback\n\u2022 Redesigned Share screen', author: 'Vimeo', picture_url: still('#1c2a3a', '#19b7ea') },
   // Papol's own links: an invitation to the fixture project, and a paper.
+  { url: 'https://github.com/ao-telemetry/window-fits/blob/main/notebooks/2026-11-window-length-per-night.ipynb', site: 'GitHub', title: 'window-fits/2026-11-window-length-per-night.ipynb', description: 'Fits of the predictor\u2019s window length to each night\u2019s telemetry, November 2026.', author: null, picture_url: null },
   { url: 'https://papol.io/projects/join/Ab3dE5gH7j', kind: 'invitation', site: 'Papol', title: 'Adaptive optics control', description: 'Kept by Dana Okafor · 4 members', author: null, picture_url: null },
   { url: `https://papol.io/paper/${P_SURVEY.slice(0, 32)}`, kind: 'paper', site: 'Papol', title: 'A survey of predictive control for telescopes', description: 'S. Olsen · 2023 · Annual Review of Astronomy and Astrophysics', author: null, picture_url: null },
 ];
@@ -393,6 +394,13 @@ const threadState = () => [
       { uuid: 'e2b2c3d4-0000-4000-8000-00000000007a', user: ana, body: 'And two videos, one from each place: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nhttps://vimeo.com/76979871', created_at: hoursAgo(44), is_mine: false },
       { uuid: 'e2b2c3d4-0000-4000-8000-00000000007b', user: me, body: `If you come, join the project first: https://papol.io/projects/join/Ab3dE5gH7j and skim https://papol.io/paper/${P_SURVEY.slice(0, 32)} on the way.`, created_at: hoursAgo(40), is_mine: true },
     ],
+  },
+  // A thread whose words carry an address: written short in the Lounge's
+  // row, and under a card on its own page.
+  {
+    uuid: 'e2b2c3d4-0000-4000-8000-000000000084', user: ben, is_mine: false, paper_sha256: null, page: null, y: null, mark: null, box: null,
+    excerpt: null, picture_url: null, words: 'The per-night fits are in https://github.com/ao-telemetry/window-fits/blob/main/notebooks/2026-11-window-length-per-night.ipynb if anyone wants to check my windows.', created_at: hoursAgo(3),
+    replies: [],
   },
   {
     uuid: 'e2b2c3d4-0000-4000-8000-000000000080', user: me, is_mine: true, paper_sha256: P_LEARN, page: 3, y: 0.6, mark: 'W1szLDAuMTMsMC44NywwLjYsMC4wMjFdXQ==', box: null,

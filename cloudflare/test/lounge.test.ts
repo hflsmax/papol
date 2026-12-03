@@ -130,11 +130,14 @@ describe("the email of the Lounge", () => {
     await paperWithCopy(grace, "e".repeat(64), "Kept to myself", { shelfUuid: hidden });
     const thread = await start(grace, { paper_sha256: DIGEST, page: 3, y: 0.42, excerpt: "The gain flattens beyond eight heads." });
     const lab = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Control Lab" } });
+    const linked = await start(grace, { words: "The talk is up: https://www.youtube.com/watch?v=dQw4w9WgXcQ, slides at [the site](https://example.test/slides)." });
 
     emailApi();
     await day();
     const hers = to(ada);
     expect(hers.subject).toBe("New in the Lounge from Grace");
+    // An address in a thread's title is written short, as the Lounge writes it.
+    expect(hers.text).toContain(`Thread: The talk is up: youtube.com/…, slides at the site.\n  Grace started it\n  https://papol.io/thread/${linked}`);
     expect(hers.text).toContain(`Thread: “The gain flattens beyond eight heads.”\n  Attention at depth, page 3\n  Grace started it\n  https://papol.io/thread/${thread}`);
     // A project she is not in opens where projects are joined.
     expect(hers.text).toContain("Project: Control Lab\n  Grace started it\n  https://papol.io/projects\n");
