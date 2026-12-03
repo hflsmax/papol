@@ -785,7 +785,9 @@ button:disabled {
 .md .md-tag:hover, .md .md-tag:focus-visible { color: var(--accent-strong); text-decoration: underline; }
 /* The writer's tags, offered under the caret: a small list, a tag a line. */
 .mention-list.is-tags { width: max-content; min-width: 96px; padding: 3px; border-radius: var(--radius, 6px); font-size: var(--fs-xs); }
-.mention-list.is-tags li { justify-content: space-between; gap: 12px; min-height: 24px; padding: 1px 7px; border-radius: 4px; }
+/* Small letters sit high in their line, so the words are set a pixel down
+   to stand in the middle of the row's tint. */
+.mention-list.is-tags li { justify-content: space-between; gap: 12px; min-height: 24px; padding: 2px 7px 0; border-radius: 4px; }
 @media (pointer: coarse) { .mention-list.is-tags li { min-height: 32px; } }
 .mention-list.is-tags .mention-list-name { flex: 0 1 auto; min-width: 0; color: var(--accent); font-weight: 500; }
 .mention-list.is-tags .mention-list-hash { margin-right: 5px; opacity: .7; }

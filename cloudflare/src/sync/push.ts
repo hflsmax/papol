@@ -25,7 +25,10 @@ import { blobKey, boardFileKey, paperKey, stored } from "../files";
 import { keyColumn, ownedThroughBoard, registry, rule, writable, WRITE_ORDER } from "./registry";
 import { rowSnapshot } from "./rows";
 import { NEW_COPY_VISIBILITY } from "../papers/visibility";
-import { writePaper, writeSynced } from "./write";
+import { forgetDig, writeDig, writePaper, writeSynced } from "./write";
+import { holdPaper } from "../papers/detail";
+import { tellKeepers, type Dig } from "../routes/digs";
+import { dropUnnamedFiles } from "../routes/threads";
 import limits from "../../../config/app_limits.json";
 
 // ------------------------------------------------------------ the request
@@ -169,6 +172,9 @@ class Working {
     if (table === "papers") return entry;
     if (table === "boards") return await this.holds(entry) ? entry : null;
     if (ownedThroughBoard(table)) return await this.holds(await this.load("boards", entry.row.board_uuid as string)) ? entry : null;
+    // A dig on a project's card is the project's, written through the
+    // service: only one of its writer's own is a replica's.
+    if (table === "digs" && entry.row.project_uuid !== null) return null;
     return entry.row.user_uuid === this.user.uuid ? entry : null;
   }
 
@@ -235,6 +241,28 @@ async function keptPaper(work: Working, paperSha256: unknown): Promise<Entry> {
   return paper;
 }
 
+// What a dig of one's own is about, as a push names it: a mark of the
+// writer's own on a paper, or a paper Papol holds, in their nook or not.
+// The same two things the website lets them dig (routes/digs.ts).
+async function dugSubject(work: Working, values: Record<string, unknown>) {
+  if (typeof values.annotation_uuid === "string") {
+    const mark = await work.owned("annotations", values.annotation_uuid.toLowerCase());
+    if (!mark || mark.row.deleted_at || mark.row.kind === "note") refuse(409, "Referenced annotation is unavailable");
+    return { subject: `annotation:${mark.row.uuid}`, paper_sha256: mark.row.paper_sha256 as string, board_item_uuid: null, annotation_uuid: mark.row.uuid as string };
+  }
+  const paper = typeof values.paper_sha256 === "string" ? await work.load("papers", values.paper_sha256) : null;
+  if (!paper || paper.row.deleted_at) refuse(409, "Referenced paper is unavailable");
+  return { subject: `paper:${paper.row.sha256}`, paper_sha256: paper.row.sha256 as string, board_item_uuid: null, annotation_uuid: null };
+}
+
+// A dig's own words, held to what the website holds them to.
+function digText(value: unknown): string {
+  const check = validate.checking();
+  const text = check.string("text", value, { min: 1, max: limits.text.dig_post });
+  check.done();
+  return text!.trim() || refuse(422, "text is required");
+}
+
 // ---------------------------------------------------------- a fresh row
 
 async function newRecord(work: Working, env: Env, change: RowChange): Promise<Entry> {
@@ -278,6 +306,9 @@ async function newRecord(work: Working, env: Env, change: RowChange): Promise<En
       const tag = await ownedRow(work, "tags", values.tag_uuid, "tag");
       return work.create(table, { uuid, copy_uuid: copy.row.uuid, tag_uuid: tag.row.uuid, user_uuid: user, ...bookkeeping });
     }
+    case "digs":
+      return work.create(table, { uuid, user_uuid: user, project_uuid: null, ...(await dugSubject(work, values)),
+        text: "", phase: "digging", edited_at: null, ...bookkeeping });
     default: {
       if (typeof values.board_uuid !== "string") refuse(422, `${table}.board_uuid is required`);
       const board = await ownedBoard(work, values.board_uuid);
@@ -356,6 +387,16 @@ async function assignValues(work: Working, env: Env, entry: Entry, values: Recor
       if ("copy_uuid" in values) row.copy_uuid = (await ownedRow(work, "copies", values.copy_uuid, "copy")).row.uuid;
       if ("tag_uuid" in values) row.tag_uuid = (await ownedRow(work, "tags", values.tag_uuid, "tag")).row.uuid;
       return;
+    case "digs": {
+      // A dig stays on what it was written about; only its words change.
+      // A replica restates the whole row, so the same names are no change.
+      if (("annotation_uuid" in values && (values.annotation_uuid ?? null) !== row.annotation_uuid)
+        || ("paper_sha256" in values && values.paper_sha256 !== row.paper_sha256)) refuse(422, "A dig stays on what it was written about");
+      const text = digText("text" in values ? values.text : row.text);
+      if (!entry.isNew && text !== row.text) row.edited_at = now();
+      row.text = text;
+      return;
+    }
   }
   // A card or a group.
   if ("board_uuid" in values) row.board_uuid = (await ownedBoard(work, values.board_uuid)).row.uuid;
@@ -549,6 +590,31 @@ export async function push({ request, env }: RouteContext): Promise<Response> {
         change.uuid = canonical.row.uuid as string;
       }
     }
+    if (change.table === "digs" && change.operation === "upsert" && !(await work.load("digs", change.uuid))) {
+      // A thing holds one dig per person. Dug here while another of their
+      // replicas, or the website, dug it too, the dig already there is the
+      // one: this one takes its name, and its words are added under the
+      // words there, so neither writing is lost.
+      const subject = await dugSubject(work, change.values);
+      const held = (await work.where("digs", "subject", subject.subject))
+        .find((dig) => dig.row.user_uuid === user.uuid && dig.row.project_uuid === null && !dig.row.deleted_at);
+      if (held) {
+        aliases[change.uuid] = held.row.uuid as string;
+        change.uuid = held.row.uuid as string;
+        change.base_revision = null;
+        const said = typeof change.values.text === "string" ? change.values.text.trim() : "";
+        const both = said && said !== held.row.text ? `${held.row.text}\n\n${said}` : String(held.row.text);
+        if (both.length > limits.text.dig_post) {
+          // Too long to hold both: what is there stays, and what was
+          // written here is kept with the conflict, to be recovered.
+          conflicts.push({ table: "digs", uuid: change.uuid, resolution: "server_won", reason: "already_dug",
+            server_revision: held.row.revision, rejected_values: change.values });
+          if (!work.touched.includes(held)) work.touched.push(held);
+          continue;
+        }
+        change.values = { ...change.values, text: both };
+      }
+    }
     const { record, conflict } = await applyChange(work, env, change);
     if (record && !work.touched.includes(record)) work.touched.push(record);
     if (conflict) conflicts.push(conflict);
@@ -561,9 +627,28 @@ export async function push({ request, env }: RouteContext): Promise<Response> {
   const order = new Map<string, number>(WRITE_ORDER.map((table, index) => [table, index]));
   changed.sort((a, b) => (order.get(a.table) ?? 99) - (order.get(b.table) ?? 99));
   const statements: D1PreparedStatement[] = [];
+  // Digs this push made, and the files that posts in the digs it removed
+  // carried: what follows from each is done once the batch is in.
+  const dug: Dig[] = [];
+  const orphaned: string[] = [];
   for (const entry of changed) {
     if (entry.table === "papers") {
       statements.push(await writePaper(env.DB, entry.row, entry.isNew));
+      continue;
+    }
+    if (entry.table === "digs") {
+      // Made and removed in one push, it never was.
+      if (entry.row.deleted_at && entry.isNew) continue;
+      if (entry.row.deleted_at) {
+        const carried = await all<{ sha256: string }>(env.DB, "SELECT sha256 FROM dig_post_files WHERE dig_uuid = ?", entry.row.uuid);
+        orphaned.push(...carried.map((file) => file.sha256));
+        // The tombstone the log sends is this version of the row.
+        entry.row.revision = Number(entry.row.revision ?? 0) + 1;
+        statements.push(...await forgetDig(env.DB, { ...entry.row, revision: Number(entry.row.revision) - 1 }));
+      } else {
+        statements.push(...await writeDig(env.DB, entry.row, entry.isNew));
+        if (entry.isNew) dug.push(entry.row as Dig);
+      }
       continue;
     }
     const owner = ownedThroughBoard(entry.table)
@@ -599,6 +684,19 @@ export async function push({ request, env }: RouteContext): Promise<Response> {
     );
     if (winner?.request_hash === fingerprint) return new Response(winner.response_json, { headers: { "content-type": "application/json" } });
     throw error;
+  }
+  // What digging a paper comes to, as on the website (routes/digs.ts): a
+  // paper not in the writer's nook is held for them, and the friends who
+  // keep it are told. The push is in whatever happens here, and a replay
+  // answers from the stored reply, so a failure is not the push's.
+  try {
+    for (const dig of dug) {
+      if (dig.paper_sha256) await holdPaper(env.DB, user, dig.paper_sha256);
+      await tellKeepers(env, dig, user, at);
+    }
+    await dropUnnamedFiles(env, orphaned);
+  } catch (error) {
+    console.error("after a pushed dig", error);
   }
   return new Response(body, { headers: { "content-type": "application/json" } });
 }

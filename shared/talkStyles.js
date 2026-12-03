@@ -158,10 +158,6 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-dig-new.is-tucked :is(textarea, .md-field) { box-sizing: border-box; scroll-margin-bottom: 16px; min-height: 28px; padding: 4px 10px; font-size: var(--fs-sm); line-height: 1.35; }
 .talk-dig-new.is-tucked .talk-send { width: 28px; height: 28px; }
 .talk-dig-new.is-tucked .talk-send svg { width: 15px; height: 15px; }
-/* Said under the box while its words hold a tag: a tag is the writer's own. */
-.dig-tag-hint { margin: 0; color: var(--ink-faint); font: var(--fs-xs)/1.3 var(--font-ui); }
-.talk-dig-new .dig-tag-hint { grid-column: 2 / -1; margin-top: -2px; }
-.talk-post-edit-foot .dig-tag-hint { margin-right: auto; align-self: center; }
 .talk-post-body { color: var(--ink); font: var(--fs-sm)/1.32 var(--font-serif); overflow-wrap: anywhere; }
 .talk-post-body p { margin: 0 0 3px; }
 .talk-post-body :is(ol, ul) { margin: 0 0 3px; padding-left: 1.3em; }

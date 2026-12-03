@@ -1,5 +1,10 @@
 import { jsonRequest, request } from '../httpClient.js';
 import { onServer } from './serverOperation.js';
+import { nativeDataActive } from '../nativeData.js';
+import { inOfflineMode } from '../connectivity.js';
+import {
+  editLocalDig, findLocalDigs, listLocalDigs, localDig, localMarkDigsOn, localPinsOn, removeLocalDig, startLocalDig,
+} from './localDigs.js';
 import { paperName } from '../paperName.js';
 
 // ---------- Projects ----------
@@ -155,39 +160,105 @@ export function listProjectAnnotations(uuid, paperSha256) {
   return request(`/projects/${uuid}/papers/${paperSha256}/annotations`);
 }
 
+// On the Mac a dig of one's own is kept in the nook's replica
+// (localDigs.js): written there first and sent at the next sync, as a
+// summary is. Each call below reads and writes it there when it is one
+// the replica holds, and asks the service otherwise: for a dig in a
+// project, somebody else's, or anything on the website.
+
+// A dig is written here before the service has it, so the service
+// answers 404 for one it has not been sent. Whoever needs the service to
+// know the dig (to post in it) has what the nook has waiting sent first,
+// and asks once more.
+async function onceSent(send) {
+  try {
+    return await send();
+  } catch (failure) {
+    if (failure?.status !== 404 || !nativeDataActive()) throw failure;
+    return onServer(send, { pull: false });
+  }
+}
+
+// What the service has to add to a dig read from the replica: what
+// others posted in it, the emoji set on it, and whether the reader may
+// post. The words are whichever side wrote last: the replica's while it
+// holds a change the service has not been sent, which its higher
+// revision says. Unreachable, or not sent the dig yet, the service adds
+// nothing and the replica's dig stands alone.
+async function withPosts(local) {
+  if (inOfflineMode()) return local;
+  try {
+    const served = await request(`/digs/${local.uuid}`);
+    return (local.revision ?? 0) > (served.revision ?? 0)
+      ? { ...served, text: local.text, edited_at: local.edited_at ?? served.edited_at, subject: local.subject }
+      : served;
+  } catch {
+    return local;
+  }
+}
+
 // Every dig on a subject (one per member who started one), the reader's
 // own among them, and what it is about. With no project, the reader's own
 // personal dig on it, if any: nobody else sees it.
-export function findDigs(projectUuid, subject) {
-  const query = `digs?subject=${encodeURIComponent(subjectKey(subject))}`;
+export async function findDigs(projectUuid, subject) {
+  const key = subjectKey(subject);
+  if (!projectUuid && nativeDataActive()) {
+    const found = await findLocalDigs(key);
+    if (found) return found;
+  }
+  const query = `digs?subject=${encodeURIComponent(key)}`;
   return request(projectUuid ? `/projects/${projectUuid}/${query}` : `/${query}`);
 }
 
 // Digging a subject: the member's own dig on it, with its text. With no
 // project, a personal dig.
-export function startDig(projectUuid, subject, text) {
-  return jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: subjectKey(subject), text }).finally(digsChanged);
+export async function startDig(projectUuid, subject, text) {
+  const key = subjectKey(subject);
+  try {
+    if (!projectUuid && nativeDataActive()) {
+      const made = await startLocalDig(key, text);
+      if (made) return made;
+    }
+    return await jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: key, text });
+  } finally {
+    digsChanged();
+  }
 }
 
 // The reader's personal digs on a paper: pins by annotation, and the one on
 // the paper itself.
 export function personalDigsOn(paperSha256) {
+  if (nativeDataActive()) return localPinsOn(paperSha256);
   return request(`/papers/${paperName(paperSha256)}/digs`);
 }
 
 // The reader's own digs on their marks on a paper, in reading order.
 export function markDigsOn(paperSha256) {
+  if (nativeDataActive()) return localMarkDigsOn(paperSha256);
   return request(`/papers/${paperName(paperSha256)}/mark-digs`);
 }
 
 // Its owner rewords a dig.
-export function editDig(uuid, text) {
-  return jsonRequest(`/digs/${uuid}`, 'PUT', { text }).finally(digsChanged);
+export async function editDig(uuid, text) {
+  try {
+    if (nativeDataActive()) {
+      const reworded = await editLocalDig(uuid, text);
+      if (reworded) return withPosts(reworded);
+    }
+    return await jsonRequest(`/digs/${uuid}`, 'PUT', { text });
+  } finally {
+    digsChanged();
+  }
 }
 
 // Its owner, or a keeper, removes a dig and all posted in it.
-export function removeDig(uuid) {
-  return request(`/digs/${uuid}`, { method: 'DELETE' }).finally(digsChanged);
+export async function removeDig(uuid) {
+  try {
+    if (nativeDataActive() && await removeLocalDig(uuid)) return null;
+    return await request(`/digs/${uuid}`, { method: 'DELETE' });
+  } finally {
+    digsChanged();
+  }
 }
 
 // Every dig the reader wrote, personal and in their projects, the newest
@@ -197,8 +268,18 @@ export function removeDig(uuid) {
 let mine = null;
 const watching = new Set();
 export function listMyDigs() {
-  mine ??= request('/my/digs').catch((err) => { mine = null; throw err; });
+  mine ??= (nativeDataActive() ? myDigsHere() : request('/my/digs')).catch((err) => { mine = null; throw err; });
   return mine;
+}
+// On the Mac: the reader's own from the replica, and their digs on the
+// cards of their projects from the service when it can be reached.
+async function myDigsHere() {
+  const [own, served] = await Promise.all([
+    listLocalDigs(),
+    inOfflineMode() ? [] : request('/my/digs').catch(() => []),
+  ]);
+  const onCards = served.filter((dig) => dig.project);
+  return [...own, ...onCards].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || String(a.uuid).localeCompare(String(b.uuid)));
 }
 // Another member signed in here: what was kept is not theirs.
 export function forgetMyDigs() { digsChanged(); }
@@ -217,7 +298,11 @@ export function moveDig(uuid, phase) {
   return jsonRequest(`/digs/${uuid}/phase`, 'PUT', { phase });
 }
 
-export function getDig(uuid) {
+export async function getDig(uuid) {
+  if (nativeDataActive()) {
+    const local = await localDig(uuid);
+    if (local) return withPosts(local);
+  }
   return request(`/digs/${uuid}`);
 }
 
@@ -226,7 +311,7 @@ export function getDig(uuid) {
 // are, each named by its digest ({ sha256, name, mime, size }); `mentions`
 // are the uuids of those the words name.
 export function postInDig(uuid, body, files = [], mentions = []) {
-  return jsonRequest(`/digs/${uuid}/posts`, 'POST', { body, files, mentions });
+  return onceSent(() => jsonRequest(`/digs/${uuid}/posts`, 'POST', { body, files, mentions }));
 }
 
 export function editPost(uuid, body, mentions = []) {
