@@ -887,11 +887,11 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               )}
               {(aids.status === 'none' || aids.status === 'failed') && (
                 <>
-                  <p className="navigator-aids-note">
-                    {aids.status === 'failed'
-                      ? 'This paper’s aids could not be prepared.'
-                      : aids.why || 'This paper has no aids yet. They explain words, customs and history the text takes for granted.'}
-                  </p>
+                  {(aids.status === 'failed' || aids.why) && (
+                    <p className="navigator-aids-note">
+                      {aids.status === 'failed' ? 'This paper’s aids could not be prepared.' : aids.why}
+                    </p>
+                  )}
                   {(aids.status === 'failed' || aids.can_prepare) && (
                     <button type="button" className="navigator-aids-prepare" onClick={() => onPrepareAids?.()}>
                       {aids.status === 'failed' ? 'Try again' : 'Prepare aids for this paper'}

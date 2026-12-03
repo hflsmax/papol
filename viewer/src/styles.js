@@ -809,7 +809,7 @@ ${fileDropStyles}
 .viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) {
   align-self: flex-start;
   min-height: 0;
-  margin: 0 8px 6px;
+  margin: 4px 8px 6px;
   padding: 4px 10px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
