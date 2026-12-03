@@ -2853,6 +2853,20 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
+  // Paint that has been dug brings its dig up when it is picked, as a
+  // press on its pin would: in the margin where there is one (here), else
+  // as the card of its bar's pin (inkDug, below). Paint nobody has dug
+  // only shows its bar. A link's landing has opened the dig it asked for
+  // already, and that one is left be.
+  const inkDug = useMemo(
+    () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
+    [selectedStrokes, digView?.digs],
+  );
+  const openPickedInk = useEvent(() => {
+    const line = inkDug && withMargin && marginLines.find((l) => l.annotation === inkDug.uuid);
+    if (line && marginOpen?.key !== line.key) openInMargin(line);
+  });
+  useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid]);
 
   // A selected ink stroke offers to be removed, or to send the text under it
   // to a board. The text is worked out from the annotation's shape and the text
@@ -5525,8 +5539,10 @@ export default function App() {
                   project on, its dig, and — the reader's own — sending
                   what is under it, or removing it. */}
               <ThingBar
+                key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
-                annotation={selectedStrokes[0] ?? {}}
+                annotation={inkDug ?? selectedStrokes[0] ?? {}}
+                startOpen={Boolean(inkDug) && !withMargin}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
                 actionsLabel="Paint actions"
                 actions={selectedStrokes[0]?.theirs ? [] : [

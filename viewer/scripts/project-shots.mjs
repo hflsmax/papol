@@ -60,6 +60,12 @@ const SHOTS = {
   // No project on: each thing picked out, with the way to dig it.
   'yours-anchor': { path: alone, ready: `${painted} && document.querySelector('.pin')`, then: pick('.pin'), settled: '.thing-bar', size: wide },
   'yours-ink': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // Paint the reader has dug, picked out: its dig comes up with its bar,
+  // in the margin, or on a phone, which has none, as the pin's own card.
+  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
+  'yours-ink-dug-phone': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: { width: 390, height: 800 } },
+  // With the project on, another member's dug paint does the same.
+  'project-ink-dug': { path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`), settled: '.ink-actions', size: wide },
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },

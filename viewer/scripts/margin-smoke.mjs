@@ -78,6 +78,28 @@ try {
     return [...document.styleSheets, ...document.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules])
       .map((rule) => rule.selectorText || '').filter((s) => /:has\\([^)]*:empty/.test(s));`);
   check('no rule hides or shows by :has(:empty)', leaning.length === 0, leaning.join(' | '));
+
+  // Paint that has been dug brings its dig up when it is picked; paint
+  // nobody has dug shows its bar alone.
+  const press = (uuid) => `
+    const el = document.querySelector('[data-ink="${uuid}"] .ink-grab');
+    const box = el.getBoundingClientRect();
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
+    el.dispatchEvent(new PointerEvent('pointerdown', at));
+    el.dispatchEvent(new PointerEvent('pointerup', at));
+    el.dispatchEvent(new MouseEvent('click', at));
+    return true;`;
+  await browser.navigate(`${origin}/viewer/?pdf=${PAPER}&project=${PROJECT}`);
+  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelectorAll('.dig-margin-face').length > 2`,
+    { timeout: 60_000, what: 'the paint and the margin faces' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000004'));
+  await browser.waitFor("document.querySelector('.ink-actions')", { what: 'the bar of paint nobody has dug' });
+  await new Promise((done) => setTimeout(done, 500));
+  check('paint nobody has dug opens no dig', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
+  await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig on the picked paint to open' });
+  const opened = await browser.evaluate("return document.querySelector('.dig-margin-card').textContent;");
+  check('picking dug paint opens its dig', opened.includes('3.5 days on eight GPUs'), opened);
   await checks.settle();
 } finally {
   await browser.stop();
