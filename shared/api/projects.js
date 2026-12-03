@@ -1,5 +1,6 @@
 import { jsonRequest, request } from '../httpClient.js';
 import { onServer } from './serverOperation.js';
+import { nativeDataActive } from '../nativeData.js';
 import { paperName } from '../paperName.js';
 
 // ---------- Projects ----------
@@ -155,18 +156,35 @@ export function listProjectAnnotations(uuid, paperSha256) {
   return request(`/projects/${uuid}/papers/${paperSha256}/annotations`);
 }
 
+// On the Mac a paper or a mark is made in the nook first, and the server
+// hears of it at the next sync. A dig is asked of the server, which
+// answers 404 for a thing it has not heard of: a paper added a moment ago,
+// an anchor just dropped. What the nook has waiting is sent, and the
+// server is asked once more.
+async function onceSent(send) {
+  try {
+    return await send();
+  } catch (failure) {
+    if (failure?.status !== 404 || !nativeDataActive()) throw failure;
+    return onServer(send, { pull: false });
+  }
+}
+
 // Every dig on a subject (one per member who started one), the reader's
 // own among them, and what it is about. With no project, the reader's own
 // personal dig on it, if any: nobody else sees it.
 export function findDigs(projectUuid, subject) {
   const query = `digs?subject=${encodeURIComponent(subjectKey(subject))}`;
-  return request(projectUuid ? `/projects/${projectUuid}/${query}` : `/${query}`);
+  return projectUuid ? request(`/projects/${projectUuid}/${query}`) : onceSent(() => request(`/${query}`));
 }
 
 // Digging a subject: the member's own dig on it, with its text. With no
 // project, a personal dig.
 export function startDig(projectUuid, subject, text) {
-  return jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: subjectKey(subject), text }).finally(digsChanged);
+  const body = { subject: subjectKey(subject), text };
+  return (projectUuid
+    ? jsonRequest(`/projects/${projectUuid}/digs`, 'POST', body)
+    : onceSent(() => jsonRequest('/digs', 'POST', body))).finally(digsChanged);
 }
 
 // The reader's personal digs on a paper: pins by annotation, and the one on
