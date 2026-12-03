@@ -10,6 +10,7 @@ import SectionStrip from './SectionStrip';
 import { PHONE } from './styles';
 import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
+import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -714,7 +715,8 @@ export default function Navigator({
 // can mark, each with its glyph and name, pressed to mark it or not (for a
 // reader with an account to keep the choice, so `onShown`); and, for
 // everyone, light or dark, Papol and the pages as one (shared/theme.js,
-// the same choice as Preferences has); and the
+// the same choice as Preferences has), and the bar itself put away
+// (barHidden.js); and the
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
@@ -722,6 +724,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
   const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
+  const barAway = useSyncExternalStore(subscribeBarHidden, barHidden, () => false);
   // That dark pages are in here, said under the gear until the reader has
   // been told: by dismissing the card, by opening the gear, or by already
   // reading that way. `hint` is the bar's leave to say it, withheld while
@@ -792,6 +795,22 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M10 7.2A4.3 4.3 0 0 1 4.8 2a4.3 4.3 0 1 0 5.2 5.2Z" />
             </svg>
             <span className="navigator-kind-name">Dark mode</span>
+            <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
+              <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="navigator-kind navigator-bar-away"
+            aria-pressed={barAway}
+            title="Put this bar away. Rest the pointer on the notch at the top of the window to bring it back"
+            onClick={() => chooseBarHidden(!barAway)}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M1.5 2h9v8h-9z" />
+              <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeDasharray="1.6 1.2" d="M1.5 4.6h9" />
+            </svg>
+            <span className="navigator-kind-name">Hide top bar</span>
             <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
               <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
             </svg>

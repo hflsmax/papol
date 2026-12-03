@@ -192,6 +192,85 @@ ${fileDropStyles}
   padding-block: 5px;
 }
 
+/* ---------- The bar put away ----------
+
+   The bar's place in the window. It is nothing of its own while the bar is
+   shown: the bar is laid out as #root's own child. With the bar put away
+   under its gear (barHidden.js) the dock keeps the bar's place and none of
+   its height, so the pages have the whole window, and the bar hangs from it
+   over them, drawn up out of sight. A notch is left at the top centre. The
+   bar comes back down while the pointer is on the notch, and then on the
+   bar or on anything hanging from it; while a tool's sheet, a menu or the
+   search box is open; while the keyboard is in it; and after a press on the
+   notch, which is how a finger asks (.peek). It leaves a moment after the
+   pointer does, so a pointer that strays over the edge does not lose it.
+   A phone's bar has no gear to bring it back with, so there it stays. */
+.bar-dock { display: contents; }
+.bar-notch { display: none; }
+
+@media not all and ${PHONE} {
+  .bar-dock.away {
+    display: block;
+    position: relative;
+    z-index: 38;
+    flex: none;
+    height: 0;
+  }
+  .bar-dock.away .viewer-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    visibility: hidden;
+    transform: translateY(-100%);
+    box-shadow: var(--shadow-md);
+    transition: transform 0.18s ease 0.3s, visibility 0s linear 0.48s;
+  }
+  .bar-dock.away.peek .viewer-bar,
+  .bar-dock.away .bar-notch:hover ~ .viewer-bar,
+  .bar-dock.away .viewer-bar:hover,
+  .bar-dock.away .viewer-bar:focus-within,
+  .bar-dock.away .viewer-bar:has([aria-expanded='true'], .pdf-search.open, .tools.open) {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.18s ease, visibility 0s;
+  }
+  .bar-dock.away .bar-notch,
+  .bar-dock.away .bar-notch:hover:not(:disabled) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 14px;
+    min-height: 0;
+    margin-left: -32px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-top: 0;
+    border-radius: 0 0 9px 9px;
+    background: var(--card);
+    color: var(--ink-faint);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+  .bar-notch svg {
+    width: 16px;
+    height: 6px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bar-notch:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-dock.away .viewer-bar { transition-duration: 0s, 0s; }
+}
+
 /* In Papol macOS the bar is the window's title bar: the same height as
    the app's toolbar, draggable, and clear of the macOS traffic lights. */
 /* Every control in the bar keeps its size; only the spacer gives way. */
@@ -2739,6 +2818,9 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .tools .tool-slot { display: flex; }
   .tools .tool-slot.held { order: 0; }
   .card-x { width: 26px; height: 26px; }
+  /* The notch is pressed, not rested on, so it is a finger's size. */
+  .bar-dock.away .bar-notch,
+  .bar-dock.away .bar-notch:hover:not(:disabled) { width: 88px; height: 22px; margin-left: -44px; border-radius: 0 0 12px 12px; }
 }
 
 `;
