@@ -2291,6 +2291,56 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   .cite-occurrence { animation: none; }
 }
 
+/* Back from a followed link: one ripple from the spot the link was pressed
+   at, two rings going out and fading, so the eye finds the line it left. */
+.link-ripple {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: link-ripple-life 0.9s linear 1 both;
+}
+.link-ripple::before,
+.link-ripple::after {
+  content: '';
+  position: absolute;
+  left: -28px;
+  top: -28px;
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--accent-rgb), 0.7);
+  background: rgba(var(--accent-rgb), 0.12);
+  opacity: 0;
+  transform: scale(0.15);
+  animation: link-ripple-ring 0.7s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
+}
+.link-ripple::after { animation-delay: 0.18s; }
+@keyframes link-ripple-ring {
+  0% { opacity: 0.9; transform: scale(0.15); }
+  100% { opacity: 0; transform: scale(1); }
+}
+/* The span's own clock: it ends when both rings have, and the page takes
+   the ripple away then. */
+@keyframes link-ripple-life { from { visibility: visible; } to { visibility: visible; } }
+/* Nothing travels for a reader who asked for less motion: one still ring
+   that fades where it stands. A fade is not a movement, so it keeps its
+   time against the rule that cuts every animation short (commonStyles.js). */
+@media (prefers-reduced-motion: reduce) {
+  .link-ripple { animation-duration: 0.9s !important; }
+  .link-ripple::before {
+    transform: scale(0.6);
+    animation: link-ripple-still 0.9s ease-out 1 both;
+    animation-duration: 0.9s !important;
+  }
+  .link-ripple::after { display: none; }
+}
+@keyframes link-ripple-still {
+  0%, 35% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
 /* And where it began, for a reader who scrolls back by hand. */
 .cite-start {
   position: absolute;
