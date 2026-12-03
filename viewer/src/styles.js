@@ -827,25 +827,25 @@ ${fileDropStyles}
 .viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) { border-color: var(--accent); }
 
 /* What is drawn on the sheet is coloured for the sheet: white, or the soft
-   black of dark pages. The colours are the app's own: a gloss is the
-   accent (--accent, as a link or a pin is), a context the orange
-   (--orange), each in its light or dark value with the page. */
+   black of dark pages. Both aids take the app's accent (--accent, as a
+   link or a pin does), in its light or dark value with the page, and are
+   told apart by form: a gloss is a dotted line, a context a tint. */
 .pdf-page {
   --aid-sheet: #ffffff;
   --aid-ink: #1d2129;
   --aid-ink-soft: #4d5561;
-  --aid-context: #d2691e;
+  --aid-context: #2b4a6f;
   --aid-gloss: #2b4a6f;
-  --aid-context-rgb: 210, 105, 30;
+  --aid-context-rgb: 43, 74, 111;
   --aid-rule: rgba(29, 33, 41, 0.14);
 }
 :root[data-pdf-pages='dark'] .pdf-page {
   --aid-sheet: #1a1a1a;
   --aid-ink: #e6e6e6;
   --aid-ink-soft: #b4b9c2;
-  --aid-context: #e8894a;
+  --aid-context: #7ea6d8;
   --aid-gloss: #7ea6d8;
-  --aid-context-rgb: 232, 137, 74;
+  --aid-context-rgb: 126, 166, 216;
   --aid-rule: rgba(255, 255, 255, 0.16);
 }
 
