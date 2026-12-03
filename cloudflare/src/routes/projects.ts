@@ -34,6 +34,9 @@ export interface Member extends Row {
   project_uuid: string;
   user_uuid: string;
   is_keeper: number;
+  // Whether this project reads what the member wrote on a paper they keep
+  // on a private shelf (shownIn).
+  shows_private_shelf: number;
   joined_at: string;
   seen_at: string;
 }
@@ -254,6 +257,8 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     ...summaryOut(project, members, me),
     description: project.description,
     invite_code: member.is_keeper ? project.invite_code : null,
+    // The reader's own choice for this project (shownIn).
+    shows_private_shelf: Boolean(member.shows_private_shelf),
     ...(member.is_keeper ? { asks: await asksOf(env, project) } : {}),
     tags: tagRows.map((t) => ({ uuid: t.uuid, name: t.name })),
     boards: boards.map((b) => ({
@@ -356,7 +361,7 @@ export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256
 // What a project sees of digs (the rule agreed 2026-11-17): a dig on a
 // card on one of its boards, written in the project; and every member's
 // own dig on a paper the project holds, or on a mark on that paper, while
-// that member's writing on the paper is shown (writingShown). Otherwise a
+// that member's writing on the paper is shown there (shownIn). Otherwise a
 // dig is its writer's alone. A dig whose subject is gone (a deleted mark, a paper
 // taken out of the project, a card removed) is kept, unshown, and comes back with it.
 // `project` is an SQL expression for the project's uuid: a column, or a
@@ -369,11 +374,22 @@ export function inProject(project: string): string {
     WHERE lbi.uuid = d.board_item_uuid AND lbi.deleted_at IS NULL)
   ELSE d.project_uuid IS NULL
     AND d.paper_sha256 IN (SELECT lpp.paper_sha256 FROM project_papers lpp WHERE lpp.project_uuid = ${project})
-    AND d.user_uuid IN (SELECT lm.user_uuid FROM project_members lm WHERE lm.project_uuid = ${project})
-    AND ${writingShown("d.user_uuid", "d.paper_sha256")}
+    AND EXISTS (SELECT 1 FROM project_members lm WHERE lm.project_uuid = ${project} AND lm.user_uuid = d.user_uuid
+      AND ${shownIn("lm", "d.paper_sha256")})
     AND (d.annotation_uuid IS NULL OR EXISTS (SELECT 1 FROM annotations la
       WHERE la.uuid = d.annotation_uuid AND la.paper_sha256 = d.paper_sha256 AND la.deleted_at IS NULL AND la.kind != 'note'))
 END)`;
+}
+
+// Whether what a member wrote on a paper (their digs and their ink) is
+// shown to a project they are in: while their writing on it is shown
+// (writingShown), or always, once they chose that this project reads what
+// is on their private shelves (decided 2026-12-03). The choice is theirs,
+// made project by project, and says nothing to their friends: a private
+// shelf keeps a dig out of the Lounge whatever a project reads. `member`
+// is the alias of their row in project_members.
+export function shownIn(member: string, paper: string): string {
+  return `(${member}.shows_private_shelf = 1 OR ${writingShown(`${member}.user_uuid`, paper)})`;
 }
 
 // Whether what a user wrote on a paper (their digs, and their ink in a
@@ -384,8 +400,9 @@ END)`;
 // a dig on a friend's paper is written to be read. That is every paper
 // under Passing: one never added, whose copy is not kept (holdPaper),
 // and one taken out of the nook. Only a private shelf keeps what was
-// written to its writer. `user` and `paper` are SQL expressions for the
-// columns that name them.
+// written to its writer, and to a project they chose to show it to
+// (shownIn). `user` and `paper` are SQL expressions for the columns that
+// name them.
 export function writingShown(user: string, paper: string): string {
   return `(${onPublicShelf(user, paper)}
     OR NOT EXISTS (SELECT 1 FROM copies nc WHERE nc.user_uuid = ${user} AND nc.paper_sha256 = ${paper}
@@ -494,7 +511,7 @@ export function projectRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const at = now();
     const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, joined_at: at, seen_at: at };
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -604,7 +621,7 @@ export function projectRoutes(router: Router) {
     if (!member) {
       // Joining late is seeing the whole history, none of it as news.
       const at = now();
-      member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 0, joined_at: at, seen_at: at };
+      member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 0, shows_private_shelf: 0, joined_at: at, seen_at: at };
       await batch(env.DB, [insert(env.DB, "project_members", member), statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid), touched(env, project)]);
     }
     return json(await projectOut(env, project, me, member));
@@ -648,7 +665,7 @@ export function projectRoutes(router: Router) {
     if (!already) {
       const at = now();
       await batch(env.DB, [
-        insert(env.DB, "project_members", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, is_keeper: 0, joined_at: at, seen_at: at }),
+        insert(env.DB, "project_members", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, is_keeper: 0, shows_private_shelf: 0, joined_at: at, seen_at: at }),
         // An ask that was answered is spent: having left, they may ask again.
         statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid),
         insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: user.uuid, content: `${me.display_name} added you to ${project.name}.`, read: 0, created_at: at }),
@@ -692,6 +709,22 @@ export function projectRoutes(router: Router) {
       statement(env.DB, "UPDATE project_asks SET declined_at = ? WHERE uuid = ?", now(), ask!.uuid),
       askGone(env, project, params.user),
     ]);
+    return json(await projectOut(env, project, me, mine));
+  });
+
+  // A member's own choices in the project: whether it reads their digs
+  // and ink on papers they keep on a private shelf. Nobody chooses it for
+  // another, the keeper included.
+  router.on("PUT", "/api/projects/:uuid/membership", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const project = await liveProject(env, params.uuid);
+    const mine = await membership(env, project, me);
+    const data = await readJson<Row>(request);
+    const check = validate.checking();
+    const shows = check.boolean("shows_private_shelf", data.shows_private_shelf);
+    check.done();
+    mine.shows_private_shelf = shows ? 1 : 0;
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ? WHERE uuid = ?", mine.shows_private_shelf, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 
@@ -882,14 +915,14 @@ export function projectRoutes(router: Router) {
     }
     const members = await membersOf(env, [project.uuid]);
     const rows = await all<Row>(env.DB,
-      `SELECT a.*, ${writingShown("a.user_uuid", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
+      `SELECT a.*, ${shownIn("m", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
        WHERE a.paper_sha256 = ? AND a.deleted_at IS NULL AND a.kind != 'note' ORDER BY a.created_at, a.uuid`, project.uuid, digest);
     const people = new Map(members.map((m) => [m.user_uuid, userPublic({ ...m, uuid: m.user_uuid })]));
     const paperKey = `paper:${digest}`;
     const pins = await pinsOf(env, project.uuid, me, member, [paperKey, ...rows.map((a) => `annotation:${a.uuid}`)]);
     const { [paperKey]: paperPin, ...annotationPins } = pins;
     // Of the others' marks, only ink is shared, and only while its author's
-    // writing on the paper is shown (writingShown). Their anchors and clips are never
+    // writing on the paper is shown here (shownIn). Their anchors and clips are never
     // drawn. A mark not drawn that carries a dig the reader can see is sent
     // as a place alone, so the dig stands level with it in the margin.
     const drawn = (a: Row) => a.user_uuid === me.uuid || (a.kind === "ink" && Boolean(Number(a.shared)));
@@ -897,7 +930,8 @@ export function projectRoutes(router: Router) {
     const places = rows.filter((a) => !drawn(a) && `annotation:${a.uuid}` in annotationPins);
     const out = (a: Row) => { const { shared: _shared, ...rest } = a; return { ...annotationOut(rest), user: people.get(String(a.user_uuid)) ?? null }; };
     // Which shelf the reader keeps the paper on decides whether the project
-    // sees their digs and ink; none while they don't keep it.
+    // sees their digs and ink, unless they chose that it reads what is on
+    // their private shelves too; none while they don't keep it.
     const shelf = await one<Row>(env.DB,
       `SELECT s.is_public FROM copies c JOIN shelves s ON s.uuid = c.shelf_uuid AND s.deleted_at IS NULL
        WHERE c.user_uuid = ? AND c.paper_sha256 = ? AND c.deleted_at IS NULL LIMIT 1`, me.uuid, digest);
@@ -910,6 +944,7 @@ export function projectRoutes(router: Router) {
       // The digs on the paper itself, which head the viewer's margin.
       paper_digs: paperPin ?? null,
       my_shelf: shelf ? (Number(shelf.is_public) ? "public" : "private") : null,
+      shows_private_shelf: Boolean(member.shows_private_shelf),
     });
   });
 

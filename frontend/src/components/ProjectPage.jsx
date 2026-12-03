@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, addMember, addProjectPaperTag, annotationViewerPath, createProjectBoard, createProjectTag,
   declineAsk, deleteProject, findPeople, getProject, invitationPath, openInvitation, removeMember, removeProjectPaperTag,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showPrivateShelf,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -731,6 +731,19 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           </div>
         )}
       </section>
+      {/* Each member's own choice, for this project alone: a private shelf
+          keeps what they wrote on a paper from the project unless they
+          say here that it reads it. Their friends are kept out either way. */}
+      <section className="project-manage-section" aria-labelledby="project-manage-yours">
+        <h3 id="project-manage-yours">Privacy</h3>
+        <label className="project-manage-choice">
+          <input
+            type="checkbox" checked={Boolean(project.shows_private_shelf)}
+            onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
+          />
+          <strong>Let this project&rsquo;s members see my digs on papers in my private shelves</strong>
+        </label>
+      </section>
       {keeper && (
         <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
           <h3 id="project-manage-end">Delete project</h3>
@@ -790,6 +803,10 @@ const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['digs', 'Digs'], ['m
 function useView(projectUuid) {
   const key = `papol:project-view:${projectUuid}`;
   const [view, setView] = useState(() => {
+    // An address that names a view (the viewer's tip leads to #manage)
+    // opens on it.
+    const named = window.location.hash.slice(1);
+    if (VIEWS.some(([v]) => v === named)) return named;
     try { return sessionStorage.getItem(key) || 'papers'; } catch { return 'papers'; }
   });
   const choose = (next) => {

@@ -821,7 +821,8 @@ export default function App() {
     }
   };
   // Moves the reader's copy to the shelf chosen, whose kind decides
-  // whether the project sees their digs and ink.
+  // whether the project sees their digs and ink, unless they chose that
+  // it reads their private shelves too.
   const moveToShelf = async (shelf) => {
     if (!paper?.sha256) return;
     setMovingShelf(true);
@@ -1966,6 +1967,9 @@ export default function App() {
           places: read.places ?? [],
           // 'public', 'private', or null while the reader doesn't keep it.
           myShelf: read.my_shelf ?? null,
+          // Whether the reader chose that this project reads what they
+          // write on papers they keep on a private shelf.
+          showsPrivateShelf: Boolean(read.shows_private_shelf),
         });
       })
       .catch(() => {
@@ -5104,7 +5108,9 @@ export default function App() {
                         <span>
                           {projectView.myShelf === 'public'
                             ? 'Members of this project can see your digs and ink because this paper is on a public shelf.'
-                            : 'Only you can see your digs and ink because this paper is on a private shelf.'}
+                            : projectView.showsPrivateShelf
+                              ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one.'
+                              : 'Only you can see your digs and ink because this paper is on a private shelf.'}
                         </span>
                         <label className="storage-notice-opt-out">
                           <input
@@ -5115,9 +5121,15 @@ export default function App() {
                           Do not show again
                         </label>
                         <span className="pdf-viewer-tip-actions">
-                          <button type="button" onClick={chooseOtherShelf} disabled={movingShelf}>
-                            {projectView.myShelf === 'public' ? 'Move to a private shelf' : 'Move to a public shelf'}
-                          </button>
+                          {/* The choice itself is on the project's Manage tab. */}
+                          {projectView.myShelf === 'private' && projectView.showsPrivateShelf && (
+                            <button type="button" onClick={() => window.location.assign(appPath(`/project/${projectView.uuid}#manage`))}>Manage</button>
+                          )}
+                          {!(projectView.myShelf === 'private' && projectView.showsPrivateShelf) && (
+                            <button type="button" onClick={chooseOtherShelf} disabled={movingShelf}>
+                              {projectView.myShelf === 'public' ? 'Move to a private shelf' : 'Move to a public shelf'}
+                            </button>
+                          )}
                           <button type="button" className="learn-papol-close" onClick={dismissProjectVisibilityTip}>
                             Dismiss
                           </button>

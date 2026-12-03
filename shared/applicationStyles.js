@@ -5352,6 +5352,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
    keeper, Stop link). Red, as quiet words or the soft danger button: what
    takes something from other members (Remove, Delete project). All one size. */
 .project-manage button:not(.project-quiet) { flex: none; padding: calc(var(--space-1) + var(--cap-room, 0px)) var(--space-3); font-size: var(--fs-sm); }
+.project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+/* The face's caps sit a little high in their line, so the box is raised to their middle. */
+.project-manage-choice input { flex: none; margin: -3px 0 0; }
+.project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 @media (max-width: 640px) {
   .project-manage-section { padding: var(--space-3) var(--space-4); }
@@ -5935,7 +5939,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .friend-button .friend-not-now { border-color: transparent; background: none; box-shadow: none; color: var(--ink-soft); }
 .friend-error { color: var(--accent); font: 400 var(--fs-xs) var(--font-ui); }
 .their-head .their-friend { margin-left: auto; }
-.visibility-badge.friends { color: var(--gold-ink); border-color: var(--gold-line); background: var(--gold-soft); }
+.visibility-badge.friends, .visibility-badge.projects { color: var(--gold-ink); border-color: var(--gold-line); background: var(--gold-soft); }
 
 /* A person in a line: face, name, affiliation, and what there is to say
    or do about them at the row's end. */

@@ -968,6 +968,10 @@ ${fileDropStyles}
 /* The project pill is last in the bar, so its card hangs leftward from it. */
 .learn-papol.project-visibility-tip { left: auto; right: 0; }
 .learn-papol.project-visibility-tip::before { left: auto; right: 14px; }
+/* On a private shelf it offers two things to do beside Dismiss: each keeps
+   to one line, and the row breaks between them when the card is narrow. */
+.project-visibility-tip .pdf-viewer-tip-actions { flex-wrap: wrap; justify-content: flex-end; }
+.project-visibility-tip .pdf-viewer-tip-actions button { white-space: nowrap; }
 /* The reader's shelves of the other kind, one row each, coloured as in the nook. */
 .project-visibility-tip .shelf-choices { display: flex; flex-direction: column; align-self: stretch; gap: 4px; }
 .learn-papol .shelf-choices button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px 4px; border-color: var(--line); box-shadow: none; font-size: var(--fs-sm); line-height: 1; text-align: left; --cap-room: 0px; }

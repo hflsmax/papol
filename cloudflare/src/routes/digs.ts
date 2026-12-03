@@ -14,9 +14,9 @@
 //
 // A dig on a paper, or on a mark on one, is its writer's own, never a
 // project's: the people they share a project with see it there, and post
-// in it, while the writer's writing on the paper is shown (writingShown:
-// on a public shelf, or not in their nook at all) and the project
-// holds it (inProject). Otherwise it is theirs alone, with no posts and
+// in it, while the writer's writing on the paper is shown there (shownIn:
+// on a public shelf, or not in their nook at all, or on a private shelf
+// they chose to show that project) and the project holds it (inProject). Otherwise it is theirs alone, with no posts and
 // no phase to move. Nobody needs a paper in their nook to dig it. A dig on a card belongs to its project.
 // What someone writes at a place on a page, or about a paper, is always a
 // dig.
@@ -40,7 +40,7 @@ import { blobKey, boardFileKey, stored } from "../files";
 import { friendSees, friendsOf, loungeMarks, notice, userLiteral } from "./friends";
 import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
-import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, writingShown, type Member, type Project } from "./projects";
+import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, shownIn, type Member, type Project } from "./projects";
 
 const DIGEST = /^[0-9a-f]{64}$/;
 
@@ -200,7 +200,7 @@ async function subjectOf(env: Env, project: Project, key: unknown, me: User): Pr
   }
   // A mark on one of the project's papers that the member can see there:
   // one of their own, or another member's ink, which is shared while its
-  // author's writing on the paper is shown (writingShown). Anchors and clips are never
+  // author's writing on the paper is shown there (shownIn). Anchors and clips are never
   // shared, so only their author digs them. A mark is its author's alone to
   // change; what is written at it is a dig.
   if (kind === "annotation" && first && second === undefined) {
@@ -209,7 +209,7 @@ async function subjectOf(env: Env, project: Project, key: unknown, me: User): Pr
        JOIN project_papers pp ON pp.paper_sha256 = a.paper_sha256 AND pp.project_uuid = ?
        JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = pp.project_uuid
        WHERE a.uuid = ? AND a.deleted_at IS NULL AND a.kind != 'note'
-         AND (a.user_uuid = ? OR (a.kind = 'ink' AND ${writingShown("a.user_uuid", "a.paper_sha256")}))`, project.uuid, first, me.uuid);
+         AND (a.user_uuid = ? OR (a.kind = 'ink' AND ${shownIn("m", "a.paper_sha256")}))`, project.uuid, first, me.uuid);
     if (!annotation) refuse(404, "That annotation is not on one of this project's papers");
     return { ...NONE, subject: `annotation:${first}`, paper_sha256: annotation!.paper_sha256, annotation_uuid: first };
   }

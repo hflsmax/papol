@@ -157,6 +157,13 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     // and their projects (writingShown): on a public shelf, or not in
     // their nook at all.
     digs_shown: !copy,
+    // Whether a project of the viewer's holds the paper and was chosen to
+    // read what is on their private shelves: its members read their digs
+    // on it whatever the shelf (shownIn).
+    digs_in_projects: Boolean(await one(db, `SELECT 1 FROM project_papers pp
+      JOIN project_members m ON m.project_uuid = pp.project_uuid AND m.user_uuid = ? AND m.shows_private_shelf = 1
+      JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL
+      WHERE pp.paper_sha256 = ? LIMIT 1`, viewer.uuid, paper.sha256)),
     anchors: [], also_read_by: [], tags: [], shelf_uuid: null, copy_uuid: null, sharable_uuid: null,
   };
   if (copy) {

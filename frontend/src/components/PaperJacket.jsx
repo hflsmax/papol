@@ -564,13 +564,16 @@ export default function PaperJacket({
         {friendDigs.length > 0 ? 'Digs' : markDigs.length > 0 ? 'Your digs' : 'Your dig'}
         {/* A dig goes where its paper goes: on a public shelf, or not
             in my nook at all (never added, or taken out), my friends
-            can read it and post in it, and nobody else. Only a
-            private shelf keeps it to me. */}
+            can read it and post in it. A private shelf keeps it from
+            them, and from a project of mine that holds the paper
+            unless I chose that the project reads my private shelves. */}
         {(paper.digs_shown ?? paper.is_public)
           ? <span className="badge visibility-badge friends" title={hasEntry
             ? 'Your friends can read this dig and post in it while the paper is on a public shelf. Nobody else can.'
             : 'Your friends can read this dig and post in it. Nobody else can. To keep it to yourself, add the paper to your nook and move it to a private shelf.'}>friends</span>
-          : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
+          : paper.digs_in_projects
+            ? <span className="badge visibility-badge projects" title="On a private shelf, your friends cannot read this dig. The members of a project that holds the paper can, and can post in it, where you chose to show the project your private-shelf papers.">projects</span>
+            : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
       <TalkCard
         key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null} prompt="Your dig on the whole paper"

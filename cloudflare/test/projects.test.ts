@@ -402,7 +402,7 @@ describe("a paper with the project on", () => {
     expect(listed.map((d: any) => d.subject.label).sort()).toEqual(["An anchor on page 2", "Ink on page 1", "Loss Curves"]);
   });
 
-  it("shows a member's digs and ink to the project only while they keep the paper on a public shelf", async () => {
+  it("shows a member's digs and ink to the project while they keep the paper on a public shelf, or chose that it reads their private shelves", async () => {
     const dana = await register(), ana = await register();
     const project = await start(dana);
     await invite(dana, project, ana);
@@ -443,6 +443,32 @@ describe("a paper with the project on", () => {
     expect((await call("GET", `/api/digs/${onPaper.uuid}`, { headers: dana.headers })).status).toBe(404);
     // Ana still has them, with Dana's reply kept.
     expect((await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ana.headers })).posts.map((p: any) => p.body)).toEqual(["Agreed."]);
+
+    // Still on the private shelf, she chooses that this project reads what
+    // is there: all of it is back in the project, replies and all.
+    const chosen = await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: true } });
+    expect(chosen.shows_private_shelf).toBe(true);
+    expect(await herShelf()).toBe("private");
+    view = await seen();
+    expect(view.annotations.map((a: any) => a.uuid)).toEqual([ink.uuid]);
+    expect(view.places.map((a: any) => a.uuid)).toEqual([clip.uuid]);
+    expect(view.paper_digs).toMatchObject({ uuid: onPaper.uuid });
+    expect(await listed()).toEqual([onPaper.uuid, onClip.uuid].sort());
+    expect((await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: dana.headers })).posts.map((p: any) => p.body)).toEqual(["Agreed."]);
+    await ok("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: dana.headers, json: { body: "Still agreed." } });
+    expect((await ok("GET", `/api/papers/${name}`, { headers: ana.headers }))).toMatchObject({ digs_shown: false, digs_in_projects: true });
+    // The choice is hers and for this project alone: another project that
+    // holds the paper reads nothing, and Dana's own choice is untouched.
+    const other = await start(dana);
+    await invite(dana, other, ana);
+    await ok("POST", `/api/projects/${other.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    expect((await ok("GET", `/api/projects/${other.uuid}`, { headers: dana.headers })).digs).toEqual([]);
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).shows_private_shelf).toBe(false);
+    expect((await call("PUT", `/api/projects/${project.uuid}/membership`, { headers: (await register()).headers, json: { shows_private_shelf: true } })).status).toBe(403);
+    // Taken back, it is hers alone again.
+    expect((await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: false } })).shows_private_shelf).toBe(false);
+    expect(await listed()).toEqual([]);
+    expect((await ok("GET", `/api/papers/${name}`, { headers: ana.headers })).digs_in_projects).toBe(false);
 
     // Back on a public shelf, everything is back.
     // The viewer's tip moves it by saying which kind of shelf.

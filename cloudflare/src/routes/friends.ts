@@ -50,7 +50,9 @@ export function friendsOf(user: string): string {
 // mark on it, while its writer's writing there is shown (writingShown:
 // the paper on a public shelf of theirs, or not in their nook). `reader` is an SQL
 // expression for the reader's uuid. The rule a project follows
-// (inProject), with friendship where the project stood.
+// (inProject), with friendship where the project stood, but for one
+// thing: a member can show a project what is on their private shelves
+// (shownIn), and nothing shows a friend that.
 export function friendSees(reader: string): string {
   return shownTo(`d.user_uuid IN ${friendsOf(reader)}`);
 }
