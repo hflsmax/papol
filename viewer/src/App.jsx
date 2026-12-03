@@ -1142,6 +1142,10 @@ export default function App() {
   const linkHistory = useRef({ back: [], forward: [] });
   const [, renderLinkHistory] = useState(0);
   const restoringView = useRef(null);
+  // Back from a link: the ripple drawn where the link was pressed, as a
+  // place on its page, so it is right at whatever zoom the return restores.
+  const [linkRipple, setLinkRipple] = useState(null);
+  const linkRippleKey = useRef(0);
   // A float or section a link zoomed to, placed once the pages are laid out at the
   // new zoom (the layout effect on `scale`).
   const placingSpot = useRef(null);
@@ -2247,7 +2251,9 @@ export default function App() {
   // whole float fills the window and puts it in the middle, across as well
   // as down (floatView.js). A footnote carries a box too, but only a line
   // or two: it is brought into view at the zoom the reader chose.
-  const followLink = ({ page, y, kind = null, box: float = null }) => {
+  // `pressed` is where on a page the link was pressed, kept with the way
+  // back so the return can show the reader the spot they left.
+  const followLink = ({ page, y, kind = null, box: float = null }, pressed = null) => {
     // A link can be activated while text remains selected in the PDF. Once
     // the document jumps, that old highlight no longer describes the place
     // the user is looking at and its paint action should not follow them.
@@ -2257,7 +2263,8 @@ export default function App() {
     const pageEl = scroller?.querySelector(`[data-page="${page}"]`);
     if (!scroller || !pageEl) return;
     const from = scroller.scrollTop;
-    const viewBeforeJump = currentView();
+    const leaving = currentView();
+    const viewBeforeJump = leaving && pressed ? { ...leaving, origin: pressed } : leaving;
     const pageBox = pageEl.getBoundingClientRect();
     const box = scroller.getBoundingClientRect();
     const pageTop = from + pageBox.top - box.top;
@@ -2452,10 +2459,18 @@ export default function App() {
     }
     const here = currentView();
     const destination = from.pop();
-    if (here) to.push(here);
+    // The press belongs to the hop, not to either end of it: it goes along
+    // to the other stack, so back, forward and back again still shows it.
+    if (here) to.push({ ...here, origin: destination.origin });
     renderLinkHistory((version) => version + 1);
     restoreView(destination);
+    setLinkRipple(direction === 'back' && destination.origin
+      ? { ...destination.origin, key: (linkRippleKey.current += 1) }
+      : null);
   };
+  const endLinkRipple = useEvent((key) => {
+    setLinkRipple((ripple) => (ripple?.key === key ? null : ripple));
+  });
 
   // Hiding the return pill is for good, in this browser: the user has
   // said they do not want it, so later jumps do not bring it back. What
@@ -5605,6 +5620,8 @@ export default function App() {
               citationOccurrence={occurrencePlace?.page === n ? citationOccurrence : null}
               citationStart={startPlace?.page === n ? startPlace.boxes : null}
               onOccurrenceShown={occurrenceShown}
+              linkRipple={linkRipple?.page === n ? linkRipple : null}
+              onLinkRippleEnd={endLinkRipple}
               /></Suspense>}
             </React.Fragment>
           ))}

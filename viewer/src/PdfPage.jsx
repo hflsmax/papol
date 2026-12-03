@@ -163,6 +163,10 @@ const telescopes = (link) => link?.spot?.kind === 'rule' || link?.spot?.kind ===
 const keepsTelescope = (link, event) => telescopes(link) && (event.metaKey || event.ctrlKey);
 
 // A box stored as fractions of the page, as CSS.
+// The middle of a link, for a press that has no point of its own: the
+// keyboard's, or one on the rule a telescope shows under the link.
+const boxMiddle = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+
 const boxStyle = (box) => ({
   left: `${box.x * 100}%`,
   top: `${box.y * 100}%`,
@@ -656,6 +660,8 @@ function PdfPage({
   citationOccurrence = null,
   citationStart = null,
   onOccurrenceShown,
+  linkRipple = null,
+  onLinkRippleEnd,
 }) {
   const holderRef = useRef(null);
   const occurrenceRef = useRef(null);
@@ -2289,7 +2295,7 @@ function PdfPage({
           if (!link) return;
           if (link.href) window.open(link.href, '_blank', 'noopener,noreferrer');
           else if (keepsTelescope(link, e)) onKeepTelescope(link, pageNumber);
-          else onFollowLink(link.spot);
+          else onFollowLink(link.spot, { page: pageNumber, x, y });
           return;
         }
         const cite = citations[index];
@@ -2558,7 +2564,7 @@ function PdfPage({
                 onClick={(e) => {
                   e.stopPropagation();
                   if (keepsTelescope(link, e)) onKeepTelescope(link, pageNumber);
-                  else onFollowLink(link.spot);
+                  else onFollowLink(link.spot, { page: pageNumber, ...boxMiddle(link) });
                   e.currentTarget.blur();
                 }}
               />
@@ -2635,6 +2641,17 @@ function PdfPage({
               aria-hidden="true"
             />
           ))}
+          {/* Back from a followed link: a ripple from where the link was
+              pressed, so the eye lands on the line it left. */}
+          {linkRipple && (
+            <span
+              key={linkRipple.key}
+              className="link-ripple"
+              style={{ left: `${linkRipple.x * 100}%`, top: `${linkRipple.y * 100}%` }}
+              onAnimationEnd={(e) => { if (e.animationName === 'link-ripple-life') onLinkRippleEnd?.(linkRipple.key); }}
+              aria-hidden="true"
+            />
+          )}
         </div>
         {/* Debug mode: what the analyzer read on this page (debugMode.js). */}
         <DebugLayer analysis={analysis} pageNumber={pageNumber} />
@@ -2728,7 +2745,7 @@ function PdfPage({
           readOnly
           telescope={{ ...telescope, tag, hold: holdTelescope, keep: (kept, frame) => onDragTelescope(kept, frame) }}
           selected={false}
-          onSelect={() => onFollowLink(spot)}
+          onSelect={() => onFollowLink(spot, { page: pageNumber, ...boxMiddle(telescope.link) })}
         />
       ))}
       <span className="page-number">{pageNumber}</span>
