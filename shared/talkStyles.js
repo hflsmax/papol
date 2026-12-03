@@ -83,6 +83,12 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 /* With no name the line is only the phase and the way to close, kept slim. */
 .talk-card-top.is-unnamed { align-items: center; justify-content: flex-end; padding-top: 6px; padding-bottom: 0; }
 .talk-card-top.is-unnamed :is(.dig-phase-pick, .talk-card-close) { margin-top: 0; }
+/* With no phase either, only the way to close is left, and it takes no
+   line of its own: it stands at the end of the first row of the dig. */
+.talk-card-top.is-bare { position: absolute; z-index: 1; top: 11px; right: 6px; padding: 0; }
+.talk-card-top.is-bare .talk-card-close { margin: 0; }
+.talk-card-top.is-bare + .talk-card-body { padding-top: var(--space-3); }
+.talk-card-top.is-bare + .talk-card-body > :first-child:not(.talk-posts), .talk-card-top.is-bare + .talk-card-body .talk-posts > :first-child .talk-post-head { padding-right: 24px; }
 .talk-card-top .talk-card-close { margin-top: -5px; margin-right: -2px; }
 .talk-card-subject { flex: none; margin: 0; padding: var(--space-3) var(--space-4) var(--space-2); overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 

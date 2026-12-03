@@ -77,6 +77,13 @@ const SHOTS = {
       done(true);`)}`,
     settled: '.ink-actions', size: wide,
   },
+  // Paint nobody has dug, its spade pressed: the dig to be written opens
+  // beside the paint.
+  'yours-ink-dig-new': {
+    path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`,
+    then: `${pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`).replace('done(true);', "setTimeout(() => { document.querySelector('.ink-actions .talk-pin').click(); done(true); }, 300);")}`,
+    settled: '.talk-card .talk-dig-new', size: wide,
+  },
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },
