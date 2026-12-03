@@ -5083,7 +5083,7 @@ export default function App() {
                           {projectView.myShelf === 'public'
                             ? 'Members of this project can see your digs and ink because this paper is on a public shelf.'
                             : projectView.showsPrivateShelf
-                              ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one. Your friends cannot.'
+                              ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one.'
                               : 'Only you can see your digs and ink because this paper is on a private shelf.'}
                         </span>
                         <label className="storage-notice-opt-out">
