@@ -55,9 +55,8 @@ function usePhone(query = '(max-width: 560px)') {
 // far down as the mark sits; the mark itself is its writer's and is not
 // drawn for anyone else.
 function FriendDigFocus({ dig, paper }) {
-  const { kind, page, down, annotation_kind: mark, annotation_uuid: markUuid } = dig.subject;
+  const { kind, page, down, annotation_uuid: markUuid } = dig.subject;
   if (kind !== 'annotation' || !page) return WHOLE_PAPER;
-  const what = mark === 'ink' ? 'painted text' : mark === 'clip' ? 'a clip' : 'an anchor';
   // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
   const place = appPath(dig.is_mine
     ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
@@ -65,7 +64,6 @@ function FriendDigFocus({ dig, paper }) {
   return (
     <span className="friend-dig-focus">
       <a className="friend-dig-focus-on" href={place} data-document>on page {page}</a>
-      <span className="friend-dig-focus-what">at {what}</span>
     </span>
   );
 }
