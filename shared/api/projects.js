@@ -89,6 +89,12 @@ export function setKeeper(uuid, userUuid, isKeeper) {
   return jsonRequest(`/projects/${uuid}/members/${userUuid}`, 'PUT', { is_keeper: isKeeper });
 }
 
+// A member's own choice: whether this project reads their digs and ink on
+// papers they keep on a private shelf.
+export function showPrivateShelf(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_private_shelf: shows });
+}
+
 export function removeMember(uuid, userUuid) {
   return request(`/projects/${uuid}/members/${userUuid}`, { method: 'DELETE' });
 }

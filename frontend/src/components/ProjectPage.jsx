@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, addMember, addProjectPaperTag, annotationViewerPath, createProjectBoard, createProjectTag,
   declineAsk, deleteProject, findPeople, getProject, invitationPath, openInvitation, removeMember, removeProjectPaperTag,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showPrivateShelf,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -730,6 +730,26 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             <Invitation project={project} act={act} plain />
           </div>
         )}
+      </section>
+      {/* Each member's own choice, for this project alone: a private shelf
+          keeps what they wrote on a paper from the project unless they
+          say here that it reads it. Their friends are kept out either way. */}
+      <section className="project-manage-section" aria-labelledby="project-manage-yours">
+        <h3 id="project-manage-yours">Your digs here</h3>
+        <label className="project-manage-choice">
+          <input
+            type="checkbox" checked={Boolean(project.shows_private_shelf)}
+            onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
+          />
+          <span>
+            <strong>Show this project what I write on private-shelf papers</strong>
+            <span className="project-manage-choice-note">
+              {project.shows_private_shelf
+                ? 'Members read your digs and see your ink on every paper here, whichever shelf you keep it on. Your friends and the Lounge still see nothing from a private shelf.'
+                : 'Members read your digs and see your ink only on papers you keep on a public shelf. Turn this on to keep a paper from your friends and the Lounge and still dig it here.'}
+            </span>
+          </span>
+        </label>
       </section>
       {keeper && (
         <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
