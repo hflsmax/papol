@@ -235,6 +235,8 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 // picture sets them before it loads its page; a pin pressed in the page
 // changes them.
 export const pinnedNow = new Set();
+// Whether the member has yet to dig the paper itself: their digs at places in it stay.
+export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
 export const removedNow = new Set();
 // Whether the Inbox has shown its lines in this visit: they are read after.
@@ -678,7 +680,7 @@ function answer(method, path, search, sent = {}) {
   }
   if (path === '/digs' && method === 'GET') {
     const key = search.get('subject');
-    const on = personal.filter((x) => x.subject.key === key);
+    const on = personal.filter((x) => x.subject.key === key && !(undug.yes && x.subject.kind === 'paper'));
     return { mine: on[0]?.uuid ?? null, digs: on.map((d) => ({ uuid: d.uuid, owner: me, is_mine: true, post_count: 0 })), project: null, subject: on[0]?.subject ?? { key, kind: key.split(':')[0], label: 'A thing' } };
   }
   const dig = path.match(/^\/digs\/([0-9a-f-]+)$/);

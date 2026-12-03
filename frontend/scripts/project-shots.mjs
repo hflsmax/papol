@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -380,6 +380,13 @@ const SHOTS = {
   // Unsubscribe from all pressed: every email is at Never.
   'you-preferences-unsubscribed': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-preferences').click(); const press = () => { const b = document.getElementById('preference-email-all'); if (!b) return setTimeout(press, 100); b.scrollIntoView({ block: 'end' }); b.click(); }; press(); return true;", settled: "((b) => b?.textContent.trim() === 'Unsubscribed' && (b.scrollIntoView({ block: 'end' }), true))(document.querySelector('#preference-email-all:disabled'))", size: wide },
   'phone-you-preferences': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-preferences').click(); const show = () => { const b = document.querySelector('.preferences-panel > :last-child'); if (!b) return setTimeout(show, 100); b.scrollIntoView({ block: 'end' }); }; show(); return true;", settled: "document.querySelector('.preferences-panel select')", size: phone },
+  // The whole of a paper's jacket on a tall window, for its spacing: the
+  // tools, the notes, my digs and my friends'.
+  'paper-jacket-whole': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 1440, height: 1250 } },
+  // The same before I have dug the paper itself: the box for my dig, then my digs at places and my friends'.
+  'paper-jacket-undug': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 1440, height: 1250 }, undug: true },
+  'phone-paper-jacket-undug': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 390, height: 2100, mobile: true }, undug: true },
+  'phone-paper-jacket-whole': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", size: { width: 390, height: 2100, mobile: true } },
   'paper-friend-digs': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'center' }); return true;", size: wide },
   paper: { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket') && document.querySelector('.detail-title-row h2, .paper-way-head h2')", size: wide },
   // A paper's jacket down to the reader's own dig on it: written on the
@@ -492,6 +499,7 @@ try {
     pinnedNow.clear();
     removedNow.clear();
     inboxSeen.yes = false;
+    undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);
     uploadReads.as = shot.reads ?? 'known';
     for (const path of shot.hold ?? []) held.add(path);
