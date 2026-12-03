@@ -100,7 +100,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { createPinchScheduler, createZoomPageCache } from './pinchZoom.js';
+import { createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
 import { plainTitle } from '../../shared/texTitle.js';
@@ -3522,6 +3522,7 @@ export default function App() {
   // DOM, so React does not reconcile every stroke, pin, clip and link on
   // every sheet for a scale-only change. PdfPage's memo comparator mirrors
   // this boundary.
+  const widestPage = useRef(0);
   const applyScale = (value) => {
     const el = scrollerRef.current;
     if (!el || value == null) return;
@@ -3541,19 +3542,32 @@ export default function App() {
         inner.style.setProperty('--unzoom', value === drawnAt ? '1' : String(drawnAt / value));
       }
     }
+    widestPage.current = widest;
     holdAcross(el, widest);
   };
 
   // Scroll so a spot captured by captureFocus is back under the point it
   // was taken at.
-  const keepFocus = (f) => {
+  //
+  // Across, a page that fits is held in the window's middle instead, so
+  // the spot drifts from under the pointer as the page grows. The spot is
+  // then taken again where it has come to: the moment the page outgrows
+  // the window it carries on from the middle, about the pointer, rather
+  // than leap back to where the gesture began. Zooming out (`easing`), the
+  // pages are let no further off the middle than they will be when they
+  // fit again, so they arrive there instead of being thrown.
+  const keepFocus = (f, easing = false) => {
     const el = scrollerRef.current;
     const pageEl = f?.element?.isConnected
       ? f.element
       : f && el?.querySelector(`[data-page="${f.page}"]`);
     if (!pageEl) return;
     const r = pageEl.getBoundingClientRect();
-    if (!('fitsAcross' in el.dataset)) el.scrollLeft += r.left + f.fx * r.width - f.cx;
+    if ('fitsAcross' in el.dataset) f.fx = (f.cx - r.left) / r.width;
+    else {
+      const left = el.scrollLeft + r.left + f.fx * r.width - f.cx;
+      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, widestPage.current) : left;
+    }
     el.scrollTop += r.top + f.fy * r.height - f.cy;
   };
 
@@ -3585,7 +3599,7 @@ export default function App() {
     // Text layers are hidden until the gesture pauses (.zooming, styles.js).
     el.classList.add('zooming');
     applyScale(next);
-    keepFocus(captured);
+    keepFocus(captured, next < from);
     performance.measure('papol-viewer:pinch-frame-work', {
       start: frameStarted,
       end: performance.now(),

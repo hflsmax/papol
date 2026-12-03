@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPinchScheduler, createZoomPageCache } from './pinchZoom.js';
+import { createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 
 function harness(settleMs = 220) {
   let now = 0;
@@ -106,4 +106,21 @@ test('page cache performs selectors once until a mounted page is replaced', () =
   assert.equal(cache.get(root).length, 80);
   assert.equal(rootQueries, 2);
   assert.equal(innerQueries, 160);
+});
+
+test('a zoom out brings the pages to the middle as they come to fit', () => {
+  // A window 1100 wide, with 76 kept either side of the pages for the margin.
+  const at = (left, widest) => easeAcross(left, widest + 152, 1100, widest);
+  // Far wider than the window, the pages go as far as their room does.
+  assert.equal(at(0, 2000), 0);
+  assert.equal(at(1052, 2000), 1052);
+  // Coming to fit, less and less of that room: none of it at the last.
+  assert.equal(at(0, 1140), 56);
+  assert.equal(at(192, 1140), 136);
+  assert.equal(at(0, 1100.5), 75.75);
+  assert.equal(at(152, 1100.5), 76.75);
+  // A place within reach is left where it is.
+  assert.equal(at(90, 1140), 90);
+  // Pages that fit are not this function's to place.
+  assert.equal(at(12, 1000), 12);
 });
