@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  aidLevel, subscribeAidLevel, openNote, openCard, readCards, markCardRead, subscribeReadCards,
+  aidLevel, subscribeAidLevel, openNote, openCard,
   pageAids, markHolds,
 } from './readingAids.js';
 
@@ -34,17 +34,12 @@ const markStyle = (box) => ({ ...boxStyle(box), height: `${box.h * 114}%` });
 
 const cardOf = (aids, id) => aids.data.cards.find((card) => card.id === id) ?? null;
 
-// A card in a sentence, for where its custom comes up again: what Claude
-// wrote for that, or the explanation's first sentence.
-const briefOf = (card) => card?.brief || (card?.body?.[0] ?? '').match(/^.*?[.!?](?=\s|$)/)?.[0] || card?.body?.[0] || '';
-
 const sameCard = (card, page, context) => card && card.cardId === context.cardId && card.page === page && card.place === context.place;
 
 export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice = null, onFollowLink }) {
   const level = useSyncExternalStore(subscribeAidLevel, aidLevel, () => 'none');
   const note = useSyncExternalStore(openNote.subscribe, openNote.get, () => null);
   const card = useSyncExternalStore(openCard.subscribe, openCard.get, () => null);
-  const read = useSyncExternalStore(subscribeReadCards, () => readCards(aids.sha), () => readCards(aids.sha));
   const [found, setFound] = useState(NOTHING);
   const foundFor = useRef(null);
   const wanted = level !== 'none' && (near || card?.page === pageNumber);
@@ -62,26 +57,22 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     return () => { gone = true; };
   }, [doc, pageNumber, aids, wanted]);
 
-  // What is shown of them: glosses at either level that shows any; a
-  // context whole (tinted) where its card is unread, was read here
-  // or is open here, and quietly ("earlier": an underline, a reminder in
-  // a sentence under the pointer) where the card was read somewhere else.
-  // Either way a press opens the card where the reader is.
+  // What is shown of them, in two kinds and no more: a gloss (a word
+  // underlined, its note under the pointer) at either level that shows
+  // any, and a context (a phrase tinted, a press opening its card where
+  // the reader is), every place the text leans on it alike.
   const marks = useMemo(() => {
     if (level === 'none') return [];
     const part = (mark) => !slice || (slice.part === 'head' ? mark.boxes[0].y < slice.cut : mark.boxes[0].y >= slice.cut);
     const glosses = found.glosses.map((gloss) => ({ ...gloss, kind: 'gloss' }));
     const contexts = level !== 'cards' ? [] : found.contexts.map((context) => {
-      const where = read[context.cardId];
-      const earlier = Boolean(where) && !(where.page === pageNumber && where.place === context.place) && !sameCard(card, pageNumber, context);
-      const its = cardOf(aids, context.cardId);
-      return { ...context, kind: earlier ? 'earlier' : 'context', title: its?.title ?? '', brief: briefOf(its) };
+      return { ...context, kind: 'context', title: cardOf(aids, context.cardId)?.title ?? '' };
     });
     return [...contexts, ...glosses].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
-  }, [found, level, read, slice, aids, pageNumber, card]);
+  }, [found, level, slice, aids]);
 
-  // A card opened from elsewhere (a way back to an earlier note) names
-  // its place and not how far down the page it opens: this page says.
+  // A card opened by its place alone does not say how far down the page
+  // it opens: this page says.
   useEffect(() => {
     if (!card || card.page !== pageNumber || slice?.part === 'tail') return;
     if (level !== 'cards') { openCard.set(null); return; }
@@ -94,7 +85,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     openNote.set(null);
     if (sameCard(openCard.get(), pageNumber, context)) { openCard.set(null); return; }
     openCard.set({ cardId: context.cardId, page: pageNumber, place: context.place, cut: context.cut });
-    markCardRead(aids.sha, context.cardId, { page: pageNumber, place: context.place });
   };
 
   const marksRef = useRef(marks);
@@ -135,7 +125,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (event.pointerType === 'touch' || event.buttons) return;
       if (event.target.closest?.('.aid-note')) { keep(); return; }
       const over = under(event);
-      if (over && over.mark.kind !== 'gloss') holder.dataset.overAid = 'context';
+      if (over?.mark.kind === 'context') holder.dataset.overAid = 'context';
       else delete holder.dataset.overAid;
       const showing = openNote.get();
       if (!over || over.mark.kind === 'context') {
@@ -271,20 +261,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
           onPointerEnter={keep}
           onPointerLeave={() => { if (!openNote.get()?.pinned) letGo(); }}
         >
-          {shown.kind === 'gloss' ? shown.note : (
-            <>
-              <strong className="aid-note-title">{shown.title}</strong>
-              {shown.brief}
-              <button
-                type="button"
-                className="aid-note-link"
-                onClick={(event) => { event.stopPropagation(); toggleCard(shown); }}
-                onBlur={() => { if (openNote.get()?.key === shown.key) openNote.set(null); }}
-              >
-                Open card
-              </button>
-            </>
-          )}
+          {shown.note}
         </span>
       )}
     </div>

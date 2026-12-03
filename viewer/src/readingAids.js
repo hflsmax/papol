@@ -13,11 +13,6 @@
 // The reader chooses how much of this they see: nothing, glosses, or
 // glosses and cards. Kept on this device, as dark mode is, and followed
 // from another tab.
-//
-// A card once read is not offered whole again: the other places the story
-// leans on the same custom say "see earlier note", with a way back to
-// where it was read. Which cards were read, and where, is kept on this
-// device by the paper.
 
 import { createValueStore } from './valueStore.js';
 import { itemBox, lineBoxes } from './references.js';
@@ -26,7 +21,6 @@ import { linkPieces, runningText } from './textLinks.js';
 export const AID_LEVELS = Object.freeze(['none', 'glosses', 'cards']);
 export const AID_LEVEL_NAMES = Object.freeze({ none: 'No aids', glosses: 'Word glosses', cards: 'Glosses and context cards' });
 export const LEVEL_KEY = 'papol_reading_aids';
-const READ_PREFIX = 'papol_aids_read.';
 
 const storage = () => {
   try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -81,34 +75,6 @@ export const openNote = createValueStore(null);
 // paragraph ends, a fraction, filled in by that page once it has read its
 // own text.
 export const openCard = createValueStore(null);
-
-const readListeners = new Set();
-const readByPaper = new Map();
-
-/** The cards read in a paper: { [cardId]: { page, place } }, where each was read. */
-export function readCards(sha256) {
-  if (!readByPaper.has(sha256)) {
-    let kept = {};
-    try { kept = JSON.parse(storage()?.getItem(READ_PREFIX + sha256) || '{}') || {}; } catch { kept = {}; }
-    readByPaper.set(sha256, kept && typeof kept === 'object' ? kept : {});
-  }
-  return readByPaper.get(sha256);
-}
-
-/** A card read, at one of its places. The first place it was read is where "see earlier note" leads. */
-export function markCardRead(sha256, cardId, where) {
-  const read = readCards(sha256);
-  if (read[cardId]) return;
-  const next = { ...read, [cardId]: { page: where.page, place: where.place } };
-  readByPaper.set(sha256, next);
-  try { storage()?.setItem(READ_PREFIX + sha256, JSON.stringify(next)); } catch { /* read for this visit */ }
-  for (const listener of [...readListeners]) listener();
-}
-
-export function subscribeReadCards(listener) {
-  readListeners.add(listener);
-  return () => { readListeners.delete(listener); };
-}
 
 // --------------------------------------------------------- finding words
 

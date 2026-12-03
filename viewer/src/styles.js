@@ -829,7 +829,8 @@ ${fileDropStyles}
 /* What is drawn on the sheet is coloured for the sheet: white, or the soft
    black of dark pages. Both aids take the app's accent (--accent, as a
    link or a pin does), in its light or dark value with the page, and are
-   told apart by form: a gloss is a dotted line, a context a tint. */
+   told apart by form: a gloss is a dotted underline, a context a tint and
+   no line. */
 .pdf-page {
   --aid-sheet: #ffffff;
   --aid-ink: #1d2129;
@@ -857,10 +858,8 @@ ${fileDropStyles}
    down the page. A context whose card was read elsewhere keeps its
    underline and loses its tint. */
 .aid-mark.is-gloss { border-bottom: 2.5px dotted var(--aid-gloss); }
-.aid-mark.is-earlier { border-bottom: 1.5px solid color-mix(in srgb, var(--aid-context) 70%, transparent); }
 .aid-mark.is-context {
-  border-bottom: 1.5px solid var(--aid-context);
-  border-radius: 2px 2px 0 0;
+  border-radius: 2px;
   background: rgba(var(--aid-context-rgb), 0.16);
 }
 .aid-mark.is-context.is-open { background: rgba(var(--aid-context-rgb), 0.3); }
@@ -898,20 +897,6 @@ ${fileDropStyles}
   user-select: text;
 }
 .aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
-.aid-note-link, .aid-note-link:hover:not(:disabled) {
-  display: inline;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  text-decoration: underline;
-  box-shadow: none;
-  transform: none;
-  cursor: pointer;
-}
-.aid-note-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 
 /* A page cut in two (AidedPage): with a context card open, the page is
    there twice, each the whole page and each showing one side of the line
@@ -976,8 +961,6 @@ ${fileDropStyles}
 :root[data-pdf-pages='dark'] .aid-card-picture img { opacity: 0.88; }
 .aid-card-picture figcaption { margin-top: 3px; font-size: 0.68rem; line-height: 1.3; }
 .aid-card-picture a { color: var(--aid-ink-soft); }
-.aid-note-title { display: block; margin-bottom: 1px; color: var(--aid-context); font-size: 0.74rem; font-weight: 600; }
-.aid-note .aid-note-link, .aid-note .aid-note-link:hover:not(:disabled) { display: block; margin-top: 4px; }
 
 @media ${PHONE} {
   .aid-card { padding: 12px 5% 12px; font-size: 0.86rem; }

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  LEVEL_KEY, aidLevel, chooseAidLevel, findPhrase, foldAidText, linesOf, markCardRead,
-  paragraphEnd, plainAidText, readCards, subscribeAidLevel,
+  LEVEL_KEY, aidLevel, chooseAidLevel, findPhrase, foldAidText, linesOf,
+  paragraphEnd, plainAidText, subscribeAidLevel,
 } from './readingAids.js';
 
 const withStorage = (t) => {
@@ -100,13 +100,4 @@ test('the reader gets glosses and cards until they choose less, and the choice i
   stop();
   chooseAidLevel('cards');
   assert.equal(heard, 2);
-});
-
-test('a card read is remembered for its paper, with where it was first read', (t) => {
-  withStorage(t);
-  assert.deepEqual(readCards('abc'), {});
-  markCardRead('abc', 'cutting-in', { page: 2, place: 0 });
-  markCardRead('abc', 'cutting-in', { page: 8, place: 2 });
-  assert.deepEqual(readCards('abc')['cutting-in'], { page: 2, place: 0 });
-  assert.deepEqual(readCards('other'), {});
 });
