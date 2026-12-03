@@ -135,6 +135,19 @@ export function linksIn(words: string | null | undefined, most = LINKS_PER_SAID)
   return found;
 }
 
+// A line of words with each address in it written short: its site, and
+// "/…" where the address goes on past it, as the app writes an address in
+// a thread's one-line title (shared/markdownFormat.js: shortLink,
+// plainWords). The whole address is in the thread the title opens.
+export function shortLinks(words: string): string {
+  return words.replace(WRITTEN, (link) => {
+    let at: URL;
+    try { at = new URL(link); } catch { return link; }
+    const more = at.pathname.replace(/\/+$/, "") || at.search || at.hash;
+    return `${at.host.replace(/^www\./, "")}${more ? "/…" : ""}`;
+  });
+}
+
 // Where a link's picture is fetched from: the bucket, or the Worker's route.
 const linkPictureUrl = (env: Env, sha256: string) => fileUrl(env, boardFileKey(blobKey(sha256))) ?? `/api/link-pictures/${sha256}`;
 

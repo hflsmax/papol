@@ -50,20 +50,6 @@ export function linkSelection({ text, start, end }) {
   return { text: text.slice(0, start) + out + text.slice(end), start: at, end: at + (address ? label.length : url.length) };
 }
 
-// The words alone, for a one-line title: the marks taken off, a link
-// left as its words, lines run together.
-export function plainWords(text) {
-  return String(text ?? '')
-    .split('\n')
-    .map((line) => line.replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+|```.*$)/, ''))
-    .join(' ')
-    .replace(/\[([^\]]*)\]\([^)\s]+\)/g, '$1')
-    .replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
-    .replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?![\w*])/g, '$1$2')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 // A link's address as it is written out once a card under the words says
 // what it leads to: its site, and "/…" where the address goes on past it,
 // so it reads as an address cut short and not as the site's front page.
@@ -75,4 +61,26 @@ export function shortLink(url) {
   try { at = new URL(url); } catch { return url; }
   const more = at.pathname.replace(/\/+$/, '') || at.search || at.hash;
   return `${at.host.replace(/^www\./, '')}${more ? '/…' : ''}`;
+}
+
+// An address written bare, as the words' reader is shown it as a link
+// (ui/Markdown.jsx).
+const WRITTEN = /https?:\/\/[^\s<]*[^\s<.,:;"')\]]/g;
+
+// The words alone, for a one-line title: the marks taken off, a link
+// left as its words, lines run together. An address written bare is
+// written short (shortLink), as it is under the title once its card says
+// what it leads to: a title is one line, and the whole address is in the
+// thread it opens.
+export function plainWords(text) {
+  return String(text ?? '')
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+|```.*$)/, ''))
+    .join(' ')
+    .replace(/\[([^\]]*)\]\([^)\s]+\)/g, '$1')
+    .replace(WRITTEN, shortLink)
+    .replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
+    .replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?![\w*])/g, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

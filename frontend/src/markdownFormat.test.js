@@ -33,6 +33,12 @@ test('a title is the words with their marks off', () => {
   assert.equal(plainWords('snake_case_name and 2 * 3 * 4'), 'snake_case_name and 2 * 3 * 4');
 });
 
+test('an address in a title is written short, as it is in the words once it has a card', () => {
+  assert.equal(plainWords('Worth a look: https://www.youtube.com/watch?v=dQw4w9WgXcQ, and https://arxiv.org/abs/1706.03762.'), 'Worth a look: youtube.com/…, and arxiv.org/….');
+  assert.equal(plainWords('https://github.com/some_org/some_repo/blob/main/a_long_file_name.py'), 'github.com/…');
+  assert.equal(plainWords('See https://example.org/ and [https://example.org/a_b](https://example.org/a_b)'), 'See example.org and example.org/…');
+});
+
 test('a link with a card is written as its site, marked as cut short where it goes on', () => {
   assert.equal(shortLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'youtube.com/…');
   assert.equal(shortLink('https://x.com/txyyss/status/2128019908831359211'), 'x.com/…');

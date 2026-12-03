@@ -26,6 +26,7 @@
 import type { User } from "../auth";
 import { all, now, statement, type Row } from "../db";
 import { frequencyOf, frequencySql, type Frequency } from "../emails";
+import { shortLinks } from "../linkPreview";
 import { excerpt } from "../routes/projects";
 import { latest } from "../routes/room";
 import { escape, linked, STYLE } from "./letter";
@@ -70,6 +71,9 @@ export interface Item {
 const paperPath = (sha256: unknown) => `/paper/${String(sha256).slice(0, 32).toLowerCase()}`;
 const name = (user: unknown) => String((user as Person).display_name);
 const quoted = (words: unknown) => (typeof words === "string" && words.trim() ? excerpt(words) : null);
+// A thread's words as its title: an address in them written short, as the
+// Lounge's own row writes it, and before the line is cut to its length.
+const titled = (words: unknown) => (typeof words === "string" && words.trim() ? excerpt(shortLinks(words)) : null);
 
 // What the paper's line says its writer did, as the Lounge words it.
 function didWith(line: Row, reader: string): string {
@@ -122,7 +126,7 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
       const paper = row.paper as Row | null;
       const files = thread.files ?? [];
       const carried = files.length === 0 ? "" : files.length === 1 ? String(files[0].name) : `${files.length} files`;
-      const about = quoted(thread.words) ?? (quoted(thread.excerpt) ? `“${quoted(thread.excerpt)}”` : carried || "A clip");
+      const about = titled(thread.words) ?? (quoted(thread.excerpt) ? `“${quoted(thread.excerpt)}”` : carried || "A clip");
       const lines: Item["lines"] = [];
       if (!thread.is_mine && String(thread.created_at) > since) lines.push({ who: name(thread.user), did: "started it" });
       const involved = thread.is_mine || thread.replies.some((reply) => reply.is_mine);
