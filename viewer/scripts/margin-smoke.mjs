@@ -100,6 +100,15 @@ try {
   await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig on the picked paint to open' });
   const opened = await browser.evaluate("return document.querySelector('.dig-margin-card').textContent;");
   check('picking dug paint opens its dig', opened.includes('3.5 days on eight GPUs'), opened);
+
+  // Reading alone, the dig on picked paint comes up beside the paint, as
+  // the card of its bar's pin, and the margin stays folded.
+  await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);
+  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`,
+    { timeout: 60_000, what: 'the paint and the margin faces, alone' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor("[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig beside the picked paint' });
+  check('alone, the margin stays folded', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
   await checks.settle();
 } finally {
   await browser.stop();

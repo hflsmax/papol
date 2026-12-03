@@ -2859,16 +2859,19 @@ export default function App() {
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
   // Paint that has been dug brings its dig up when it is picked, as a
-  // press on its pin would: in the margin where there is one (here), else
-  // as the card of its bar's pin (inkDug, below). Paint nobody has dug
-  // only shows its bar. A link's landing has opened the dig it asked for
-  // already, and that one is left be.
+  // press on its pin would. Reading alone, the dig is the reader's own and
+  // comes up beside the paint, as the card of its bar's pin, where they
+  // are looking; so it does on a phone, which has no margin. With a
+  // project on it opens in the margin, among the faces of who wrote what.
+  // Paint nobody has dug only shows its bar. A link's landing has opened
+  // the dig it asked for already, and that one is left be.
+  const inkDigBeside = !projectView || !withMargin;
   const inkDug = useMemo(
     () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
     [selectedStrokes, digView?.digs],
   );
   const openPickedInk = useEvent(() => {
-    const line = inkDug && withMargin && marginLines.find((l) => l.annotation === inkDug.uuid);
+    const line = inkDug && !inkDigBeside && marginLines.find((l) => l.annotation === inkDug.uuid);
     if (line && marginOpen?.key !== line.key) openInMargin(line);
   });
   useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid]);
@@ -5563,7 +5566,8 @@ export default function App() {
                 key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
-                startOpen={Boolean(inkDug) && !withMargin}
+                startOpen={Boolean(inkDug) && inkDigBeside && marginOpen?.key !== inkDug.uuid}
+                beside={!projectView}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
                 actionsLabel="Paint actions"
                 actions={selectedStrokes[0]?.theirs ? [] : [
