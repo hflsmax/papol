@@ -9,6 +9,7 @@ import {
 import appLimits from '../../../shared/appLimits.js';
 import { isReportableUploadError } from '../../../shared/uploadError.js';
 import { isPdfFile } from '../../../shared/fileDrop.js';
+import { openShelf, startingShelf } from '../openShelf.js';
 import { readIdentifier } from '../pdfIdentifier.js';
 import { savedFile } from '../uploadReview.js';
 import {
@@ -110,7 +111,9 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
     }
   };
 
-  const open = async (read) => {
+  // `shelf` is the shelf that was open when the batch was dropped on the
+  // window; one brought in here takes the shelf open now.
+  const open = async (read, shelf = openShelf()) => {
     setOpening(true);
     setError(null);
     try {
@@ -129,7 +132,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         return;
       }
       setShelves(shelfList);
-      setShelfUuid(shelfList.find((shelf) => shelf.is_default)?.uuid || shelfList[0]?.uuid || '');
+      setShelfUuid(startingShelf(shelfList, shelf));
       setNewShelfName(name.slice(0, appLimits.text.shelf_name));
       setAvailableTags(tags);
       setSelectedTags([]);
@@ -159,7 +162,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
     if (folder) return;
     void open(incomingFolder.entry
       ? filesInFolder(incomingFolder.entry)
-      : Promise.resolve(looseFiles(incomingFolder.files)));
+      : Promise.resolve(looseFiles(incomingFolder.files)), incomingFolder.shelf);
   }, [incomingFolder]);
 
   const add = async () => {

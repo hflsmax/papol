@@ -8,6 +8,7 @@ import {
 import TagPicker from './TagPicker';
 import { nativeDataActive } from '../../../shared/nativeData.js';
 import { isPdfFile } from '../../../shared/fileDrop.js';
+import { openShelf, startingShelf } from '../openShelf.js';
 import appLimits from '../../../shared/appLimits.js';
 import { isReportableUploadError } from '../../../shared/uploadError.js';
 import { readIdentifier } from '../pdfIdentifier.js';
@@ -136,7 +137,9 @@ export default function PaperUpload({
     }
   };
 
-  const handleFile = async (file) => {
+  // `shelf` is the shelf that was open when the file was dropped on the
+  // window; a file chosen or dropped here takes the one open now.
+  const handleFile = async (file, shelf = openShelf()) => {
     stopReading();
     setReading(null);
     setKnown(null);
@@ -169,7 +172,7 @@ export default function PaperUpload({
       setFormData({
         ...reviewFields({ title: titleFromFilename(file.name) }),
         thought: '',
-        shelf_uuid: shelfData.find((shelf) => shelf.is_default)?.uuid || shelfData[0]?.uuid || '',
+        shelf_uuid: startingShelf(shelfData, shelf),
         is_author: false,
       });
       editedFields.current = new Set();
@@ -218,7 +221,7 @@ export default function PaperUpload({
     if (!incomingFile || handledIncomingFile.current === incomingFile.uuid) return;
     handledIncomingFile.current = incomingFile.uuid;
     onIncomingFileHandled();
-    if (isPdfFile(incomingFile.file)) handleFile(incomingFile.file);
+    if (isPdfFile(incomingFile.file)) handleFile(incomingFile.file, incomingFile.shelf);
     else setError('Papol’s library only supports PDF files.');
   }, [incomingFile]);
 

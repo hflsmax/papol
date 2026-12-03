@@ -33,6 +33,10 @@ const ADD_TYPE = (text) => `const type = () => { const f = document.querySelecto
 const TYPED = 'The loop delay they assume is half ours; section 4 needs rerunning with 1.3 frames before we tune anything.';
 // A PDF dropped on the window, as the browser hands one over.
 const DROP = "return fetch('/scripts/fixtures/attention.pdf').then((r) => r.blob()).then((bytes) => { const data = new DataTransfer(); data.items.add(new File([bytes], 'attention.pdf', { type: 'application/pdf' })); document.body.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: data, cancelable: true })); return true; });";
+// A PDF held over the window, not yet let go.
+const DRAG_OVER = "const data = new DataTransfer(); data.items.add(new File(['%PDF'], 'attention.pdf', { type: 'application/pdf' })); document.body.dispatchEvent(new DragEvent('dragenter', { bubbles: true, dataTransfer: data, cancelable: true })); return true;";
+// The member's second shelf, which is not their default one.
+const DRAFTS = 'ab000000-0000-4000-8000-000000000002';
 // The Mac chrome as the built app paints it, and the Lounge's sidebar
 // without its tint.
 const PROD_CHROME = "document.documentElement.style.setProperty('--chrome', '#eaedf1');";
@@ -463,6 +467,12 @@ const SHOTS = {
   // A PDF dropped in the viewer, arriving in the nook's upload after the
   // page load that brings the reader here.
   'drop-from-viewer': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "return fetch('/scripts/fixtures/attention.pdf').then((r) => r.blob()).then((bytes) => import('/@fs' + " + JSON.stringify(new URL('../../shared/droppedPapers.js', import.meta.url).pathname) + ").then((kept) => kept.handOverDroppedPdfs([new File([bytes], 'attention.pdf', { type: 'application/pdf' })]))).then(() => { location.reload(); return true; });", settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
+  // A PDF held over, and dropped on, the window while a shelf that is not
+  // the default one is open: the form opens with it chosen. On the web and in the Mac shell.
+  'shelf-drop-over': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
+  'shelf-drop-form': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
+  'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
+  'mac-shelf-drop-form': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DROP, settled: "document.querySelector('#upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // An admin's bar, with Admin beside the Lounge (run with PAPOL_ADMIN=1).
   'admin-bar': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.way-aside a[href$=\"/admin\"]')", size: wide },
   'admin-bar-project': { path: `/project/${PROJECT}?shell=web`, ready: "document.querySelector('.desk-project-view .project-paper') && document.querySelector('.way-aside a[href$=\"/admin\"]')", size: wide },

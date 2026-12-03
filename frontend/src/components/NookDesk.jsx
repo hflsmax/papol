@@ -13,6 +13,7 @@ import PinButton from './PinButton';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { InWay } from './Way';
 import { readAge, readAgeLabel } from '../readAge';
+import { setOpenShelf } from '../openShelf.js';
 
 const added = (at) => {
   const day = new Date(at);
@@ -141,6 +142,12 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   }, [nook.papers, shelf, tag, search]);
 
   const chosen = shelfOf(shelf);
+  // A paper brought in while a shelf is open starts on it (openShelf.js).
+  const shelfOpen = chosen && !(project || board || marked) ? chosen : null;
+  useEffect(() => {
+    setOpenShelf(shelfOpen);
+    return () => setOpenShelf(null);
+  }, [shelfOpen?.uuid, shelfOpen?.name]);
 
   // Inside a project there is no rail: the project takes the whole width,
   // and Papol's mark in the bar over it is the way back to the nook.
