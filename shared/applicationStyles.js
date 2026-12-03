@@ -5867,10 +5867,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
-/* The one row of a list no paper answers: a dash in each column. */
-.desk-ghost td { color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); }
-.desk-table tbody tr.desk-ghost:hover td { background: transparent; }
-.desk-table .desk-ghost td.desk-col-title::before { content: none; }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .desk-marked .desk-col-date { width: 6rem; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
@@ -5914,6 +5910,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   .desk-tag { flex: none; white-space: nowrap; }
   .desk-table thead, .desk-table .desk-col-date, .desk-table .desk-col-effort { display: none; }
   .desk-table, .desk-table tbody { display: block; table-layout: auto; }
+  /* With no headings here, a list no paper answers has nothing to draw. */
+  .desk-table.is-empty { display: none; }
   .desk-table tr { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--line); }
   .desk-table tbody tr:last-child { border-bottom: 0; }
   .desk-table td { display: block; height: auto; border: 0; }

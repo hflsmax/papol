@@ -346,7 +346,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           <div className="desk-actions">{adding}</div>
         </div>
         {nook.papers.length > 0 && (
-          <table className="desk-table">
+          <table className={papers.length ? 'desk-table' : 'desk-table is-empty'}>
             <thead>
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
@@ -355,14 +355,6 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               </tr>
             </thead>
             <tbody>
-              {/* A filter no paper answers leaves one row, a dash in each column. */}
-              {papers.length === 0 && (
-                <tr className="desk-ghost" aria-hidden="true">
-                  <td className="desk-col-title">—</td>
-                  <td className="desk-col-effort">—</td>
-                  <td className="desk-col-date">—</td>
-                </tr>
-              )}
               {papers.map((paper) => (
                 <tr
                   key={paper.sha256}
