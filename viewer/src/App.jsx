@@ -2874,7 +2874,9 @@ export default function App() {
     const line = inkDug && !inkDigBeside && marginLines.find((l) => l.annotation === inkDug.uuid);
     if (line && marginOpen?.key !== line.key) openInMargin(line);
   });
-  useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid]);
+  // Each press counts, so a dig that was closed comes back when its paint
+  // is pressed again.
+  useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid, selectedInk?.at]);
 
   // A selected ink stroke offers to be removed, or to send the text under it
   // to a board. The text is worked out from the annotation's shape and the text
@@ -5568,6 +5570,8 @@ export default function App() {
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
                 startOpen={Boolean(inkDug) && inkDigBeside && marginOpen?.key !== inkDug.uuid}
                 beside={!projectView}
+                unseen={Boolean(inkDug)}
+                reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
                 actionsLabel="Paint actions"
                 actions={selectedStrokes[0]?.theirs ? [] : [

@@ -109,6 +109,20 @@ try {
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
   await browser.waitFor("[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig beside the picked paint' });
   check('alone, the margin stays folded', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  // Dug paint's bar leaves the spade out; closed, the dig comes back when
+  // the paint is pressed again.
+  const spade = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
+  check('dug paint shows no spade', spade === 'hidden', spade);
+  const mine = "[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))";
+  await browser.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); document.querySelector('.talk-card [aria-label^=\"Close\"], .talk-card .talk-close')?.click(); return true;");
+  await browser.waitFor(`!(${mine})`, { what: 'the dig to close' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor(mine, { what: 'the dig to come back on a second press' });
+  check('pressing the paint again brings its dig back', true);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000002'));
+  await browser.waitFor("document.querySelector('.ink-actions .talk-pin.is-empty')", { what: 'the bar of the reader\'s undug paint' });
+  const bare = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
+  check('paint nobody has dug keeps its spade', bare === 'visible', bare);
   await checks.settle();
 } finally {
   await browser.stop();

@@ -158,7 +158,7 @@ function plural(count, one, many) {
 // somewhere else already (the viewer's margin), `onPress` takes the press
 // instead of opening a card of the pin's own.
 export function TalkPin({
-  projectUuid, subject, label, summary, currentUser, onChanged, size = 'md', className = '', title, openOn = null, onPress = null, startOpen = false,
+  projectUuid, subject, label, summary, currentUser, onChanged, size = 'md', className = '', title, openOn = null, onPress = null, startOpen = false, reopen = null,
 }) {
   const [open, setOpen] = useState(Boolean(openOn) || startOpen);
   const [asked, setAsked] = useState(openOn);
@@ -173,6 +173,14 @@ export function TalkPin({
   const fresh = !local && Boolean(summary?.is_new);
 
   useEffect(() => { setLocal(null); }, [summary?.post_count, summary?.uuid]);
+  // `reopen` is a value that changes when the pin's thing is reached for
+  // again (a paint pressed once more): a card that was closed comes back.
+  const reopened = useRef(reopen);
+  useEffect(() => {
+    if (reopened.current === reopen) return;
+    reopened.current = reopen;
+    if (reopen != null && !onPress) setOpen(true);
+  }, [reopen, onPress]);
 
   const changed = useCallback((discussion, total) => {
     const next = discussion
