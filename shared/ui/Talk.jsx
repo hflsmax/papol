@@ -312,6 +312,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // the one that says what the dig is about.
 // With conversation the phase word sits on the dig's own line, after its date,
 // and dates name only the day (the time shows on hover).
+// With folded, the box that posts is the word Reply until pressed.
 // With tucked, the box that starts your dig and the box that posts are each
 // one thin line with a send button at its end, opening downward when pressed.
 // What a change leaves on the thing: how many digs and posts it holds, and
@@ -333,7 +334,7 @@ export function DigThread(props) {
 
 export function TalkCard({
   anchor, projectUuid, subject, label, dig = null, currentUser, onChanged, onClose, inline = false, askBeforeRemoving = true, focus = false, unread = 0, seekUnread = () => true,
-  single = false, conversation = false, tucked = false, only = false,
+  single = false, conversation = false, tucked = false, only = false, folded = false,
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
@@ -343,6 +344,7 @@ export function TalkCard({
   // Folded, the box that posts is a word, Reply, until it is pressed; it
   // folds away again when left empty. A page of many digs is not a page
   // of many boxes.
+  const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [spot, setSpot] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -683,12 +685,18 @@ export function TalkCard({
       </div>
 
       {error && <p className="talk-card-error" role="alert">{error}</p>}
-      {/* The box a reply in a thread is written in. */}
-      {discussion && (!personal || discussion.can_post) && (
+      {discussion && (!personal || discussion.can_post) && folded && !replying && (
+        <p className="talk-reply"><button type="button" onClick={() => setReplying(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1" /></svg>Reply
+        </button></p>
+      )}
+      {/* The box a reply in a thread is written in. Folded, it comes when
+          Reply is pressed and goes when it is left empty. */}
+      {discussion && (!personal || discussion.can_post) && (!folded || replying) && (
         <ThreadComposer
           key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}
           label={`Reply to ${whose} dig`} placeholder="Reply" sendLabel="Reply" filesNoun="A reply" mentionLabel="Mention someone"
-          autoFocus={!tucked && (!inline || focus)}
+          autoFocus={folded || (!tucked && (!inline || focus))} onLeft={folded ? (empty) => { if (empty) setReplying(false); } : null}
         />
       )}
     </section>
