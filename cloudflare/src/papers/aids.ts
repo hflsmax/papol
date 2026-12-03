@@ -37,7 +37,7 @@ export const KIND = "reading_aids";
 // The shape and the asking of the aids. Aids written by an earlier
 // version are not shown: they are kept under another name, and the paper
 // can have its aids prepared again.
-export const VERSION = 3;
+export const VERSION = 4;
 // The model that writes the aids. Its thinking adapts to the text; the
 // effort is said outright, since the model's own default is lower.
 export const MODEL = "claude-opus-5-5";
@@ -144,9 +144,9 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
 // `within`: the words around the phrase, when the page prints the phrase
 // more than once and the first is not the one meant.
 export interface Gloss { page: number; phrase: string; note: string; within?: string }
-export interface Place { page: number; phrase: string; why: string }
+export interface Place { page: number; phrase: string }
 export interface Picture { url: string; width: number; height: number; caption: string; source: string }
-export interface Card { id: string; title: string; body: string[]; places: Place[]; picture?: Picture }
+export interface Card { id: string; title: string; brief?: string; body: string[]; places: Place[]; picture?: Picture }
 export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[] }
 
 const SYSTEM = `You prepare reading aids for a general reader, shown inside a reading app. The reader is a capable adult who does not share the cultural and historical background the text takes for granted: they may come from another country, another language, another generation or another walk of life than the people the author wrote for. The text may be of any kind and any time: a story or novel, old or recent, an essay, a memoir, a speech, a piece of history or journalism. Such a reader gets stuck on two things: words and references they do not know, and customs, institutions or events that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the text, so each one is short, plain and exact, and there are no more of them than the text needs.
@@ -161,8 +161,9 @@ Gloss a word where the text first uses it in that sense, and again only if it re
 
 2. Context cards. A card is for a custom, institution, social rule, belief, event or piece of history that the reader must understand to see what is going on in a passage, and that a dictionary note cannot carry. A text has few of these: a short story may have three to eight, and a text that leans on nothing unfamiliar has none. Each card has:
 - a title: the name of the custom or background, a few words, such as "Cutting in";
+- a brief: one plain sentence, of at most thirty words, that says the whole of it. It is shown as a reminder where the text comes back to this background after the reader has read the card;
 - a body: two or three short paragraphs of plain explanation, written for someone who has never heard of it and may never have lived in that country or time. Facts only, as a careful historian would give them; say less if you are not sure;
-- places: every place in the text where a sentence depends on this background, in reading order. For each, the phrase or whole sentence that depends on it, quoted from the page, and "why": one to three sentences on what this background changes about that exact sentence, what the reader would otherwise miss there. "Why" is about this sentence in this passage, never a second general explanation;
+- places: every place in the text where a sentence depends on this background, in reading order. For each, the phrase or whole sentence that depends on it, quoted from the page. The body must be enough for the reader to see what the background changes at each of them;
 - wikipedia: the exact title of the English Wikipedia article about this custom or thing, only when you are confident such an article exists and that its lead picture would be a photograph or illustration of it from the time and place the text is about. Otherwise null.
 
 Rules for every phrase you mark, gloss or place:
@@ -191,17 +192,18 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "body", "places", "wikipedia"],
+        required: ["title", "brief", "body", "places", "wikipedia"],
         properties: {
           title: { type: "string" },
+          brief: { type: "string" },
           body: { type: "array", items: { type: "string" } },
           places: {
             type: "array",
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["page", "phrase", "why"],
-              properties: { page: { type: "integer" }, phrase: { type: "string" }, why: { type: "string" } },
+              required: ["page", "phrase"],
+              properties: { page: { type: "integer" }, phrase: { type: "string" } },
             },
           },
           wikipedia: { type: ["string", "null"] },
@@ -219,7 +221,7 @@ const userTurn = (pages: PageText[]): string => [
 
 interface Written {
   glosses?: { page?: unknown; phrase?: unknown; within?: unknown; note?: unknown }[];
-  cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown; why?: unknown }[]; wikipedia?: unknown }[];
+  cards?: { title?: unknown; brief?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown }[]; wikipedia?: unknown }[];
 }
 
 // What Claude answered, as the JSON the format asks for. Streamed, since
@@ -298,8 +300,7 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     const places: Place[] = [];
     for (const place of Array.isArray(card?.places) ? card.places : []) {
       const phrase = line(place?.phrase, 600);
-      const why = line(place?.why, 700);
-      if (why && prints(place?.page, phrase)) places.push({ page: place.page, phrase, why });
+      if (prints(place?.page, phrase)) places.push({ page: place.page, phrase });
     }
     if (!title || !body.length || !places.length) continue;
     places.sort((a, b) => a.page - b.page);
@@ -307,7 +308,8 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     for (let n = 2; ids.has(id); n += 1) id = `${slug(title)}-${n}`;
     ids.add(id);
     const wikipedia = line(card?.wikipedia, 200);
-    cards.push({ id, title, body, places, ...(wikipedia ? { wikipedia } : {}) });
+    const brief = line(card?.brief, 300);
+    cards.push({ id, title, ...(brief ? { brief } : {}), body, places, ...(wikipedia ? { wikipedia } : {}) });
   }
   return { glosses, cards };
 }

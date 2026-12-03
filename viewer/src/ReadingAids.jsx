@@ -35,6 +35,10 @@ const markStyle = (box) => ({ ...boxStyle(box), height: `${box.h * 114}%` });
 
 const cardOf = (aids, id) => aids.data.cards.find((card) => card.id === id) ?? null;
 
+// A card in a sentence, for where its custom comes up again: what Claude
+// wrote for that, or the explanation's first sentence.
+const briefOf = (card) => card?.brief || (card?.body?.[0] ?? '').match(/^.*?[.!?](?=\s|$)/)?.[0] || card?.body?.[0] || '';
+
 const sameCard = (card, page, context) => card && card.cardId === context.cardId && card.page === page && card.place === context.place;
 
 export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice = null, onFollowLink }) {
@@ -60,19 +64,22 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   }, [doc, pageNumber, aids, wanted]);
 
   // What is shown of them: glosses at either level that shows any; a
-  // context whole where its card is unread or was read here, and as a
-  // pointer back ("earlier") where it was read somewhere else.
+  // context whole (tint, strip) where its card is unread, was read here
+  // or is open here, and quietly ("earlier": an underline, a reminder in
+  // a sentence under the pointer) where the card was read somewhere else.
+  // Either way a press opens the card where the reader is.
   const marks = useMemo(() => {
     if (level === 'none') return [];
     const part = (mark) => !slice || (slice.part === 'head' ? mark.boxes[0].y < slice.cut : mark.boxes[0].y >= slice.cut);
     const glosses = found.glosses.map((gloss) => ({ ...gloss, kind: 'gloss' }));
     const contexts = level !== 'cards' ? [] : found.contexts.map((context) => {
       const where = read[context.cardId];
-      const earlier = Boolean(where) && !(where.page === pageNumber && where.place === context.place);
-      return { ...context, kind: earlier ? 'earlier' : 'context', title: cardOf(aids, context.cardId)?.title ?? '' };
+      const earlier = Boolean(where) && !(where.page === pageNumber && where.place === context.place) && !sameCard(card, pageNumber, context);
+      const its = cardOf(aids, context.cardId);
+      return { ...context, kind: earlier ? 'earlier' : 'context', title: its?.title ?? '', brief: briefOf(its), nth: context.place + 1, of: its?.places.length ?? 1 };
     });
     return [...contexts, ...glosses].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
-  }, [found, level, read, slice, aids, pageNumber]);
+  }, [found, level, read, slice, aids, pageNumber, card]);
 
   // A card opened from elsewhere (a way back to an earlier note) names
   // its place and not how far down the page it opens: this page says.
@@ -89,15 +96,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     if (sameCard(openCard.get(), pageNumber, context)) { openCard.set(null); return; }
     openCard.set({ cardId: context.cardId, page: pageNumber, place: context.place, cut: context.cut });
     markCardRead(aids.sha, context.cardId, { page: pageNumber, place: context.place });
-  };
-
-  // Back to where a card was read, with the card open there.
-  const goEarlier = (cardId) => {
-    const where = readCards(aids.sha)[cardId];
-    if (!where) return;
-    openNote.set(null);
-    openCard.set({ cardId, page: where.page, place: where.place, cut: null });
-    placeSpot(doc, aids.data, cardId, where.place).then((spot) => { if (spot) onFollowLink?.({ page: spot.page, y: spot.y }); }).catch(() => {});
   };
 
   const marksRef = useRef(marks);
@@ -138,7 +136,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (event.pointerType === 'touch' || event.buttons) return;
       if (event.target.closest?.('.aid-note')) { keep(); return; }
       const over = under(event);
-      if (over?.mark.kind === 'context') holder.dataset.overAid = 'context';
+      if (over && over.mark.kind !== 'gloss') holder.dataset.overAid = 'context';
       else delete holder.dataset.overAid;
       const showing = openNote.get();
       if (!over || over.mark.kind === 'context') {
@@ -160,7 +158,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (event.button !== 0 || !window.getSelection()?.isCollapsed) return;
       const over = under(event);
       if (!over) return;
-      if (over.mark.kind === 'context') { toggleRef.current(over.mark); return; }
+      if (over.mark.kind !== 'gloss') { toggleRef.current(over.mark); return; }
       const showing = openNote.get();
       const pinnedHere = showing?.pinned && showing.page === pageNumber && showing.key === over.mark.key;
       keep();
@@ -240,9 +238,9 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
               className="aid-key"
               style={boxStyle(mark.boxes[0])}
               data-aid-key={mark.key}
-              aria-label={mark.kind === 'gloss' ? mark.phrase : mark.kind === 'context' ? `Context: ${mark.title}` : `${mark.title}: see earlier note`}
+              aria-label={mark.kind === 'gloss' ? mark.phrase : `Context: ${mark.title}${mark.of > 1 ? `, ${mark.nth} of ${mark.of}` : ''}`}
               aria-describedby={shown?.key === mark.key ? noteId : undefined}
-              aria-expanded={mark.kind === 'context' ? open : undefined}
+              aria-expanded={mark.kind === 'gloss' ? undefined : open}
               onFocus={(event) => {
                 if (mark.kind === 'context' || !event.currentTarget.matches(':focus-visible')) return;
                 openNote.set({ page: pageNumber, key: mark.key, piece: 0, pinned: true });
@@ -253,8 +251,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
               }}
               onClick={(event) => {
                 event.stopPropagation();
-                if (mark.kind === 'context') toggleCard(mark);
-                else if (mark.kind === 'earlier') goEarlier(mark.cardId);
+                if (mark.kind !== 'gloss') toggleCard(mark);
                 else openNote.set(shown?.key === mark.key ? null : { page: pageNumber, key: mark.key, piece: 0, pinned: true });
               }}
             />
@@ -276,6 +273,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
               >
                 <span className="aid-strip-kind">Context</span>
                 <span className="aid-strip-title">{mark.title}</span>
+                {mark.of > 1 && <span className="aid-strip-count">{mark.nth}/{mark.of}</span>}
               </button>
             )}
           </React.Fragment>
@@ -297,14 +295,15 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         >
           {shown.kind === 'gloss' ? shown.note : (
             <>
-              See earlier note:{' '}
+              <strong className="aid-note-title">{shown.title}</strong>
+              {shown.brief}
               <button
                 type="button"
                 className="aid-note-link"
-                onClick={(event) => { event.stopPropagation(); goEarlier(shown.cardId); }}
+                onClick={(event) => { event.stopPropagation(); toggleCard(shown); }}
                 onBlur={() => { if (openNote.get()?.key === shown.key) openNote.set(null); }}
               >
-                {shown.title}
+                Open card
               </button>
             </>
           )}
@@ -318,9 +317,9 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
  * A context card, open under its paragraph. It lives in the lower half
  * of a page cut in two (AidedPage): its foot sits on the cut, and the
  * half below is moved down by its height, so nothing covers the passage
- * above. Always the same shape: a title, the explanation, the line on why
- * it matters here, sometimes a picture, Collapse, and the other scenes
- * that lean on the same custom.
+ * above. Always the same shape: a title, the explanation, sometimes a
+ * picture, Collapse, and a way to step through the other places that
+ * lean on the same background.
  */
 export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const card = cardOf(aids, slice.cardId);
@@ -350,13 +349,17 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [slice.cardId, slice.place]);
 
   if (!card || !place) return null;
-  const others = card.places.map((other, index) => ({ ...other, index })).filter((other) => other.index !== slice.place);
-  const goTo = (other) => {
-    placeSpot(doc, aids.data, card.id, other.index).then((spot) => {
+  // The other places the text leans on the same background, stepped
+  // through in reading order and round again, as a search is: the card
+  // goes with the reader and opens under each.
+  const count = card.places.length;
+  const step = (by) => {
+    const index = (slice.place + by + count) % count;
+    placeSpot(doc, aids.data, card.id, index).then((spot) => {
       if (!spot) return;
+      openNote.set(null);
+      openCard.set({ cardId: card.id, page: spot.page, place: index, cut: null });
       onFollowLink?.({ page: spot.page, y: spot.y });
-      // Which of the page's phrases it is: its own small note says.
-      openNote.set({ page: spot.page, key: spot.key, piece: 0, pinned: true });
     }).catch(() => {});
   };
   const titleId = `aid-card-${card.id}`;
@@ -397,17 +400,13 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
           </figure>
         )}
         {card.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
-        <p className="aid-card-why"><strong>Why it matters here</strong> {place.why}</p>
         <div className="aid-card-foot">
           <button type="button" className="aid-card-collapse" onClick={() => collapse(true)}>Collapse</button>
-          {others.length > 0 && (
-            <span className="aid-card-others">
-              <span className="aid-card-others-name">Also on</span>
-              {others.map((other) => (
-                <button key={other.index} type="button" className="aid-card-other" title={`Go to this scene on page ${other.page}`} onClick={() => goTo(other)}>
-                  page {other.page}
-                </button>
-              ))}
+          {count > 1 && (
+            <span className="aid-card-places" role="group" aria-label={`Places this comes up: ${slice.place + 1} of ${count}`}>
+              <button type="button" className="aid-card-step" aria-label="Previous place this comes up" title="Previous place this comes up" onClick={() => step(-1)}>‹</button>
+              <span className="aid-card-count" aria-hidden="true">{slice.place + 1} of {count} · page {place.page}</span>
+              <button type="button" className="aid-card-step" aria-label="Next place this comes up" title="Next place this comes up" onClick={() => step(1)}>›</button>
             </span>
           )}
         </div>

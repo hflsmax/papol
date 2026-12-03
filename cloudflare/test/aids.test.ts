@@ -33,13 +33,13 @@ const WRITTEN = {
       title: "Cutting in",
       body: ["At a dance a man without a partner could tap a dancing man on the shoulder and take over his partner.", "Girls were judged by how often it happened to them."],
       places: [
-        { page: 2, phrase: "a dozen men who had meant to cut in fell back", why: "The music stopped just as they stepped out, so they retreat." },
-        { page: 1, phrase: "No one had cut in on her all evening", why: "She has been left with one partner, which everyone can see." },
+        { page: 2, phrase: "a dozen men who had meant to cut in fell back" },
+        { page: 1, phrase: "No one had cut in on her all evening" },
       ],
       wikipedia: "Cutting in",
     },
     // Nothing of it is printed: the card is not kept.
-    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat", why: "No such words." }], wikipedia: null },
+    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat" }], wikipedia: null },
   ],
 };
 

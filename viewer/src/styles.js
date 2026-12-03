@@ -853,9 +853,10 @@ ${fileDropStyles}
 .aid-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .aid-mark { position: absolute; box-sizing: border-box; }
 /* A gloss: dotted, in the accent, heavy enough to be seen at a glance
-   down the page. A card already read keeps the fainter line. */
+   down the page. A context whose card was read elsewhere keeps its
+   underline and loses its tint. */
 .aid-mark.is-gloss { border-bottom: 2.5px dotted var(--aid-gloss); }
-.aid-mark.is-earlier { border-bottom: 1.5px dotted color-mix(in srgb, var(--aid-ink) 58%, transparent); }
+.aid-mark.is-earlier { border-bottom: 1.5px solid color-mix(in srgb, var(--aid-context) 70%, transparent); }
 .aid-mark.is-context {
   border-bottom: 1.5px solid var(--aid-context);
   border-radius: 2px 2px 0 0;
@@ -1007,14 +1008,7 @@ ${fileDropStyles}
 :root[data-pdf-pages='dark'] .aid-card-picture img { opacity: 0.88; }
 .aid-card-picture figcaption { margin-top: 3px; font-size: 0.68rem; line-height: 1.3; }
 .aid-card-picture a { color: var(--aid-ink-soft); }
-.aid-card .aid-card-why {
-  clear: both;
-  margin: 11px 0 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--aid-rule);
-}
-.aid-card-why strong { display: block; margin-bottom: 2px; color: var(--aid-context); font-size: 0.78rem; font-weight: 600; }
-.aid-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.aid-card-foot { clear: both; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; }
 .aid-card button, .aid-card button:hover:not(:disabled) {
   min-height: 0;
   padding: 3px 10px;
@@ -1029,8 +1023,12 @@ ${fileDropStyles}
 }
 .aid-card button:hover:not(:disabled) { border-color: var(--aid-context); }
 .aid-card button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.aid-card-others { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--aid-ink-soft); font-size: 0.78rem; }
-.aid-card .aid-card-other, .aid-card .aid-card-other:hover:not(:disabled) { padding: 2px 8px; }
+.aid-card-places { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--aid-ink-soft); font-size: 0.78rem; }
+.aid-card .aid-card-step, .aid-card .aid-card-step:hover:not(:disabled) { min-width: 26px; padding: 1px 6px 3px; font-size: 1rem; line-height: 1; }
+.aid-card-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aid-strip-count { margin-left: 6px; color: var(--aid-ink-soft); font-variant-numeric: tabular-nums; opacity: 0.8; }
+.aid-note-title { display: block; margin-bottom: 1px; color: var(--aid-context); font-size: 0.74rem; font-weight: 600; }
+.aid-note .aid-note-link, .aid-note .aid-note-link:hover:not(:disabled) { display: block; margin-top: 4px; }
 
 @media ${PHONE} {
   .aid-card { padding: 12px 5% 12px; font-size: 0.86rem; }
