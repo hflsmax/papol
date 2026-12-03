@@ -1178,7 +1178,6 @@ export default function App({ startupUser = null, startupError = null }) {
           message={deskDropNotice}
           opensViewer={mode === 'guest'}
           into={mode === 'signed-in' ? dropTarget() : null}
-          shelf={mode === 'signed-in' ? openShelf()?.name : null}
         />
         <CompatibilityGate />
         <SyncAttention onSignedOut={askToSignIn} onDetails={() => navigate('/profile')} />
@@ -1253,7 +1252,7 @@ export default function App({ startupUser = null, startupError = null }) {
   const askFeedback = () => setFeedbackRequest({ key: `manual:${Date.now()}`, content: '', reportError: false });
   return (
     <>
-      <DeskFileDropFeedback state={deskFileDrag} message={deskDropNotice} folders={mode === 'signed-in'} into={mode === 'signed-in' ? dropTarget() : null} shelf={mode === 'signed-in' ? openShelf()?.name : null} />
+      <DeskFileDropFeedback state={deskFileDrag} message={deskDropNotice} folders={mode === 'signed-in'} into={mode === 'signed-in' ? dropTarget() : null} />
       {adminMessageDialog}
       {macosDownloadBanner}
       {!onLanding && (

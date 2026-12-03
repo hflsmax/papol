@@ -468,8 +468,7 @@ const SHOTS = {
   // page load that brings the reader here.
   'drop-from-viewer': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "return fetch('/scripts/fixtures/attention.pdf').then((r) => r.blob()).then((bytes) => import('/@fs' + " + JSON.stringify(new URL('../../shared/droppedPapers.js', import.meta.url).pathname) + ").then((kept) => kept.handOverDroppedPdfs([new File([bytes], 'attention.pdf', { type: 'application/pdf' })]))).then(() => { location.reload(); return true; });", settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // A PDF held over, and dropped on, the window while a shelf that is not
-  // the default one is open: the feedback names the shelf, and the form
-  // opens with it chosen. On the web and in the Mac shell.
+  // the default one is open: the form opens with it chosen. On the web and in the Mac shell.
   'shelf-drop-over': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'shelf-drop-form': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
