@@ -6162,21 +6162,27 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 
-/* A paper's jacket keeps one scale of spaces: 8px between what belongs
-   together (a heading and its field, words and their reactions), 12px
-   between the parts of one thing (the tools and who keeps it, a dig and
-   what is said back), 16px on each side of the line between digs, and
-   24px between its sections. */
-.paper-jacket .paper-info > .nooks-row { margin: var(--space-3) 0 0; }
+/* A paper's jacket keeps one scale of spaces, each step for one kind of
+   nearness: 4px inside one thing said (its line, its words, its
+   reactions), 8px between things that belong together (a heading and its
+   field, a dig and what is said back, one reply and the next, the tools
+   and who keeps the paper), 12px on each side of the line between digs,
+   and 16px between sections. */
+.paper-jacket .paper-info > .nooks-row { margin: var(--space-2) 0 0; }
 .paper-jacket .paper-info > .inline-thought,
-.paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--space-5) 0 0; }
-.paper-jacket .paper-notes { margin-top: var(--space-5); }
+.paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--space-4) 0 0; }
+.paper-jacket .paper-notes { margin-top: var(--space-4); }
 .paper-jacket .paper-notes-unkept { padding-top: var(--space-4); }
 .paper-jacket .paper-notes > .summary-block { margin: 0; }
-.paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--space-5); }
-.paper-jacket .paper-dig > h4 { margin-bottom: var(--space-3); }
+.paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--space-4); }
+.paper-jacket .paper-dig > h4 { margin-bottom: var(--space-2); }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--space-1); }
-.paper-jacket .paper-dig .reactions { margin-top: var(--space-2); }
+.paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--space-1); }
+.paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
+.paper-jacket .paper-dig .reactions { margin-top: var(--space-1); }
+.paper-jacket .friend-digs { gap: var(--space-3); }
+.paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-3); }
+.paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--space-3); padding-top: var(--space-3); }
 /* A friend's dig on a paper's jacket: whose, where, then the dig itself. */
 .paper-friend-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
@@ -6202,8 +6208,8 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post-edit { gap: var(--space-2); margin-top: var(--space-1); }
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
-.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-3) 0 0 26px; }
-.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-3) 0 0 26px; }
+.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-2) 0 0 26px; }
+.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 0 0 26px; }
 .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .paper-dig .talk-reply button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
 .paper-dig .talk-reply button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
