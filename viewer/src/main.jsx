@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { followTheme } from '../../shared/theme.js';
+import { keepPageSteady } from '../../shared/steadyPage.js';
 import './configurePlatform.js';
 import '../../shared/desktopShell';
 import { startFeedbackTrail } from '../../shared/feedbackTrail.js';
@@ -14,6 +15,9 @@ import { styles } from './styles.js';
 
 // Light or dark, as chosen on this device, before anything is drawn.
 followTheme();
+
+// On iOS, no zoom into a field being typed in.
+keepPageSteady();
 
 // Every report says what its writer had just done.
 startFeedbackTrail('viewer');

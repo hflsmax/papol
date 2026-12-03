@@ -63,6 +63,26 @@ select {
   color: var(--ink);
 }
 
+/* On a touch screen a page is never wider than the screen. iOS zooms the
+   page in on a focused field whose words are under sixteen pixels, and
+   leaves it zoomed and loose from side to side; so there every field's
+   words are sixteen pixels at least: the small steps of the type scale
+   are one rem inside a field, whichever rule picks the step, and a field
+   that names no step takes one rem too. (A board's cards keep their own
+   sizes: they are scaled with the canvas.) And anything that still runs
+   past the screen's edge is cut there rather than scrolled to. */
+@media (pointer: coarse) {
+  html, body { overflow-x: hidden; overflow-x: clip; }
+  :is(input, textarea, select, [contenteditable]):not(.board-viewport *) {
+    --fs-2xs: 1rem;
+    --fs-xs: 1rem;
+    --fs-sm: 1rem;
+    --fs-md: 1rem;
+    --fs-base: 1rem;
+  }
+  :where(input, textarea, select, [contenteditable]):not(.board-viewport *) { font-size: 1rem; }
+}
+
 select {
   min-height: 36px;
   padding: 8px 34px 8px 10px;

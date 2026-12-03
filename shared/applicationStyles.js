@@ -5380,6 +5380,9 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 @media (max-width: 640px) {
   .project-tabs-row > .project-mark-all { padding: 6px; margin-right: calc(-1 * 6px); }
   .project-tabs-row { gap: var(--space-1); }
+  /* The row gives way to the page's width, so the tabs scroll in their own
+     line and never widen the page. */
+  .project-head > .project-tabs-row, .project-page > .project-tabs-row { min-width: 0; max-width: 100%; }
   .project-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .project-tabs .project-tab { flex: none; gap: 4px; padding: 5px 7px; }
   .project-mark-all-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -5476,7 +5479,7 @@ button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper
    it opens in place on a search of the member's nook. Each paper there is
    one press; PDFs from disk come in under it, one line each. */
 .project-paper-add { margin-bottom: var(--space-1); }
-.project-paper-adder { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--card); }
+.project-paper-adder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--card); }
 .project-paper-adder-head { display: flex; align-items: center; gap: var(--space-2); }
 .project-paper-search { font: var(--fs-base) var(--font-ui); }
 .project-paper-adder-note, .project-paper-adder-foot { margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
