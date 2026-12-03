@@ -5355,7 +5355,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-choice { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
 .project-manage-choice input { flex: none; margin: 3px 0 0; }
 .project-manage-choice strong { display: block; color: var(--ink); font-weight: 500; }
-.project-manage-choice-note { display: block; margin-top: 2px; color: var(--ink-soft); font-size: var(--fs-xs); }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 @media (max-width: 640px) {
   .project-manage-section { padding: var(--space-3) var(--space-4); }

@@ -742,8 +742,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
           />
           <span>
-            <strong>Show my private-shelf digs here</strong>
-            <span className="project-manage-choice-note">Your ink too. Your friends still won&rsquo;t see them.</span>
+            <strong>Show my private-shelf digs to people in the project</strong>
           </span>
         </label>
       </section>
@@ -806,6 +805,10 @@ const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['digs', 'Digs'], ['m
 function useView(projectUuid) {
   const key = `papol:project-view:${projectUuid}`;
   const [view, setView] = useState(() => {
+    // An address that names a view (the viewer's tip leads to #manage)
+    // opens on it.
+    const named = window.location.hash.slice(1);
+    if (VIEWS.some(([v]) => v === named)) return named;
     try { return sessionStorage.getItem(key) || 'papers'; } catch { return 'papers'; }
   });
   const choose = (next) => {

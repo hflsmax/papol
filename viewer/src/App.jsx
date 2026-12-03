@@ -23,7 +23,7 @@ import { identifierWithin } from '../../shared/identifiers.js';
 import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
 import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, whoMarked, withProject } from './project.js';
-import { listProjects, showPrivateShelf } from '../../shared/api/projects.js';
+import { listProjects } from '../../shared/api/projects.js';
 import { listShelves, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ThingBar from './ThingBar.jsx';
@@ -809,20 +809,6 @@ export default function App() {
     try {
       const shelves = await listShelves();
       setShelfChoices(shelves.filter((shelf) => Boolean(shelf.is_public) === wantPublic));
-    } catch (failure) {
-      setError(messageOf(failure));
-    } finally {
-      setMovingShelf(false);
-    }
-  };
-  // The reader's choice for this project: whether it reads what they
-  // write on papers they keep on a private shelf, this one among them.
-  const showProjectPrivateShelf = async (shows) => {
-    if (!projectView?.uuid) return;
-    setMovingShelf(true);
-    try {
-      const project = await showPrivateShelf(projectView.uuid, shows);
-      setProjectView((view) => (view ? { ...view, showsPrivateShelf: Boolean(project.shows_private_shelf) } : view));
     } catch (failure) {
       setError(messageOf(failure));
     } finally {
@@ -5095,10 +5081,9 @@ export default function App() {
                           Do not show again
                         </label>
                         <span className="pdf-viewer-tip-actions">
-                          {projectView.myShelf === 'private' && (
-                            <button type="button" onClick={() => showProjectPrivateShelf(!projectView.showsPrivateShelf)} disabled={movingShelf}>
-                              {projectView.showsPrivateShelf ? 'Stop showing them here' : 'Show my private-shelf digs here'}
-                            </button>
+                          {/* The choice itself is on the project's Manage tab. */}
+                          {projectView.myShelf === 'private' && projectView.showsPrivateShelf && (
+                            <button type="button" onClick={() => window.location.assign(appPath(`/project/${projectView.uuid}#manage`))}>Manage</button>
                           )}
                           {!(projectView.myShelf === 'private' && projectView.showsPrivateShelf) && (
                             <button type="button" onClick={chooseOtherShelf} disabled={movingShelf}>
