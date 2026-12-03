@@ -134,22 +134,23 @@ export function tagHint(text) {
   return tagsIn(text).length > 0 ? <p className="dig-tag-hint">Readers see your tags as plain text.</p> : null;
 }
 
-const WIDTH = 190;
-const ROW = 28;
+// As wide as its longest tag, within these, and a short row each.
+const WIDTH = 200;
+const ROW = 24;
 
 function TagList({ asking, on, onPick, onOver }) {
   const box = useRef(null);
   const { rect, tags } = asking;
   // Under the caret, or over it where the window ends first.
   const room = window.innerHeight - rect.bottom;
-  const tall = tags.length * ROW + 10;
+  const tall = tags.length * ROW + 8;
   const above = room < tall + 12 && rect.top > room;
   const left = Math.max(8, Math.min(rect.left - 12, window.innerWidth - WIDTH - 8));
   useEffect(() => { box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [on]);
   return (
     <ul
       ref={box} className="mention-list is-tags" role="listbox" aria-label="Your tags"
-      style={{ left, width: WIDTH, ...(above ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }) }}
+      style={{ left, maxWidth: WIDTH, ...(above ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }) }}
       // A press on the list must not take the caret out of the box.
       onMouseDown={(event) => event.preventDefault()}
     >
@@ -158,7 +159,8 @@ function TagList({ asking, on, onPick, onOver }) {
           key={tag.key} role="option" aria-selected={at === on} className={`${at === on ? 'is-on' : ''}${tag.fresh ? ' is-fresh' : ''}`}
           onMouseEnter={() => onOver(at)} onClick={() => onPick(tag)}
         >
-          <span className="mention-list-name">#{tag.fresh ? tag.name : tag.name.replace(/\s+/g, '-')}</span>
+          {/* The mark stands a little apart from the word, as on a tag's chip. */}
+          <span className="mention-list-name"><span className="mention-list-hash" aria-hidden="true">#</span>{tag.fresh ? tag.name : tag.name.replace(/\s+/g, '-')}</span>
           {tag.fresh && <span className="mention-list-from">New tag</span>}
         </li>
       ))}

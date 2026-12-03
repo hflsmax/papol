@@ -784,9 +784,11 @@ button:disabled {
 .md .md-tag { text-decoration: none; }
 .md .md-tag:hover, .md .md-tag:focus-visible { color: var(--accent-strong); text-decoration: underline; }
 /* The writer's tags, offered under the caret: a small list, a tag a line. */
-.mention-list.is-tags { font-size: var(--fs-xs); }
-.mention-list.is-tags li { justify-content: space-between; min-height: 28px; padding: 2px 8px; }
+.mention-list.is-tags { width: max-content; min-width: 96px; padding: 3px; border-radius: var(--radius, 6px); font-size: var(--fs-xs); }
+.mention-list.is-tags li { justify-content: space-between; gap: 12px; min-height: 24px; padding: 1px 7px; border-radius: 4px; }
+@media (pointer: coarse) { .mention-list.is-tags li { min-height: 32px; } }
 .mention-list.is-tags .mention-list-name { flex: 0 1 auto; min-width: 0; color: var(--accent); font-weight: 500; }
+.mention-list.is-tags .mention-list-hash { margin-right: 5px; opacity: .7; }
 .mention-list.is-tags li.is-on .mention-list-name { color: var(--accent-strong); }
 .mention-list.is-tags .mention-list-from { flex: none; font-variant-numeric: tabular-nums; }
 .mention-list.is-tags li.is-fresh:not(:first-child) { margin-top: 3px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius, 6px) var(--radius, 6px); }
