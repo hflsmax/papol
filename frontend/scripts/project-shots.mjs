@@ -73,6 +73,8 @@ const DIG_AT = (box) => `const type = () => { const f = document.querySelector('
 const DIG_DROP = (box) => REPLY_DROP.replaceAll('.thread-jacket-reply', box);
 const DIG_STORED = (box) => REPLY_STORED.replaceAll('.thread-jacket-reply', box);
 const DIG_SEND = (box) => `const sendIt = () => { const b = document.querySelector('${box} .talk-send'); if (!(${DIG_STORED(box)}) || !b || b.disabled) return setTimeout(sendIt, 100); b.click(); }; sendIt();`;
+// Words typed in the nook's filter that no paper answers.
+const NO_MATCH = "const f = document.querySelector('.desk-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'zebrafish'); f.dispatchEvent(new Event('input', { bubbles: true })); return true;";
 const OPEN_THEN = (...steps) => `${OPEN_THREAD.replace('return true;', '')} ${steps.join(' ')} return true;`;
 const SHOTS = {
   // A reply in a thread, written as a thread is started: the box at rest
@@ -186,6 +188,10 @@ const SHOTS = {
   // A link in the app to such a path: the report, and the page stays put.
   'unknown-link': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "const a = document.createElement('a'); a.href = '/nowhere'; document.querySelector('.desk-title').append(a); a.click(); return true;", settled: "document.querySelector('[role=dialog]') && location.pathname === '/' && document.querySelector('.nook .desk-title')", size: wide },
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
+  // A filter that no paper answers: the list keeps its frame and headings,
+  // with no rows under them.
+  'nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table tbody tr')", size: wide },
+  'phone-nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table tbody tr')", size: phone },
   // My nook on a phone: the page from its top, and the whole of it down to
   // the shelves and boards under the papers.
   'phone-nook': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: phone },
