@@ -313,6 +313,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // With conversation the phase word sits on the dig's own line, after its date,
 // and dates name only the day (the time shows on hover).
 // With folded, the box that posts is the word Reply until pressed.
+// `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
 // With tucked, the box that starts your dig and the box that posts are each
 // one thin line with a send button at its end, opening downward when pressed.
@@ -335,7 +336,7 @@ export function DigThread(props) {
 
 export function TalkCard({
   anchor, projectUuid, subject, label, dig = null, currentUser, onChanged, onClose, inline = false, askBeforeRemoving = true, focus = false, unread = 0, seekUnread = () => true,
-  single = false, conversation = false, tucked = false, only = false, folded = false, about = null,
+  single = false, conversation = false, tucked = false, only = false, folded = false, about = null, prompt = 'Your dig',
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
@@ -647,7 +648,7 @@ export function TalkCard({
           <form className="talk-dig-new is-tucked" onSubmit={send}>
             <Face user={currentUser} />
             <MarkdownField
-              ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder="Your dig" aria-label="Your dig"
+              ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
@@ -659,7 +660,7 @@ export function TalkCard({
           <form className="talk-dig-new" onSubmit={send}>
             <Face user={currentUser} />
             <MarkdownField
-              ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder="Your dig" aria-label="Your dig"
+              ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />

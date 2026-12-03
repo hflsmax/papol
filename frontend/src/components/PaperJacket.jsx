@@ -573,7 +573,7 @@ export default function PaperJacket({
           : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
       <TalkCard
-        key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
+        key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null} prompt="Your dig on the whole paper"
         about={markDigs.length > 0 || friendDigs.length > 0 ? WHOLE_PAPER : null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
