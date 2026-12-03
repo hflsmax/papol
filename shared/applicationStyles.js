@@ -6173,9 +6173,9 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* A dig on the jacket, mine or a friend's, top to bottom: what it is about, the dig itself,
    then what was posted under it and the box that
    posts, both stepped in so they read as under the dig. */
-.friend-dig-focus { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--fs-sm)/1.4 var(--font-ui); }
-.friend-dig-focus-on { color: var(--ink); font-weight: 600; text-decoration: none; }
-a.friend-dig-focus-on { color: var(--accent); }
+.friend-dig-focus { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.friend-dig-focus::before { content: '·'; margin-right: 2px; color: var(--ink-faint); }
+a.friend-dig-focus-on { color: var(--accent); font-weight: 600; text-decoration: none; }
 a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset: 2px; }
 .friend-dig-focus-what { color: var(--ink-faint); }
 /* No tint and no box: a dig is its writer's line and words on the page,

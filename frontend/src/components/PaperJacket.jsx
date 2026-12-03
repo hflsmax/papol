@@ -50,28 +50,26 @@ function usePhone(query = '(max-width: 560px)') {
   return phone;
 }
 
-// What a friend's dig is about, at its head: the whole paper, or a place
-// in it. A place opens the paper on its page, as far down as the mark
-// sits; the mark itself is its writer's and is not drawn for anyone else.
+// What a dig is about, said on its own first line after who and when: the
+// whole paper, or a place in it. A place opens the paper on its page, as
+// far down as the mark sits; the mark itself is its writer's and is not
+// drawn for anyone else.
 function FriendDigFocus({ dig, paper }) {
   const { kind, page, down, annotation_kind: mark, annotation_uuid: markUuid } = dig.subject;
-  if (kind !== 'annotation' || !page) {
-    return <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>;
-  }
+  if (kind !== 'annotation' || !page) return WHOLE_PAPER;
   const what = mark === 'ink' ? 'painted text' : mark === 'clip' ? 'a clip' : 'an anchor';
   // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
   const place = appPath(dig.is_mine
     ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
     : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
   return (
-    <p className="friend-dig-focus">
-      <a className="friend-dig-focus-on" href={place} data-document>
-        On page {page}
-      </a>
+    <span className="friend-dig-focus">
+      <a className="friend-dig-focus-on" href={place} data-document>on page {page}</a>
       <span className="friend-dig-focus-what">at {what}</span>
-    </p>
+    </span>
   );
 }
+const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-dig-focus-what">on the whole paper</span></span>;
 
 export default function PaperJacket({
   paperSha256, currentUser, onBack, backHref, onSelectPaper, onChanged, onRead,
@@ -576,10 +574,9 @@ export default function PaperJacket({
             : 'Your friends can read this dig and post in it. Nobody else can. To keep it to yourself, add the paper to your nook and move it to a private shelf.'}>friends</span>
           : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
-      {/* With digs at places under it, the paper's own says what it is on, as each of them does. */}
-      {(markDigs.length > 0 || friendDigs.length > 0) && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
       <TalkCard
         key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
+        about={markDigs.length > 0 || friendDigs.length > 0 ? WHOLE_PAPER : null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
       {/* Then their digs at places in it: on their own anchors, painted
@@ -589,9 +586,8 @@ export default function PaperJacket({
         <ul className="friend-digs paper-mark-digs">
           {markDigs.map((dig) => (
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
-              <FriendDigFocus dig={dig} paper={paper} />
               <TalkCard
-                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -1465,9 +1461,8 @@ export default function PaperJacket({
                 {/* The dig's own first line already says whose it is and when,
                     so what stands over it is what it is about: the whole
                     paper, or a place in it, which opens the paper there. */}
-                <FriendDigFocus dig={dig} paper={paper} />
                 <TalkCard
-                  inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                  inline single conversation tucked folded only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>

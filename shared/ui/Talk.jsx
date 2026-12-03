@@ -313,6 +313,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // With conversation the phase word sits on the dig's own line, after its date,
 // and dates name only the day (the time shows on hover).
 // With folded, the box that posts is the word Reply until pressed.
+// `about` is drawn on the dig's own line, after its date: what the dig is on.
 // With tucked, the box that starts your dig and the box that posts are each
 // one thin line with a send button at its end, opening downward when pressed.
 // What a change leaves on the thing: how many digs and posts it holds, and
@@ -334,7 +335,7 @@ export function DigThread(props) {
 
 export function TalkCard({
   anchor, projectUuid, subject, label, dig = null, currentUser, onChanged, onClose, inline = false, askBeforeRemoving = true, focus = false, unread = 0, seekUnread = () => true,
-  single = false, conversation = false, tucked = false, only = false, folded = false,
+  single = false, conversation = false, tucked = false, only = false, folded = false, about = null,
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
@@ -673,7 +674,7 @@ export function TalkCard({
                 <Said
                   key={post.uuid} user={post.user} at={post.created_at} mine={post.is_mine} words={post.body}
                   files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT}
-                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={conversation && index === 0 ? picker : null}
+                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 && (about || conversation) ? <>{about}{conversation ? picker : null}</> : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
                   editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
                   removeLabel="Delete" onRemove={() => remove(post)}
