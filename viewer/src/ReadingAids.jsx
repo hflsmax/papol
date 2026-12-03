@@ -1,13 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   aidLevel, subscribeAidLevel, openNote, openCard, readCards, markCardRead, subscribeReadCards,
-  pageAids, placeSpot, markHolds,
+  pageAids, markHolds,
 } from './readingAids.js';
 
 /**
  * The reading aids on one page (readingAids.js): the marks under its
- * glossed words and context phrases, the strip that names a context's
- * card, and the one note showing.
+ * glossed words and context phrases, and the one note showing.
  *
  * Nothing here sits between the pointer and the words: the marks let it
  * through, and what is under it is found by where it is, as a citation
@@ -64,7 +63,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   }, [doc, pageNumber, aids, wanted]);
 
   // What is shown of them: glosses at either level that shows any; a
-  // context whole (tint, strip) where its card is unread, was read here
+  // context whole (tinted) where its card is unread, was read here
   // or is open here, and quietly ("earlier": an underline, a reminder in
   // a sentence under the pointer) where the card was read somewhere else.
   // Either way a press opens the card where the reader is.
@@ -76,7 +75,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       const where = read[context.cardId];
       const earlier = Boolean(where) && !(where.page === pageNumber && where.place === context.place) && !sameCard(card, pageNumber, context);
       const its = cardOf(aids, context.cardId);
-      return { ...context, kind: earlier ? 'earlier' : 'context', title: its?.title ?? '', brief: briefOf(its), nth: context.place + 1, of: its?.places.length ?? 1 };
+      return { ...context, kind: earlier ? 'earlier' : 'context', title: its?.title ?? '', brief: briefOf(its) };
     });
     return [...contexts, ...glosses].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
   }, [found, level, read, slice, aids, pageNumber, card]);
@@ -120,7 +119,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     const holder = holderRef.current;
     if (!holder || !marks.length || tool !== 'arrow') return undefined;
     const under = (event) => {
-      if (event.target.closest?.('.aid-note, .aid-strip, .aid-card, .paper-clip, .pin, .thing-bar')) return null;
+      if (event.target.closest?.('.aid-note, .aid-card, .paper-clip, .pin, .thing-bar')) return null;
       const box = holder.getBoundingClientRect();
       if (!box.width || !box.height) return null;
       const x = (event.clientX - box.left) / box.width;
@@ -238,7 +237,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
               className="aid-key"
               style={boxStyle(mark.boxes[0])}
               data-aid-key={mark.key}
-              aria-label={mark.kind === 'gloss' ? mark.phrase : `Context: ${mark.title}${mark.of > 1 ? `, ${mark.nth} of ${mark.of}` : ''}`}
+              aria-label={mark.kind === 'gloss' ? mark.phrase : `Context: ${mark.title}`}
               aria-describedby={shown?.key === mark.key ? noteId : undefined}
               aria-expanded={mark.kind === 'gloss' ? undefined : open}
               onFocus={(event) => {
@@ -255,27 +254,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
                 else openNote.set(shown?.key === mark.key ? null : { page: pageNumber, key: mark.key, piece: 0, pinned: true });
               }}
             />
-            {mark.kind === 'context' && (
-              <button
-                type="button"
-                tabIndex={-1}
-                className={`aid-strip${mark.strip.margin ? ' in-margin' : ''}${open ? ' is-open' : ''}`}
-                style={{
-                  left: `${mark.strip.x * 100}%`,
-                  top: `${mark.strip.y * 100}%`,
-                  height: `${mark.strip.h * 100}%`,
-                  maxWidth: `${mark.strip.room * 100}%`,
-                  '--line': mark.strip.h,
-                }}
-                title={`Context: ${mark.title}`}
-                aria-hidden="true"
-                onClick={(event) => { event.stopPropagation(); toggleCard(mark); }}
-              >
-                <span className="aid-strip-kind">Context</span>
-                <span className="aid-strip-title">{mark.title}</span>
-                {mark.of > 1 && <span className="aid-strip-count">{mark.nth}/{mark.of}</span>}
-              </button>
-            )}
           </React.Fragment>
         );
       })}
@@ -318,8 +296,8 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
  * of a page cut in two (AidedPage): its foot sits on the cut, and the
  * half below is moved down by its height, so nothing covers the passage
  * above. Always the same shape: a title, the explanation, sometimes a
- * picture, Collapse, and a way to step through the other places that
- * lean on the same background.
+ * picture. It is closed as it was opened, by a press on its phrase, or
+ * with Escape.
  */
 export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const card = cardOf(aids, slice.cardId);
@@ -349,19 +327,6 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [slice.cardId, slice.place]);
 
   if (!card || !place) return null;
-  // The other places the text leans on the same background, stepped
-  // through in reading order and round again, as a search is: the card
-  // goes with the reader and opens under each.
-  const count = card.places.length;
-  const step = (by) => {
-    const index = (slice.place + by + count) % count;
-    placeSpot(doc, aids.data, card.id, index).then((spot) => {
-      if (!spot) return;
-      openNote.set(null);
-      openCard.set({ cardId: card.id, page: spot.page, place: index, cut: null });
-      onFollowLink?.({ page: spot.page, y: spot.y });
-    }).catch(() => {});
-  };
   const titleId = `aid-card-${card.id}`;
 
   return (
@@ -400,16 +365,6 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
           </figure>
         )}
         {card.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
-        <div className="aid-card-foot">
-          <button type="button" className="aid-card-collapse" onClick={() => collapse(true)}>Collapse</button>
-          {count > 1 && (
-            <span className="aid-card-places" role="group" aria-label={`Places this comes up: ${slice.place + 1} of ${count}`}>
-              <button type="button" className="aid-card-step" aria-label="Previous place this comes up" title="Previous place this comes up" onClick={() => step(-1)}>‹</button>
-              <span className="aid-card-count" aria-hidden="true">{slice.place + 1} of {count} · page {place.page}</span>
-              <button type="button" className="aid-card-step" aria-label="Next place this comes up" title="Next place this comes up" onClick={() => step(1)}>›</button>
-            </span>
-          )}
-        </div>
       </div>
     </section>
   );

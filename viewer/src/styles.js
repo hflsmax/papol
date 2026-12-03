@@ -878,39 +878,6 @@ ${fileDropStyles}
 }
 .aid-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* The line that says a context has a card: at the end of its paragraph's
-   last line, in the room the line leaves, sized with the page's own type;
-   in the margin beside it where the line leaves none. */
-.aid-strip, .aid-strip:hover:not(:disabled) {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  box-sizing: border-box;
-  min-height: 0;
-  padding: 0 0.6em 0 0.5em;
-  border: 0;
-  border-left: 2px solid var(--aid-context);
-  border-radius: 0 3px 3px 0;
-  background: rgba(var(--aid-context-rgb), 0.1);
-  color: var(--aid-ink-soft);
-  font: clamp(9px, calc(var(--page-h, 900px) * var(--line, 0.014) * 0.62), 13px)/1 var(--font-ui);
-  white-space: nowrap;
-  box-shadow: none;
-  transform: none;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.aid-strip:hover:not(:disabled), .aid-strip.is-open, .aid-strip.is-open:hover:not(:disabled) {
-  background: rgba(var(--aid-context-rgb), 0.24);
-  color: var(--aid-ink);
-}
-.aid-strip-kind { color: var(--aid-context); font-weight: 600; }
-.aid-strip-kind::after { content: ':'; }
-.aid-strip-title { overflow: hidden; text-overflow: ellipsis; }
-.aid-strip.in-margin .aid-strip-kind::after { content: none; }
-.aid-strip.in-margin .aid-strip-title { display: none; }
-
 /* A gloss's note: beside its word, over the page, moving nothing. */
 .aid-note {
   position: absolute;
@@ -1008,25 +975,6 @@ ${fileDropStyles}
 :root[data-pdf-pages='dark'] .aid-card-picture img { opacity: 0.88; }
 .aid-card-picture figcaption { margin-top: 3px; font-size: 0.68rem; line-height: 1.3; }
 .aid-card-picture a { color: var(--aid-ink-soft); }
-.aid-card-foot { clear: both; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; }
-.aid-card button, .aid-card button:hover:not(:disabled) {
-  min-height: 0;
-  padding: 3px 10px;
-  border: 1px solid var(--aid-rule);
-  border-radius: 6px;
-  background: var(--aid-sheet);
-  color: var(--aid-ink);
-  font: 0.78rem/1.5 var(--font-ui);
-  box-shadow: none;
-  transform: none;
-  cursor: pointer;
-}
-.aid-card button:hover:not(:disabled) { border-color: var(--aid-context); }
-.aid-card button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.aid-card-places { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--aid-ink-soft); font-size: 0.78rem; }
-.aid-card .aid-card-step, .aid-card .aid-card-step:hover:not(:disabled) { min-width: 26px; padding: 1px 6px 3px; font-size: 1rem; line-height: 1; }
-.aid-card-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.aid-strip-count { margin-left: 6px; color: var(--aid-ink-soft); font-variant-numeric: tabular-nums; opacity: 0.8; }
 .aid-note-title { display: block; margin-bottom: 1px; color: var(--aid-context); font-size: 0.74rem; font-weight: 600; }
 .aid-note .aid-note-link, .aid-note .aid-note-link:hover:not(:disabled) { display: block; margin-top: 4px; }
 

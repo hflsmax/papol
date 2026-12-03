@@ -6,9 +6,9 @@
 // A gloss is a word or short phrase with a faint dotted underline; resting
 // the pointer on it, or tapping it, shows a plain note of what it means.
 // A context card explains a custom a sentence leans on: the phrase is
-// tinted and underlined, a quiet strip at the end of its paragraph names
-// the card, and pressing either opens the card under the paragraph, the
-// rest of the page moving down to make room (ReadingAids.jsx).
+// tinted and underlined, and pressing it opens the card under its
+// paragraph, the rest of the page moving down to make room
+// (ReadingAids.jsx).
 //
 // The reader chooses how much of this they see: nothing, glosses, or
 // glosses and cards. Kept on this device, as dark mode is, and followed
@@ -255,17 +255,12 @@ export async function paperText(doc) {
   return pages;
 }
 
-// Room for a strip's words at the end of a paragraph's last line, as a
-// fraction of the page's width; with less, the strip stands in the margin.
-const STRIP_ROOM = 0.24;
-
 /**
  * The aids printed on a page: each gloss and each place of a card, with
  * a box for every line its phrase covers. A context also carries `cut`,
- * how far down the page its paragraph ends (where its card opens), and
- * `strip`, where the line that names the card stands.
+ * how far down the page its paragraph ends (where its card opens).
  *   { glosses: [{ key, phrase, note, boxes }],
- *     contexts: [{ key, cardId, place, phrase, boxes, cut, strip: { x, y, h, room, margin } }] }
+ *     contexts: [{ key, cardId, place, phrase, boxes, cut }] }
  */
 export async function pageAids(doc, pageNumber, aids) {
   const glosses = (aids?.glosses || []).filter((gloss) => gloss.page === pageNumber);
@@ -285,7 +280,6 @@ export async function pageAids(doc, pageNumber, aids) {
     .filter((item) => typeof item?.str === 'string' && item.str.trim() && Array.isArray(item.transform))
     .map((item) => itemBox(item, viewport, 0, item.str.length)));
   const aspect = viewport.width / viewport.height;
-  const right = median(lines.map((line) => line.x + line.w));
 
   // A card's phrase first: a gloss never lies inside one.
   const taken = [];
@@ -303,12 +297,7 @@ export async function pageAids(doc, pageNumber, aids) {
     const next = lines[end + 1];
     const bottom = line.y + line.h;
     const cut = Math.min(1, next ? (bottom + next.y) / 2 : bottom + line.h * 0.5);
-    const gap = line.h / aspect * 0.8;
-    const inline = right - (line.x + line.w) - gap;
-    const strip = inline >= STRIP_ROOM
-      ? { x: line.x + line.w + gap, y: line.y, h: line.h, room: inline, margin: false }
-      : { x: right + gap * 0.6, y: line.y, h: line.h, room: Math.max(0, 1 - right - gap), margin: true };
-    contexts.push({ key: `c:${card.id}:${index}`, cardId: card.id, place: index, phrase: place.phrase, boxes, cut, strip });
+    contexts.push({ key: `c:${card.id}:${index}`, cardId: card.id, place: index, phrase: place.phrase, boxes, cut });
   }
   const found = [];
   glosses.forEach((gloss, index) => {
