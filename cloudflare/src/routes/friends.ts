@@ -78,6 +78,15 @@ export async function areFriends(env: Env, a: string, b: string): Promise<boolea
   return (await between(env, a, b))?.state === "friends";
 }
 
+// Whether the Lounge marks for this user what someone does there now: it
+// does once they have opened it (room.ts counts news from that visit).
+// What the Lounge marks is not also said in the inbox: the caller, who
+// knows the thing is a row of this user's Lounge, writes no line there.
+// Before the first visit nothing in the room is new, so the inbox says it.
+export function loungeMarks(them: Row): boolean {
+  return Boolean(them.room_seen_at);
+}
+
 // One line in someone's inbox that is more than its words: what it is,
 // who it is from and where it leads.
 export function notice(env: Env, userUuid: string, content: string, kind: string, actor: User, link: string, at = now(), uuid = newUuid()): D1PreparedStatement {
