@@ -6182,14 +6182,13 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post { padding: 10px 14px 12px; }
 .paper-dig .talk-card.is-conversation .talk-post:first-child:hover { background: var(--accent-soft); }
 .paper-dig .talk-card.is-conversation .talk-post-body { font-size: var(--fs-md); }
-.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-3) 14px 0 36px; padding: 0; border-radius: 0; background: none; }
 .paper-dig .talk-card.is-conversation .talk-post-edit { gap: var(--space-2); margin-top: var(--space-1); }
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
-.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 14px 0 36px; }
-.paper-dig .talk-reply button { min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--accent); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
-.paper-dig .talk-reply button:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
-.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-3) 14px var(--space-2) 36px; }
+/* What is said back hangs from the dig on one rule, and the box that
+   replies ends it: the Lounge's own, at rest until pressed. */
+.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: 0 0 0 14px; padding: var(--space-3) 14px 0 20px; border-left: 2px solid var(--line); border-radius: 0; background: none; }
+.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-3) 0 0 36px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
   .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }

@@ -578,7 +578,7 @@ export default function PaperJacket({
       {/* With digs at places under it, the paper's own says what it is on, as each of them does. */}
       {markDigs.length > 0 && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
       <TalkCard
-        key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
+        key={paper.sha256} inline single conversation tucked dig="mine" projectUuid={null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
       {/* Then their digs at places in it: on their own anchors, painted
@@ -590,7 +590,7 @@ export default function PaperJacket({
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
               <FriendDigFocus dig={dig} paper={paper} />
               <TalkCard
-                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                inline single conversation tucked only projectUuid={null} dig={dig.uuid}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -1464,7 +1464,7 @@ export default function PaperJacket({
                     paper, or a place in it, which opens the paper there. */}
                 <FriendDigFocus dig={dig} paper={paper} />
                 <TalkCard
-                  inline single conversation tucked folded only projectUuid={null} dig={dig.uuid}
+                  inline single conversation tucked only projectUuid={null} dig={dig.uuid}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>
