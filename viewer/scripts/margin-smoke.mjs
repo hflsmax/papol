@@ -105,6 +105,65 @@ try {
       .map((rule) => rule.selectorText || '').filter((s) => /:has\\([^)]*:empty/.test(s));`);
   check('no rule hides or shows by :has(:empty)', leaning.length === 0, leaning.join(' | '));
 
+  // Paint that has been dug brings its dig up when it is picked; paint
+  // nobody has dug shows its bar alone.
+  const press = (uuid) => `
+    const el = document.querySelector('[data-ink="${uuid}"] .ink-grab');
+    const box = el.getBoundingClientRect();
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
+    el.dispatchEvent(new PointerEvent('pointerdown', at));
+    el.dispatchEvent(new PointerEvent('pointerup', at));
+    el.dispatchEvent(new MouseEvent('click', at));
+    return true;`;
+  await browser.navigate(`${origin}/viewer/?pdf=${PAPER}&project=${PROJECT}`);
+  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelectorAll('.dig-margin-face').length > 2`,
+    { timeout: 60_000, what: 'the paint and the margin faces' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000004'));
+  await browser.waitFor("document.querySelector('.ink-actions')", { what: 'the bar of paint nobody has dug' });
+  await new Promise((done) => setTimeout(done, 500));
+  check('paint nobody has dug opens no dig', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
+  await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig on the picked paint to open' });
+  const opened = await browser.evaluate("return document.querySelector('.dig-margin-card').textContent;");
+  check('picking dug paint opens its dig', opened.includes('3.5 days on eight GPUs'), opened);
+
+  // Reading alone, the dig on picked paint comes up beside the paint, as
+  // the card of its bar's pin, and the margin stays folded.
+  await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);
+  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`,
+    { timeout: 60_000, what: 'the paint and the margin faces, alone' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor("[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig beside the picked paint' });
+  check('alone, the margin stays folded', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  // Dug paint's bar leaves the spade out; closed, the dig comes back when
+  // the paint is pressed again.
+  const spade = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
+  check('dug paint shows no spade', spade === 'hidden', spade);
+  const mine = "[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))";
+  // The card has no close of its own: Escape closes it, and so does a
+  // press anywhere else.
+  check('the card has no close button', await browser.evaluate("return !document.querySelector('.talk-card .talk-card-close');"));
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.waitFor(`!(${mine})`, { what: 'the dig to close on Escape' });
+  check('Escape closes the dig', true);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor(mine, { what: 'the dig to come back' });
+  await browser.evaluate(`
+    const bar = document.querySelector('.viewer-bar, header, nav') ?? document.body;
+    const at = { clientX: 300, clientY: 20, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
+    const el = document.elementFromPoint(at.clientX, at.clientY);
+    el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('mousedown', at));
+    el.dispatchEvent(new PointerEvent('pointerup', at)); el.dispatchEvent(new MouseEvent('mouseup', at)); el.dispatchEvent(new MouseEvent('click', at));
+    return true;`);
+  await browser.waitFor(`!(${mine})`, { what: 'the dig to close on a press elsewhere' });
+  check('a press elsewhere closes the dig', true);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor(mine, { what: 'the dig to come back on a second press' });
+  check('pressing the paint again brings its dig back', true);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000002'));
+  await browser.waitFor("document.querySelector('.ink-actions .talk-pin.is-empty')", { what: 'the bar of the reader\'s undug paint' });
+  const bare = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
+  check('paint nobody has dug keeps its spade', bare === 'visible', bare);
   await checks.settle();
 } finally {
   await browser.stop();

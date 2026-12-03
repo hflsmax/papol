@@ -122,6 +122,9 @@ ${fileDropStyles}
 .thing-dig { display: inline-grid; min-width: 32px; height: 32px; padding: 0 2px; place-items: center; box-sizing: border-box; }
 .thing-dig .talk-pin { padding: 0 4px; }
 .thing-dig .talk-pin.is-empty { opacity: 1; }
+/* Paint that has been dug opens its dig when picked, so its bar leaves the
+   spade out: kept, unseen, at the bar's foot for the card to stand by. */
+.thing-dig.is-unseen { position: absolute; left: 50%; bottom: 0; width: 0; min-width: 0; height: 0; padding: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 /* The bar is for acting on the thing, not counting what is written on it. */
 .thing-dig .talk-count { display: none; }
 /* Over a clip, above its top edge at its right. */

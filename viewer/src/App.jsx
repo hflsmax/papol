@@ -353,6 +353,11 @@ const TOOL_KEYS = Object.fromEntries(TOOLS.map((t) => [t.key, t.id]));
 
 const clampScale = (v) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, v));
 
+// A picked stroke's bar stands this far clear of the pointer that picked
+// it, and is at most twice this wide.
+const INK_BAR_REACH = 10;
+const INK_BAR_HALF = 84;
+
 // A page should not rerender merely because App produced a fresh closure.
 // The wrapper stays stable while always invoking the newest implementation,
 // which lets memoized PdfPages respond only to data that actually changed.
@@ -2853,6 +2858,25 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
+  // Paint that has been dug brings its dig up when it is picked, as a
+  // press on its pin would. Reading alone, the dig is the reader's own and
+  // comes up beside the paint, as the card of its bar's pin, where they
+  // are looking; so it does on a phone, which has no margin. With a
+  // project on it opens in the margin, among the faces of who wrote what.
+  // Paint nobody has dug only shows its bar. A link's landing has opened
+  // the dig it asked for already, and that one is left be.
+  const inkDigBeside = !projectView || !withMargin;
+  const inkDug = useMemo(
+    () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
+    [selectedStrokes, digView?.digs],
+  );
+  const openPickedInk = useEvent(() => {
+    const line = inkDug && !inkDigBeside && marginLines.find((l) => l.annotation === inkDug.uuid);
+    if (line && marginOpen?.key !== line.key) openInMargin(line);
+  });
+  // Each press counts, so a dig that was closed comes back when its paint
+  // is pressed again.
+  useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid, selectedInk?.at]);
 
   // A selected ink stroke offers to be removed, or to send the text under it
   // to a board. The text is worked out from the annotation's shape and the text
@@ -2871,10 +2895,14 @@ export default function App() {
     const pageElement = (n) => scroller.querySelector(`.pdf-page[data-page="${n}"]`);
     const pageSize = (el) => ({ width: Number(el.dataset.pageWidth), height: Number(el.dataset.pageHeight) });
 
-    // Beside the end of the annotation: above it where there is room, as a
-    // selection's actions sit.
+    // Where the stroke was pressed, so the bar is under the hand: just
+    // above the pointer where there is room, else just below it. Picked
+    // out with no press (a link's landing), beside the end of the
+    // annotation, as a selection's actions sit.
+    const pressed = selectedInk?.at;
+    const pressedPage = pressed && pageElement(pressed.page);
     const last = selectedStrokes[selectedStrokes.length - 1];
-    const lastPage = pageElement(last.page);
+    const lastPage = pressedPage || pageElement(last.page);
     if (!lastPage) {
       setInkActions(null);
       return undefined;
@@ -2882,13 +2910,22 @@ export default function App() {
     const size = pageSize(lastPage);
     const pageBox = lastPage.getBoundingClientRect();
     const bounds = strokeBounds(last, size);
-    const right = pageBox.left + (bounds.right / size.width) * pageBox.width;
-    const top = pageBox.top + (bounds.top / size.height) * pageBox.height;
-    const bottom = pageBox.top + (bounds.bottom / size.height) * pageBox.height;
+    const right = pressedPage
+      ? pageBox.left + pressed.x * pageBox.width
+      : pageBox.left + (bounds.right / size.width) * pageBox.width;
+    const top = pressedPage
+      ? pageBox.top + (1 - pressed.y) * pageBox.height - INK_BAR_REACH
+      : pageBox.top + (bounds.top / size.height) * pageBox.height;
+    const bottom = pressedPage
+      ? pageBox.top + (1 - pressed.y) * pageBox.height + INK_BAR_REACH
+      : pageBox.top + (bounds.bottom / size.height) * pageBox.height;
     const scrollerBox = scroller.getBoundingClientRect();
     const above = top - 48;
+    // The bar is centred on its place; a pressed one is kept whole in the
+    // window.
+    const edge = pressedPage ? INK_BAR_HALF : 22;
     const position = {
-      left: Math.max(22, Math.min(window.innerWidth - 22, right)) - scrollerBox.left + scroller.scrollLeft,
+      left: Math.max(edge, Math.min(window.innerWidth - edge, right)) - scrollerBox.left + scroller.scrollLeft,
       top: (above >= 8 ? above : Math.min(window.innerHeight - 44, bottom + 8)) - scrollerBox.top + scroller.scrollTop,
     };
     setInkActions({ ...position, text: null, bands: [] });
@@ -4404,9 +4441,12 @@ export default function App() {
   const pageSelectAnchor = useEvent(pointAtAnchor);
   const pageMoveAnchor = useEvent(moveAnchor);
   const pageDrawStroke = useEvent(drawStroke);
-  const pageSelectInk = useEvent((stroke) => setSelectedInk(stroke ? {
+  // `at` is where on its page the stroke was pressed, which is where its
+  // bar goes.
+  const pageSelectInk = useEvent((stroke, at = null) => setSelectedInk(stroke ? {
     uuid: stroke.uuid,
     groupUuid: stroke.group_uuid || null,
+    at,
   } : null));
   const pageHoverInk = useEvent((_page, objects) => {
     const wanted = new Set(objects);
@@ -5539,8 +5579,13 @@ export default function App() {
                   project on, its dig, and — the reader's own — sending
                   what is under it, or removing it. */}
               <ThingBar
+                key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
-                annotation={selectedStrokes[0] ?? {}}
+                annotation={inkDug ?? selectedStrokes[0] ?? {}}
+                startOpen={Boolean(inkDug) && inkDigBeside && marginOpen?.key !== inkDug.uuid}
+                beside={!projectView}
+                unseen={Boolean(inkDug)}
+                reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
                 actionsLabel="Paint actions"
                 actions={selectedStrokes[0]?.theirs ? [] : [

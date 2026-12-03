@@ -30,12 +30,12 @@ const drop = (x, y) => `document.querySelector('.pages').scrollTop = 0;
       return true;`;
 // A press on the page, as a hand makes it — pointer events on the
 // element — once the thing is brought to the middle of the view.
-const pick = (selector) => `
+const pick = (selector, across = 0.5) => `
   const el = document.querySelector('${selector}');
   el.scrollIntoView({ block: 'center' });
   return new Promise((done) => setTimeout(() => {
     const box = el.getBoundingClientRect();
-    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
+    const at = { clientX: box.left + box.width * ${across}, clientY: box.top + box.height / 2, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
     el.dispatchEvent(new PointerEvent('pointerdown', at));
     el.dispatchEvent(new PointerEvent('pointerup', at));
     el.dispatchEvent(new MouseEvent('click', at));
@@ -60,6 +60,30 @@ const SHOTS = {
   // No project on: each thing picked out, with the way to dig it.
   'yours-anchor': { path: alone, ready: `${painted} && document.querySelector('.pin')`, then: pick('.pin'), settled: '.thing-bar', size: wide },
   'yours-ink': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // Paint the reader has dug, picked out: its dig comes up with its bar,
+  // in the margin, or on a phone, which has none, as the pin's own card.
+  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
+  'yours-ink-dug-phone': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: { width: 390, height: 800 } },
+  // With the project on, another member's dug paint does the same.
+  'project-ink-dug': { path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // Paint pressed near its start: its bar comes up there, under the hand,
+  // not at the far end of the line. A red dot marks the press.
+  'yours-ink-pressed': {
+    path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`,
+    then: `${pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`, 0.2).replace('done(true);', `
+      const dot = document.createElement('div');
+      dot.style.cssText = 'position:fixed;z-index:99;width:10px;height:10px;margin:-5px;border-radius:50%;background:#e11;box-shadow:0 0 0 2px #fff;pointer-events:none;left:' + at.clientX + 'px;top:' + at.clientY + 'px';
+      document.body.append(dot);
+      done(true);`)}`,
+    settled: '.ink-actions', size: wide,
+  },
+  // Paint nobody has dug, its spade pressed: the dig to be written opens
+  // beside the paint.
+  'yours-ink-dig-new': {
+    path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`,
+    then: `${pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`).replace('done(true);', "setTimeout(() => { document.querySelector('.ink-actions .talk-pin').click(); done(true); }, 300);")}`,
+    settled: '.talk-card .talk-dig-new', size: wide,
+  },
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },

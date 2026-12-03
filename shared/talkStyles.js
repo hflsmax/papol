@@ -80,6 +80,12 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-card-top { flex: none; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) 8px var(--space-1) var(--space-4); }
 .talk-card-top .talk-card-subject { flex: 1 1 auto; min-width: 0; padding: 0; }
 .talk-card-top .dig-phase-pick { margin-top: -3px; }
+/* With no name the line is only the phase and the way to close, kept slim. */
+.talk-card-top.is-unnamed { align-items: center; justify-content: flex-end; padding-top: 6px; padding-bottom: 0; }
+.talk-card-top.is-unnamed :is(.dig-phase-pick, .talk-card-close) { margin-top: 0; }
+/* With no line at its head at all, the card keeps as much room over the
+   dig's first row as under its last. */
+.talk-card > .talk-card-body:first-child { padding-top: var(--space-1); }
 .talk-card-top .talk-card-close { margin-top: -5px; margin-right: -2px; }
 .talk-card-subject { flex: none; margin: 0; padding: var(--space-3) var(--space-4) var(--space-2); overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
