@@ -741,7 +741,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             type="checkbox" checked={Boolean(project.shows_private_shelf)}
             onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
           />
-          <strong>Show my private-shelf digs to people in the project</strong>
+          <strong>Let this project&rsquo;s members see my digs on papers in my private shelves</strong>
         </label>
       </section>
       {keeper && (
