@@ -1834,7 +1834,7 @@ function PdfPage({
   const startInkDrag = (e, stroke) => {
     if (readOnly || tool !== 'arrow' || e.button !== 0) return;
     e.stopPropagation();
-    onSelectInk(stroke);
+    onSelectInk(stroke, { page: pageNumber, ...anchorAt(e.clientX, e.clientY) });
     e.currentTarget.setPointerCapture(e.pointerId);
     inkDragRef.current = {
       uuid: stroke.uuid,
@@ -2398,7 +2398,7 @@ function PdfPage({
                       // Another member's stroke can be picked out, to see
                       // whose it is and dig into it, and not carried.
                       onPointerDown={stroke.theirs
-                        ? (e) => { if (e.button !== 0) return; e.stopPropagation(); onSelectInk(stroke); }
+                        ? (e) => { if (e.button !== 0) return; e.stopPropagation(); onSelectInk(stroke, { page: pageNumber, ...anchorAt(e.clientX, e.clientY) }); }
                         : (e) => startInkDrag(e, stroke)}
                       onPointerMove={stroke.theirs ? undefined : moveInkDrag}
                       onPointerUp={stroke.theirs ? undefined : endInkDrag}
