@@ -650,6 +650,37 @@ export const desktopStyles = `
   color: inherit;
 }
 
+/* Digs: the tags in the member's digs in one line over the list, and a
+   row per dig: its words, the tags in them tinted, then where it lives. */
+.desktop-dig-tags {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.desktop-dig-tags::-webkit-scrollbar {
+  display: none;
+}
+
+.desktop-dig-tags .desk-tag {
+  flex: none;
+  white-space: nowrap;
+}
+
+.desktop-row-title.desktop-dig-words {
+  font-weight: 400;
+  line-height: 1.4;
+  -webkit-line-clamp: 3;
+}
+
+.desktop-list:focus-within .desktop-row.selected .dig-row-tag {
+  color: inherit;
+}
+
 .desktop-row-tags > span + span {
   margin-left: var(--space-2);
 }

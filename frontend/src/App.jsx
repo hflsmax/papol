@@ -39,6 +39,8 @@ import {
   useDesktopShortcuts,
 } from './components/DesktopChrome';
 import { DesktopBrowser, useNook } from './components/DesktopDesk';
+import { useMyDigs } from './components/DigsPlace';
+import { forgetMyDigs } from '../../shared/api/projects.js';
 import { isBrowsing, lastShownListing, listingPath, rememberListing, resolveListing } from './desktopListings';
 import {
   FEATURE_STATES_TAKEN, MACOS_DOWNLOAD_BANNER_DISMISSED, isFeatureStateSet, setFeatureState,
@@ -164,7 +166,7 @@ const OTHER_APPLICATIONS = ['/boards/', '/viewer/'];
 
 // On the web every thing has one path (frontend/DESIGN.md, Navigation), and
 // a signed-in member sees these ones inside their nook, beside its rail.
-const NOOK_PAGES = new Set(['home', 'shelf', 'marked', 'board', 'project', 'paper']);
+const NOOK_PAGES = new Set(['home', 'shelf', 'marked', 'digs', 'board', 'project', 'paper']);
 
 // Where a PDF dropped on the window is taken in: the member's own nook,
 // whose papers it joins, straight into its upload (in the Mac app, All
@@ -700,8 +702,11 @@ export default function App({ startupUser = null, startupError = null }) {
     nookPath: listingPath(lastShownListing() || 'all'),
     roomNews,
   }) : [];
+  // Another member signed in: the digs kept for the last one are not theirs.
+  useEffect(() => { forgetMyDigs(); }, [user?.uuid]);
+  const myDigs = useMyDigs(DESKTOP && Boolean(user));
   const desktopGroups = desktopNavigation({
-    user, route, unreadCount, projects: myProjects, nook: nookState.nook, listing: desktopListing,
+    user, route, unreadCount, projects: myProjects, nook: nookState.nook, listing: desktopListing, digCount: myDigs.digs?.length ?? null,
     mode: loungeMode ? 'lounge' : 'nook', lounge, friends: friends?.friends ?? [], sent: friends?.sent_people ?? [], onPickLounge: pickLounge,
   });
   useDesktopShortcuts({ groups: desktopGroups, modes: desktopModeItems, onNavigate: navigate });
@@ -936,6 +941,7 @@ export default function App({ startupUser = null, startupError = null }) {
             onSelectBoard={(uuid) => navigate(uuid ? `/board/${uuid}` : '/')}
             shelf={route.page === 'shelf' ? route.uuid : route.shelf ?? null}
             marked={route.page === 'marked' || Boolean(route.marked)}
+            digs={route.page === 'digs'}
             board={route.page === 'board' ? route.uuid : route.page === 'paper' ? route.board ?? null : null}
             project={route.page === 'project' ? route.uuid : null}
             paper={route.page === 'paper' ? route.uuid : null}
@@ -1224,6 +1230,7 @@ export default function App({ startupUser = null, startupError = null }) {
               route={route}
               currentUser={user}
               nookState={nookState}
+              myDigs={myDigs}
               onNavigate={navigate}
               onOpenBoard={openBoardCanvas}
               onSyncRefresh={syncRefresh}

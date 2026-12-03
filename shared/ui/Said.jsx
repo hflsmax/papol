@@ -6,6 +6,7 @@ import ActionGlyph from './ActionGlyph.jsx';
 import Face from './Face.jsx';
 import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
+import { useDigTags } from './DigTagPicker.jsx';
 import { useMentions } from './MentionPicker.jsx';
 import PaperTitle from './PaperTitle.jsx';
 import { ReactionAdd, ReactionChips } from './Reactions.jsx';
@@ -102,10 +103,12 @@ function LinkCards({ links }) {
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
 // after the date (a dig's phase), `actionsLabel` names its buttons, and
-// `limit` is how long its words can be made.
+// `limit` is how long its words can be made. With `tagged` the words are a
+// dig's own, read by their writer: a "#word" in them is their tag, tinted,
+// leading to their digs that carry it, and offered while they reword.
 export function Said({
   user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react,
-  lead = null, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
+  lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
@@ -132,8 +135,8 @@ export function Said({
         )}
       </p>
       {lead}
-      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} />}
+      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} />
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
@@ -141,25 +144,34 @@ export function Said({
   );
 }
 
+// Where a tag in the writer's own dig leads: their digs that carry it.
+const digsTagPath = (key) => appPath(`/digs?tag=${encodeURIComponent(key)}`);
+
 // Words being reworded, in the box they are reworded in. Whoever they
 // name stays named while the name is there, and a friend is added with "@".
-function Rewording({ edit, label, people, mentions, limit }) {
+function Rewording({ edit, label, people, mentions, limit, tagged }) {
   const field = useRef(null);
   const naming = useMentions(field, people, mentions);
+  // A dig's own words reworded by their writer: "#" offers their tags.
+  const offered = useDigTags(field, tagged);
+  const tagging = tagged ? offered : null;
+  const look = () => { naming.look(); tagging?.look(); };
   return (
     <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>
       <MarkdownField
         ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
-        maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names}
-        onChange={(event) => { edit.change(event.target.value); naming.look(); }} onKeyUp={naming.look} onClick={naming.look}
+        maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names} tags={Boolean(tagging)}
+        onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look}
         onKeyDown={(event) => {
-          if (naming.keyDown(event)) return;
+          if (naming.keyDown(event) || tagging?.keyDown(event)) return;
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }
           if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
         }}
       />
       {naming.list}
+      {tagging?.list}
       <span className="talk-post-edit-foot">
+        {tagging?.hint(edit.body)}
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
       </span>

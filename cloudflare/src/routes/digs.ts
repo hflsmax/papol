@@ -445,6 +445,29 @@ export function digRoutes(router: Router) {
     return json(await digOut(env, made, project, me, member));
   });
 
+  // Every dig the reader wrote, newest first, for the Digs place of their
+  // nook: on a paper, on a mark of theirs, or on a card in a project they
+  // are in. A dig whose subject is gone is kept, unlisted, and comes back
+  // with it. Its tags are not kept apart: a tag is a "#word" in the dig's
+  // own words (shared/digTags.js), read from them wherever they are read.
+  // Theirs alone: nobody is answered about anyone else's digs here.
+  router.on("GET", "/api/my/digs", async ({ request, env }) => {
+    const me = await currentUser(request, env);
+    const { results } = await statement(env.DB,
+      `SELECT d.*, ${SUBJECT_COLUMNS}, pr.name AS project_name
+       FROM digs d ${SUBJECT_JOINS} LEFT JOIN projects pr ON pr.uuid = d.project_uuid
+       WHERE d.user_uuid = ?
+         AND (d.paper_sha256 IS NULL OR (p.sha256 IS NOT NULL AND p.deleted_at IS NULL))
+         AND (d.annotation_uuid IS NULL OR (an.uuid IS NOT NULL AND an.deleted_at IS NULL AND an.kind != 'note'))
+         AND (d.board_item_uuid IS NULL OR (bi.uuid IS NOT NULL AND bi.deleted_at IS NULL AND b.deleted_at IS NULL AND pr.deleted_at IS NULL
+           AND EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = d.project_uuid AND m.user_uuid = d.user_uuid)))
+       ORDER BY d.created_at DESC, d.uuid`, me.uuid).all<Row>();
+    return json(results.map((d) => ({
+      uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: d.edited_at,
+      subject: subjectOut(d), project: d.project_uuid ? { uuid: d.project_uuid, name: d.project_name } : null,
+    })));
+  });
+
   // A dig of one's own: where its pin leads, and writing it.
   router.on("GET", "/api/digs", async ({ request, env, url }) => {
     const me = await currentUser(request, env);

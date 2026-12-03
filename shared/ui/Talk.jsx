@@ -5,6 +5,7 @@ import {
 } from '../api/projects.js';
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
+import { useDigTags } from './DigTagPicker.jsx';
 import Face from './Face.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import PaperTitle from './PaperTitle.jsx';
@@ -362,6 +363,9 @@ export function TalkCard({
   const card = useRef(null);
   const list = useRef(null);
   const box = useRef(null);
+  // "#" in the box a dig is started in offers its writer's tags. The box
+  // that posts in a dig offers none: a tag is its writer's own.
+  const tagging = useDigTags(box);
   const onHome = topic.subject === subject;
   const personal = !projectUuid;
 
@@ -663,24 +667,28 @@ export function TalkCard({
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              onChange={(e) => setBody(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
+              tags onChange={(e) => { setBody(e.target.value); tagging.look(); }} onKeyUp={tagging.look} onClick={tagging.look}
+              onKeyDown={(e) => { if (tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <button type="submit" className="talk-send" disabled={busy || !body.trim()} aria-label="Dig" title="Dig (⌘↩)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
+            {tagging.list}
+            {tagging.hint(body)}
           </form>
         ) : writing ? (
           <form className="talk-dig-new" onSubmit={send}>
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              onChange={(e) => setBody(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
+              tags onChange={(e) => { setBody(e.target.value); tagging.look(); }} onKeyUp={tagging.look} onClick={tagging.look}
+              onKeyDown={(e) => { if (tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <span className="talk-dig-new-foot">
               <button type="submit" className="primary" disabled={busy || !body.trim()} title="Dig (⌘↩)">Dig</button>
             </span>
+            {tagging.list}
+            {tagging.hint(body)}
           </form>
         ) : posts.length === 0 ? null : (
           <>
@@ -688,7 +696,7 @@ export function TalkCard({
               {posts.map((post, index) => (
                 <Said
                   key={post.uuid} user={post.user} at={post.created_at} mine={post.is_mine} words={post.body}
-                  files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT}
+                  files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT} tagged={index === 0 && Boolean(post.is_mine)}
                   isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 && (about || conversation) ? <>{about}{conversation ? picker : null}</> : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
                   editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}

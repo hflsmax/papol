@@ -80,6 +80,13 @@ const DIG_SEND = (box) => `const sendIt = () => { const b = document.querySelect
 // Words typed in the nook's filter that no paper answers.
 const NO_MATCH = "const f = document.querySelector('.desk-search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'zebrafish'); f.dispatchEvent(new Event('input', { bubbles: true })); return true;";
 const OPEN_THEN = (...steps) => `${OPEN_THREAD.replace('return true;', '')} ${steps.join(' ')} return true;`;
+// A tag in a dig: the list of the member's tags under the caret; a tag
+// tinted in the box; and tags tinted in a dig as its writer reads it.
+// PAPOL_SHOTS_BEFORE=1 takes the same pictures of a Papol without tags.
+const BEFORE_TAGS = process.env.PAPOL_SHOTS_BEFORE === '1';
+const TAGS_SETTLED = BEFORE_TAGS ? "document.querySelector('.paper-dig .md-field').textContent.includes('#')" : "document.querySelectorAll('.mention-list.is-tags li').length > 2";
+const TAGS_WRITTEN = BEFORE_TAGS ? "document.querySelector('.paper-dig .md-field').textContent.includes('#todo')" : "document.querySelectorAll('.paper-dig .mdf-tag').length === 2 && document.querySelector('.dig-tag-hint')";
+const TAGS_READ = BEFORE_TAGS ? "document.querySelectorAll('#your-dig .talk-post').length === 3" : "document.querySelectorAll('#your-dig .md-tag').length === 5";
 const SHOTS = {
   // A reply in a thread, written as a thread is started: the box at rest
   // under the thread; opened, a friend asked for with "@"; the friend
@@ -191,6 +198,24 @@ const SHOTS = {
   'unknown-page': { path: '/nowhere?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('[role=dialog]') && location.pathname === '/'", size: wide },
   // A link in the app to such a path: the report, and the page stays put.
   'unknown-link': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "const a = document.createElement('a'); a.href = '/nowhere'; document.querySelector('.desk-title').append(a); a.click(); return true;", settled: "document.querySelector('[role=dialog]') && location.pathname === '/' && document.querySelector('.nook .desk-title')", size: wide },
+  // Digs: every dig the member wrote, gathered by the tags in them; narrowed
+  // to one tag; on a phone; and in the Mac app, a dig picked and its paper
+  // open beside the list.
+  digs: { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", size: wide },
+  'digs-tag': { path: '/digs?tag=loop-delay&shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words') && document.querySelector('.desk-tag.is-on')", size: wide },
+  'phone-digs': { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", then: "document.querySelector('.desk-digs').scrollIntoView(); return true;", size: phone },
+  'mac-digs': { path: '/digs?shell=desktop', ready: "document.querySelector('.desktop-dig-row')", then: `${PROD_CHROME} return true;`, size: wide },
+  'mac-digs-tag': { path: '/digs?tag=loop-delay&shell=desktop', ready: "document.querySelector('.desktop-dig-row')", then: `${NO_LESSON} ${PROD_CHROME} document.querySelector('.desktop-dig-row').click(); return true;`, settled: "document.querySelector('.desktop-detail-pane .md-tag') && document.querySelector('.desktop-dig-row.selected')", size: wide },
+  // A tag in a dig: "#" typed in the box a dig is written in offers the
+  // member's tags; one picked is tinted in the box, with the line that says
+  // readers see it as plain text; and the member's own digs on a paper's
+  // jacket, the tags in them tinted and leading to Digs.
+  'dig-tag-suggest': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-dig .talk-dig-new .md-field')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'center' }); const f = document.querySelector('.paper-dig .talk-dig-new .md-field'); f.focus(); document.execCommand('insertText', false, ${JSON.stringify(TYPED + ' #')}); return true;`, settled: TAGS_SETTLED, size: wide },
+  'dig-tag-written': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-dig .talk-dig-new .md-field')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'center' }); const f = document.querySelector('.paper-dig .talk-dig-new .md-field'); f.focus(); document.execCommand('insertText', false, ${JSON.stringify(TYPED + ' #loop-delay #todo')}); return true;`, settled: TAGS_WRITTEN, size: wide },
+  'phone-dig-tag-suggest': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-dig .talk-dig-new .md-field')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'center' }); const f = document.querySelector('.paper-dig .talk-dig-new .md-field'); f.focus(); document.execCommand('insertText', false, ${JSON.stringify(TYPED + ' #')}); return true;`, settled: TAGS_SETTLED, size: phone },
+  // My own dig reworded: "#" offers my tags there too, and the line under the box says who sees them.
+  'dig-tag-reword': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const go = () => { const e = document.querySelector('#your-dig .talk-post [aria-label=\"Edit\"]'); if (!e) return setTimeout(go, 100); e.click(); const type = () => { const f = document.querySelector('#your-dig .talk-post-edit .md-field'); if (!f) return setTimeout(type, 100); f.blur(); f.focus(); document.execCommand('insertText', false, ' #t'); }; type(); }; go(); return true;", settled: "document.querySelectorAll('.mention-list.is-tags li').length > 1 && document.querySelector('#your-dig .talk-post-edit .dig-tag-hint')", size: wide },
+  'jacket-dig-tags': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const show = () => { if (document.querySelectorAll('#your-dig .talk-post').length < 3) return setTimeout(show, 100); document.querySelector('#your-dig').scrollIntoView({ block: 'center' }); }; show(); return true;", settled: TAGS_READ, size: wide },
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
   // A filter that no paper answers: the list keeps its frame and headings,
   // with no rows under them.

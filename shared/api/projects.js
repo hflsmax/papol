@@ -166,7 +166,7 @@ export function findDigs(projectUuid, subject) {
 // Digging a subject: the member's own dig on it, with its text. With no
 // project, a personal dig.
 export function startDig(projectUuid, subject, text) {
-  return jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: subjectKey(subject), text });
+  return jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: subjectKey(subject), text }).finally(digsChanged);
 }
 
 // The reader's personal digs on a paper: pins by annotation, and the one on
@@ -182,12 +182,34 @@ export function markDigsOn(paperSha256) {
 
 // Its owner rewords a dig.
 export function editDig(uuid, text) {
-  return jsonRequest(`/digs/${uuid}`, 'PUT', { text });
+  return jsonRequest(`/digs/${uuid}`, 'PUT', { text }).finally(digsChanged);
 }
 
 // Its owner, or a keeper, removes a dig and all posted in it.
 export function removeDig(uuid) {
-  return request(`/digs/${uuid}`, { method: 'DELETE' });
+  return request(`/digs/${uuid}`, { method: 'DELETE' }).finally(digsChanged);
+}
+
+// Every dig the reader wrote, personal and in their projects, the newest
+// first, each with what it is on: the Digs place, and the tags in them.
+// Asked for once and kept until one of their digs is written, reworded or
+// removed.
+let mine = null;
+const watching = new Set();
+export function listMyDigs() {
+  mine ??= request('/my/digs').catch((err) => { mine = null; throw err; });
+  return mine;
+}
+// Another member signed in here: what was kept is not theirs.
+export function forgetMyDigs() { digsChanged(); }
+function digsChanged() {
+  mine = null;
+  watching.forEach((heard) => heard());
+}
+// Calls back whenever the reader's digs change here; answers with how to stop.
+export function onMyDigsChanged(heard) {
+  watching.add(heard);
+  return () => watching.delete(heard);
 }
 
 // Anyone in the project moves a dig from one phase to another.

@@ -125,6 +125,10 @@ test('what a member read in passing has a page, and a paper picked from it keeps
   assert.deepEqual(parseRoute(`/passing/paper/${NAME}`), { page: 'paper', uuid: NAME, marked: true });
 });
 
+test('the member\'s digs have a page', () => {
+  assert.deepEqual(parseRoute('/digs'), { page: 'digs' });
+});
+
 test('a shelf has a page of its own', () => {
   assert.deepEqual(parseRoute(`/shelf/${UUID}`), { page: 'shelf', uuid: UUID });
 });

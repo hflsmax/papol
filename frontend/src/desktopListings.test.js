@@ -11,12 +11,14 @@ test('writes each listing as the address the sidebar links to', () => {
   assert.equal(listingPath('all'), '/');
   assert.equal(listingPath('shelf:3'), '/?listing=shelf:3');
   assert.equal(listingPath('boards'), '/?listing=boards');
+  assert.equal(listingPath('digs'), '/digs');
 });
 
 test('reads the listing back from the address', () => {
   assert.equal(resolveListing({ page: 'home' }, user, { search: '?listing=tag:7' }), 'tag:7');
   assert.equal(resolveListing({ page: 'home' }, user), 'all');
   assert.equal(resolveListing({ page: 'nook', uuid: 1, section: 'boards' }, user), 'boards');
+  assert.equal(resolveListing({ page: 'digs' }, user), 'digs');
 });
 
 test('a paper keeps the list it was picked from', () => {
@@ -49,6 +51,7 @@ test('lists the nook newest first, narrowed by shelf or tag', () => {
   assert.deepEqual(ids(papersInListing('shelf:1', { nook })), ['c', 'a']);
   assert.deepEqual(ids(papersInListing('tag:9', { nook })), ['a']);
   assert.deepEqual(ids(papersInListing('boards', { nook })), []);
+  assert.deepEqual(ids(papersInListing('digs', { nook })), []);
 });
 
 test('a shelf that no longer exists lists the whole nook', () => {

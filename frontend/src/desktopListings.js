@@ -10,10 +10,12 @@ export const PAPER_DRAG_TYPE = 'application/x-papol-paper';
 
 const LISTING_KEY = 'papol.desktopListing';
 
-// Sources: 'all', 'shelf:<uuid>', 'tag:<uuid>' and 'boards', all of them
-// the user's own nook.
+// Sources: 'all', 'shelf:<uuid>', 'tag:<uuid>', 'boards' and 'digs', all of
+// them the user's own nook. Digs has a page of its own (/digs), where a
+// tag pressed in a dig leads.
 export function listingPath(listing) {
   if (listing === 'all') return '/';
+  if (listing === 'digs') return '/digs';
   return `/?listing=${listing}`;
 }
 
@@ -21,6 +23,7 @@ export function listingPath(listing) {
 // list it was picked from, so for a paper the list last shown stands in.
 export function resolveListing(route, user, { search = '', lastShown = null } = {}) {
   if (route.page === 'nook' && route.section === 'boards') return 'boards';
+  if (route.page === 'digs' && user) return 'digs';
   if (route.page === 'paper' && user) return lastShown || 'all';
   return new URLSearchParams(search).get('listing') || 'all';
 }
@@ -40,7 +43,7 @@ export function lastShownListing() {
 // paper sent to them opens as a plain page.
 export function isBrowsing(route, user) {
   if (!user) return false;
-  return route.page === 'paper' || route.page === 'home'
+  return route.page === 'paper' || route.page === 'home' || route.page === 'digs'
     || (route.page === 'nook' && route.uuid === user.uuid);
 }
 
@@ -57,7 +60,7 @@ export function tagOf(listing, nook) {
 // first among them and among the rest. A shelf or tag the nook no longer
 // has lists the whole nook rather than nothing.
 export function papersInListing(listing, { nook }) {
-  if (listing === 'boards') return [];
+  if (listing === 'boards' || listing === 'digs') return [];
   const shelf = shelfOf(listing, nook);
   const tag = tagOf(listing, nook);
   return (nook?.papers || [])

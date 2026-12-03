@@ -95,3 +95,28 @@ describe("a dig of one's own", () => {
     expect((await ok("GET", `/api/papers/${name}/digs`, { headers: ada.headers })).digs[anchor.uuid]).toMatchObject({ uuid: dig.uuid, digs: [{ uuid: dig.uuid, is_new: false }] });
   });
 });
+
+describe("the digs someone wrote", () => {
+  it("are listed for them alone, the newest first, each with what it is on", async () => {
+    const ada = await register(), grace = await register();
+    await paperWithCopy(ada, PAPER, "Alone", { shelfUuid: await defaultShelf(ada) });
+    expect(await ok("GET", "/api/my/digs", { headers: ada.headers })).toEqual([]);
+    const anchor = await ok("POST", `/api/papers/${name}/annotations`, { headers: ada.headers, json: { kind: "anchor", page: 3, body: { anchor: { x: 0.4, y: 0.25 } } } });
+    const onPaper = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${PAPER}`, text: "Worth rereading #thesis" } });
+    const onMark = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Lemma 2 again #todo" } });
+
+    const listed = await ok("GET", "/api/my/digs", { headers: ada.headers });
+    expect(listed.map((d: any) => d.uuid).sort()).toEqual([onPaper.uuid, onMark.uuid].sort());
+    // The words are the only record of a tag: they come as written.
+    expect(listed.find((d: any) => d.uuid === onMark.uuid)).toMatchObject({
+      text: "Lemma 2 again #todo", project: null,
+      subject: { kind: "annotation", annotation_uuid: anchor.uuid, paper_sha256: PAPER, paper_title: "Alone", page: 3 },
+    });
+    expect(listed.find((d: any) => d.uuid === onPaper.uuid)).toMatchObject({ subject: { kind: "paper", paper_sha256: PAPER, label: "Alone" } });
+    // Nobody else's list holds them, and a dig whose mark is gone leaves the list.
+    expect(await ok("GET", "/api/my/digs", { headers: grace.headers })).toEqual([]);
+    await call("DELETE", `/api/annotations/${anchor.uuid}`, { headers: ada.headers });
+    expect((await ok("GET", "/api/my/digs", { headers: ada.headers })).map((d: any) => d.uuid)).toEqual([onPaper.uuid]);
+    expect((await call("GET", "/api/my/digs")).status).toBe(401);
+  });
+});

@@ -76,14 +76,14 @@ function select(root, start, end = start) {
   sel.addRange(range);
 }
 
-const paint = (root, text, names) => {
-  root.innerHTML = `${styledMarkdown(text, names)}<br data-end="1">`;
+const paint = (root, text, names, tags) => {
+  root.innerHTML = `${styledMarkdown(text, names, { tags })}<br data-end="1">`;
   if (text) root.removeAttribute('data-empty');
   else root.setAttribute('data-empty', '');
 };
 
 const MarkdownField = forwardRef(function MarkdownField({
-  value = '', onChange, onKeyDown, onFocus, onBlur, onPointerDown, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, mentionNames, ...rest
+  value = '', onChange, onKeyDown, onFocus, onBlur, onPointerDown, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, mentionNames, tags = false, ...rest
 }, ref) {
   const box = useRef(null);
   const text = useRef(value);
@@ -94,7 +94,10 @@ const MarkdownField = forwardRef(function MarkdownField({
   const names = useRef(mentionNames);
   names.current = mentionNames;
   const namesKey = (mentionNames ?? []).join('\n');
-  const draw = (root, words) => paint(root, words, names.current);
+  // With `tags`, a "#word" is drawn as a tag: the box writes a dig's own words.
+  const tagged = useRef(tags);
+  tagged.current = tags;
+  const draw = (root, words) => paint(root, words, names.current, tagged.current);
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;

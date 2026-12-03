@@ -168,15 +168,29 @@ const digs = [
 // papers in their nook. One on the survey; none on the others.
 const PERSONAL_DIG = 'e1b2c3d4-0000-4000-8000-000000000050';
 const personal = [
-  { uuid: PERSONAL_DIG, subject: subject.paperSurvey, text: 'Read section 2 before the group meets: its taxonomy is the one we should use.\n\nThe table on page 14 compares every controller on the same bench; worth copying for the thesis.', created_at: daysAgo(4) },
+  { uuid: PERSONAL_DIG, subject: subject.paperSurvey, text: 'Read section 2 before the group meets: its taxonomy is the one we should use.\n\nThe table on page 14 compares every controller on the same bench; worth copying for the thesis. #thesis', created_at: daysAgo(4) },
 ];
 // The member's own digs at places in the survey: on two of their anchors.
 const markSubject = (n, page, down) => ({ key: `annotation:a9000000-0000-4000-8000-00000000001${n}`, kind: 'annotation', annotation_uuid: `a9000000-0000-4000-8000-00000000001${n}`, paper_sha256: P_SURVEY, paper_title: 'A survey of predictive control for telescopes', annotation_kind: 'anchor', page, down, user_uuid: ME, by: 'Dana Okafor', label: `An anchor on page ${page}` });
 const personalMarks = [
-  { uuid: 'e1b2c3d4-0000-4000-8000-000000000071', subject: markSubject(1, 6, 0.3), text: 'This is where the loop delay enters the model. Check it against our bench: we measured 1.3 frames, not one.', created_at: hoursAgo(5) },
-  { uuid: 'e1b2c3d4-0000-4000-8000-000000000072', subject: markSubject(2, 6, 0.7), text: 'The predictor here assumes frozen flow. Does it hold at our wind speeds?', created_at: hoursAgo(4) },
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000071', subject: markSubject(1, 6, 0.3), text: 'This is where the loop delay enters the model. Check it against our bench: we measured 1.3 frames, not one. #loop-delay #todo', created_at: hoursAgo(5) },
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000072', subject: markSubject(2, 6, 0.7), text: 'The predictor here assumes #frozen-flow. Does it hold at our wind speeds? #question', created_at: hoursAgo(4) },
 ];
 personal.push(...personalMarks);
+// Every dig the member wrote, as the Digs place lists them: the personal
+// ones above, more on marks in other papers, and theirs on a card in the
+// project. Some carry tags ("#word" in their words), some none.
+const elsewhere = (n, sha, title, page, text, at) => ({ uuid: `e1b2c3d4-0000-4000-8000-0000000000${n}`, subject: { key: `annotation:a9000000-0000-4000-8000-0000000000${n}`, kind: 'annotation', annotation_uuid: `a9000000-0000-4000-8000-0000000000${n}`, paper_sha256: sha, paper_title: title, annotation_kind: 'anchor', page, down: 0.4, user_uuid: ME, by: 'Dana Okafor', label: `An anchor on page ${page}` }, text, created_at: at });
+const myDigs = () => [
+  ...personal,
+  elsewhere(81, P_ERROR, 'Error dynamics in adaptive optics loops', 3, 'Their #loop-delay is half ours; section 4 needs rerunning with 1.3 frames before we tune anything.', daysAgo(1)),
+  elsewhere(82, P_ERROR, 'Error dynamics in adaptive optics loops', 8, 'Figure 6 is the only on-sky test. Keep this one for the write-up. #thesis', daysAgo(2)),
+  { uuid: DIG_CARD, subject: subject.card, text: 'Their few-shot result is why this card goes first. #question', created_at: daysAgo(2), project: { uuid: PROJECT, name: 'Adaptive optics control' } },
+  elsewhere(83, P_VIBES, 'Vibration rejection with learned disturbance models', 11, 'The disturbance model is fitted once per night. With a drifting #loop-delay that cannot be right; ask Farid how often they refit. #todo', daysAgo(6)),
+  elsewhere(84, P_PYRAMID, 'Pyramid wavefront sensing under strong scintillation', 2, 'Their gain calibration is the cleanest I have seen; nothing to chase here.', daysAgo(9)),
+  elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12)),
+].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, subject: d.subject, project: d.project ?? null }))
+  .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, phase: 'digging', can_moderate: false, posts: [] });
 
 const project = {
@@ -330,7 +344,7 @@ const leftSummary = () => {
 const FRIEND_DIG = 'e1b2c3d4-0000-4000-8000-000000000060';
 const friendDig = {
   uuid: FRIEND_DIG, created_at: hoursAgo(7), updated_at: hoursAgo(2), edited_at: null, project: null, subject: subject.paperSurvey, owner: ana, is_mine: false,
-  text: 'Section 4 undersells the pyramid sensor: the gain they quote is for a point source. I think the comparison flips for our extended guide star.',
+  text: 'Section 4 undersells the pyramid sensor: the gain they quote is for a point source. I think the comparison flips for our extended guide star. #pyramid',
   phase: 'digging', can_moderate: false, can_post: true, mentionable: [ana, ben], reactions: [reaction('💡', ['Ben Hall'])],
   posts: [{ ...post('f1000000-0000-4000-8000-000000000060', ben, 'It does flip. Table 3 in the Nakamura paper has the extended case.', hoursAgo(2), false), reactions: [reaction('👍', ['Ana Ruiz', 'Dana Okafor'], true)] }],
 };
@@ -678,6 +692,7 @@ function answer(method, path, search, sent = {}) {
     const mine = on.find((x) => x.is_mine)?.uuid ?? null;
     return { mine, digs: on, project: { uuid: PROJECT, name: project.name }, subject: on[0]?.subject ?? { key, kind: key.split(':')[0], label: 'A thing' } };
   }
+  if (path === '/my/digs') return myDigs();
   if (path === '/digs' && method === 'GET') {
     const key = search.get('subject');
     const on = personal.filter((x) => x.subject.key === key && !(undug.yes && x.subject.kind === 'paper'));
@@ -767,7 +782,9 @@ function answer(method, path, search, sent = {}) {
   if (path === '/files/upload-address') return { stored: true, file_path: `${'f'.repeat(64)}.pdf` };
   if (path === '/papers/lookup') return { doi: '10.48550/arXiv.1706.03762', title: 'Attention Is All You Need', authors: '["Ashish Vaswani","Noam Shazeer","Niki Parmar"]', journal: 'NeurIPS', year: 2017 };
   if (path === '/papers/uploaded') return { job: null, file_path: `${'f'.repeat(64)}.pdf`, sha256: 'f'.repeat(64) };
-  if (path === '/tags' || path === '/boards') return [];
+  // The member's paper tags: offered beside their dig tags when "#" is typed in a dig.
+  if (path === '/tags') return ['control', 'to cite', 'wavefront'].map((name, at) => ({ uuid: `ad00000${at}-0000-4000-8000-000000000001`, name }));
+  if (path === '/boards') return [];
   if (path === '/users') return [me, ana, ben, mia].map((u) => ({ ...u, paper_count: 2 }));
   if (path === '/shelves') return [SHELF, DRAWER];
   if (path.startsWith('/client-requirements') || path.startsWith('/compat')) return { ok: true };

@@ -17,6 +17,8 @@ import PaperUpload from './PaperUpload';
 import FolderImport from './FolderImport';
 import BoardCreateForm from './BoardCreateForm';
 import Glyph from './DesktopGlyph';
+import { DigTagChips, DigWords, digHome, digWhere, shownDigs, useAskedTag } from './DigsPlace';
+import { tagCounts } from '../../../shared/digTags.js';
 import { openDesktopDocumentWindow } from '../../../shared/desktopShell';
 import {
   nativeSyncInProgress, subscribeNativeData,
@@ -75,8 +77,14 @@ export function useNook(userUuid, refreshKey) {
   };
 }
 
+const written = (at) => {
+  const day = new Date(at);
+  if (Number.isNaN(day.getTime())) return '';
+  return day.toLocaleDateString('en', day.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' });
+};
+
 export function DesktopBrowser({
-  listing, route, currentUser, nookState, onNavigate, onOpenBoard, onSyncRefresh,
+  listing, route, currentUser, nookState, myDigs = { digs: null, error: null }, onNavigate, onOpenBoard, onSyncRefresh,
   incomingPaperFile, onIncomingPaperFileHandled, onReportableError,
   incomingPaperFolder = null, onIncomingPaperFolderHandled = () => {},
 }) {
@@ -88,9 +96,13 @@ export function DesktopBrowser({
   const [folderRequest, setFolderRequest] = useState(null);
   const [draggingSha256, setDraggingSha256] = useState(null);
   const [selectedBoardUuid, setSelectedBoardUuid] = useState(null);
+  // Digs: the member's own digs, narrowed by a tag in them; the one picked
+  // stays picked while what it is on is open beside the list.
+  const [selectedDigUuid, setSelectedDigUuid] = useState(null);
+  const [digTag, setDigTag] = useAskedTag({ kept: true });
   const listRef = useRef(null);
   const paperSha256 = route.page === 'paper' ? route.uuid : null;
-  const selectedKey = listing === 'boards' ? selectedBoardUuid : paperSha256;
+  const selectedKey = listing === 'boards' ? selectedBoardUuid : listing === 'digs' ? selectedDigUuid : paperSha256;
   const isSelected = (paper) => paperSha256 != null && paper.sha256 === paperSha256;
 
   useEffect(() => {
@@ -100,6 +112,7 @@ export function DesktopBrowser({
   useEffect(() => {
     setSearch('');
     if (listing !== 'boards') setSelectedBoardUuid(null);
+    if (listing !== 'digs') setSelectedDigUuid(null);
   }, [listing]);
   useEffect(() => { setComposer(null); }, [paperSha256, listing]);
   useEffect(() => {
@@ -129,7 +142,10 @@ export function DesktopBrowser({
   }, [shelf?.uuid, shelf?.name]);
   const tag = tagOf(listing, nook);
   const boardsView = listing === 'boards';
-  const loading = nook == null;
+  const digsView = listing === 'digs';
+  const loading = digsView ? myDigs.digs == null && !myDigs.error : nook == null;
+  const digs = digsView ? shownDigs(myDigs.digs, digTag, search) : [];
+  const digTags = digsView ? tagCounts(myDigs.digs ?? []) : [];
 
   const shownPapers = papersInListing(listing, { nook })
     .filter((paper) => matchesSearch(search, [paper.title, paper.authors, paper.journal]));
@@ -146,12 +162,12 @@ export function DesktopBrowser({
     if (selectedBoardUuid && nook && !selectedBoard) setSelectedBoardUuid(null);
   }, [nook, selectedBoard, selectedBoardUuid]);
 
-  const title = boardsView ? 'Boards' : shelf ? shelf.name : tag ? `#${tag.name}` : 'All papers';
-  const total = boardsView ? shownBoards.length : shownPapers.length;
+  const title = digsView ? 'Digs' : boardsView ? 'Boards' : shelf ? shelf.name : tag ? `#${tag.name}` : 'All papers';
+  const total = digsView ? digs.length : boardsView ? shownBoards.length : shownPapers.length;
   const canCompose = Boolean(nook);
   const listingHome = () => onNavigate(listingPath(listing));
   const moveSelection = (event) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (digsView || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
     const entries = boardsView ? shownBoards : shownPapers;
     if (event.target.closest?.('input, textarea') || entries.length === 0) return;
     event.preventDefault();
@@ -172,7 +188,9 @@ export function DesktopBrowser({
 
   let emptyList = null;
   if (loading) emptyList = <Working label="Loading…" />;
-  else if (total === 0 && search.trim()) emptyList = 'Nothing matches your search.';
+  else if (digsView && myDigs.digs == null) emptyList = `Your digs could not be read. ${myDigs.error}`;
+  else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = digsView ? 'No dig matches.' : 'Nothing matches your search.';
+  else if (digsView && total === 0) emptyList = 'Nothing yet. A dig you write on a paper, a mark or a card shows up here. Type # in one to tag it.';
   else if (total === 0 && syncing) {
     emptyList = boardsView
       ? 'Syncing your nook… Boards will appear here as they arrive.'
@@ -300,10 +318,10 @@ export function DesktopBrowser({
   } else {
     detail = (
       <div className="desktop-empty">
-        <Glyph name={boardsView ? 'boards' : 'document'} />
-        <strong>{boardsView ? 'No board selected' : 'No paper selected'}</strong>
+        <Glyph name={digsView ? 'digs' : boardsView ? 'boards' : 'document'} />
+        <strong>{digsView ? 'No dig selected' : boardsView ? 'No board selected' : 'No paper selected'}</strong>
         <span>
-          {boardsView
+          {digsView ? 'Choose a dig to open what it is on.' : boardsView
             ? 'Choose a board to see its details and continue where you left off.'
             : 'Choose a paper from the list.'}
         </span>
@@ -328,7 +346,7 @@ export function DesktopBrowser({
               aria-label={`Search ${title}`}
             />
           </label>
-          {canCompose && !boardsView && (
+          {canCompose && !boardsView && !digsView && (
             <button
               type="button"
               className="desktop-toolbar-button"
@@ -339,7 +357,7 @@ export function DesktopBrowser({
               <Glyph name="folder" />
             </button>
           )}
-          {canCompose && (
+          {canCompose && !digsView && (
             <button
               type="button"
               className="desktop-toolbar-button"
@@ -351,9 +369,40 @@ export function DesktopBrowser({
             </button>
           )}
         </header>
+        {digsView && digTags.length > 0 && <DigTagChips tags={digTags} tag={digTag} onPick={setDigTag} className="desktop-dig-tags" />}
         <div className="desktop-list" ref={listRef} onKeyDown={moveSelection}>
           {emptyList ? (
             <p className="desktop-list-empty">{emptyList}</p>
+          ) : digsView ? (
+            digs.map((dig) => {
+              const where = digWhere(dig);
+              const home = digHome(dig);
+              const onCard = dig.subject.kind === 'card';
+              const selected = selectedDigUuid === dig.uuid;
+              return (
+                <a
+                  key={dig.uuid}
+                  className={`desktop-row desktop-dig-row${selected ? ' selected' : ''}`}
+                  // A dig on a paper or a mark opens its paper beside the
+                  // list, where the dig is read; one on a card, its board.
+                  href={onCard ? home.href : appPath(`/paper/${paperName(dig.subject.paper_sha256)}`)}
+                  data-document={onCard ? '' : undefined}
+                  draggable="false"
+                  aria-current={selected ? 'true' : undefined}
+                  onClick={(event) => {
+                    setComposer(null);
+                    setSelectedDigUuid(dig.uuid);
+                    if (onCard) { event.preventDefault(); onOpenBoard(dig.subject.board_uuid); }
+                  }}
+                >
+                  <span className="desktop-row-body">
+                    <span className="desktop-row-title desktop-dig-words"><DigWords text={dig.text} /></span>
+                    <span className="desktop-row-meta">{[where.on, written(dig.created_at)].filter(Boolean).join(' · ')}</span>
+                    <span className="desktop-row-sub">{[where.name, dig.project?.name].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </a>
+              );
+            })
           ) : boardsView ? (
             shownBoards.map((board) => (
               <a

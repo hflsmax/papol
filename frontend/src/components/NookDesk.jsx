@@ -3,6 +3,7 @@ import { paperName } from '../../../shared/paperName.js';
 import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
+import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
 import { createProject } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
@@ -89,12 +90,15 @@ const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users
 // still chosen. Search and tags narrow what the main area shows. Every place
 // is a link the app follows without reloading; the papers stay mounted
 // behind whatever opens, so Back finds them filtered and scrolled as left.
-export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onManage, board: boardAsked = null, shelf: shelfAsked = null, marked: markedAsked = false, project = null, renderProject, paper = null, renderPaper, onOpenCanvas, onChanged, onOpenProject }) {
+export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onManage, board: boardAsked = null, shelf: shelfAsked = null, marked: markedAsked = false, digs: digsAsked = false, project = null, renderProject, paper = null, renderPaper, onOpenCanvas, onChanged, onOpenProject }) {
   const board = project ? null : boardAsked;
   const shelf = nook.shelves.some((s) => s.uuid === shelfAsked) ? shelfAsked : null;
   // Passing: what the member read or wrote on that is not in their nook.
   const marked = !project && !board && markedAsked;
   const markedPapers = nook.unkept ?? [];
+  // Digs: every dig the member wrote, gathered by the tags in them.
+  const digging = !project && !board && !marked && digsAsked;
+  const myDigs = useMyDigs();
   const [tag, setTag] = useState(null);
   const [search, setSearch] = useState('');
   // The column heads stick just under the filter bar, whose height changes
@@ -143,7 +147,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
 
   const chosen = shelfOf(shelf);
   // A paper brought in while a shelf is open starts on it (openShelf.js).
-  const shelfOpen = chosen && !(project || board || marked) ? chosen : null;
+  const shelfOpen = chosen && !(project || board || marked || digging) ? chosen : null;
   useEffect(() => {
     setOpenShelf(shelfOpen);
     return () => setOpenShelf(null);
@@ -199,7 +203,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             </div>
             <ul className="desk-rail-list">
               {[{ uuid: null, name: 'All papers', paper_count: nook.papers.length, is_public: true }, ...nook.shelves].map((s) => {
-                const on = !board && !project && !marked && shelf === s.uuid;
+                const on = !board && !project && !marked && !digging && shelf === s.uuid;
                 return (
                   <li key={s.uuid ?? 'all'}>
                     <a
@@ -236,6 +240,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   <span className="desk-count">{markedPapers.length}</span>
                 </a>
               </li>
+              {/* Nor a shelf: what the member wrote, wherever it lives. */}
+              <li><DigsRailRow on={digging} count={myDigs.digs?.length} /></li>
             </ul>
           </section>
 
@@ -324,8 +330,13 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           ) : <p className="desk-none">Nothing yet. A paper you read without adding it shows up here.</p>}
         </section>
       )}
-      <section ref={papersRef} className="desk-main" aria-labelledby="desk-papers" hidden={Boolean(project || paper || board || marked)}>
-        {!(project || paper || board || marked || reviewing) && (
+      {digging && (
+        <section className="desk-main desk-digs" aria-labelledby="desk-digs" hidden={Boolean(paper)}>
+          <DigsPlace digs={myDigs.digs} error={myDigs.error} bare={Boolean(paper || reviewing)} />
+        </section>
+      )}
+      <section ref={papersRef} className="desk-main" aria-labelledby="desk-papers" hidden={Boolean(project || paper || board || marked || digging)}>
+        {!(project || paper || board || marked || digging || reviewing) && (
           <InWay><h2 id="desk-papers" className="desk-main-title">{chosen ? chosen.name : 'Papers'}<span className="desk-count">{papers.length}</span></h2></InWay>
         )}
         <div ref={filterRef} className="desk-filter">
