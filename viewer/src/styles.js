@@ -807,10 +807,16 @@ ${fileDropStyles}
 }
 .viewer-bar .navigator-choices .navigator-aids-prepare,
 .viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) {
+  display: flex;
   align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  width: auto;
   min-height: 0;
   margin: 4px 8px 6px;
-  padding: 4px 10px;
+  padding: 6px 12px 5px;
+  line-height: 1.2;
+  text-align: center;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   background: var(--card);

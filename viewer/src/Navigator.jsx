@@ -894,7 +894,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   )}
                   {(aids.status === 'failed' || aids.can_prepare) && (
                     <button type="button" className="navigator-aids-prepare" onClick={() => onPrepareAids?.()}>
-                      {aids.status === 'failed' ? 'Try again' : 'Prepare aids for this paper'}
+                      {aids.status === 'failed' ? 'Try again' : 'Prepare aids'}
                     </button>
                   )}
                 </>
