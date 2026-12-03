@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Progress, Working } from '../../shared/ui/Waiting.js';
 import { formatBytes, formatProgressDetail, progressFraction } from '../../shared/waiting.js';
 import { uploadProgressView } from '../../shared/api/files.js';
@@ -79,6 +79,7 @@ import PaperDrop from './PaperDrop.jsx';
 import Navigator from './Navigator';
 import { DebugLegend } from './DebugLayer.jsx';
 import { createValueStore } from './valueStore';
+import { barHidden, subscribeBarHidden } from './barHidden.js';
 import { pageRenderQueue } from './pageRenderQueue';
 import {
   markViewerPerformance, observeViewerPerformanceMark, viewerOpeningTimings,
@@ -611,6 +612,24 @@ export default function App() {
   }, [wantedSelection]);
   const [paper, setPaper] = useState(null);
   const [doc, setDoc] = useState(null);
+  // The bar put away under its gear (barHidden.js), a notch left in its
+  // place. A pointer brings the bar back by resting on the notch, which the
+  // styles see to alone; `barPeek` is for a finger or a key, which press the
+  // notch and have the bar stay until something outside it is pressed.
+  const barAway = useSyncExternalStore(subscribeBarHidden, barHidden, () => false);
+  const [barPeek, setBarPeek] = useState(false);
+  const barDockRef = useRef(null);
+  useEffect(() => {
+    if (!barAway) setBarPeek(false);
+  }, [barAway]);
+  useEffect(() => {
+    if (!barPeek) return undefined;
+    const away = (event) => {
+      if (!barDockRef.current?.contains(event.target)) setBarPeek(false);
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [barPeek]);
   // Page 1 is already read to choose the initial zoom. Its unscaled size is
   // also a reliable shell for the rest of a normally uniform document, so
   // pages do not mount at zero height and then shove one another down while
@@ -4603,6 +4622,26 @@ export default function App() {
       <CompatibilityGate />
       <MacHandoffBar />
       <PaperDrop />
+      {/* The bar's place in the window. With the bar put away it has no
+          height, and holds the notch that brings the bar back over the
+          pages. */}
+      <div
+        ref={barDockRef}
+        className={`bar-dock${barAway ? ' away' : ''}${barAway && barPeek ? ' peek' : ''}`}
+      >
+      {barAway && (
+        <button
+          type="button"
+          className="bar-notch"
+          aria-label="Show the top bar"
+          aria-expanded={barPeek}
+          onClick={() => setBarPeek((was) => !was)}
+        >
+          <svg viewBox="0 0 16 6" aria-hidden="true">
+            <path d="m4 1.25 4 3.5 4-3.5" />
+          </svg>
+        </button>
+      )}
       <header
         className={`viewer-bar${projectView ? ' in-project' : ''}`}
         // Empty stretches of the bar move the window in Papol macOS;
@@ -5314,6 +5353,7 @@ export default function App() {
           </span>
         )}
       </header>
+      </div>
 
       {error && (
         <div className="error-bar">
