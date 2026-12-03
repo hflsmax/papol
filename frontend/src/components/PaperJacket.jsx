@@ -564,7 +564,8 @@ export default function PaperJacket({
   const yourDig = (
     <section className="paper-dig" id="your-dig" aria-labelledby="paper-dig-title">
       <h4 id="paper-dig-title">
-        {markDigs.length > 0 ? 'Your digs' : 'Your dig'}
+        {/* With friends' digs listed after mine, the one heading is over them all. */}
+        {friendDigs.length > 0 ? 'Digs' : markDigs.length > 0 ? 'Your digs' : 'Your dig'}
         {/* A dig goes where its paper goes: on a public shelf, or not
             in my nook at all (never added, or taken out), my friends
             can read it and post in it, and nobody else. Only a
@@ -576,7 +577,7 @@ export default function PaperJacket({
           : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
       {/* With digs at places under it, the paper's own says what it is on, as each of them does. */}
-      {markDigs.length > 0 && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
+      {(markDigs.length > 0 || friendDigs.length > 0) && <p className="friend-dig-focus"><span className="friend-dig-focus-on">On the whole paper</span></p>}
       <TalkCard
         key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
@@ -1455,7 +1456,9 @@ export default function PaperJacket({
       )}
       {friendDigs.length > 0 && (
         <section className="paper-dig paper-friend-digs" aria-labelledby="paper-friend-digs-title">
-          <h4 id="paper-friend-digs-title">Friends’ digs</h4>
+          {/* They follow mine as more of the same list: each dig's own
+              line says whose it is, so no heading is drawn over them. */}
+          <h4 id="paper-friend-digs-title" className="visually-hidden">Friends’ digs</h4>
           <ul className="friend-digs">
             {friendDigs.map((dig) => (
               <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">

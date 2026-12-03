@@ -6163,8 +6163,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 
 /* A friend's dig on a paper's jacket: whose, where, then the dig itself. */
-.paper-friend-digs { margin-top: var(--space-5); }
-.paper-friend-digs > h4 { margin-bottom: var(--space-2); }
+.paper-friend-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
 .friend-digs.paper-mark-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* The dig a link from the inbox named, for a moment. */
