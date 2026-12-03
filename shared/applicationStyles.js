@@ -6166,35 +6166,35 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-friend-digs { margin-top: var(--space-5); }
 .paper-friend-digs > h4 { margin-bottom: var(--space-2); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
-.friend-digs.paper-mark-digs { margin-top: var(--space-4); }
+.friend-digs.paper-mark-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* The dig a link from the inbox named, for a moment. */
 :is(.friend-dig, #your-dig) { border-radius: var(--radius); transition: box-shadow var(--motion-fast) var(--ease-out); }
 :is(.friend-dig, #your-dig).is-pointed { box-shadow: 0 0 0 6px var(--card), 0 0 0 8px var(--accent); }
 .friend-digs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-/* A dig on the jacket, mine or a friend's, top to bottom: what it is about, the dig itself tinted
-   and set in as my own is, then what was posted under it and the box that
+/* A dig on the jacket, mine or a friend's, top to bottom: what it is about, the dig itself,
+   then what was posted under it and the box that
    posts, both stepped in so they read as under the dig. */
 .friend-dig-focus { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); font: var(--fs-sm)/1.4 var(--font-ui); }
 .friend-dig-focus-on { color: var(--ink); font-weight: 600; text-decoration: none; }
 a.friend-dig-focus-on { color: var(--accent); }
 a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset: 2px; }
 .friend-dig-focus-what { color: var(--ink-faint); }
-.paper-dig .talk-card.is-conversation .talk-post { padding: 10px 14px 12px; }
-.paper-dig .talk-card.is-conversation .talk-post:first-child:hover { background: var(--accent-soft); }
+/* No tint and no box: a dig is its writer's line and words on the page,
+   what is said back is set in under those words, Reply after it, and a
+   hairline parts one dig from the next. */
+.paper-dig .talk-card.is-conversation .talk-post { padding: 0; border-radius: 0; background: none; }
+.paper-dig .talk-card.is-conversation .talk-post:first-child:hover { background: none; }
 .paper-dig .talk-card.is-conversation .talk-post-body { font-size: var(--fs-md); }
 .paper-dig .talk-card.is-conversation .talk-post-edit { gap: var(--space-2); margin-top: var(--space-1); }
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
-/* A dig and what is said back are one card on the dig's own tint: the
-   replies under a hairline, set in from the dig, and Reply after them. */
-.paper-dig .talk-card.is-conversation:has(.talk-posts) { border-radius: var(--radius); background: var(--accent-soft); }
-.paper-dig .talk-card.is-conversation .talk-post { background: none; }
-.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: 0 14px 0 36px; padding: 10px 0 12px; border-top: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 0; }
-.paper-dig .talk-card.is-conversation .talk-reply { margin: 0 14px 0 36px; padding: 0 0 10px; }
+.paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-3) 0 0 26px; }
+.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 0 0 26px; }
+.friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .paper-dig .talk-reply button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
 .paper-dig .talk-reply button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .paper-dig .talk-reply button:hover, .paper-dig .talk-reply button:focus-visible { background: none; color: var(--accent); }
-.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: 0 14px 12px 36px; }
+.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
   .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
