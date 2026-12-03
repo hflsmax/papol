@@ -140,8 +140,23 @@ try {
   const spade = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
   check('dug paint shows no spade', spade === 'hidden', spade);
   const mine = "[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))";
-  await browser.evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); document.querySelector('.talk-card [aria-label^=\"Close\"], .talk-card .talk-close')?.click(); return true;");
-  await browser.waitFor(`!(${mine})`, { what: 'the dig to close' });
+  // The card has no close of its own: Escape closes it, and so does a
+  // press anywhere else.
+  check('the card has no close button', await browser.evaluate("return !document.querySelector('.talk-card .talk-card-close');"));
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.waitFor(`!(${mine})`, { what: 'the dig to close on Escape' });
+  check('Escape closes the dig', true);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
+  await browser.waitFor(mine, { what: 'the dig to come back' });
+  await browser.evaluate(`
+    const bar = document.querySelector('.viewer-bar, header, nav') ?? document.body;
+    const at = { clientX: 300, clientY: 20, bubbles: true, button: 0, pointerId: 1, isPrimary: true };
+    const el = document.elementFromPoint(at.clientX, at.clientY);
+    el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('mousedown', at));
+    el.dispatchEvent(new PointerEvent('pointerup', at)); el.dispatchEvent(new MouseEvent('mouseup', at)); el.dispatchEvent(new MouseEvent('click', at));
+    return true;`);
+  await browser.waitFor(`!(${mine})`, { what: 'the dig to close on a press elsewhere' });
+  check('a press elsewhere closes the dig', true);
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
   await browser.waitFor(mine, { what: 'the dig to come back on a second press' });
   check('pressing the paint again brings its dig back', true);

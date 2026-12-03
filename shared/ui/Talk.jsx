@@ -615,8 +615,10 @@ export function TalkCard({
     >
       {/* Over the page, the card has no bar of its own: what it is about,
           its phase and the way to close it share one line. */}
-      {!inline ? (
-        <div className={`talk-card-top${unnamed ? ' is-unnamed' : ''}${unnamed && !picker ? ' is-bare' : ''}`}>
+      {/* Unnamed and with no phase to show, there is no line at all: a press
+          anywhere else, or Escape, closes the card. */}
+      {!inline && unnamed && !picker ? null : !inline ? (
+        <div className={`talk-card-top${unnamed ? ' is-unnamed' : ''}`}>
           {/* `unnamed`: the card stands by the very thing it is about (an
               annotation picked out on its page), so it does not say where
               that is. */}
