@@ -763,6 +763,39 @@ ${fileDropStyles}
 
 /* ---------- Reading aids (readingAids.js, ReadingAids.jsx) ---------- */
 
+/* While a paper's reading aids are being written: a ring turning round
+   the gear, and a small one beside the words under it. Both go when the
+   aids arrive. Still for a reader who asked for less motion: the ring
+   stays, as an arc. */
+.viewer-bar .navigator-gear.working,
+.viewer-bar .navigator-gear.working.open,
+.viewer-bar .navigator-gear.working:hover:not(:disabled) { position: relative; border-color: transparent; }
+.navigator-gear.working::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: aid-spin 0.9s linear infinite;
+  pointer-events: none;
+}
+.navigator-aids-note.is-working { display: flex; gap: 8px; align-items: flex-start; }
+.aid-spinner {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 2px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: aid-spin 0.9s linear infinite;
+}
+@keyframes aid-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .navigator-gear.working::after, .aid-spinner { animation: none; }
+}
+
 /* Under the gear: the three levels, and how this paper's aids stand. */
 .navigator-aids { max-width: 300px; }
 .navigator-aids-note {

@@ -784,9 +784,9 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
     <div className="navigator-choice" ref={boxRef} data-tauri-drag-region="false">
       <button
         type="button"
-        className={`navigator-gear${open ? ' open' : ''}`}
-        aria-label="View options"
-        title="View options"
+        className={`navigator-gear${open ? ' open' : ''}${aids?.status === 'pending' ? ' working' : ''}`}
+        aria-label={aids?.status === 'pending' ? 'View options. Preparing this paper’s reading aids' : 'View options'}
+        title={aids?.status === 'pending' ? 'Preparing this paper’s reading aids' : 'View options'}
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
       >
@@ -880,7 +880,10 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                 </p>
               )}
               {aids.status === 'pending' && (
-                <p className="navigator-aids-note" role="status">Preparing this paper’s aids. It takes a few minutes; they appear when ready.</p>
+                <p className="navigator-aids-note is-working" role="status">
+                  <span className="aid-spinner" aria-hidden="true" />
+                  Preparing this paper’s aids. It takes a few minutes; they appear when ready.
+                </p>
               )}
               {(aids.status === 'none' || aids.status === 'failed') && (
                 <>
