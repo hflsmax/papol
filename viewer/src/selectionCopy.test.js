@@ -29,3 +29,10 @@ test('leaves native text and form-field selections to WebKit', () => {
   assert.equal(copySelectionSnapshot(inputEvent, 'old PDF text', { isCollapsed: true }), false);
   assert.deepEqual(inputEvent.writes, []);
 });
+
+test('copies text read from a live PDF selection when no native selection is passed', () => {
+  const event = copyEvent();
+  assert.equal(copySelectionSnapshot(event, 'Words still being selected'), true);
+  assert.deepEqual(event.writes, [['text/plain', 'Words still being selected']]);
+  assert.equal(event.prevented, true);
+});
