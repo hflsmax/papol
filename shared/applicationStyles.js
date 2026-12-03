@@ -5352,9 +5352,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
    keeper, Stop link). Red, as quiet words or the soft danger button: what
    takes something from other members (Remove, Delete project). All one size. */
 .project-manage button:not(.project-quiet) { flex: none; padding: calc(var(--space-1) + var(--cap-room, 0px)) var(--space-3); font-size: var(--fs-sm); }
-.project-manage-choice { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
-.project-manage-choice input { flex: none; margin: 3px 0 0; }
-.project-manage-choice strong { display: block; color: var(--ink); font-weight: 500; }
+.project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+/* The face's caps sit a little high in their line, so the box is raised to their middle. */
+.project-manage-choice input { flex: none; margin: -3px 0 0; }
+.project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 @media (max-width: 640px) {
   .project-manage-section { padding: var(--space-3) var(--space-4); }
