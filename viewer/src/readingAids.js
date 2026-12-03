@@ -1,4 +1,5 @@
-// Reading aids for older fiction (cloudflare/src/papers/aids.ts): word
+// Reading aids for a reader who lacks a text's cultural and historical
+// background (cloudflare/src/papers/aids.ts): word
 // glosses and context cards, written once for a paper and laid over its
 // pages here.
 //
