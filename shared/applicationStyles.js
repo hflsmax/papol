@@ -5525,7 +5525,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 /* One scroller: the page. The pane stays put beside a long list and
    scrolls with the page when it is the longer one. */
 .project-talk:not(.is-wide) .project-talk-panel { position: relative; top: auto; margin: 0 0 var(--space-3); padding-inline: var(--space-3); border-top-left-radius: 0; border-top-right-radius: 0; }
-.project-talk-panel .talk-card.is-inline .talk-compose { position: sticky; bottom: 0; z-index: 1; padding-bottom: var(--space-3); background: var(--card); }
+.project-talk-panel .talk-card.is-inline .talk-reply-box { position: sticky; bottom: var(--space-3); z-index: 1; }
 .project-talk-subject-line { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); padding-top: 5px; font: 600 var(--fs-md)/1.35 var(--font-serif); }
 .project-talk-subject-line a { color: inherit; }
 .project-talk-subject-line a:hover { color: var(--accent); }
@@ -5606,7 +5606,6 @@ ${talkStyles}
 .paper-brief-digs { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
 .paper-brief-dig { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--paper-sunken); }
 .paper-brief-dig .talk-post:first-child .talk-post-body { font-size: var(--fs-md); line-height: 1.45; }
-.paper-brief-dig .talk-compose :is(textarea, .md-field) { background: var(--card); }
 /* Yours, not yet written: no sheet, just your face and a line to write in. */
 .paper-brief-dig.is-yours { padding: 0 var(--space-3); background: none; }
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
@@ -6049,7 +6048,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-who-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .room-who-face .mini-avatar { width: 22px; height: 22px; font-size: var(--fs-2xs); }
 .room-pop { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: 22rem; max-width: 80vw; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-md); visibility: hidden; opacity: 0; transition: opacity 0.12s 0.2s, visibility 0s 0.32s; }
-.room-who.is-held .room-pop { width: 30rem; }
 .room-pop-who { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
 .room-pop-who .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-person { color: var(--ink); font: 600 var(--fs-sm) var(--font-ui); text-decoration: none; }
@@ -6059,7 +6057,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-pop .room-words, .room-pop .room-dig-open { display: block; margin: 2px 0 0; }
 .room-pop .room-posts { display: block; margin: 2px 0 0; }
 .room-pop::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 10px; }
-.room-who:hover .room-pop, .room-who:focus-within .room-pop, .room-who.is-held .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.room-who:hover .room-pop, .room-who:focus-within .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
 .room-row-text { flex: 1; min-width: 0; }
@@ -6073,73 +6071,16 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-said b { color: var(--ink); font-weight: 600; }
 .room-said time { margin-left: var(--space-2); color: var(--ink-faint); font-size: var(--fs-xs); white-space: nowrap; }
 .room-words { margin-left: var(--space-2); color: var(--ink); font: italic 400 var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
-/* A dig's words are its door: pressed, the dig opens under them. */
-.room-dig-open { display: inline; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* A dig's words are its door: pressed, they lead to the dig on the paper's jacket. */
+.room-dig-open { display: inline; text-decoration: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .room-dig-open:hover:not(:disabled) { background: none; }
 .room-dig-open:hover .room-words, .room-dig-open:focus-visible .room-words { color: var(--accent); }
 .room-posts { display: inline-block; margin-left: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
-.room-dig-open[aria-expanded='true'] .room-words, .room-dig-open[aria-expanded='true'] .room-posts { display: none; }
-.room-said .talk-card.is-inline { margin-top: var(--space-2); border: 0; border-radius: 0; background: none; box-shadow: none; max-height: none; overflow: visible; }
-.room-said .talk-card.is-inline .talk-card-body { overflow: visible; padding: 0; }
-.room-said .talk-posts { padding: 0; }
-.room-said .talk-post { margin: 0; padding: 6px 12px 8px; border-radius: var(--radius); background: var(--accent-soft); }
 
 /* A thread: something sent to the Lounge from a paper, and the replies
    under it. Its row is told from a paper's by the word before it; opened,
    the passage stands as a quotation with the way back to its place, then
    everything said, then the box to reply in. */
-/* The box the Lounge opens with: start a thread from no paper. Words on
-   top, what is attached under them, then the bar: formatting and
-   attaching on the left, sending on the right. */
-.thread-composer { display: grid; gap: var(--space-2); scroll-margin-bottom: var(--space-4); margin: 0 0 var(--space-4); padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); }
-.thread-composer:not(.is-open) { padding: var(--space-3) var(--space-4); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: var(--accent-soft); box-shadow: var(--shadow-sm); cursor: text; transition: border-color .15s, box-shadow .15s; }
-.thread-composer:not(.is-open):hover { border-color: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
-.thread-composer:not(.is-open) .thread-composer-write { grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
-.thread-composer:not(.is-open) .mini-avatar { width: 30px; height: 30px; margin-top: 0; font-size: 13px; }
-.thread-composer:not(.is-open) .md-field { font-size: var(--fs-lg); overflow: hidden; white-space: nowrap; }
-.thread-composer:not(.is-open) .md-field[data-empty]::before { color: var(--ink-soft); }
-.thread-composer-cue { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); cursor: pointer; }
-.thread-composer-cue svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.thread-composer.is-open .md-field { min-height: 3.2em; }
-.thread-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); }
-.thread-composer.is-over { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
-.thread-composer-write { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; font-size: 11px; }
-.thread-composer-write .md-field { width: 100%; max-height: 22rem; margin: 0; padding: 3px 2px; border: 0; background: none; color: var(--ink); font: 400 var(--fs-md)/1.5 var(--font-serif); outline: none; box-shadow: none; }
-.thread-composer-bar-row { display: flex; align-items: center; gap: var(--space-2); padding-left: calc(22px + var(--space-2) - 6px); }
-.thread-composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; flex: 1; min-width: 0; }
-.thread-composer-tool { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-serif); }
-.thread-composer-tool.has-gap { margin-left: var(--space-2); }
-.thread-composer-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.thread-composer-tool svg circle { fill: currentColor; stroke: none; }
-.thread-composer-tool svg rect + circle { fill: none; stroke: currentColor; }
-.thread-composer-tool svg circle.is-open { fill: none; stroke: currentColor; }
-.thread-composer-tool:hover:not(:disabled), .thread-composer-tool:focus-visible { border: 0; background: var(--accent-soft); color: var(--accent); }
-.thread-composer-tool:disabled { opacity: .4; cursor: default; }
-.thread-composer .error { margin: 0 0 0 calc(22px + var(--space-2)); }
-.thread-composer-files { display: grid; gap: var(--space-2); padding-left: calc(22px + var(--space-2)); }
-.thread-composer-pictures, .thread-composer-attached { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.thread-composer-pictures li { position: relative; width: 84px; height: 84px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
-.thread-composer-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.thread-composer-pictures li.is-storing img { opacity: .55; }
-.thread-composer-pictures li.is-failed { border-color: var(--red); }
-.thread-composer-bar { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .8); overflow: hidden; }
-.thread-composer-bar span { display: block; height: 100%; background: var(--accent); }
-.thread-composer-attached li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 4px 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.4 var(--font-ui); }
-.thread-composer-attached li.is-failed { border-color: var(--red); color: var(--red); }
-.thread-composer-attached svg, .thread-attached-files svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-soft); }
-.thread-composer-name, .thread-attached-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.thread-composer-size, .thread-attached-size { flex: none; color: var(--ink-faint); }
-.thread-composer-remove { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-soft); font: 400 16px/1 var(--font-ui); }
-.thread-composer-remove:hover:not(:disabled) { border: 0; background: var(--red-soft); color: var(--red); }
-.thread-composer-pictures .thread-composer-remove { position: absolute; top: 3px; right: 3px; background: rgb(255 255 255 / .9); color: var(--ink); }
-/* What was attached, as the thread's jacket shows it under the starter's words. */
-.thread-attached { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
-.thread-attached-pictures, .thread-attached-files { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.thread-attached-pictures img { display: block; height: 11rem; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; object-fit: cover; }
-.thread-attached-pictures.is-one img { height: auto; max-height: 26rem; object-fit: contain; }
-.thread-attached-files a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.4 var(--font-ui); text-decoration: none; }
-.thread-attached-files a:hover, .thread-attached-files a:focus-visible { border-color: var(--accent); color: var(--accent); }
 /* A link in what was said, as the page it leads to describes itself. A
    card is an aside to the talk and is set as one: small type behind a
    rule down its leading edge, as a quotation is, with no box of its own.
@@ -6215,18 +6156,9 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
-.thread-jacket-said .talk-compose { margin-top: var(--space-3); padding: 0; background: none; }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
 .thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
-.thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-2) var(--space-3); border-color: var(--line); background: var(--paper); box-shadow: none; }
-.thread-composer.thread-jacket-reply:not(.is-open):hover { border-color: var(--accent); box-shadow: none; }
-.thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }
-.thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 22px; height: 22px; font-size: 11px; }
-.thread-composer.thread-jacket-reply:not(.is-open) .md-field { font-size: var(--fs-md); }
-.thread-composer.thread-jacket-reply:not(.is-open) .md-field[data-empty]::before { color: var(--ink-faint); }
-.thread-composer.thread-jacket-reply .thread-composer-cue { width: 22px; height: 22px; color: var(--ink-faint); }
-.thread-composer.thread-jacket-reply .thread-composer-cue svg { width: 16px; height: 16px; }
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 
@@ -6257,8 +6189,7 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 14px 0 36px; }
 .paper-dig .talk-reply button { min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--accent); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
 .paper-dig .talk-reply button:hover { background: none; text-decoration: underline; text-underline-offset: 2px; }
-.paper-dig .talk-card.is-conversation .talk-compose { margin: var(--space-4) 14px var(--space-2) 36px; padding: 0; }
-.paper-dig .talk-card.is-conversation .talk-compose :is(textarea, .md-field) { background: var(--card); }
+.paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-3) 14px var(--space-2) 36px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
   .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
@@ -6267,7 +6198,7 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
   .room-thread-about { display: inline; max-width: none; }
-  .room-pop, .room-who.is-held .room-pop { left: 0; right: 0; width: auto; max-width: none; }
+  .room-pop { left: 0; right: 0; width: auto; max-width: none; }
     .their-head { flex-wrap: wrap; }
 }
 

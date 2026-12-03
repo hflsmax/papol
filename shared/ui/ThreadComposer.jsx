@@ -1,17 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { storeFile } from '../../../shared/api/files.js';
-import appLimits from '../../../shared/appLimits.js';
-import { linkSelection, prefixLines, wrapSelection } from '../../../shared/markdownFormat.js';
-import Face from '../../../shared/ui/Face.jsx';
-import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
-import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
-import { formatBytes } from '../../../shared/waiting.js';
+import { storeFile } from '../api/files.js';
+import appLimits from '../appLimits.js';
+import { linkSelection, prefixLines, wrapSelection } from '../markdownFormat.js';
+import Face from './Face.jsx';
+import MarkdownField from './MarkdownField.jsx';
+import { useMentions } from './MentionPicker.jsx';
+import { formatBytes } from '../waiting.js';
 
 /**
- * The box the Lounge opens with, to start a thread from no paper, and
- * the box under a thread, to reply in it. One box, so a reply is written
- * as a thread is: `label` names it, and `onSend` takes what was written
- * ({ words, files, mentions }) and answers when it is sent.
+ * The box the Lounge opens with, to start a thread from no paper, the box
+ * under a thread, to reply in it, and the box under a dig, to post in it
+ * (Talk.jsx). One box, so a reply is written as a thread is: `label`
+ * names it, and `onSend` takes what was written ({ words, files,
+ * mentions }) and answers when it is sent. `placeholder` is what the
+ * empty box says, where that is shorter than its name. With `autoFocus`
+ * it opens with the caret in it; `onLeft` is told when the caret leaves
+ * it, and whether it was left empty.
  *
  * Words are written as Markdown and shown formatted as they are typed;
  * the bar under them puts the marks in for whoever would rather press a
@@ -20,7 +24,8 @@ import { formatBytes } from '../../../shared/waiting.js';
  * sending is quick and a file too large is refused at once.
  *
  * A friend is named by typing "@" and picking from the list, or with the
- * bar's own @ (MentionPicker.jsx). `people` are who can be named here.
+ * bar's own @ (MentionPicker.jsx). `people` are who can be named here,
+ * and `mentionLabel` what the bar's @ is called.
  */
 
 const FILE_MB = appLimits.files.board_file_mb;
@@ -45,6 +50,7 @@ let nextKey = 1;
 
 export default function ThreadComposer({
   currentUser, onSend, people = [], label = 'Start a thread', sendLabel = 'Start the thread', filesNoun = 'A thread', className = '',
+  placeholder = label, mentionLabel = 'Mention a friend', autoFocus = false, onLeft = null,
 }) {
   const [words, setWords] = useState('');
   // { key, file, name, size, mime, picture, preview, state: 'storing' | 'stored' | 'failed', fraction, sha256, error }
@@ -54,13 +60,14 @@ export default function ThreadComposer({
   const [over, setOver] = useState(false);
   // At rest the box is one quiet line. It opens, with its bar, when the
   // caret goes in, and stays open while it holds anything.
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState(autoFocus);
   const picking = useRef(false); // the file chooser takes the focus away without the box being left
   const field = useRef(null);
   const pickPicture = useRef(null);
   const pickFile = useRef(null);
   const live = useRef(new Map()); // key -> AbortController, for uploads under way
   const mentions = useMentions(field, people);
+  useEffect(() => { if (autoFocus) field.current?.focus({ preventScroll: true }); }, []);
 
   // Previews are the browser's own addresses for the bytes; let them go.
   const previews = useRef(new Set());
@@ -160,6 +167,7 @@ export default function ThreadComposer({
   const left = (event) => {
     if (picking.current || event.currentTarget.contains(event.relatedTarget)) return;
     setActive(false);
+    onLeft?.(!words && files.length === 0 && !error);
   };
   const choose = (input) => {
     picking.current = true;
@@ -192,7 +200,7 @@ export default function ThreadComposer({
       <div className="thread-composer-write">
         <Face user={currentUser} />
         <MarkdownField
-          ref={field} rows={1} value={words} maxLength={appLimits.text.thread_words} placeholder={label} aria-label={label}
+          ref={field} rows={1} value={words} maxLength={appLimits.text.thread_words} placeholder={placeholder} aria-label={label}
           mentionNames={mentions.names}
           onChange={(event) => { setWords(event.target.value); mentions.look(); }} onKeyDown={keyDown} onPaste={pasted}
           onKeyUp={mentions.look} onClick={mentions.look}
@@ -252,7 +260,7 @@ export default function ThreadComposer({
           ))}
           {people.length > 0 && (
             <button
-              type="button" className="thread-composer-tool has-gap" aria-label="Mention a friend" title="Mention a friend (@)"
+              type="button" className="thread-composer-tool has-gap" aria-label={mentionLabel} title={`${mentionLabel} (@)`}
               onClick={() => { field.current?.edit(({ text, start, end }) => { const gap = start > 0 && !/\s/.test(text[start - 1]) ? ' @' : '@'; return { text: text.slice(0, start) + gap + text.slice(end), start: start + gap.length, end: start + gap.length }; }); mentions.look(); }}
             >
               {icon(<><circle className="is-open" cx="12" cy="12" r="3.6" /><path d="M15.6 8.4v5a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7" /></>)}

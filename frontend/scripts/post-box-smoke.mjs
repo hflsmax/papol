@@ -20,13 +20,13 @@ try {
   await server.listen();
   await browser.start();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 1, mobile: false, width: 1440, height: 900 });
+  await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 1, mobile: false, width: 1440, height: 1000 });
   await browser.navigate(`${origin}/project/${PROJECT}`);
   await browser.waitFor("document.querySelector('.project-tabs')", { timeout: 40_000, what: 'the project desk' });
   await browser.evaluate("document.getElementById('project-tab-papers').click(); return true;");
   await browser.waitFor("document.querySelector('.project-paper')", { what: 'the papers tab' });
   await browser.evaluate(`document.querySelector('[data-paper^="${paper}"]').click(); return true;`);
-  await browser.waitFor("document.querySelector('.project-papers-panel .talk-compose .md-field')", { what: 'the brief' });
+  await browser.waitFor("document.querySelector('.project-papers-panel .talk-reply-box .md-field')", { what: 'the brief' });
   await pause(500);
 
   // Blank page level with each box, left of the brief and just above it.

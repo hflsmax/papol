@@ -20,6 +20,12 @@
 // no phase to move. Nobody needs a paper in their nook to dig it. A dig on a card belongs to its project.
 // What someone writes at a place on a page, or about a paper, is always a
 // dig.
+//
+// A post is written as a reply in a thread is (threads.ts): words, and
+// pictures and files attached, and someone named in the words, "@Ana
+// Reyes". Whoever writes names only someone who sees the dig: a friend of
+// theirs, or someone in a project with them that holds it. So nobody is
+// told of something they cannot read; each is told once.
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
@@ -30,7 +36,9 @@ import { userPublic } from "./boards";
 import { copyOf, holdPaper, paperOr404 } from "../papers/detail";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
-import { friendSees, notice, userLiteral } from "./friends";
+import { blobKey, boardFileKey, stored } from "../files";
+import { friendSees, friendsOf, notice, userLiteral } from "./friends";
+import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
 import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, writingShown, type Member, type Project } from "./projects";
 
@@ -61,6 +69,89 @@ function postBody(value: unknown, field = "body"): string {
   const body = check.string(field, value, { min: 1, max: limits.text.dig_post });
   check.done();
   return body!.trim() || refuse(422, `${field} is required`);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Whom `me` can name in a post in dig `d`: whoever else sees the dig (its
+// writer, a friend of its writer's while it is shown to friends, a member
+// of a project that holds it) and is a friend of theirs, or in such a
+// project with them.
+function mentionableIn(env: Env, me: User, dig: Dig): D1PreparedStatement {
+  const mine = userLiteral(me.uuid);
+  const holds = `EXISTS (SELECT 1 FROM project_members sm JOIN projects sp ON sp.uuid = sm.project_uuid AND sp.deleted_at IS NULL
+    WHERE sm.user_uuid = u.uuid AND ${inProject("sm.project_uuid")})`;
+  const together = `EXISTS (SELECT 1 FROM project_members sm JOIN project_members om ON om.project_uuid = sm.project_uuid AND om.user_uuid = ${mine}
+    JOIN projects sp ON sp.uuid = sm.project_uuid AND sp.deleted_at IS NULL
+    WHERE sm.user_uuid = u.uuid AND ${inProject("sm.project_uuid")})`;
+  // Asked of the few who could be named, the writer's friends and those in
+  // a project with them, never of everyone.
+  return statement(env.DB,
+    `SELECT ${PERSON} FROM digs d JOIN users u ON u.uuid IN (SELECT * FROM ${friendsOf(mine)}
+         UNION SELECT fm.user_uuid FROM project_members fm JOIN project_members mm ON mm.project_uuid = fm.project_uuid AND mm.user_uuid = ${mine})
+     WHERE d.uuid = ? AND u.deleted_at IS NULL AND u.uuid != ${mine}
+       AND (u.uuid = d.user_uuid OR ${friendSees("u.uuid")} OR ${holds})
+       AND (u.uuid IN ${friendsOf(mine)} OR ${together})
+     ORDER BY lower(u.display_name), u.uuid`, dig.uuid);
+}
+
+async function mentionable(env: Env, me: User, dig: Dig): Promise<Row[]> {
+  return (await mentionableIn(env, me, dig).all<Row>()).results;
+}
+
+// What a post carries and whom it names, by post, for every post in a
+// dig, and whom the reader can name there: read in one go.
+type Named = { uuid: string; name: string };
+async function carriedIn(env: Env, dig: Dig, me: User) {
+  const files = new Map<string, Row[]>();
+  const named = new Map<string, Named[]>();
+  const [attached, mentions, people] = (await env.DB.batch<Row>([
+    statement(env.DB, "SELECT uuid, post_uuid, sha256, name, mime, size FROM dig_post_files WHERE dig_uuid = ? ORDER BY position", dig.uuid),
+    statement(env.DB, "SELECT post_uuid, user_uuid, name FROM dig_mentions WHERE dig_uuid = ? ORDER BY created_at, uuid", dig.uuid),
+    mentionableIn(env, me, dig),
+  ])).map((r) => r.results);
+  for (const row of attached) files.set(String(row.post_uuid), [...(files.get(String(row.post_uuid)) ?? []), row]);
+  for (const row of mentions) named.set(String(row.post_uuid), [...(named.get(String(row.post_uuid)) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
+  return { files, named, people };
+}
+
+// What naming people in a post comes to, as naming a friend in a thread
+// does (threads.ts): the rows to keep, and a line in the inbox and an
+// email for each one newly named. A name no longer in the words is a
+// mention taken back; someone named before stays named while their name
+// is there, and is not told again.
+async function naming(env: Env, me: User, dig: Dig, project: Project | null, postUuid: string, words: string, wanted: string[], at: string) {
+  const before = await all<Row>(env.DB, "SELECT uuid, user_uuid, name FROM dig_mentions WHERE post_uuid = ?", postUuid);
+  const statements: D1PreparedStatement[] = [];
+  const mails: Queued[] = [];
+  const kept = new Set<string>();
+  const named = new Set<string>();
+  for (const row of before) {
+    if (words.includes(`@${row.name}`)) kept.add(String(row.user_uuid));
+    else statements.push(statement(env.DB, "DELETE FROM dig_mentions WHERE uuid = ?", row.uuid));
+  }
+  const fresh = wanted.filter((uuid) => !kept.has(uuid) && uuid !== me.uuid);
+  if (fresh.length && words) {
+    const site = (await siteUrl(env)).replace(/\/$/, "");
+    const paper = dig.paper_sha256 ? await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256) : null;
+    const members = project ? new Set((await all<{ user_uuid: string }>(env.DB, "SELECT user_uuid FROM project_members WHERE project_uuid = ?", project.uuid)).map((m) => m.user_uuid)) : null;
+    for (const person of await mentionable(env, me, dig)) {
+      const uuid = String(person.uuid);
+      if (!fresh.includes(uuid) || !words.includes(`@${person.display_name}`)) continue;
+      statements.push(insert(env.DB, "dig_mentions", { uuid: newUuid(), dig_uuid: dig.uuid, post_uuid: postUuid, user_uuid: uuid, name: person.display_name, created_at: at }));
+      named.add(uuid);
+      // Where they read it: in the project, if they are in it, else on the paper's jacket.
+      const link = project && (members!.has(uuid) || !dig.paper_sha256) ? `/project/${project.uuid}` : digLink(dig);
+      const line = `${me.display_name} mentioned you in a dig${paper ? ` on ${paper.title}` : project ? ` in ${project.name}` : ""}.`;
+      const inInbox = newUuid();
+      statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
+      const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
+      const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
+        [line, "", `“${excerpt(words)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+      if (mail) mails.push(mail);
+    }
+  }
+  return { statements: [...statements, ...mails.map((m) => m.statement)], wake: mails.flatMap((m) => m.wake), named };
 }
 
 export interface Subject {
@@ -219,9 +310,11 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
   const ownerOut = owner ? userPublic(owner) : null;
   // The emoji set on the dig's own words, and on each post.
   const reacted = (await reactionsIn(env, "dig", [dig.uuid], me)).get(dig.uuid);
+  const carried = await carriedIn(env, dig, me);
   const postOut = (p: Row) => ({
     uuid: p.uuid, user: userPublic({ ...p, uuid: p.user_uuid }), body: p.body,
     created_at: p.created_at, edited_at: p.edited_at, is_mine: p.user_uuid === me.uuid,
+    files: (carried.files.get(String(p.uuid)) ?? []).map((f) => fileOut(env, f, "dig-files")), mentions: carried.named.get(String(p.uuid)) ?? [],
     reactions: reacted?.get(String(p.uuid)) ?? [],
   });
   return {
@@ -233,12 +326,14 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
     // Whether the reader may post here: always in a project; outside one,
     // a friend may, and its writer once somebody has.
     can_post: open || posts.length > 0,
+    // Whom the reader can name in a post here.
+    mentionable: carried.people.map(userPublic),
     posts: posts.map(postOut),
   };
 }
 
-function newPost(dig: Dig, me: User, body: string, at: string): Row {
-  return { uuid: newUuid(), dig_uuid: dig.uuid, user_uuid: me.uuid, body, created_at: at, edited_at: null };
+function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid()): Row {
+  return { uuid, dig_uuid: dig.uuid, user_uuid: me.uuid, body, created_at: at, edited_at: null };
 }
 
 // Every dig on each of the given subjects, folded into what one pin on it
@@ -442,10 +537,15 @@ export function digRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { dig } = await openDig(env, params.uuid, me);
     if (dig.user_uuid !== me.uuid) refuse(403, "Only its owner can remove a dig");
+    const gone = await all<Row>(env.DB, "SELECT sha256 FROM dig_post_files WHERE dig_uuid = ?", dig.uuid);
     await batch(env.DB, [
+      statement(env.DB, "DELETE FROM dig_mentions WHERE dig_uuid = ?", dig.uuid),
+      statement(env.DB, "DELETE FROM dig_post_files WHERE dig_uuid = ?", dig.uuid),
       statement(env.DB, "DELETE FROM dig_posts WHERE dig_uuid = ?", dig.uuid),
       statement(env.DB, "DELETE FROM digs WHERE uuid = ?", dig.uuid),
     ]);
+    // What its posts carried goes with it, unless something else names the same bytes.
+    await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return new Response(null, { status: 204 });
   });
 
@@ -457,8 +557,21 @@ export function digRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { dig, project, member, open } = await openDig(env, params.uuid, me);
     if (!open) refuse(403, "Nobody posts in a dig of your own");
-    const body = postBody((await readJson<Row>(request)).body);
+    const data = await readJson<Row>(request);
+    const check = validate.checking();
+    // A post is words, pictures and files, or both.
+    const attached = attaching(check, data.files);
+    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: attached.length ? 0 : 1, max: limits.text.dig_post }) ?? "";
+    const wanted = asked(check, data.mentions);
+    check.done();
+    for (const file of attached) {
+      if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
+    }
+    const uuid = newUuid();
     const at = now();
+    // Whoever the post names is told that, once, and not that it was posted.
+    const names = await naming(env, me, dig, project, uuid, body, wanted, at);
+    const said = body ? `“${excerpt(body)}”` : attached.length === 1 ? "A file." : `${attached.length} files.`;
     const told: D1PreparedStatement[] = [];
     const mails: Queued[] = [];
     if (!project && dig.paper_sha256) {
@@ -468,7 +581,7 @@ export function digRoutes(router: Router) {
       const link = digLink(dig);
       const site = (await siteUrl(env)).replace(/\/$/, "");
       for (const uuid of new Set([dig.user_uuid, ...others.map((o) => o.user_uuid)])) {
-        if (uuid === me.uuid) continue;
+        if (uuid === me.uuid || names.named.has(uuid)) continue;
         // Someone who can no longer read the dig is not told of it: a friend
         // no longer one, or anyone once the paper went to a private shelf.
         if (uuid !== dig.user_uuid && !(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(uuid))}`, dig.uuid))) continue;
@@ -479,17 +592,19 @@ export function digRoutes(router: Router) {
         // And by email, as often as they chose for talk they are in (emails.ts).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
         const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
-          [line, "", `“${excerpt(body)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+          [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
       }
     }
     await batch(env.DB, [
-      insert(env.DB, "dig_posts", newPost(dig, me, body, at)),
+      insert(env.DB, "dig_posts", newPost(dig, me, body, at, uuid)),
+      ...attached.map((file, position) => insert(env.DB, "dig_post_files", { uuid: newUuid(), dig_uuid: dig.uuid, post_uuid: uuid, ...file, position })),
       update(env.DB, "digs", "uuid", dig.uuid, { updated_at: at }),
       ...told,
       ...mails.map((mail) => mail.statement),
+      ...names.statements,
     ]);
-    await wake(env, mails.flatMap((mail) => mail.wake));
+    await wake(env, [...mails.flatMap((mail) => mail.wake), ...names.wake]);
     return json(await digOut(env, { ...dig, updated_at: at }, project, me, member, true));
   });
 
@@ -498,8 +613,17 @@ export function digRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { post, dig, project, member, open } = await postIn(env, params.uuid, me);
     if (post.user_uuid !== me.uuid) refuse(403, "Only its writer can change a post");
-    const body = postBody((await readJson<Row>(request)).body);
-    await batch(env.DB, [update(env.DB, "dig_posts", "uuid", post.uuid as string, { body, edited_at: now() })]);
+    const data = await readJson<Row>(request);
+    const check = validate.checking();
+    // Its words can be taken away where what it carries is left to read.
+    const carries = Boolean(await one(env.DB, "SELECT 1 FROM dig_post_files WHERE post_uuid = ? LIMIT 1", post.uuid));
+    const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: carries ? 0 : 1, max: limits.text.dig_post }) ?? "";
+    const wanted = asked(check, data.mentions);
+    check.done();
+    const at = now();
+    const names = await naming(env, me, dig, project, String(post.uuid), body, wanted, at);
+    await batch(env.DB, [...(body !== post.body ? [update(env.DB, "dig_posts", "uuid", post.uuid as string, { body, edited_at: at })] : []), ...names.statements]);
+    await wake(env, names.wake);
     return json(await digOut(env, dig, project, me, member, open));
   });
 
@@ -508,8 +632,20 @@ export function digRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { post, dig, project, member, open } = await postIn(env, params.uuid, me);
     if (post.user_uuid !== me.uuid) refuse(403, "Only its writer can take a post back");
-    // The emoji set on it go with it.
-    await batch(env.DB, [statement(env.DB, "DELETE FROM dig_posts WHERE uuid = ?1 OR on_post_uuid = ?1", post.uuid)]);
+    // The emoji set on it go with it, and what it carried and whom it named.
+    const gone = await all<Row>(env.DB, "SELECT sha256 FROM dig_post_files WHERE post_uuid = ?", post.uuid);
+    await batch(env.DB, [
+      statement(env.DB, "DELETE FROM dig_posts WHERE uuid = ?1 OR on_post_uuid = ?1", post.uuid),
+      statement(env.DB, "DELETE FROM dig_post_files WHERE post_uuid = ?", post.uuid),
+      statement(env.DB, "DELETE FROM dig_mentions WHERE post_uuid = ?", post.uuid),
+    ]);
+    await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return json(await digOut(env, dig, project, me, member, open));
+  });
+
+  // Something a post carries, where the bucket has no address of its own.
+  // Named by a minted uuid, as a thread's file is.
+  router.on("GET", "/api/dig-files/:uuid", async ({ env, params }) => {
+    return attachedFile(env, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM dig_post_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
   });
 }

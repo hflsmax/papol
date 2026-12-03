@@ -234,7 +234,8 @@ const MarkdownField = forwardRef(function MarkdownField({
         const [rect] = range.getClientRects();
         return rect ?? root.getBoundingClientRect();
       },
-      focus: (options) => root.focus(options),
+      // Asked for the caret while it already has it, no focus comes to wake it.
+      focus: (options) => { wake(); root.focus(options); },
       blur: () => root.blur(),
       // A formatting button's change: `change` is told the words and the
       // selection and answers with both as they should now be. One step

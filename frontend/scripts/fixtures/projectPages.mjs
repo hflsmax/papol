@@ -203,12 +203,21 @@ const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront 
 // The code of the invitation link to it.
 export const INVITE = 'Wf7sN2kQ9x';
 
+// What the member posted in the project's digs in the pictures, by dig: kept for the visit.
+const postedNow = new Map();
+// Whom words sent in the pictures name, of those asked for.
+const namedIn = (words, uuids = []) => [ana, ben, mia].filter((u) => uuids.includes(u.uuid) && String(words ?? '').includes(`@${u.display_name}`)).map((u) => ({ uuid: u.uuid, name: u.display_name }));
+// A post as the pictures send it: words, what it carries and whom it names.
+const postSent = (uuid, sent) => ({
+  ...post(uuid, me, sent.body, hoursAgo(0), true), mentions: namedIn(sent.body, sent.mentions),
+  files: (sent.files ?? []).map((f, at) => ({ uuid: `f2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP })),
+});
 const digOf = (uuid) => {
   const d = digs.find((x) => x.uuid === uuid);
   if (!d) return null;
-  const posts = uuid === DIG_PAPER ? errorPosts.slice(1)
-    : d.post_count ? [post(`f1000000-0000-4000-8000-${uuid.slice(-12)}`, d.last_post.user, d.last_post.excerpt, d.last_post.created_at, d.last_post.user.uuid === ME)] : [];
-  return { uuid, created_at: d.created_at, updated_at: d.updated_at, edited_at: null, project: { uuid: PROJECT, name: project.name }, subject: d.subject, owner: d.owner, is_mine: d.is_mine, text: d.text, phase: d.phase ?? 'digging', can_moderate: true, reactions: reactionsAt(uuid === DIG_PAPER ? errorPosts[0].uuid : uuid), posts: posts.map((p) => ({ ...p, reactions: reactionsAt(p.uuid) })) };
+  const posts = [...(uuid === DIG_PAPER ? errorPosts.slice(1)
+    : d.post_count ? [post(`f1000000-0000-4000-8000-${uuid.slice(-12)}`, d.last_post.user, d.last_post.excerpt, d.last_post.created_at, d.last_post.user.uuid === ME)] : []), ...(postedNow.get(uuid) ?? [])];
+  return { mentionable: [ana, ben, mia], uuid, created_at: d.created_at, updated_at: d.updated_at, edited_at: null, project: { uuid: PROJECT, name: project.name }, subject: d.subject, owner: d.owner, is_mine: d.is_mine, text: d.text, phase: d.phase ?? 'digging', can_moderate: true, reactions: reactionsAt(uuid === DIG_PAPER ? errorPosts[0].uuid : uuid), posts: posts.map((p) => ({ ...p, reactions: reactionsAt(p.uuid) })) };
 };
 
 // A paper as a nook lists it: the members' takes are the
@@ -320,7 +329,7 @@ const FRIEND_DIG = 'e1b2c3d4-0000-4000-8000-000000000060';
 const friendDig = {
   uuid: FRIEND_DIG, created_at: hoursAgo(7), updated_at: hoursAgo(2), edited_at: null, project: null, subject: subject.paperSurvey, owner: ana, is_mine: false,
   text: 'Section 4 undersells the pyramid sensor: the gain they quote is for a point source. I think the comparison flips for our extended guide star.',
-  phase: 'digging', can_moderate: false, can_post: true, reactions: [reaction('💡', ['Ben Hall'])],
+  phase: 'digging', can_moderate: false, can_post: true, mentionable: [ana, ben], reactions: [reaction('💡', ['Ben Hall'])],
   posts: [{ ...post('f1000000-0000-4000-8000-000000000060', ben, 'It does flip. Table 3 in the Nakamura paper has the extended case.', hoursAgo(2), false), reactions: [reaction('👍', ['Ana Ruiz', 'Dana Okafor'], true)] }],
 };
 const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, phase: 'digging', subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
@@ -442,7 +451,7 @@ function answer(method, path, search, sent = {}) {
     else if (sha256) pinnedNow.delete(sha256);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); }
+  if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -473,7 +482,6 @@ function answer(method, path, search, sent = {}) {
   // A file about to be attached: the pictures pretend the bucket has it.
   if (method === 'POST' && path === '/files/upload-address') return { stored: true, file_path: `blobs/${sent.sha256}` };
   // Whom words name: the friends asked for whose names are in them.
-  const namedIn = (words, uuids = []) => [ana, ben].filter((u) => uuids.includes(u.uuid) && String(words ?? '').includes(`@${u.display_name}`)).map((u) => ({ uuid: u.uuid, name: u.display_name }));
   // A thread started in the Lounge itself, from no paper, with what was attached.
   if (method === 'POST' && path === '/threads') {
     const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP }));
@@ -551,8 +559,15 @@ function answer(method, path, search, sent = {}) {
   if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed] : [] };
   if (path === `/digs/${FRIEND_DIG}`) return friendDig;
   if (path === `/digs/${FRIEND_DIG}/posts` && method === 'POST') {
-    friendDig.posts.push(post(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, me, sent.body, hoursAgo(0), true));
+    friendDig.posts.push(postSent(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, sent));
     return friendDig;
+  }
+  // A post in one of the project's digs.
+  const posting = method === 'POST' && path.match(/^\/digs\/([0-9a-f-]+)\/posts$/);
+  if (posting && digs.some((d) => d.uuid === posting[1])) {
+    const made = postedNow.get(posting[1]) ?? [];
+    postedNow.set(posting[1], [...made, postSent(`f3000000-0000-4000-8000-${String(made.length).padStart(4, '0')}${posting[1].slice(-8)}`, sent)]);
+    return digOf(posting[1]);
   }
   if (path === '/auth/me' || path === '/auth/profile') {
     const admin = process.env.PAPOL_ADMIN === '1';
