@@ -105,3 +105,18 @@ export function createZoomPageCache() {
     },
   };
 }
+
+// Where a zoom out may leave the pages across, given where it would put
+// them (`left`, a scrollLeft). Wider than the window, the pages scroll as
+// far as the room kept either side of them, the margin's included; fitting,
+// they stand in the middle. Between the two the room is let out by degrees
+// (half of what the widest page overhangs, up to all of it) so a zoom out
+// brings the pages to the middle as they come to fit.
+export function easeAcross(left, scrollWidth, clientWidth, widest) {
+  const over = widest - clientWidth;
+  if (!(over > 0)) return left;
+  const middle = (scrollWidth - clientWidth) / 2;
+  const room = Math.max(0, (scrollWidth - widest) / 2);
+  const reach = over / 2 + Math.min(room, over / 2);
+  return Math.min(middle + reach, Math.max(middle - reach, left));
+}
