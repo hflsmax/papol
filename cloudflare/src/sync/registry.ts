@@ -31,7 +31,7 @@ export const TABLES = Object.keys(registry.tables);
 // the order a snapshot lists them in for the same reason at the replica.
 export const WRITE_ORDER = [
   "papers", "shelves", "tags", "boards", "board_groups", "board_items",
-  "annotations", "copies", "copy_tags",
+  "annotations", "copies", "copy_tags", "digs",
 ] as const;
 
 // A paper is named by its file's digest; everything else by a UUID.

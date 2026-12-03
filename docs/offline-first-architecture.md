@@ -50,7 +50,8 @@ The safest architecture begins by classifying operations by ownership, not by HT
 | Private user-owned records | summary, private note, ink, clip, private tags, private shelf organization | Save locally and queue for sync |
 | Private board state | board creation/deletion, cards, files, excerpts sent from the viewer, layout, groups, staging | Save locally and queue for sync |
 | Visibility-changing state | publishing a shelf, exposing or unexposing content | Require online confirmation unless a later product decision defines delayed publication semantics |
-| Shared/social state | projects, digs, notifications, public comments | Online-only |
+| A user's own dig | their dig on a paper, or at an anchor, ink or clip of theirs | Save locally and queue for sync, since 2026-12; what others post in it, and the emoji set on it, are read from the service when it can be reached |
+| Shared/social state | projects, a dig on a project's card, posts in a dig, notifications, public comments | Online-only |
 | Account/security state | login, password, profile identity, account deletion, sessions | Online-only; credentials stored securely on device |
 | Derived or replaceable data | web captures, YouTube thumbnails, reference analysis, remote public library results | Cache when useful; regenerate or refetch |
 

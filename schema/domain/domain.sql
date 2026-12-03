@@ -165,3 +165,27 @@ CREATE TABLE IF NOT EXISTS annotations (
 );
 CREATE INDEX IF NOT EXISTS ix_annotations_paper
   ON annotations(paper_sha256, user_uuid, kind);
+
+-- What its writer wrote about a paper, or at a mark of theirs on one: a
+-- dig of their own, outside any project. One per thing dug. What others
+-- post in it, and a dig on a project's card, stay with the service.
+--
+-- No foreign keys: a dig may be on a paper its writer does not keep, which
+-- a replica learns of only from the next snapshot, and it outlives the
+-- mark it was written at, to come back with it.
+CREATE TABLE IF NOT EXISTS digs (
+  uuid TEXT PRIMARY KEY NOT NULL,
+  user_uuid TEXT NOT NULL,
+  paper_sha256 TEXT,
+  -- The mark it is written at; NULL for a dig on the paper as a whole.
+  annotation_uuid TEXT,
+  text TEXT NOT NULL DEFAULT '',
+  phase TEXT NOT NULL DEFAULT 'digging',
+  edited_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_digs_paper
+  ON digs(paper_sha256, user_uuid);

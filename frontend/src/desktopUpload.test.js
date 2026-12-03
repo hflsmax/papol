@@ -100,7 +100,7 @@ test('a PDF the nook cannot keep is not sent anywhere', async () => {
   assert.deepEqual(native.requests(), [], 'nothing leaves for a file the nook does not hold');
 });
 
-test('a PDF added offline is named by its file, and its first thought is not kept', async () => {
+test('a PDF added offline is named by its file, and its first thought is kept in the nook with it', async () => {
   // A paper is its PDF on this side of the wire too. Naming the row anything
   // else is refused by the replica before it is refused by the service, so
   // the import simply never lands.
@@ -125,29 +125,31 @@ test('a PDF added offline is named by its file, and its first thought is not kep
   const byTable = Object.fromEntries(mutation.changes.map((change) => [change.table, change]));
   assert.equal(byTable.papers.uuid, digest, 'the paper is named by its file');
   assert.equal(byTable.copies.values.paper_sha256, digest);
-  // A first thought is a dig, and digs are not in the replica: offline
-  // there is nowhere to put it.
   assert.equal(byTable.annotations, undefined);
   assert.equal(byTable.comments, undefined);
+  // A first thought is the reader's own dig on the paper, kept in the nook
+  // with it: offline it is written all the same, and sent with the paper.
+  const dug = native.argsOf('data_mutate').flatMap(({ changes }) => changes).filter((change) => change.table === 'digs');
+  assert.deepEqual(dug.map((change) => change.values), [{ paper_sha256: digest, annotation_uuid: null, text: 'Worth a second read' }]);
   assert.deepEqual(native.requests(), []);
 });
 
-test('a PDF added on the Mac while online has its first thought dug on the server', async () => {
+test('a PDF added on the Mac while online has its first thought dug in the nook, and nothing waits for the server', async () => {
   const file = pdf('dug');
   const digest = await digestOf(file);
   serverReadsUploads();
   const extracted = await uploadPaper(file);
-  const dug = [];
-  native.route('POST /api/digs', (request) => { dug.push(request.json()); return { json: { uuid: 'dig', project: null, posts: [] } }; });
   native.query('paper', { sha256: digest, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  const before = native.requests().length;
   await createPaper({ ...extracted, title: 'Added online', shelf_uuid: DEFAULT_SHELF, initial_comment: '  Worth a second read ' });
 
-  const mutation = native.argsOf('data_mutate').at(-1);
-  assert.ok(!mutation.changes.some((change) => change.table === 'annotations'));
-  // The paper is published first, so the dig has a paper to be about.
-  const names = native.commandNames();
-  assert.ok(names.lastIndexOf('sync_now') > names.lastIndexOf('data_mutate'));
-  assert.deepEqual(dug, [{ subject: `paper:${digest}`, text: 'Worth a second read' }]);
+  const changes = native.argsOf('data_mutate').flatMap((mutation) => mutation.changes);
+  assert.ok(!changes.some((change) => change.table === 'annotations'));
+  // The paper is in the nook first, so the dig has a paper to be about;
+  // both are sent at the next sync, and neither is asked of the server here.
+  assert.deepEqual(changes.map((change) => change.table).filter((table) => table !== 'copy_tags'), ['papers', 'copies', 'digs']);
+  assert.deepEqual(changes.at(-1).values, { paper_sha256: digest, annotation_uuid: null, text: 'Worth a second read' });
+  assert.equal(native.requests().length, before);
 });
 
 test('a first thought that cannot be dug does not undo adding the paper', async () => {

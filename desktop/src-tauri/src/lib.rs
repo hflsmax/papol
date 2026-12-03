@@ -342,10 +342,12 @@ fn pdf_viewer_make_default(app: tauri::AppHandle) -> Result<serde_json::Value, S
 #[serde(rename_all = "snake_case")]
 enum LocalDataQuery {
     Account,
+    Annotation,
     Annotations,
     Board,
     BoardGroup,
     Boards,
+    Digs,
     HoldsBoardRow,
     Nook,
     Paper,
@@ -361,10 +363,12 @@ impl LocalDataQuery {
     fn as_str(self) -> &'static str {
         match self {
             Self::Account => "account",
+            Self::Annotation => "annotation",
             Self::Annotations => "annotations",
             Self::Board => "board",
             Self::BoardGroup => "board_group",
             Self::Boards => "boards",
+            Self::Digs => "digs",
             Self::HoldsBoardRow => "holds_board_row",
             Self::Nook => "nook",
             Self::Paper => "paper",

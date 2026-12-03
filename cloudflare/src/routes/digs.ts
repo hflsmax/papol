@@ -40,6 +40,7 @@ import { blobKey, boardFileKey, stored } from "../files";
 import { friendSees, friendsOf, loungeMarks, notice, userLiteral } from "./friends";
 import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
+import { forgetDig, writeDig } from "../sync/write";
 import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, shownIn, type Member, type Project } from "./projects";
 
 const DIGEST = /^[0-9a-f]{64}$/;
@@ -62,6 +63,8 @@ export interface Dig extends Row {
   edited_at: string | null;
   created_at: string;
   updated_at: string;
+  // Its version, for its writer's replicas (sync/write.ts).
+  revision?: number;
 }
 
 function postBody(value: unknown, field = "body"): string {
@@ -249,7 +252,7 @@ export const digLink = (dig: Dig) => `/paper/${String(dig.paper_sha256).slice(0,
 // has never opened the Lounge, where nothing is marked yet, has the line
 // there (loungeMarks). A paper only read or written on, under Passing,
 // is not kept and its reader is not told.
-async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<void> {
+export async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<void> {
   if (!dig.paper_sha256) return;
   const everyKeeper = await all<User>(env.DB,
     `SELECT u.* FROM users u WHERE u.deleted_at IS NULL AND u.uuid != ?
@@ -334,6 +337,9 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
   });
   return {
     uuid: dig.uuid, created_at: dig.created_at, updated_at: dig.updated_at,
+    // Its version: a replica that holds a later one of its own shows its
+    // own words (shared/api/projects.js).
+    revision: dig.revision ?? 1,
     project: project && { uuid: project.uuid, name: project.name },
     subject: subjectOut(await subjectRow(env, dig.project_uuid, dig)),
     owner: ownerOut, is_mine: dig.user_uuid === me.uuid,
@@ -441,7 +447,7 @@ export function digRoutes(router: Router) {
     // kept, which shows it; one they took out stays out, and shows it too.
     if (subject.paper_sha256 && !(await copyOf(env.DB, subject.paper_sha256, me))) await holdPaper(env.DB, me, subject.paper_sha256);
     const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: subject.board_item_uuid ? project.uuid : null, ...subject, text, phase: "digging", edited_at: null, created_at: at, updated_at: at };
-    await batch(env.DB, [insert(env.DB, "digs", made)]);
+    await batch(env.DB, await writeDig(env.DB, made, true));
     return json(await digOut(env, made, project, me, member));
   });
 
@@ -485,7 +491,7 @@ export function digRoutes(router: Router) {
     const at = now();
     if (subject.paper_sha256) await holdPaper(env.DB, me, subject.paper_sha256);
     const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: null, ...subject, text, phase: "digging", edited_at: null, created_at: at, updated_at: at };
-    await batch(env.DB, [insert(env.DB, "digs", made)]);
+    await batch(env.DB, await writeDig(env.DB, made, true));
     await tellKeepers(env, made, me, at);
     return json(await digOut(env, made, null, me, OWN));
   });
@@ -555,8 +561,9 @@ export function digRoutes(router: Router) {
     if (dig.user_uuid !== me.uuid) refuse(403, "Only its owner can change a dig");
     const text = postBody((await readJson<Row>(request)).text, "text");
     const at = now();
-    await batch(env.DB, [update(env.DB, "digs", "uuid", dig.uuid, { text, edited_at: at })]);
-    return json(await digOut(env, { ...dig, text, edited_at: at }, project, me, member, open));
+    const reworded = { ...dig, text, edited_at: at };
+    await batch(env.DB, await writeDig(env.DB, reworded, false));
+    return json(await digOut(env, reworded, project, me, member, open));
   });
 
   // Anyone in the project moves a dig from one phase to another.
@@ -566,8 +573,9 @@ export function digRoutes(router: Router) {
     if (!project) refuse(403, "A dig of your own has no phase to move");
     const phase = (await readJson<Row>(request)).phase;
     if (!PHASES.includes(phase as Phase)) refuse(422, "That is not a phase");
-    await batch(env.DB, [update(env.DB, "digs", "uuid", dig.uuid, { phase })]);
-    return json(await digOut(env, { ...dig, phase: phase as Phase }, project, me, member));
+    const moved = { ...dig, phase: phase as Phase };
+    await batch(env.DB, await writeDig(env.DB, moved, false));
+    return json(await digOut(env, moved, project, me, member));
   });
 
   // Only its owner removes a dig and everything posted in it.
@@ -576,12 +584,7 @@ export function digRoutes(router: Router) {
     const { dig } = await openDig(env, params.uuid, me);
     if (dig.user_uuid !== me.uuid) refuse(403, "Only its owner can remove a dig");
     const gone = await all<Row>(env.DB, "SELECT sha256 FROM dig_post_files WHERE dig_uuid = ?", dig.uuid);
-    await batch(env.DB, [
-      statement(env.DB, "DELETE FROM dig_mentions WHERE dig_uuid = ?", dig.uuid),
-      statement(env.DB, "DELETE FROM dig_post_files WHERE dig_uuid = ?", dig.uuid),
-      statement(env.DB, "DELETE FROM dig_posts WHERE dig_uuid = ?", dig.uuid),
-      statement(env.DB, "DELETE FROM digs WHERE uuid = ?", dig.uuid),
-    ]);
+    await batch(env.DB, await forgetDig(env.DB, dig));
     // What its posts carried goes with it, unless something else names the same bytes.
     await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return new Response(null, { status: 204 });

@@ -61,6 +61,37 @@ export async function writePaper(db: D1Database, row: Row, isNew: boolean): Prom
   return isNew ? insert(db, "papers", full) : update(db, "papers", "sha256", row.sha256, omit(full, "sha256"));
 }
 
+// A dig is written here whoever writes it, a route or a push. One of its
+// writer's own (outside any project) is in their replica, so each version
+// of it is logged for them; a dig on a project's card is the project's,
+// and no replica holds it. Its `updated_at` is left as the caller set it:
+// that is when somebody last wrote in the dig, which rewording it or
+// moving its phase is not.
+export async function writeDig(db: D1Database, dig: Row, isNew: boolean): Promise<D1PreparedStatement[]> {
+  dig.revision = Number(dig.revision ?? 0) + 1;
+  const names = (await columns(db, "digs")).map((c) => c.name);
+  const full: Row = {};
+  for (const name of names) full[name] = dig[name] ?? null;
+  const write = isNew ? insert(db, "digs", full) : update(db, "digs", "uuid", dig.uuid, omit(full, "uuid"));
+  if (dig.project_uuid !== null && dig.project_uuid !== undefined) return [write];
+  return [write, logChange(db, String(dig.user_uuid), "digs", String(dig.uuid), await rowSnapshot(db, "digs", full))];
+}
+
+// Removing a dig takes it and everything posted in it out of the
+// database; nothing here keeps a removed dig. Its writer's replicas are
+// told by a tombstone in the log: the row as it last stood, marked gone.
+export async function forgetDig(db: D1Database, dig: Row): Promise<D1PreparedStatement[]> {
+  const gone = [
+    statement(db, "DELETE FROM dig_mentions WHERE dig_uuid = ?", dig.uuid),
+    statement(db, "DELETE FROM dig_post_files WHERE dig_uuid = ?", dig.uuid),
+    statement(db, "DELETE FROM dig_posts WHERE dig_uuid = ?", dig.uuid),
+    statement(db, "DELETE FROM digs WHERE uuid = ?", dig.uuid),
+  ];
+  if (dig.project_uuid !== null && dig.project_uuid !== undefined) return gone;
+  const tombstone = { ...dig, revision: Number(dig.revision ?? 0) + 1, deleted_at: dig.deleted_at ?? now() };
+  return [...gone, logChange(db, String(dig.user_uuid), "digs", String(dig.uuid), await rowSnapshot(db, "digs", tombstone))];
+}
+
 function omit(row: Row, key: string): Row {
   const { [key]: _, ...rest } = row;
   return rest;
