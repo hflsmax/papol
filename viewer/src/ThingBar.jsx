@@ -28,6 +28,7 @@ export function DigPin({ digs, annotation, label, startOpen = false, beside = fa
       openOn={digs.landing?.annotation === annotation.uuid ? digs.landing.dig : null}
       startOpen={startOpen}
       reopen={reopen}
+      unnamed
       onPress={beside ? null : digs.inMargin?.(annotation.uuid)}
     />
   );
@@ -83,6 +84,7 @@ function FaceDig({ digs, annotation, label, startOpen = false }) {
           dig={asked}
           currentUser={digs.me}
           tucked
+          unnamed
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); face.current?.focus({ preventScroll: true }); }}
         />,
