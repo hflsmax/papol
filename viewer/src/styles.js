@@ -827,24 +827,25 @@ ${fileDropStyles}
 .viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) { border-color: var(--accent); }
 
 /* What is drawn on the sheet is coloured for the sheet: white, or the soft
-   black of dark pages. A gloss is the ink's own colour, faint; a context
-   is a warm amber, so the two are told apart at a glance. */
+   black of dark pages. The colours are the app's own: a gloss is the
+   accent (--accent, as a link or a pin is), a context the orange
+   (--orange), each in its light or dark value with the page. */
 .pdf-page {
   --aid-sheet: #ffffff;
   --aid-ink: #1d2129;
   --aid-ink-soft: #4d5561;
-  --aid-context: #a36a12;
-  --aid-gloss: #2f6fb5;
-  --aid-context-rgb: 196, 136, 34;
+  --aid-context: #d2691e;
+  --aid-gloss: #2b4a6f;
+  --aid-context-rgb: 210, 105, 30;
   --aid-rule: rgba(29, 33, 41, 0.14);
 }
 :root[data-pdf-pages='dark'] .pdf-page {
   --aid-sheet: #1a1a1a;
   --aid-ink: #e6e6e6;
   --aid-ink-soft: #b4b9c2;
-  --aid-context: #e0b060;
-  --aid-gloss: #7fb2ee;
-  --aid-context-rgb: 224, 176, 96;
+  --aid-context: #e8894a;
+  --aid-gloss: #7ea6d8;
+  --aid-context-rgb: 232, 137, 74;
   --aid-rule: rgba(255, 255, 255, 0.16);
 }
 
