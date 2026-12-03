@@ -6170,6 +6170,8 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
    between sections. No line parts the digs: each starts at its writer's
    face, and the wider space says where one ends. */
 .paper-jacket { --near: 2px; --with: 6px; --apart: var(--space-3); }
+/* The paper's own lines over its jacket sit one section's space above it, as the sections sit apart. */
+.app:has(.paper-way-head) .way-bar { margin-bottom: var(--space-3); }
 .paper-jacket .paper-info > .nooks-row { margin: var(--with) 0 0; }
 .paper-jacket .paper-info > .inline-thought,
 .paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--apart) 0 0; }
