@@ -454,8 +454,7 @@ export function digRoutes(router: Router) {
   router.on("GET", "/api/my/digs", async ({ request, env }) => {
     const me = await currentUser(request, env);
     const { results } = await statement(env.DB,
-      `SELECT d.*, ${SUBJECT_COLUMNS}, pr.name AS project_name,
-              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count
+      `SELECT d.*, ${SUBJECT_COLUMNS}, pr.name AS project_name
        FROM digs d ${SUBJECT_JOINS} LEFT JOIN projects pr ON pr.uuid = d.project_uuid
        WHERE d.user_uuid = ?
          AND (d.paper_sha256 IS NULL OR (p.sha256 IS NOT NULL AND p.deleted_at IS NULL))
@@ -464,7 +463,7 @@ export function digRoutes(router: Router) {
            AND EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = d.project_uuid AND m.user_uuid = d.user_uuid)))
        ORDER BY d.created_at DESC, d.uuid`, me.uuid).all<Row>();
     return json(results.map((d) => ({
-      uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: d.edited_at, post_count: d.post_count,
+      uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: d.edited_at,
       subject: subjectOut(d), project: d.project_uuid ? { uuid: d.project_uuid, name: d.project_name } : null,
     })));
   });

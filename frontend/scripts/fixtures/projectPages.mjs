@@ -180,16 +180,16 @@ personal.push(...personalMarks);
 // Every dig the member wrote, as the Digs place lists them: the personal
 // ones above, more on marks in other papers, and theirs on a card in the
 // project. Some carry tags ("#word" in their words), some none.
-const elsewhere = (n, sha, title, page, text, at, replies = 0) => ({ uuid: `e1b2c3d4-0000-4000-8000-0000000000${n}`, subject: { key: `annotation:a9000000-0000-4000-8000-0000000000${n}`, kind: 'annotation', annotation_uuid: `a9000000-0000-4000-8000-0000000000${n}`, paper_sha256: sha, paper_title: title, annotation_kind: 'anchor', page, down: 0.4, user_uuid: ME, by: 'Dana Okafor', label: `An anchor on page ${page}` }, text, created_at: at, post_count: replies });
+const elsewhere = (n, sha, title, page, text, at) => ({ uuid: `e1b2c3d4-0000-4000-8000-0000000000${n}`, subject: { key: `annotation:a9000000-0000-4000-8000-0000000000${n}`, kind: 'annotation', annotation_uuid: `a9000000-0000-4000-8000-0000000000${n}`, paper_sha256: sha, paper_title: title, annotation_kind: 'anchor', page, down: 0.4, user_uuid: ME, by: 'Dana Okafor', label: `An anchor on page ${page}` }, text, created_at: at });
 const myDigs = () => [
   ...personal,
-  elsewhere(81, P_ERROR, 'Error dynamics in adaptive optics loops', 3, 'Their #loop-delay is half ours; section 4 needs rerunning with 1.3 frames before we tune anything.', daysAgo(1), 2),
+  elsewhere(81, P_ERROR, 'Error dynamics in adaptive optics loops', 3, 'Their #loop-delay is half ours; section 4 needs rerunning with 1.3 frames before we tune anything.', daysAgo(1)),
   elsewhere(82, P_ERROR, 'Error dynamics in adaptive optics loops', 8, 'Figure 6 is the only on-sky test. Keep this one for the write-up. #thesis', daysAgo(2)),
-  { uuid: DIG_CARD, subject: subject.card, text: 'Their few-shot result is why this card goes first. #question', created_at: daysAgo(2), post_count: 3, project: { uuid: PROJECT, name: 'Adaptive optics control' } },
+  { uuid: DIG_CARD, subject: subject.card, text: 'Their few-shot result is why this card goes first. #question', created_at: daysAgo(2), project: { uuid: PROJECT, name: 'Adaptive optics control' } },
   elsewhere(83, P_VIBES, 'Vibration rejection with learned disturbance models', 11, 'The disturbance model is fitted once per night. With a drifting #loop-delay that cannot be right; ask Farid how often they refit. #todo', daysAgo(6)),
   elsewhere(84, P_PYRAMID, 'Pyramid wavefront sensing under strong scintillation', 2, 'Their gain calibration is the cleanest I have seen; nothing to chase here.', daysAgo(9)),
-  elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12), 1),
-].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, post_count: d.post_count ?? 0, subject: d.subject, project: d.project ?? null }))
+  elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12)),
+].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, subject: d.subject, project: d.project ?? null }))
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, phase: 'digging', can_moderate: false, posts: [] });
 

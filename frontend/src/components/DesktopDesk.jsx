@@ -397,7 +397,7 @@ export function DesktopBrowser({
                 >
                   <span className="desktop-row-body">
                     <span className="desktop-row-title desktop-dig-words"><DigWords text={dig.text} /></span>
-                    <span className="desktop-row-meta">{[where.on, written(dig.created_at), dig.post_count > 0 && `${dig.post_count} ${dig.post_count === 1 ? 'reply' : 'replies'}`].filter(Boolean).join(' · ')}</span>
+                    <span className="desktop-row-meta">{[where.on, written(dig.created_at)].filter(Boolean).join(' · ')}</span>
                     <span className="desktop-row-sub">{[where.name, dig.project?.name].filter(Boolean).join(' · ')}</span>
                   </span>
                 </a>

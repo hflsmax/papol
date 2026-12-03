@@ -144,7 +144,6 @@ export default function DigsPlace({ digs, error, bare = false }) {
               <thead>
                 <tr>
                   <th scope="col" className="desk-col-title">Dig</th>
-                  <th scope="col" className="desk-col-replies"><span className="visually-hidden">Replies</span></th>
                   <th scope="col" className="desk-col-date">Written</th>
                 </tr>
               </thead>
@@ -160,11 +159,10 @@ export default function DigsPlace({ digs, error, bare = false }) {
                           <span className="desk-dig-on">{where.on}</span>
                           <span>{where.name}</span>
                           {dig.project && <span className="desk-dig-project">{dig.project.name}</span>}
-                          {/* On a phone the row has no columns: when, and how many replies, go here. */}
-                          <span className="desk-dig-when">{[written(dig.created_at), dig.post_count > 0 && `${dig.post_count} ${dig.post_count === 1 ? 'reply' : 'replies'}`].filter(Boolean).join(', ')}</span>
+                          {/* On a phone the row has no columns: when goes here. */}
+                          <span className="desk-dig-when">{written(dig.created_at)}</span>
                         </span>
                       </td>
-                      <td className="desk-col-replies">{dig.post_count > 0 ? `${dig.post_count} ${dig.post_count === 1 ? 'reply' : 'replies'}` : ''}</td>
                       <td className="desk-col-date">{written(dig.created_at)}</td>
                     </tr>
                   );

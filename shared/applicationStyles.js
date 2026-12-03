@@ -5887,7 +5887,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dig-where .desk-dig-on { flex: none; color: var(--accent); }
 .desk-dig-where > span:nth-child(2) { color: var(--ink-soft); }
 .desk-dig-when { display: none; }
-.desk-col-replies { width: 5.5rem; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-align: right; white-space: nowrap; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
 /* Inside a project there is no rail: the project takes the width. */
 .nook-desk.is-project { grid-template-columns: minmax(0, 1fr); }
@@ -5935,7 +5934,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   .desk-table tbody tr:last-child { border-bottom: 0; }
   .desk-table td { display: block; height: auto; border: 0; }
   .desk-meta { white-space: normal; }
-  .desk-table .desk-col-replies { display: none; }
   .desk-dig-where { display: block; }
   .desk-dig-where > span, .desk-dig-where > .desk-dig-when { display: inline; white-space: normal; }
 }

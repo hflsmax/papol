@@ -109,7 +109,7 @@ describe("the digs someone wrote", () => {
     expect(listed.map((d: any) => d.uuid).sort()).toEqual([onPaper.uuid, onMark.uuid].sort());
     // The words are the only record of a tag: they come as written.
     expect(listed.find((d: any) => d.uuid === onMark.uuid)).toMatchObject({
-      text: "Lemma 2 again #todo", post_count: 0, project: null,
+      text: "Lemma 2 again #todo", project: null,
       subject: { kind: "annotation", annotation_uuid: anchor.uuid, paper_sha256: PAPER, paper_title: "Alone", page: 3 },
     });
     expect(listed.find((d: any) => d.uuid === onPaper.uuid)).toMatchObject({ subject: { kind: "paper", paper_sha256: PAPER, label: "Alone" } });
