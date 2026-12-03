@@ -735,7 +735,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           keeps what they wrote on a paper from the project unless they
           say here that it reads it. Their friends are kept out either way. */}
       <section className="project-manage-section" aria-labelledby="project-manage-yours">
-        <h3 id="project-manage-yours">Privacy settings</h3>
+        <h3 id="project-manage-yours">Privacy</h3>
         <label className="project-manage-choice">
           <input
             type="checkbox" checked={Boolean(project.shows_private_shelf)}
