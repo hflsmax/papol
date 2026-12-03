@@ -23,6 +23,32 @@ try {
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}&project=${PROJECT}`);
   await browser.waitFor(`document.querySelector('.pdf-page[data-page="1"] canvas') && document.querySelectorAll('.dig-margin-face').length > 2`,
     { timeout: 60_000, what: 'the margin faces' });
+  // A page that fits is held in the window's middle; wider than the window
+  // it zooms about the pointer. The page once leapt between the two, back
+  // under where the pinch began, as it outgrew the window, and to the
+  // middle on the way back: most with a margin, whose room either side is
+  // what it leapt across. Pinched in past the window's width and out
+  // again, off to one side, it now moves a little each frame and no more.
+  const pinch = async (deltaY) => {
+    const lefts = [];
+    for (let i = 0; i < 10; i += 1) {
+      await browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 300, y: 400, deltaX: 0, deltaY, modifiers: 2 });
+      await new Promise((done) => setTimeout(done, 80));
+      lefts.push(await browser.evaluate(`
+        const pages = document.querySelector('.pages');
+        return { left: pages.querySelector('.pdf-page').getBoundingClientRect().left, wider: !('fitsAcross' in pages.dataset) };`));
+    }
+    return lefts;
+  };
+  const leap = (frames) => Math.max(...frames.slice(2).map((f, i) => Math.abs((f.left - frames[i + 1].left) - (frames[i + 1].left - frames[i].left))));
+  const zoomedIn = await pinch(-3);
+  check('the pinch took the page past the window\'s width', !zoomedIn[0].wider && zoomedIn.at(-1).wider, JSON.stringify(zoomedIn));
+  check('zooming in, the page does not leap as it outgrows the window', leap(zoomedIn) < 20, JSON.stringify(zoomedIn));
+  const zoomedOut = await pinch(3);
+  check('the pinch brought the page back inside the window', zoomedOut[0].wider && !zoomedOut.at(-1).wider, JSON.stringify(zoomedOut));
+  check('zooming out, the page does not leap as it comes to fit', leap(zoomedOut) < 20, JSON.stringify(zoomedOut));
+  await browser.waitFor("!document.querySelector('.pages').classList.contains('zooming')", { what: 'the zoom to settle' });
+
   await browser.evaluate("document.querySelectorAll('.dig-margin-face')[2].click(); return true;");
   await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig to open' });
   // ResizeObserver placement is deliberately committed on the next animation
@@ -78,6 +104,7 @@ try {
     return [...document.styleSheets, ...document.adoptedStyleSheets].flatMap((sheet) => [...sheet.cssRules])
       .map((rule) => rule.selectorText || '').filter((s) => /:has\\([^)]*:empty/.test(s));`);
   check('no rule hides or shows by :has(:empty)', leaning.length === 0, leaning.join(' | '));
+
   await checks.settle();
 } finally {
   await browser.stop();
