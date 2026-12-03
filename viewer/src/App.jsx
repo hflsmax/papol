@@ -722,18 +722,10 @@ export default function App() {
     return byPage;
   }, [selectionPaint]);
 
-  // A completed PDF selection is represented by our own paint geometry and
-  // text snapshot, not a live DOM Range (the selected pages may be
-  // virtualized afterward). Supply that text when WebKit/macOS invokes the
-  // standard Copy command or its Command-C shortcut.
-  useEffect(() => {
-    if (!selectionPaint?.text) return undefined;
-    const copy = (event) => {
-      copySelectionSnapshot(event, excerptFromPaper(selectionPaint.text, scrollerRef.current), window.getSelection());
-    };
-    document.addEventListener('copy', copy);
-    return () => document.removeEventListener('copy', copy);
-  }, [selectionPaint]);
+  // The copy handler lives with the selection's own bookkeeping, further
+  // down; this is how it reads the words of the selection now shown.
+  const selectionPaintRef = useRef(null);
+  selectionPaintRef.current = selectionPaint;
   const [sendSelection, setSendSelection] = useState(null);
   const [sendBoards, setSendBoards] = useState([]);
   // Where a send goes: one of the reader's boards, by its uuid, or the
@@ -2911,7 +2903,35 @@ export default function App() {
       pointerSelecting = false;
       captureFinishedSelection();
     };
+    // A completed PDF selection is represented by our own paint geometry and
+    // text snapshot, not a live DOM Range (the selected pages may be
+    // virtualized afterward), so Copy is answered here with the words as a
+    // reader means them. Copy can come at any moment in a selection's life,
+    // and each has its own source for the words: a Range the browser still
+    // holds (the pointer is down, or WebKit has not finished it), the Range
+    // set aside for the text preparation that has not run yet, or the
+    // prepared snapshot. Left to itself the browser would copy the first
+    // with the PDF's line breaks in it, and nothing at all for the second.
+    const copy = (event) => {
+      const selection = window.getSelection();
+      const scroller = scrollerRef.current;
+      let text = null;
+      if (selection && !selection.isCollapsed && selection.rangeCount) {
+        const inPaper = (node) => Boolean(
+          (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('.textLayer'),
+        );
+        // A selection anywhere else in the app is the browser's to copy.
+        if (!inPaper(selection.anchorNode) || !inPaper(selection.focusNode)) return;
+        text = selectedTextWithoutPdfCitations(selection.getRangeAt(0), scroller).trim();
+      } else if (pendingTextRange) {
+        text = selectedTextWithoutPdfCitations(pendingTextRange, scroller).trim();
+      } else {
+        text = selectionPaintRef.current?.text;
+      }
+      if (text) copySelectionSnapshot(event, excerptFromPaper(text, scroller));
+    };
     update();
+    document.addEventListener('copy', copy);
     document.addEventListener('selectionchange', selectionChanged);
     window.addEventListener('pointerdown', pointerDown, true);
     window.addEventListener('pointerup', pointerFinished, true);
@@ -2921,6 +2941,7 @@ export default function App() {
     return () => {
       if (finishTimer != null) window.clearTimeout(finishTimer);
       cancelTextPreparation();
+      document.removeEventListener('copy', copy);
       document.removeEventListener('selectionchange', selectionChanged);
       window.removeEventListener('pointerdown', pointerDown, true);
       window.removeEventListener('pointerup', pointerFinished, true);

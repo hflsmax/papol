@@ -72,7 +72,9 @@ function defaultShelves() {
 
 const QUERY_DEFAULTS = {
   account: () => ({ uuid: ACCOUNT }),
+  annotation: () => null,
   annotations: () => [],
+  digs: () => [],
   board: () => { throw 'Board not found'; },
   board_group: () => { throw 'Board group not found'; },
   boards: () => [],

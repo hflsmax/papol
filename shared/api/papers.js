@@ -259,13 +259,12 @@ export async function createPaper(paperData) {
     await nativeRepository.transact(changes);
     forgetPendingPaperBlob(sha256);
     setPaperCopyUuid(sha256, copyUuid);
-    // A first thought is the reader's personal dig on the paper. Digs are
-    // not in the replica, so it goes to the server once the paper is there;
-    // offline, it is not kept.
+    // A first thought is the reader's own dig on the paper, kept in the
+    // replica with the paper and sent with it.
     const thought = paperData.initial_comment?.trim();
     if (thought) {
       try {
-        await onServer(() => startDig(null, { paper: sha256 }, thought), { pull: false });
+        await startDig(null, { paper: sha256 }, thought);
       } catch { /* best effort */ }
     }
     return paperView(await nativeRepository.paper(paperName(sha256)));

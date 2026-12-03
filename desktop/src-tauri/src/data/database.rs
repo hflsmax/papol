@@ -311,6 +311,16 @@ impl LocalStore {
             }
             // Most recently used first, as the service lists them.
             "tags" => query_owned_rows(&connection, account_uuid, "tags", TAGS_BY_LAST_USE),
+            // The account's own digs, on one paper or on all of them.
+            "digs" => query_digs(&connection, account_uuid, parameters),
+            // One mark of the account's own, by its name: what a dig is
+            // about when all that is known of it is the mark it is at.
+            "annotation" => {
+                let uuid = parameters["uuid"]
+                    .as_str()
+                    .ok_or("annotation query requires a uuid")?;
+                query_annotation(&connection, account_uuid, uuid)
+            }
             "nook" => query_nook(&connection, account_uuid),
             "papers" => query_papers(&connection, account_uuid),
             "paper" => {
@@ -669,6 +679,7 @@ impl LocalStore {
                 "copies",
                 "shelves",
                 "tags",
+                "digs",
             ] {
                 transaction
                     .execute(
@@ -963,6 +974,7 @@ impl LocalStore {
                  DELETE FROM board_items;
                  DELETE FROM board_groups;
                  DELETE FROM annotations;
+                 DELETE FROM digs;
                  DELETE FROM copies;
                  DELETE FROM boards;
                  DELETE FROM tags;
@@ -1007,6 +1019,7 @@ impl LocalStore {
                 "DELETE FROM board_items WHERE board_uuid IN (SELECT uuid FROM boards WHERE user_uuid=?1)",
                 "DELETE FROM board_groups WHERE board_uuid IN (SELECT uuid FROM boards WHERE user_uuid=?1)",
                 "DELETE FROM annotations WHERE user_uuid=?1",
+                "DELETE FROM digs WHERE user_uuid=?1",
                 "DELETE FROM copies WHERE user_uuid=?1",
                 "DELETE FROM boards WHERE user_uuid=?1",
                 "DELETE FROM tags WHERE user_uuid=?1",
@@ -1387,7 +1400,7 @@ fn validate_ownership(
     }
     if matches!(
         change.table.as_str(),
-        "annotations" | "copies" | "copy_tags" | "shelves" | "tags"
+        "annotations" | "copies" | "copy_tags" | "shelves" | "tags" | "digs"
     ) {
         let owner: Option<String> = connection
             .query_row(
@@ -1487,6 +1500,16 @@ fn validate_domain_values(change: &DataChange) -> Result<(), String> {
             let longest = app_limit("text", "tag_name") as usize;
             if name.trim().is_empty() || name.chars().count() > longest {
                 return Err(format!("Tag name must be 1–{longest} characters"));
+            }
+        }
+    } else if change.table == "digs" {
+        // A dig is its words: none, or more than the service takes, is
+        // refused here rather than at the next sync.
+        if let Some(text) = change.values.get("text") {
+            let longest = app_limit("text", "dig_post") as usize;
+            let words = text.as_str().unwrap_or("").trim();
+            if words.is_empty() || words.chars().count() > longest {
+                return Err(format!("A dig must be 1–{longest} characters"));
             }
         }
     } else if change.table == "copies" {
@@ -1663,7 +1686,7 @@ fn validate_remote_ownership(
     }
     if matches!(
         table,
-        "annotations" | "copies" | "copy_tags" | "shelves" | "tags"
+        "annotations" | "copies" | "copy_tags" | "shelves" | "tags" | "digs"
     ) {
         if row.get("user_uuid").and_then(Value::as_str) != Some(account_uuid) {
             return Err("Server returned an annotation for a different account".into());
@@ -1787,6 +1810,41 @@ fn apply_identity_aliases(
             transaction
                 .execute(
                     "UPDATE copies SET uuid=?1 WHERE uuid=?2",
+                    params![new_uuid, old_uuid],
+                )
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    // A dig made here on a thing the service already holds this user's
+    // dig on takes that dig's name. The service's row, which carries the
+    // words of both, follows in the same reply.
+    for (old_uuid, new_value) in aliases {
+        let new_uuid = new_value
+            .as_str()
+            .ok_or("Server alias target must be a UUID")?;
+        let old_exists: Option<i64> = transaction
+            .query_row("SELECT 1 FROM digs WHERE uuid=?1", [old_uuid], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(|error| error.to_string())?;
+        if old_exists.is_none() {
+            continue;
+        }
+        let canonical_exists: Option<i64> = transaction
+            .query_row("SELECT 1 FROM digs WHERE uuid=?1", [new_uuid], |row| {
+                row.get(0)
+            })
+            .optional()
+            .map_err(|error| error.to_string())?;
+        if canonical_exists.is_some() {
+            transaction
+                .execute("DELETE FROM digs WHERE uuid=?1", [old_uuid])
+                .map_err(|error| error.to_string())?;
+        } else {
+            transaction
+                .execute(
+                    "UPDATE digs SET uuid=?1 WHERE uuid=?2",
                     params![new_uuid, old_uuid],
                 )
                 .map_err(|error| error.to_string())?;
@@ -2014,7 +2072,7 @@ fn apply_local_change(
         fields.insert("created_at".into(), SqlValue::Text(now));
         if matches!(
             change.table.as_str(),
-            "boards" | "annotations" | "copies" | "copy_tags" | "shelves" | "tags"
+            "boards" | "annotations" | "copies" | "copy_tags" | "shelves" | "tags" | "digs"
         ) {
             fields.insert("user_uuid".into(), SqlValue::Text(account_uuid.to_owned()));
         }
@@ -2330,6 +2388,98 @@ fn query_annotations(
                     serde_json::from_str(&encoded).map_err(|_| "Invalid local annotation JSON")?,
                 );
             }
+            Ok(value)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(Value::Array(rows))
+}
+
+/// One mark of the account's own, its geometry read out of `body`, or
+/// null where this replica holds no such mark of theirs.
+fn query_annotation(
+    connection: &Connection,
+    account_uuid: &str,
+    uuid: &str,
+) -> Result<Value, String> {
+    let known: Option<i64> = connection
+        .query_row(
+            "SELECT 1 FROM annotations WHERE uuid=?1 AND user_uuid=?2",
+            params![uuid, account_uuid],
+            |found| found.get(0),
+        )
+        .optional()
+        .map_err(|error| error.to_string())?;
+    if known.is_none() {
+        return Ok(Value::Null);
+    }
+    let mut mark = read_row(connection, "annotations", uuid)?;
+    let fields = mark.as_object_mut().ok_or("Invalid annotation row")?;
+    if let Some(encoded) = fields
+        .get("body")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+    {
+        fields.insert(
+            "body".into(),
+            serde_json::from_str(&encoded).map_err(|_| "Invalid local annotation JSON")?,
+        );
+    }
+    Ok(mark)
+}
+
+/// The account's own digs, as the jacket and the viewer read them: each
+/// row with the title of the paper it is on and, for one written at a
+/// mark, that mark as it stands (its kind, its page, its geometry, and
+/// whether it has been removed), so a caller can say what the dig is
+/// about without asking again. Narrowed to one paper when one is named,
+/// by its whole digest or the short name a link carries.
+fn query_digs(
+    connection: &Connection,
+    account_uuid: &str,
+    parameters: Value,
+) -> Result<Value, String> {
+    let paper = parameters["paper_sha256"].as_str().map(|asked| {
+        resolve_paper_name(connection, asked).unwrap_or_else(|_| asked.to_ascii_lowercase())
+    });
+    let mut sql = String::from("SELECT uuid FROM digs WHERE user_uuid=?1 AND deleted_at IS NULL");
+    let mut bound: Vec<&str> = vec![account_uuid];
+    if let Some(paper) = paper.as_deref() {
+        bound.push(paper);
+        sql.push_str(" AND paper_sha256=?2");
+    }
+    sql.push_str(" ORDER BY created_at,uuid");
+    let mut statement = connection
+        .prepare(&sql)
+        .map_err(|error| error.to_string())?;
+    let ids = statement
+        .query_map(rusqlite::params_from_iter(bound), |row| {
+            row.get::<_, String>(0)
+        })
+        .map_err(|error| error.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())?;
+    let rows = ids
+        .into_iter()
+        .map(|uuid| {
+            let mut value = read_row(connection, "digs", &uuid)?;
+            let row = value.as_object_mut().ok_or("Invalid dig row")?;
+            let title: Option<String> = match row.get("paper_sha256").and_then(Value::as_str) {
+                Some(sha256) => connection
+                    .query_row(
+                        "SELECT title FROM papers WHERE sha256=?1 AND deleted_at IS NULL",
+                        [sha256],
+                        |paper| paper.get(0),
+                    )
+                    .optional()
+                    .map_err(|error| error.to_string())?,
+                None => None,
+            };
+            let mark = match row.get("annotation_uuid").and_then(Value::as_str) {
+                Some(annotation) => query_annotation(connection, account_uuid, annotation)?,
+                None => Value::Null,
+            };
+            row.insert("paper_title".into(), json!(title));
+            row.insert("annotation".into(), mark);
             Ok(value)
         })
         .collect::<Result<Vec<_>, String>>()?;
@@ -4040,6 +4190,260 @@ mod tests {
         assert_eq!(anchors[0]["page"], 2);
         assert_eq!(anchors[0]["body"]["anchor"]["type"], "point");
         assert_eq!(reopened.outbox_count(), 1);
+    }
+
+    fn dig_change(
+        uuid: &str,
+        paper_sha256: &str,
+        annotation: Option<&str>,
+        text: &str,
+    ) -> DataChange {
+        DataChange {
+            table: "digs".into(),
+            uuid: uuid.into(),
+            operation: "upsert".into(),
+            values: Map::from_iter([
+                ("paper_sha256".into(), json!(paper_sha256)),
+                ("annotation_uuid".into(), json!(annotation)),
+                ("text".into(), json!(text)),
+            ]),
+        }
+    }
+
+    fn remote_dig(uuid: &str, paper_sha256: &str, revision: i64, text: &str) -> Map<String, Value> {
+        Map::from_iter([
+            ("table".into(), json!("digs")),
+            ("uuid".into(), json!(uuid)),
+            ("user_uuid".into(), json!("7")),
+            ("paper_sha256".into(), json!(paper_sha256)),
+            ("annotation_uuid".into(), Value::Null),
+            ("text".into(), json!(text)),
+            ("phase".into(), json!("digging")),
+            ("edited_at".into(), Value::Null),
+            ("created_at".into(), json!("2026-12-03T00:00:00Z")),
+            ("updated_at".into(), json!("2026-12-03T00:00:00Z")),
+            ("revision".into(), json!(revision)),
+            ("deleted_at".into(), Value::Null),
+        ])
+    }
+
+    #[test]
+    fn a_dig_is_written_here_first_on_a_paper_the_service_has_not_heard_of() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("papol.sqlite3");
+        let store = LocalStore::open(&path).unwrap();
+        let paper_sha256 = "d".repeat(64);
+        let dig_uuid = Uuid::new_v4().to_string();
+        let anchor_uuid = Uuid::new_v4().to_string();
+        let at_anchor = Uuid::new_v4().to_string();
+        // The paper a moment ago: in the nook, not yet sent.
+        let digest = paper_sha256.clone();
+        store
+            .mutate("7", pdf_import_changes(&digest, "Added a moment ago"))
+            .unwrap();
+        store
+            .mutate(
+                "7",
+                vec![DataChange {
+                    table: "annotations".into(),
+                    uuid: anchor_uuid.clone(),
+                    operation: "upsert".into(),
+                    values: Map::from_iter([
+                        ("kind".into(), json!("anchor")),
+                        ("paper_sha256".into(), json!(digest.clone())),
+                        ("page".into(), json!(3)),
+                        (
+                            "body".into(),
+                            json!(r#"{"anchor":{"type":"point","x":0.2,"y":0.3}}"#),
+                        ),
+                    ]),
+                }],
+            )
+            .unwrap();
+
+        // No words is no dig, and the outbox hears nothing of it.
+        let before = store.outbox_count();
+        assert!(store
+            .mutate("7", vec![dig_change(&dig_uuid, &digest, None, "   ")])
+            .is_err());
+        assert_eq!(store.outbox_count(), before);
+
+        let receipt = store
+            .mutate(
+                "7",
+                vec![
+                    dig_change(&dig_uuid, &digest, None, "Why I keep it"),
+                    dig_change(&at_anchor, &digest, Some(&anchor_uuid), "At the lemma"),
+                ],
+            )
+            .unwrap();
+        assert_eq!(receipt.rows[0]["user_uuid"], "7");
+        assert_eq!(receipt.rows[0]["phase"], "digging");
+        assert_eq!(receipt.rows[0]["revision"], 1);
+        // Another account's replica cannot reword it.
+        assert!(store
+            .mutate("8", vec![dig_change(&dig_uuid, &digest, None, "Mine now")])
+            .is_err());
+        drop(store);
+
+        // Read back after a restart, by the short name a link carries.
+        let reopened = LocalStore::open(&path).unwrap();
+        let digs = reopened
+            .query("7", "digs", json!({"paper_sha256": &digest[..32]}))
+            .unwrap();
+        let digs = digs.as_array().unwrap();
+        assert_eq!(digs.len(), 2);
+        let on_paper = digs
+            .iter()
+            .find(|dig| dig["uuid"] == dig_uuid.as_str())
+            .unwrap();
+        assert_eq!(on_paper["text"], "Why I keep it");
+        assert_eq!(on_paper["paper_title"], "Added a moment ago");
+        assert_eq!(on_paper["annotation"], Value::Null);
+        let on_mark = digs
+            .iter()
+            .find(|dig| dig["uuid"] == at_anchor.as_str())
+            .unwrap();
+        assert_eq!(on_mark["annotation"]["kind"], "anchor");
+        assert_eq!(on_mark["annotation"]["page"], 3);
+        assert_eq!(on_mark["annotation"]["body"]["anchor"]["y"], 0.3);
+        assert_eq!(reopened.query("8", "digs", json!({})).unwrap(), json!([]));
+        let mark = reopened
+            .query("7", "annotation", json!({"uuid": anchor_uuid}))
+            .unwrap();
+        assert_eq!(mark["paper_sha256"], digest.as_str());
+        assert_eq!(
+            reopened
+                .query("8", "annotation", json!({"uuid": anchor_uuid}))
+                .unwrap(),
+            Value::Null
+        );
+
+        // Reworded and removed here, each change queued behind the last.
+        reopened
+            .mutate(
+                "7",
+                vec![dig_change(&dig_uuid, &digest, None, "Why I keep it, again")],
+            )
+            .unwrap();
+        reopened
+            .mutate(
+                "7",
+                vec![DataChange {
+                    table: "digs".into(),
+                    uuid: at_anchor.clone(),
+                    operation: "delete".into(),
+                    values: Map::new(),
+                }],
+            )
+            .unwrap();
+        let left = reopened.query("7", "digs", json!({})).unwrap();
+        assert_eq!(left.as_array().unwrap().len(), 1);
+        assert_eq!(left[0]["text"], "Why I keep it, again");
+        assert_eq!(left[0]["revision"], 2);
+    }
+
+    #[test]
+    fn a_snapshot_keeps_a_dig_still_waiting_and_drops_one_the_service_removed() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = LocalStore::open(&directory.path().join("papol.sqlite3")).unwrap();
+        let paper_sha256 = "d".repeat(64);
+        let waiting = Uuid::new_v4().to_string();
+        let synced = Uuid::new_v4().to_string();
+        store
+            .apply_snapshot(
+                "7",
+                vec![remote_dig(&synced, &paper_sha256, 1, "From the website")],
+                0,
+            )
+            .unwrap();
+        store
+            .mutate(
+                "7",
+                vec![dig_change(&waiting, &paper_sha256, None, "Not sent yet")],
+            )
+            .unwrap();
+        // The service has neither: one it removed, one it has not heard of.
+        store.apply_snapshot("7", vec![], 1).unwrap();
+        assert_eq!(
+            store
+                .query("7", "digs", json!({}))
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+
+        // Once the waiting one is in, a snapshot without the other drops it.
+        let queued = store.next_outbox("7").unwrap().unwrap();
+        store
+            .accept_push(
+                "7",
+                queued.local_sequence,
+                vec![remote_dig(&waiting, &paper_sha256, 1, "Not sent yet")],
+                vec![],
+                Map::new(),
+            )
+            .unwrap();
+        store
+            .apply_snapshot(
+                "7",
+                vec![remote_dig(&waiting, &paper_sha256, 1, "Not sent yet")],
+                2,
+            )
+            .unwrap();
+        let digs = store.query("7", "digs", json!({})).unwrap();
+        assert_eq!(digs.as_array().unwrap().len(), 1);
+        assert_eq!(digs[0]["uuid"], waiting.as_str());
+    }
+
+    #[test]
+    fn a_dig_the_service_already_holds_takes_its_name_and_the_words_of_both() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = LocalStore::open(&directory.path().join("papol.sqlite3")).unwrap();
+        let paper_sha256 = "d".repeat(64);
+        let here = Uuid::new_v4().to_string();
+        let there = Uuid::new_v4().to_string();
+        store
+            .mutate(
+                "7",
+                vec![dig_change(&here, &paper_sha256, None, "On the Mac")],
+            )
+            .unwrap();
+        // Reworded before the first change was sent: the outbox names it twice.
+        store
+            .mutate(
+                "7",
+                vec![dig_change(&here, &paper_sha256, None, "On the Mac, again")],
+            )
+            .unwrap();
+        let queued = store.next_outbox("7").unwrap().unwrap();
+        store
+            .accept_push(
+                "7",
+                queued.local_sequence,
+                vec![remote_dig(
+                    &there,
+                    &paper_sha256,
+                    2,
+                    "On the website\n\nOn the Mac",
+                )],
+                vec![],
+                Map::from_iter([(here.clone(), json!(there.clone()))]),
+            )
+            .unwrap();
+        let digs = store.query("7", "digs", json!({})).unwrap();
+        assert_eq!(digs.as_array().unwrap().len(), 1);
+        assert_eq!(digs[0]["uuid"], there.as_str());
+        // The change still waiting now names the dig the service holds.
+        let next = store.next_outbox("7").unwrap().unwrap();
+        assert!(serde_json::to_string(&next.changes)
+            .unwrap()
+            .contains(&there));
+        assert!(!serde_json::to_string(&next.changes)
+            .unwrap()
+            .contains(&here));
     }
 
     #[test]

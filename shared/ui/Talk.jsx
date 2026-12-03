@@ -674,7 +674,6 @@ export function TalkCard({
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
             {tagging.list}
-            {tagging.hint(body)}
           </form>
         ) : writing ? (
           <form className="talk-dig-new" onSubmit={send}>
@@ -688,7 +687,6 @@ export function TalkCard({
               <button type="submit" className="primary" disabled={busy || !body.trim()} title="Dig (⌘↩)">Dig</button>
             </span>
             {tagging.list}
-            {tagging.hint(body)}
           </form>
         ) : posts.length === 0 ? null : (
           <>

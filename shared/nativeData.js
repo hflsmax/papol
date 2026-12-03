@@ -219,6 +219,10 @@ export const nativeRepository = Object.freeze({
   annotations: (paperSha256, kind = null) => nativeQuery(
     'annotations', { paper_sha256: paperSha256, kind },
   ),
+  // One mark of the user's own by its name, or null.
+  annotation: (uuid) => nativeQuery('annotation', { uuid }),
+  // The user's own digs, on one paper (by digest or short name) or on all.
+  digs: (paperSha256 = null) => nativeQuery('digs', paperSha256 ? { paper_sha256: paperSha256 } : {}),
   nook: () => nativeQuery('nook'),
   paper: (uuid) => nativeQuery('paper', { uuid }),
   paperByPdf: (sha256) => nativeQuery('paper_by_pdf', { sha256 }),

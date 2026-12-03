@@ -1,5 +1,5 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "tables": {
     "boards": {
       "owner": "user_uuid",
@@ -128,6 +128,24 @@
         "copy_uuid",
         "tag_uuid",
         "deleted_at"
+      ]
+    },
+    "digs": {
+      "owner": "user_uuid",
+      "client_writable": [
+        "paper_sha256",
+        "annotation_uuid",
+        "text",
+        "deleted_at"
+      ],
+      "server_owned": [
+        "phase",
+        "edited_at"
+      ],
+      "server_columns": [
+        "project_uuid",
+        "board_item_uuid",
+        "subject"
       ]
     }
   }

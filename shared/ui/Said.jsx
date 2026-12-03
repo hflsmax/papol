@@ -171,7 +171,6 @@ function Rewording({ edit, label, people, mentions, limit, tagged }) {
       {naming.list}
       {tagging?.list}
       <span className="talk-post-edit-foot">
-        {tagging?.hint(edit.body)}
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
       </span>
