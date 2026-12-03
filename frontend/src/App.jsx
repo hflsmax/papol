@@ -56,6 +56,7 @@ import { DESKTOP, openDesktopDocumentWindow } from '../../shared/desktopShell';
 import { confirmAction } from '../../shared/confirmAction';
 import DeskFileDropFeedback from '../../shared/ui/FileDropFeedback.jsx';
 import { dropTarget } from './dropTarget.js';
+import { openShelf } from './openShelf.js';
 import { handOverDroppedPdfs, takeDroppedPdfs } from '../../shared/droppedPapers.js';
 import { carriesFiles, isPdfFile, deskFileDragState } from '../../shared/fileDrop.js';
 import { droppedFolder, severalPdfs } from './agentFolder.js';
@@ -169,6 +170,13 @@ const NOOK_PAGES = new Set(['home', 'shelf', 'marked', 'board', 'project', 'pape
 // whose papers it joins, straight into its upload (in the Mac app, All
 // papers).
 const DROP_PLACE = '/';
+
+// With a shelf open, the drop is taken in there instead: the shelf stays
+// open under the upload, which starts on it (openShelf.js).
+const dropPlace = (shelf) => {
+  if (!shelf) return DROP_PLACE;
+  return DESKTOP ? listingPath(`shelf:${shelf.uuid}`) : `/shelf/${shelf.uuid}`;
+};
 
 // Links from before things had paths: /?shelf=…&paper=… and the like.
 function nookPathFromQuery(search) {
@@ -344,6 +352,9 @@ export default function App({ startupUser = null, startupError = null }) {
         else showNotice('Sign in to add papers.');
         return;
       }
+      // Read now: the shelf open when the files were let go, not whatever
+      // the nook shows once they have been read.
+      const shelf = openShelf();
       const folder = droppedFolder(event.dataTransfer);
       if (folder) {
         if (openInViewer) {
@@ -351,8 +362,8 @@ export default function App({ startupUser = null, startupError = null }) {
           return;
         }
         setDeskDropNotice(null);
-        setIncomingPaperFolder({ uuid: globalThis.crypto.randomUUID(), entry: folder });
-        navigate(DROP_PLACE);
+        setIncomingPaperFolder({ uuid: globalThis.crypto.randomUUID(), entry: folder, shelf });
+        navigate(dropPlace(shelf));
         return;
       }
       const files = Array.from(event.dataTransfer.files || []);
@@ -365,8 +376,8 @@ export default function App({ startupUser = null, startupError = null }) {
           return;
         }
         setDeskDropNotice(null);
-        setIncomingPaperFolder({ uuid: globalThis.crypto.randomUUID(), files: several });
-        navigate(DROP_PLACE);
+        setIncomingPaperFolder({ uuid: globalThis.crypto.randomUUID(), files: several, shelf });
+        navigate(dropPlace(shelf));
         return;
       }
       if (files.length !== 1) {
@@ -386,8 +397,8 @@ export default function App({ startupUser = null, startupError = null }) {
         }
         return;
       }
-      setIncomingPaperFile({ uuid: globalThis.crypto.randomUUID(), file: files[0] });
-      navigate(DROP_PLACE);
+      setIncomingPaperFile({ uuid: globalThis.crypto.randomUUID(), file: files[0], shelf });
+      navigate(dropPlace(shelf));
     };
     window.addEventListener('dragenter', dragEnter);
     window.addEventListener('dragover', dragOver);
@@ -431,8 +442,9 @@ export default function App({ startupUser = null, startupError = null }) {
         return;
       }
       const uuid = globalThis.crypto.randomUUID();
-      if (files.length > 1) setIncomingPaperFolder({ uuid, files });
-      else setIncomingPaperFile({ uuid, file: files[0] });
+      // Dropped in a viewer, where no shelf is open: the default shelf.
+      if (files.length > 1) setIncomingPaperFolder({ uuid, files, shelf: null });
+      else setIncomingPaperFile({ uuid, file: files[0], shelf: null });
       navigate(DROP_PLACE, { replace: !DESKTOP });
     };
     void take();
@@ -1166,6 +1178,7 @@ export default function App({ startupUser = null, startupError = null }) {
           message={deskDropNotice}
           opensViewer={mode === 'guest'}
           into={mode === 'signed-in' ? dropTarget() : null}
+          shelf={mode === 'signed-in' ? openShelf()?.name : null}
         />
         <CompatibilityGate />
         <SyncAttention onSignedOut={askToSignIn} onDetails={() => navigate('/profile')} />
@@ -1240,7 +1253,7 @@ export default function App({ startupUser = null, startupError = null }) {
   const askFeedback = () => setFeedbackRequest({ key: `manual:${Date.now()}`, content: '', reportError: false });
   return (
     <>
-      <DeskFileDropFeedback state={deskFileDrag} message={deskDropNotice} folders={mode === 'signed-in'} into={mode === 'signed-in' ? dropTarget() : null} />
+      <DeskFileDropFeedback state={deskFileDrag} message={deskDropNotice} folders={mode === 'signed-in'} into={mode === 'signed-in' ? dropTarget() : null} shelf={mode === 'signed-in' ? openShelf()?.name : null} />
       {adminMessageDialog}
       {macosDownloadBanner}
       {!onLanding && (

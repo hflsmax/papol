@@ -22,6 +22,7 @@ import {
   nativeSyncInProgress, subscribeNativeData,
 } from '../../../shared/nativeData.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
+import { setOpenShelf } from '../openShelf.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 
 // Papol macOS's three-pane browser (DESIGN.md, "Desktop shell"): the
@@ -121,6 +122,11 @@ export function DesktopBrowser({
 
   const shelves = nook?.shelves ?? [];
   const shelf = shelfOf(listing, nook);
+  // A paper brought in while a shelf is listed starts on it (openShelf.js).
+  useEffect(() => {
+    setOpenShelf(shelf);
+    return () => setOpenShelf(null);
+  }, [shelf?.uuid, shelf?.name]);
   const tag = tagOf(listing, nook);
   const boardsView = listing === 'boards';
   const loading = nook == null;
