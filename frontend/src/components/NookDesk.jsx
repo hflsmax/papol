@@ -345,8 +345,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           </div>
           <div className="desk-actions">{adding}</div>
         </div>
-        {papers.length > 0 && (
-          <table className="desk-table">
+        {nook.papers.length > 0 && (
+          <table className={papers.length ? 'desk-table' : 'desk-table is-empty'}>
             <thead>
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
@@ -389,7 +389,6 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             </tbody>
           </table>
         )}
-        {nook.papers.length > 0 && papers.length === 0 && <p className="desk-none">No papers match.</p>}
       </section>
     </div>
   );
