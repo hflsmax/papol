@@ -6,7 +6,8 @@ import { insertTag, tagCounts, tagKey, tagQuery, tagsIn } from '../digTags.js';
 
 /**
  * Tagging a dig in the box its own words are written in: type "#" and
- * pick one of your tags, or go on typing a new one.
+ * pick one of your tags, or go on typing a new one. The list names the
+ * tags and says nothing of how often each is used.
  *
  * Only a dig's own words take a tag, and only for their writer: a reply,
  * a post and a thread are talk with others, and offer none.
@@ -158,7 +159,7 @@ function TagList({ asking, on, onPick, onOver }) {
           onMouseEnter={() => onOver(at)} onClick={() => onPick(tag)}
         >
           <span className="mention-list-name">#{tag.fresh ? tag.name : tag.name.replace(/\s+/g, '-')}</span>
-          <span className="mention-list-from">{tag.fresh ? 'New tag' : tag.count > 0 ? tag.count : ''}</span>
+          {tag.fresh && <span className="mention-list-from">New tag</span>}
         </li>
       ))}
     </ul>
