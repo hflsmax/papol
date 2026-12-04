@@ -139,8 +139,9 @@ describe("the email of the Lounge", () => {
     // An address in a thread's title is written short, as the Lounge writes it.
     expect(hers.text).toContain(`Thread: The talk is up: youtube.com/…, slides at the site.\n  Grace started it\n  https://papol.io/thread/${linked}`);
     expect(hers.text).toContain(`Thread: “The gain flattens beyond eight heads.”\n  Attention at depth, page 3\n  Grace started it\n  https://papol.io/thread/${thread}`);
-    // A project she is not in opens where projects are joined.
-    expect(hers.text).toContain("Project: Control Lab\n  Grace started it\n  https://papol.io/projects\n");
+    // A project she is not in opens at that project, where she asks to join it.
+    expect(hers.text).toContain(`Project: Control Lab\n  Grace started it\n  https://papol.io/project/${lab.uuid}\n`);
+    expect(hers.html).toContain(`href="https://papol.io/project/${lab.uuid}"`);
     expect(hers.text).not.toContain("Kept to myself");
     expect(lab.uuid).toBeTruthy();
     // Grace did all of it herself: she is not written to.

@@ -117,8 +117,10 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
     } else if (row.kind === "project") {
       const project = row.project as Row;
       const said = (row.lines as Row[]).filter((line) => String(line.at) > since);
+      // The project's own page, as the Lounge's row leads to: its desk to a
+      // member, and to anyone else its door, where they ask to be let in.
       put({
-        kind: "Project", title: String(project.name), path: project.is_member ? `/project/${project.uuid}` : "/projects",
+        kind: "Project", title: String(project.name), path: `/project/${project.uuid}`,
         lines: said.map((line) => ({ who: name(line.user), did: line.did === "started" ? "started it" : "joined it" })),
       });
     } else if (row.kind === "thread") {
