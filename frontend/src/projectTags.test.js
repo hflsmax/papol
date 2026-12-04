@@ -19,6 +19,8 @@ test('a paper can take an existing project tag or make a new one', () => {
   assert.match(tags, /addProjectPaperTag\(project\.uuid, paper\.sha256, tag\.uuid\)/);
   assert.match(tags, /removeProjectPaperTag\(project\.uuid, paper\.sha256, tag\.uuid\)/);
   assert.match(tags, /placeholder="Add a tag…"/);
+  // The hint is shown as words over the field, centred by their capitals.
+  assert.match(tags, /className="hint-field"[\s\S]*className="hint-field-hint cap-text" aria-hidden="true">Add a tag…</);
   assert.doesNotMatch(tags, />Done<|project-tag-editor/);
 });
 

@@ -30,15 +30,18 @@ export default function TagPicker({ id, available, onAvailableChange, selected, 
               {tag.name} ×
             </button>
           ))}
-          <input
-            id={id}
-            className="tag-input"
-            value={draft}
-            placeholder="Add a private tag…"
-            onFocus={() => setMenuOpen(true)}
-            onBlur={() => setMenuOpen(false)}
-            onChange={(e) => { setDraft(e.target.value); setMenuOpen(true); }}
-          />
+          <span className="hint-field">
+            <input
+              id={id}
+              className="tag-input"
+              value={draft}
+              placeholder="Add a private tag…"
+              onFocus={() => setMenuOpen(true)}
+              onBlur={() => setMenuOpen(false)}
+              onChange={(e) => { setDraft(e.target.value); setMenuOpen(true); }}
+            />
+            <span className="hint-field-hint cap-text" aria-hidden="true">Add a private tag…</span>
+          </span>
         </div>
         {menuOpen && (
           <div className="tag-dropdown">

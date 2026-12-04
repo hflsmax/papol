@@ -921,18 +921,21 @@ function ProjectPaperTags({ project, paper, onChanged }) {
           className="project-tag-picker"
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closePicker(); }}
         >
-            <input
-              autoFocus className="project-tag-input" value={draft} maxLength={appLimits.text.tag_name}
-              placeholder="Add a tag…" aria-label={`Add a project tag to ${paper.title}`}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') closePicker();
-                if (event.key !== 'Enter' || !query) return;
-                event.preventDefault();
-                if (exact && !assigned.has(exact.uuid)) add(exact);
-                else if (!exact) create();
-              }}
-            />
+            <span className="hint-field">
+              <input
+                autoFocus className="project-tag-input" value={draft} maxLength={appLimits.text.tag_name}
+                placeholder="Add a tag…" aria-label={`Add a project tag to ${paper.title}`}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') closePicker();
+                  if (event.key !== 'Enter' || !query) return;
+                  event.preventDefault();
+                  if (exact && !assigned.has(exact.uuid)) add(exact);
+                  else if (!exact) create();
+                }}
+              />
+              <span className="hint-field-hint cap-text" aria-hidden="true">Add a tag…</span>
+            </span>
             {(available.length > 0 || (query && !exact)) && (
               <div className="project-tag-options">
                 {available.map((tag) => (

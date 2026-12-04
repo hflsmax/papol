@@ -242,7 +242,7 @@ ${commonStyles}
 .paper-actions-row > .paper-tags .tag-chip-x { padding: 1px 5px; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: inherit; line-height: 1; cursor: pointer; --cap-room: 0px; }
 .paper-actions-row > .paper-tags .tag-chip-x:hover:not(:disabled),
 .paper-actions-row > .paper-tags .tag-chip-x:focus-visible { border: 0; background: none; color: var(--red); }
-.paper-actions-row > .paper-tags .tag-editor .tag-input { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; padding: 4px 2px 2px; }
+.paper-actions-row > .paper-tags .tag-editor .hint-field { flex: 1 1 5rem; width: 5rem; min-width: 4.5rem; }
 /* One line for every word in the row: the shelf's name, a tag's and the
    tag field's are the same size, each nudged so its capitals centre on the
    boxes' middle (a select and an input centre their line box, which sits
@@ -1333,7 +1333,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .tag-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .tag-editor .tag-chip { border: 1px solid var(--accent-line); background: var(--card); color: var(--accent-strong); padding: 2px 7px; font-family: var(--font-ui); font-size: var(--fs-sm);}
 .tag-editor .tag-chip:hover { border-color: var(--red); color: var(--red); }
-.tag-editor .tag-input { flex: 1 1 10rem; width: auto; min-width: 8rem; padding: 3px 2px;font-size: var(--fs-sm); }
+.tag-editor .hint-field { flex: 1 1 10rem; min-width: 8rem; font-size: var(--fs-sm); }
+.tag-editor .tag-input { padding: 3px 2px; font-size: inherit; }
 .tag-editor .tag-input:focus { outline: 0; box-shadow: none; }
 .tag-dropdown { position: absolute; z-index: 20; top: calc(100% + 3px); left: 0; right: 0; overflow: hidden; padding: 3px; border-color: var(--accent-line); font-family: var(--font-ui); }
 .tag-dropdown-label { padding: 4px 8px 2px; color: var(--ink-faint); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -2586,7 +2587,7 @@ ${inDark([[
      the field is focused. */
   .paper-actions-row .paper-shelf-picker .papol-select { flex: 1; min-width: 0; max-width: none; }
   .paper-actions-row .paper-shelf-picker .papol-select > button.papol-select-field { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
-  .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
+  .paper-actions-row > .paper-tags .tag-editor .hint-field { font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
   /* A tag reads at the size of the field it sits in and the shelf over it. */
   .paper-actions-row > .paper-tags .tag-editor .tag-chip { font-size: 16px; }
@@ -5433,7 +5434,10 @@ button.project-paper-tag.is-removable { gap: 4px; box-shadow: none; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-faint); }
 button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper-tag.is-removable:focus-visible { border-color: var(--red); background: var(--red-soft); color: var(--red); }
 .project-tag-picker { position: relative; flex: 1 1 12rem; max-width: 18rem; }
-.project-tag-input { width: 100%; min-height: 26px; box-sizing: border-box; padding: 3px 8px; border-color: var(--line-strong); border-radius: var(--radius); font: var(--fs-xs) var(--font-ui); }
+/* An odd height: the capitals of the field's words are an odd number of
+   pixels tall, so only an odd box has the same room over them as under. */
+.project-tag-picker > .hint-field { --hint-inset: 9px; font: var(--fs-xs) var(--font-ui); }
+.project-tag-input { width: 100%; min-height: 25px; box-sizing: border-box; padding: 3px 8px; border-color: var(--line-strong); border-radius: var(--radius); font-family: inherit; font-size: inherit; }
 .project-tag-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); outline: 0; }
 .project-tag-options { position: absolute; z-index: 3; top: calc(100% + 3px); right: 0; left: 0; display: grid; max-height: 10rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-sm); }
 .project-tag-options button { display: flex; align-items: center; justify-content: space-between; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); font: var(--fs-xs) var(--font-ui); text-align: left; --cap-room: 0px; }

@@ -73,7 +73,7 @@ select {
    past the screen's edge is cut there rather than scrolled to. */
 @media (pointer: coarse) {
   html, body { overflow-x: hidden; overflow-x: clip; }
-  :is(input, textarea, select, [contenteditable]):not(.board-viewport *) {
+  :is(input, textarea, select, [contenteditable], .hint-field):not(.board-viewport *) {
     --fs-2xs: 1rem;
     --fs-xs: 1rem;
     --fs-sm: 1rem;
@@ -204,6 +204,36 @@ button {
     text-box: trim-both cap alphabetic;
   }
   .cap-text { padding-block: var(--cap-room, 0px); }
+}
+
+/* A field's hint is centred by its capitals too, but a field cannot be
+   trimmed the way a button is: no browser trims a field's own placeholder
+   (WebKit trims it and leaves it riding high), and what is typed is either
+   not trimmed (WebKit) or trimmed and its descenders cut off (Chromium).
+   So a field that wears .hint-field shows its hint as words of the page
+   laid over it, a .cap-text trimmed and centred like any label; the
+   placeholder itself stays for whoever is read the field aloud, unpainted.
+   What is typed keeps the font's own line in padding that is the same
+   above and below, which on Apple's system font sits within a third of a
+   pixel of centre. Where nothing can be trimmed the hint is not shown and
+   the placeholder is, as it always was. --hint-inset is where the field's
+   words start: its padding and its border. */
+.hint-field { --hint-inset: 2px; display: grid; align-items: center; min-width: 0; }
+.hint-field > * { grid-area: 1 / 1; min-width: 0; }
+.hint-field > input { width: 100%; font-family: inherit; font-size: inherit; }
+.hint-field-hint { display: none; }
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
+  .hint-field > input::placeholder { color: transparent; }
+  .hint-field > input:placeholder-shown + .hint-field-hint {
+    display: block;
+    overflow: hidden;
+    padding-inline: var(--hint-inset);
+    color: var(--ink-faint);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    user-select: none;
+  }
 }
 
 button:hover:not(:disabled) {

@@ -739,27 +739,30 @@ export default function PaperJacket({
                 >×</button>
               </span>
             ))}
-            <input
-              className="tag-input"
-              value={tagDraft}
-              placeholder="Add a tag…"
-              aria-label="Add a tag"
-              onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
-              onBlur={() => setTagMenuOpen(false)}
-              onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setTagMenuOpen(false);
-                if (e.key !== 'Enter') return;
-                e.preventDefault();
-                if (tagSuggestions.length === 1) {
-                  attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
-                } else if (tagQuery && !tagExists) {
-                  createTag(tagDraft.trim())
-                    .then(attachTag)
-                    .catch((err) => setError(err.message));
-                }
-              }}
-            />
+            <span className="hint-field">
+              <input
+                className="tag-input"
+                value={tagDraft}
+                placeholder="Add a tag…"
+                aria-label="Add a tag"
+                onFocus={() => { setTagMenuOpen(true); listTags().then(setAvailableTags).catch((err) => setError(err.message)); }}
+                onBlur={() => setTagMenuOpen(false)}
+                onChange={(e) => { setTagDraft(e.target.value); setTagMenuOpen(true); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setTagMenuOpen(false);
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  if (tagSuggestions.length === 1) {
+                    attachTag(tagSuggestions[0]).catch((err) => setError(err.message));
+                  } else if (tagQuery && !tagExists) {
+                    createTag(tagDraft.trim())
+                      .then(attachTag)
+                      .catch((err) => setError(err.message));
+                  }
+                }}
+              />
+              <span className="hint-field-hint cap-text" aria-hidden="true">Add a tag…</span>
+            </span>
           </div>
           {tagMenuOpen && (
             <div className="tag-dropdown">
