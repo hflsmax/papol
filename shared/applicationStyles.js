@@ -1269,7 +1269,9 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .paper-browser-toggle { display: grid; grid-template-columns: max-content minmax(0, 1fr) 16px; align-items: center; gap: 10px; width: 100%; padding: 9px 24px;border-radius: 0;color: var(--ink-soft); text-align: left; }
 .paper-browser-toggle:hover, .paper-browser-toggle:focus-visible { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); color: var(--ink); }
 .paper-browser-title { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: var(--fs-sm); font-weight: 650; white-space: nowrap; }
-.paper-browser-dot { width: 7px; height: 7px; border-radius: 50%; }
+.paper-browser-dot { flex: none; width: 7px; }
+.paper-browser-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+@supports (height: 1cap) { .paper-browser-dot::before { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); } }
 .paper-browser-summary { overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .paper-browser-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; transition: transform .15s ease; }
 .paper-browser.open .paper-browser-toggle svg { transform: rotate(180deg); }
@@ -4054,8 +4056,11 @@ a.button:hover {
   cursor: pointer;
 }
 
-.notification-mark { align-self: center; display: flex; justify-content: center; }
-.notification-item.is-open .notification-mark { align-self: start; padding-top: 0.55em; }
+/* The mark is a line as tall as the words' lines, its dot at the middle of
+   that line's capitals (cap-middle, .news-dot): beside one line of words the two share
+   a baseline, and opened it is the words' first line. */
+.notification-mark { align-self: center; font-size: var(--fs-base); line-height: 1.45; text-align: center; }
+.notification-item.is-open .notification-mark { align-self: start; }
 
 .notification-content {
   overflow: hidden;
@@ -5112,6 +5117,9 @@ ${desktopStyles}
   flex: 1;
   min-width: 0;
 }
+/* The dot beside a project's name rests on the name's baseline with it,
+   and is measured in the name's letters (cap-middle, .news-dot). */
+.projects-row-text > .news-dot { font-size: var(--fs-lg); font-weight: 600; }
 .projects-row-name {
   font-size: var(--fs-lg);
   font-weight: 600;
@@ -5778,6 +5786,29 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-rail-part { display: grid; gap: var(--space-1); }
 .desk-rail-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0; padding: 0 var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
 .desk-rail-head h3 { margin: 0; font: inherit; color: inherit; }
+/* On a phone the Projects heading is the press that folds its list away:
+   the heading's own words, a chevron that turns down when open, and how
+   many there are. */
+.desk-fold { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; line-height: 1; letter-spacing: inherit; text-transform: inherit; }
+.desk-fold:hover, .desk-fold:focus-visible { background: none; color: var(--ink-soft); }
+/* The heading's dot is an item of its row, where the row's middle is the
+   middle of the words' line, not of their capitals. So it becomes a line
+   of its own, as tall as the words' line and on their baseline, and the
+   dot is drawn in it at the middle of the capitals (.news-dot). The
+   chevron is the same. (Rows whose words are a box trimmed to their
+   capitals, as the bar's Lounge and a project's tabs are, need none of
+   this: there the row's middle is already the capitals'.) */
+.desk-fold > .news-dot { height: auto; border-radius: 0; background: none; letter-spacing: 0; }
+.desk-fold > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
+.desk-fold-mark { flex: none; width: 10px; letter-spacing: 0; }
+.desk-fold-mark svg { display: inline-block; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; transition: transform .12s ease; }
+.desk-fold[aria-expanded="true"] .desk-fold-mark svg { transform: rotate(90deg); }
+.desk-fold .desk-count { font-size: inherit; line-height: 1; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) { .desk-fold-mark svg { transition: none; } }
+@supports (height: 1cap) {
+  .desk-fold > .news-dot::before { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+  .desk-fold-mark svg { vertical-align: baseline; margin-top: -10px; translate: 0 calc(5px - .5cap); }
+}
 .desk-quiet { padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); letter-spacing: 0; text-transform: none; }
 .desk-quiet:hover, .desk-quiet:focus-visible { color: var(--accent); background: none; }
 .desk-new { display: grid; gap: var(--space-1); }
@@ -5791,7 +5822,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-row:hover, .desk-row:focus-visible { background: var(--paper-sunken); color: var(--ink); }
 .desk-row.is-on { background: var(--accent-soft); font-weight: 600; }
 .desk-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+/* A shelf's dot, in the shelf's colour: a line of its own beside the name,
+   the dot drawn at the middle of the name's capitals (.news-dot). */
+.desk-dot { flex: none; width: 8px; color: var(--line-strong); }
+.desk-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+@supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -8px; translate: 0 calc(4px - .5cap); } }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .desk-project {
@@ -6048,7 +6083,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    line leads with what is asked. */
 .room-request { border-color: var(--accent-line); background: var(--accent-soft); }
 .room-request-ask strong { color: var(--ink); font-weight: 600; }
-.room-request-ask .news-dot { margin-right: 2px; vertical-align: middle; }
+.room-request-ask .news-dot { margin-right: 2px; }
 .room-request .room-request-not-now:hover, .room-request .room-request-not-now:focus-visible { background: var(--card); }
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
@@ -6091,7 +6126,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
 .room-row-text { flex: 1; min-width: 0; }
-.room-row .news-dot { margin-left: var(--space-2); vertical-align: middle; }
+/* A row's dot follows its title, so it is measured in the title's letters. */
+.room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
 .room-title { overflow-wrap: anywhere; }
 .room-kind { margin-right: var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
 .room-lines { display: grid; gap: 2px; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
@@ -6139,6 +6175,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-thread-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .room-thread-about { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; vertical-align: bottom; max-width: calc(100% - 5rem); }
 .room-thread-about.is-quote { font-style: italic; }
+/* A thread's line is a row on one baseline: its kind, what it is about and
+   the dot, which rests on that baseline (cap-middle, .news-dot). */
+.room-thread-open { display: flex; align-items: baseline; }
+.room-thread-open > .room-kind { flex: none; }
+.room-thread-open > .room-thread-about { min-width: 0; }
 /* A thread's jacket: the passage it started from set as the page's
    subject, then who sent it, the paper, and everything said. */
 .thread-jacket-from { margin: var(--space-3) 0 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }

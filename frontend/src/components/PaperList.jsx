@@ -93,7 +93,7 @@ export default function PaperList({ papers, boards = [], isOwn, tags = [], shelv
           aria-expanded={browserOpen}
         >
           <span className="paper-browser-title">
-            {activeShelf && <span className="paper-browser-dot" style={{ background: activeShelf.color }} aria-hidden="true" />}
+            {activeShelf && <span className="paper-browser-dot" style={{ color: activeShelf.color }} aria-hidden="true" />}
             Browse
           </span>
           <span className="paper-browser-summary">{filterSummary}</span>

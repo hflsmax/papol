@@ -103,8 +103,9 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
 .talk-post-head b { color: var(--ink); font-weight: 600; }
 .talk-post.is-mine .talk-post-head b { color: var(--accent); }
-.talk-post.is-new .talk-post-head time { display: inline-flex; align-items: center; }
-.talk-post.is-new .talk-post-head time::after { content: ''; flex: none; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--gold); }
+/* The dot after a new post's time, at the middle of its capitals (.news-dot). */
+.talk-post.is-new .talk-post-head time::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
+@supports (height: 1cap) { .talk-post.is-new .talk-post-head time::after { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); } }
 /* One dig read as a conversation, the same in the brief, the Digs tab and
    the viewer's margin: the dig's words, then its posts a step in, the
    phase a word after the dig's date, and the box that posts starting where

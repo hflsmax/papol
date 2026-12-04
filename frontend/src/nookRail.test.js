@@ -12,7 +12,7 @@ const picker = readFileSync(new URL('./components/ProjectPicker.jsx', import.met
 const projects = desk.slice(desk.indexOf('aria-labelledby="desk-projects"'), desk.indexOf('aria-labelledby="desk-shelves"'));
 
 test('the rail always has a Projects head with New, projects or not', () => {
-  assert.match(projects, /<h3 id="desk-projects">Projects<\/h3>\s*\{!naming && <button type="button" className="desk-quiet" onClick=\{\(\) => setNaming\(true\)\}>New<\/button>\}/);
+  assert.match(projects, /<h3 id="desk-projects">[\s\S]*?\) : 'Projects'\}\s*<\/h3>\s*\{!naming && <button type="button" className="desk-quiet" onClick=\{\(\) => setNaming\(true\)\}>New<\/button>\}/);
   assert.doesNotMatch(desk, /\{nook\.projects\?\.length > 0 && \(\s*<section/);
 });
 
@@ -49,4 +49,26 @@ test('the Projects page starts one, and asks the keepers of the others', () => {
 test('with no project, the paper menu starts one with this paper in it', () => {
   assert.doesNotMatch(picker, /appPath\('\/projects'\)/);
   assert.match(picker, /const project = await createProject\(name\.trim\(\)\);\s*await addPaperToProject\(project\.uuid, paper\.sha256\);/);
+});
+
+// On a phone Projects stands over the papers: its heading folds the list
+// to one line, folded until the member opens it, and stays as they left it.
+test('on a phone the Projects heading folds its list, and remembers', async () => {
+  assert.match(desk, /const foldable = narrow && nook\.projects\?\.length > 0;\s*const projectsShown = !foldable \|\| !folded;/);
+  assert.match(projects, /\{foldable \? \(\s*<button type="button" className="desk-fold" aria-expanded=\{!folded\} aria-controls="desk-projects-list" onClick=\{foldProjects\}>/);
+  assert.match(projects, /\{folded && nook\.projects\.some\(\(p\) => p\.new_count > 0\) && <NewsDot \/>\}/);
+  assert.match(projects, /nook\.projects\?\.length > 0 && projectsShown && \(\s*<ul className="desk-rail-list" id="desk-projects-list">/);
+  const { projectsFolded, rememberProjectsFolded } = await import('./projectsFold.js');
+  const kept = new Map();
+  const before = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  try {
+    assert.equal(projectsFolded(), true);
+    rememberProjectsFolded(false);
+    assert.equal(projectsFolded(), false);
+    rememberProjectsFolded(true);
+    assert.equal(projectsFolded(), true);
+  } finally {
+    globalThis.localStorage = before;
+  }
 });
