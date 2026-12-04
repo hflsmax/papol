@@ -99,12 +99,16 @@ async function startedSince(db: D1Database, since: Date, userUuid: string | null
 export type Asked =
   | { status: "ready"; url: string }
   | { status: "pending" | "failed" }
+  // Not this reader's to see or have prepared: for now the aids are the
+  // admins' alone, kept ones included.
+  | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
   | { status: "none"; can_prepare: boolean; why?: string };
 
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
+  if (!user?.is_admin) return { status: "off" };
   if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: urlOf(env, aidsKey(sha256)) };
   if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
   if (!user) return { status: "none", can_prepare: false, why: "Sign in to prepare reading aids." };
@@ -119,7 +123,7 @@ export async function aidsFor(env: Env, sha256: string, user: User | null): Prom
 export async function prepareAids(env: Env, sha256: string, user: User, given: unknown): Promise<Asked | null> {
   const standing = await aidsFor(env, sha256, user);
   // A try that failed a moment ago may be made again by asking again.
-  if (standing.status === "ready" || standing.status === "pending") return standing;
+  if (standing.status === "ready" || standing.status === "pending" || standing.status === "off") return standing;
   if (standing.status === "none" && !standing.can_prepare) return standing;
   const pages = pagesGiven(given);
   if (!pages) return null;

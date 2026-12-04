@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey, VERSION } from "../src/papers/aids";
 import type { Wakeup } from "../src/jobs/run";
-import { call, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
+import { call, exec, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
 
 async function woken(id: string) {
   const batch = createMessageBatch<Wakeup>("papol-jobs", [{ id: uuid(), timestamp: new Date(), body: { job: id }, attempts: 1 }]);
@@ -81,15 +81,38 @@ const standing = (account: Account | null, digest: string): Promise<Json> =>
 const prepare = (account: Account, digest: string, pages: unknown) =>
   call("POST", `/api/papers/${digest.slice(0, 32)}/aids`, { headers: account.headers, json: { pages } });
 
+// The aids are the admins' alone for now.
+async function admin(): Promise<Account> {
+  const account = await register();
+  await exec("UPDATE users SET is_admin = 1 WHERE uuid = ?", account.uuid);
+  return account;
+}
+
 describe("a paper's reading aids", () => {
+  it("are the admins' alone: anyone else sees none and has none prepared", async () => {
+    const boss = await admin();
+    const reader = await register();
+    const digest = await story(boss);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect(await standing(reader, digest)).toEqual({ status: "off" });
+      expect(await standing(null, digest)).toEqual({ status: "off" });
+      expect(await (await prepare(reader, digest, PAGES)).json()).toEqual({ status: "off" });
+      expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
+      expect(await standing(boss, digest)).toEqual({ status: "none", can_prepare: true });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
   it("are off without the secret, and nobody signed out has them prepared", async () => {
-    const account = await register();
+    const account = await admin();
     const digest = await story(account);
     expect(await standing(account, digest)).toMatchObject({ status: "none", can_prepare: false });
     expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
-      expect(await standing(null, digest)).toMatchObject({ status: "none", can_prepare: false });
+      expect(await standing(null, digest)).toEqual({ status: "off" });
       expect(await standing(account, digest)).toEqual({ status: "none", can_prepare: true });
       expect((await call("POST", `/api/papers/${digest.slice(0, 32)}/aids`, { json: { pages: PAGES } })).status).toBe(401);
       expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
@@ -124,7 +147,7 @@ describe("a paper's reading aids", () => {
   });
 
   it("are written once from the pages a reader sent, and kept beside the PDF", async () => {
-    const account = await register();
+    const account = await admin();
     const digest = await story(account);
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
@@ -160,7 +183,7 @@ describe("a paper's reading aids", () => {
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 
       // Kept aids are anyone's who can open the paper.
-      const ready = await standing(null, digest);
+      const ready = await standing(account, digest);
       expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
       expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(1);
       // And are not written twice.
@@ -172,7 +195,7 @@ describe("a paper's reading aids", () => {
   });
 
   it("say so when Claude refuses the key, and may be asked for again", async () => {
-    const account = await register();
+    const account = await admin();
     const digest = await story(account);
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-wrong" });
     try {
@@ -189,7 +212,7 @@ describe("a paper's reading aids", () => {
   });
 
   it("are prepared for only so many papers a day by one reader", async () => {
-    const account = await register();
+    const account = await admin();
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
       for (let n = 0; n < 5; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });

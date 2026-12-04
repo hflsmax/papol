@@ -286,8 +286,8 @@ export function paperRoutes(router: Router) {
   // by Claude (papers/aids.ts). Asked how they stand, the answer is where
   // they are kept ("ready"), that they are being written ("pending"), that
   // the last try failed ("failed"), or that there are none ("none", with
-  // whether this reader may have them prepared). Kept aids are anyone's
-  // who can open the paper, as the PDF is.
+  // whether this reader may have them prepared). For now they are the
+  // admins' alone: anyone else is told "off", and sees and prepares none.
   router.on("GET", "/api/papers/:name/aids", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
     return json(await aids.aidsFor(env, paper.sha256, await optionalUser(request, env)));

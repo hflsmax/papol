@@ -1017,6 +1017,9 @@ export default function App() {
       let asked;
       try { asked = await source.aids.ask(); } catch { return; }
       if (gone) return;
+      // Not this reader's (the aids are the admins' alone for now): the
+      // paper reads as it always has, with nothing about aids offered.
+      if (asked?.status === 'off') { setAids(null); return; }
       if (asked?.status === 'ready') {
         try {
           const data = await source.aids.fetch(asked.url);
