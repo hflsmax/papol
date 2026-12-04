@@ -322,7 +322,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // the one that says what the dig is about.
 // With conversation the phase word sits on the dig's own line, after its date,
 // and dates name only the day (the time shows on hover).
-// With folded, the box that posts is the word Reply until pressed.
+// The box that posts is the word Reply until pressed, wherever a dig shows.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
 // With tucked, the box that starts your dig and the box that posts are each
@@ -346,18 +346,20 @@ export function DigThread(props) {
 
 export function TalkCard({
   anchor, projectUuid, subject, label, dig = null, currentUser, onChanged, onClose, inline = false, askBeforeRemoving = true, focus = false, unread = 0, seekUnread = () => true,
-  single = false, conversation = false, tucked = false, only = false, folded = false, about = null, prompt = 'Your dig', unnamed = false,
+  single = false, conversation = false, tucked = false, only = false, about = null, prompt = 'Your dig', unnamed = false,
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
   const [discussion, setDiscussion] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.discussion);
   const [error, setError] = useState(null);
   const [body, setBody] = useState('');
-  // Folded, the box that posts is a word, Reply, until it is pressed; it
-  // folds away again when left empty. A page of many digs is not a page
-  // of many boxes.
+  // The box that posts is a word, Reply, until it is pressed; it folds
+  // away again when left empty. A dig shows as what was said, not as a
+  // box to fill, and a page of many digs is not a page of many boxes.
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Another dig brought into the card starts at the word again.
+  useEffect(() => { setReplying(false); }, [discussion?.uuid]);
   const [spot, setSpot] = useState(null);
   const [editing, setEditing] = useState(null);
   const card = useRef(null);
@@ -707,18 +709,18 @@ export function TalkCard({
       </div>
 
       {error && <p className="talk-card-error" role="alert">{error}</p>}
-      {discussion && (!personal || discussion.can_post) && folded && !replying && (
+      {discussion && (!personal || discussion.can_post) && !replying && (
         <p className="talk-reply"><button type="button" onClick={() => setReplying(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1" /></svg>Reply
         </button></p>
       )}
-      {/* The box a reply in a thread is written in. Folded, it comes when
-          Reply is pressed and goes when it is left empty. */}
-      {discussion && (!personal || discussion.can_post) && (!folded || replying) && (
+      {/* The box a reply in a thread is written in. It comes when Reply
+          is pressed and goes when it is left empty. */}
+      {discussion && (!personal || discussion.can_post) && replying && (
         <ThreadComposer
           key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}
           label={`Reply to ${whose} dig`} placeholder="Reply" sendLabel="Reply" filesNoun="A reply" mentionLabel="Mention someone"
-          autoFocus={folded || (!tucked && (!inline || focus))} onLeft={folded ? (empty) => { if (empty) setReplying(false); } : null}
+          autoFocus onLeft={(empty) => { if (empty) setReplying(false); }}
         />
       )}
     </section>
