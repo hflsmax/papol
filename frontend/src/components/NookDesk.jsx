@@ -190,7 +190,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               <h3 id="desk-projects">
                 {foldable ? (
                   <button type="button" className="desk-fold" aria-expanded={!folded} aria-controls="desk-projects-list" onClick={foldProjects}>
-                    <svg className="desk-fold-mark" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+                    <span className="desk-fold-mark" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
                     Projects
                     <span className="desk-count">{nook.projects.length}</span>
                     {folded && nook.projects.some((p) => p.new_count > 0) && <NewsDot />}
@@ -244,7 +244,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       href={appPath(s.uuid ? `/shelf/${s.uuid}` : '/')}
                       aria-current={on ? 'page' : undefined}
                     >
-                      <span className="desk-dot" style={s.color ? { background: s.color } : undefined} aria-hidden="true" />
+                      <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" />
                       <span className="desk-row-name">{s.name}</span>
                       {!s.is_public && (
                         <svg className="desk-lock" viewBox="0 0 16 16" aria-label="Private">
@@ -301,7 +301,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       href={appPath(`/board/${b.uuid}`)}
                       aria-current={b.uuid === board ? 'page' : undefined}
                     >
-                      <span className="desk-dot" style={{ background: shelfOf(b.shelf_uuid)?.color }} aria-hidden="true" />
+                      <span className="desk-dot" style={{ color: shelfOf(b.shelf_uuid)?.color }} aria-hidden="true" />
                       <span className="desk-row-name">{b.name}</span>
                       <span className="desk-count">{b.item_count}</span>
                     </a>

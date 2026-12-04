@@ -375,7 +375,21 @@ button:disabled {
 }
 
 /* News in a project, anywhere it shows: one gold dot, never a count. */
+/* A dot beside words sits at the middle of their capitals. The middle of
+   a line is not that: it moves with each font's room over and under its
+   letters, and with how a browser rounds it. So such a dot stands on the
+   words' own baseline and is raised half a cap-height, less half itself
+   ("cap-middle" below, wherever a dot or small mark is set this way). The
+   raise is a translate because a browser rounds a raised baseline to a
+   whole pixel and paints a translate where it falls. Its height is taken
+   back in a margin, so it never makes its line taller. Where the cap unit is
+   unknown the dot keeps the middle of the small letters, a little lower.
+   The rule names the places a dot follows words in a line of text; a dot
+   that is a badge on a face, or stands alone at a row's end, is not one. */
 .news-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
+@supports (height: 1cap) {
+  :is(.room-row, .room-request-ask, .notification-mark, .projects-row-text) .news-dot { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
 .experimental-badge { border-color: var(--gold-line); background: var(--gold-soft); color: var(--gold-ink); }
 .experimental-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 
