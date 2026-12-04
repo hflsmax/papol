@@ -17,9 +17,6 @@ import {
  */
 
 const NOTHING = Object.freeze({ glosses: [], contexts: [] });
-// How long a note outlives the pointer leaving its word, so the pointer
-// can cross to the note itself.
-const NOTE_GRACE_MS = 140;
 
 const boxStyle = (box) => ({
   left: `${box.x * 100}%`,
@@ -89,17 +86,12 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 
   const marksRef = useRef(marks);
   marksRef.current = marks;
-  const hideTimer = useRef(null);
-  const keep = () => { if (hideTimer.current != null) window.clearTimeout(hideTimer.current); hideTimer.current = null; };
+  // A note under the pointer comes with the pointer and goes with it, at
+  // once: only one pinned by a tap or the keyboard stays to be read into.
   const letGo = () => {
-    keep();
-    hideTimer.current = window.setTimeout(() => {
-      hideTimer.current = null;
-      const showing = openNote.get();
-      if (showing?.page === pageNumber && !showing.pinned) openNote.set(null);
-    }, NOTE_GRACE_MS);
+    const showing = openNote.get();
+    if (showing?.page === pageNumber && !showing.pinned) openNote.set(null);
   };
-  useEffect(() => keep, []);
 
   const toggleRef = useRef(toggleCard);
   toggleRef.current = toggleCard;
@@ -123,7 +115,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     const move = (event) => {
       // A finger taps; a pointer dragging is selecting words, not asking about one.
       if (event.pointerType === 'touch' || event.buttons) return;
-      if (event.target.closest?.('.aid-note')) { keep(); return; }
+      if (event.target.closest?.('.aid-note')) return;
       const over = under(event);
       if (over?.mark.kind === 'context') holder.dataset.overAid = 'context';
       else delete holder.dataset.overAid;
@@ -132,7 +124,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         if (showing?.page === pageNumber && !showing.pinned) letGo();
         return;
       }
-      keep();
       if (showing?.page === pageNumber && showing.key === over.mark.key) return;
       // A note pinned by a tap or the keyboard gives way to the word the
       // pointer comes to rest on: one note at a time.
@@ -150,7 +141,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (over.mark.kind !== 'gloss') { toggleRef.current(over.mark); return; }
       const showing = openNote.get();
       const pinnedHere = showing?.pinned && showing.page === pageNumber && showing.key === over.mark.key;
-      keep();
       openNote.set(pinnedHere ? null : { page: pageNumber, key: over.mark.key, piece: over.piece, pinned: true });
     };
     holder.addEventListener('pointermove', move);
@@ -251,14 +241,13 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         <span
           id={noteId}
           role="note"
-          className={`aid-note${above ? ' is-above' : ''}`}
+          className={`aid-note${above ? ' is-above' : ''}${note.pinned ? '' : ' is-passing'}`}
           style={{
             ...(noteBox.x + noteBox.w / 2 > 0.55
               ? { right: `${Math.max(0, 1 - noteBox.x - noteBox.w) * 100}%` }
               : { left: `${noteBox.x * 100}%` }),
             ...(above ? { bottom: `${(1 - noteBox.y) * 100}%` } : { top: `${(noteBox.y + noteBox.h) * 100}%` }),
           }}
-          onPointerEnter={keep}
           onPointerLeave={() => { if (!openNote.get()?.pinned) letGo(); }}
         >
           {shown.note}

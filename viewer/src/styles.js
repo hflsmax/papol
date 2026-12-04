@@ -857,7 +857,7 @@ ${fileDropStyles}
 /* A gloss: dotted, in the accent, heavy enough to be seen at a glance
    down the page. A context whose card was read elsewhere keeps its
    underline and loses its tint. */
-.aid-mark.is-gloss { border-bottom: 2.5px dotted var(--aid-gloss); }
+.aid-mark.is-gloss { border-bottom: 4px dotted var(--aid-gloss); }
 .aid-mark.is-context {
   border-radius: 2px;
   background: rgba(var(--aid-context-rgb), 0.16);
@@ -897,6 +897,9 @@ ${fileDropStyles}
   user-select: text;
 }
 .aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
+/* A note that is only under the pointer lets it through, so it goes the
+   moment the pointer leaves its word. */
+.aid-note.is-passing { pointer-events: none; user-select: none; }
 
 /* A page cut in two (AidedPage): with a context card open, the page is
    there twice, each the whole page and each showing one side of the line
