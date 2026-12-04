@@ -825,6 +825,7 @@ ${fileDropStyles}
   box-shadow: none;
 }
 .viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) { border-color: var(--accent); }
+.viewer-bar .navigator-choices .navigator-aids-prepare:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
 
 /* What is drawn on the sheet is coloured for the sheet: white, or the soft
    black of dark pages. Both aids take the app's accent (--accent, as a

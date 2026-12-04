@@ -98,8 +98,8 @@ async function startedSince(db: D1Database, since: Date, userUuid: string | null
 export type Asked =
   | { status: "ready"; url: string }
   | { status: "pending" | "failed" }
-  // Not this reader's to see or have prepared: for now the aids are the
-  // admins' alone, kept ones included.
+  // Not this reader's to see or have prepared: while they are tested the
+  // aids are the admins' alone, kept ones included. The viewer says so.
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.

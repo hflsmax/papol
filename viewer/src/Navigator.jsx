@@ -859,7 +859,13 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
           {aids && (
             <div className="navigator-section navigator-aids" role="group" aria-labelledby="navigator-section-aids">
               <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
-              {AID_LEVELS.map((level) => (
+              {aids.status === 'off' && (
+                <>
+                  <p className="navigator-aids-note">Reading aids are a feature under test and have not been released yet.</p>
+                  <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>
+                </>
+              )}
+              {aids.status !== 'off' && AID_LEVELS.map((level) => (
                 <button
                   key={level}
                   type="button"

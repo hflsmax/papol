@@ -287,7 +287,8 @@ export function paperRoutes(router: Router) {
   // they are kept ("ready"), that they are being written ("pending"), that
   // the last try failed ("failed"), or that there are none ("none", with
   // whether this reader may have them prepared). For now they are the
-  // admins' alone: anyone else is told "off", and sees and prepares none.
+  // admins' alone: anyone else is told "off", sees and prepares none, and
+  // is shown that the feature is under test.
   router.on("GET", "/api/papers/:name/aids", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
     return json(await aids.aidsFor(env, paper.sha256, await optionalUser(request, env)));
