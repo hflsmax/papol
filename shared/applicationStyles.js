@@ -5785,6 +5785,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-fold-mark { flex: none; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .12s ease; }
 .desk-fold[aria-expanded="true"] .desk-fold-mark { transform: rotate(90deg); }
 .desk-fold .desk-count { font-size: inherit; line-height: 1; letter-spacing: 0; }
+/* Capitals and figures stand above the middle of their line, having nothing
+   below it; the chevron and the dot are raised to the middle of the letters. */
+.desk-fold .desk-fold-mark { margin-top: -2px; }
+.desk-fold .news-dot { transform: translateY(-.5px); }
 @media (prefers-reduced-motion: reduce) { .desk-fold-mark { transition: none; } }
 .desk-quiet { padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); letter-spacing: 0; text-transform: none; }
 .desk-quiet:hover, .desk-quiet:focus-visible { color: var(--accent); background: none; }
