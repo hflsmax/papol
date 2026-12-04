@@ -1017,8 +1017,8 @@ export default function App() {
       let asked;
       try { asked = await source.aids.ask(); } catch { return; }
       if (gone) return;
-      // Told "off", the aids are not this reader's while they are tested:
-      // the paper reads as it always has, and the gear says so.
+      // Told "off", there are none and this reader may not have them
+      // prepared while they are tested: the gear says so.
       if (asked?.status === 'ready') {
         try {
           const data = await source.aids.fetch(asked.url);

@@ -98,8 +98,8 @@ async function startedSince(db: D1Database, since: Date, userUuid: string | null
 export type Asked =
   | { status: "ready"; url: string }
   | { status: "pending" | "failed" }
-  // Not this reader's to see or have prepared: while they are tested the
-  // aids are the admins' alone, kept ones included. The viewer says so.
+  // None kept, and not this reader's to have prepared: while the aids are
+  // tested only an admin prepares them. Kept aids are anyone's to read.
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
@@ -107,8 +107,8 @@ export type Asked =
 
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
-  if (!user?.is_admin) return { status: "off" };
   if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: urlOf(env, aidsKey(sha256)) };
+  if (!user?.is_admin) return { status: "off" };
   if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
   if (!user) return { status: "none", can_prepare: false, why: "Sign in to prepare reading aids." };
   const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);

@@ -84,7 +84,7 @@ async function admin(): Promise<Account> {
 }
 
 describe("a paper's reading aids", () => {
-  it("are the admins' alone: anyone else sees none and has none prepared", async () => {
+  it("are prepared by admins alone: anyone else has none prepared, and reads what is kept", async () => {
     const boss = await admin();
     const reader = await register();
     const digest = await story(boss);
@@ -173,7 +173,7 @@ describe("a paper's reading aids", () => {
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 
       // Kept aids are anyone's who can open the paper.
-      const ready = await standing(account, digest);
+      const ready = await standing(null, digest);
       expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
       expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(1);
       // And are not written twice.
