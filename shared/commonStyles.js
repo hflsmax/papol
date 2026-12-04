@@ -218,7 +218,7 @@ button {
    pixel of centre. Where nothing can be trimmed the hint is not shown and
    the placeholder is, as it always was. --hint-inset is where the field's
    words start: its padding and its border. */
-.hint-field { display: grid; align-items: center; min-width: 0; }
+.hint-field { --hint-inset: 2px; display: grid; align-items: center; min-width: 0; }
 .hint-field > * { grid-area: 1 / 1; min-width: 0; }
 .hint-field > input { width: 100%; font-family: inherit; font-size: inherit; }
 .hint-field-hint { display: none; }
@@ -227,7 +227,7 @@ button {
   .hint-field > input:placeholder-shown + .hint-field-hint {
     display: block;
     overflow: hidden;
-    padding-inline: var(--hint-inset, 2px);
+    padding-inline: var(--hint-inset);
     color: var(--ink-faint);
     white-space: nowrap;
     text-overflow: ellipsis;
