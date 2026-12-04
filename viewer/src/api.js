@@ -91,6 +91,22 @@ export function betterWords(sha256) {
   };
 }
 
+// A paper's reading aids (the Worker's papers/aids.ts): `ask` says where
+// they are kept, that they are being written, or whether this reader may
+// have them prepared; `prepare` sends the pages' text to have them written;
+// `fetch` brings them.
+export function readingAids(sha256) {
+  return {
+    ask: () => request(`/papers/${paperName(sha256)}/aids`),
+    prepare: (pages) => jsonRequest(`/papers/${paperName(sha256)}/aids`, 'POST', { pages }),
+    fetch: async (url) => {
+      const response = await fetch(url.startsWith('/') ? backendPath(url) : url);
+      if (!response.ok) throw new Error(`The reading aids could not be fetched (${response.status})`);
+      return response.json();
+    },
+  };
+}
+
 export async function getPaperAnchors(paper) {
   if (nativeDataActive()) {
     return listAnnotations(paper.sha256, { kind: 'anchor' });

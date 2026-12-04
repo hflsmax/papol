@@ -66,6 +66,8 @@ crons = ["*/2 * * * *", "0 14 * * *", "0 23 * * SUN"]
 # GOOGLE_OCR_PROCESSOR (projects/…/locations/…/processors/…) for reading
 # a scanned paper's pages again with Google's Document AI
 # (src/papers/ocr.ts); without both, scans are read from their own text.
+# ANTHROPIC_API_KEY for a paper's reading aids, written by Claude
+# (src/papers/aids.ts); without it no paper can have them prepared.
 # FILES_BUCKET names the bucket bound as FILES
 # once more, for the S3 URL a browser or the desktop uploads to; the bucket's CORS rules
 # (reads from the domain and that PUT) are r2-cors-public.json, applied

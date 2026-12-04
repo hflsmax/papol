@@ -177,7 +177,7 @@ export async function pageOverlays(doc, pageNumber, analysis, terms = []) {
 // Where characters [start, end) of a text item sit, in fractions of the
 // page from its top-left corner. The item's width is shared out evenly
 // between its characters: close enough to put a box over the words.
-function itemBox(item, viewport, start, end) {
+export function itemBox(item, viewport, start, end) {
   const transform = multiply(viewport.transform, item.transform);
   const height = Math.max(1, Math.hypot(transform[2], transform[3]));
   const fullWidth = Math.max(1, item.width * viewport.scale);

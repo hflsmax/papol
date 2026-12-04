@@ -9,6 +9,7 @@ import limits from "../../../config/app_limits.json";
 import { batch, one, type Row } from "../db";
 import { extractMetadataJob, KIND as EXTRACT } from "../papers/extract";
 import { KIND as OCR, ocrPaperJob } from "../papers/ocr";
+import { KIND as AIDS, readingAidsJob } from "../papers/aids";
 import { refreshVenuesJob, VENUES } from "../papers/venues";
 import { captureWebpageJob, WEBPAGE } from "./capture";
 import { claim, claimDue, fail, finish, JobError, payloadOf, wake, type Job } from "./queue";
@@ -25,6 +26,7 @@ export const HANDLERS: Record<string, Handler> = {
   [EXTRACT]: extractMetadataJob,
   [VENUES]: refreshVenuesJob,
   [OCR]: ocrPaperJob,
+  [AIDS]: readingAidsJob,
   [SEND_DIGESTS]: sendDigestsJob,
   [LOUNGE_NEWS]: loungeNewsJob,
 };

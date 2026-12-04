@@ -760,6 +760,212 @@ ${fileDropStyles}
 
 .navigator-kind[aria-pressed='true'] .navigator-kind-on { visibility: visible; }
 
+
+/* ---------- Reading aids (readingAids.js, ReadingAids.jsx) ---------- */
+
+/* While a paper's reading aids are being written: a ring turning round
+   the gear, and a small one beside the words under it. Both go when the
+   aids arrive. Still for a reader who asked for less motion: the ring
+   stays, as an arc. */
+.viewer-bar .navigator-gear.working,
+.viewer-bar .navigator-gear.working.open,
+.viewer-bar .navigator-gear.working:hover:not(:disabled) { position: relative; border-color: transparent; }
+.navigator-gear.working::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: aid-spin 0.9s linear infinite;
+  pointer-events: none;
+}
+.navigator-aids-note.is-working { display: flex; gap: 8px; align-items: flex-start; }
+.aid-spinner {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: 2px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: aid-spin 0.9s linear infinite;
+}
+@keyframes aid-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .navigator-gear.working::after, .aid-spinner { animation: none; }
+}
+
+/* Under the gear: the three levels, and how this paper's aids stand. */
+.navigator-aids { max-width: 300px; }
+.navigator-aids-note {
+  margin: 0;
+  padding: 4px 8px 6px;
+  color: var(--ink-faint);
+  font: var(--fs-xs)/1.4 var(--font-ui);
+  white-space: normal;
+}
+.viewer-bar .navigator-choices .navigator-aids-prepare,
+.viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 0;
+  margin: 4px 8px 6px;
+  padding: 6px 12px 5px;
+  line-height: 1.2;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  box-shadow: none;
+}
+.viewer-bar .navigator-choices .navigator-aids-prepare:hover:not(:disabled) { border-color: var(--accent); }
+.viewer-bar .navigator-choices .navigator-aids-prepare:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
+
+/* What is drawn on the sheet is coloured for the sheet: white, or the soft
+   black of dark pages. Both aids take the app's accent (--accent, as a
+   link or a pin does), in its light or dark value with the page, and are
+   told apart by form: a gloss is a dotted underline, a context a tint and
+   no line. */
+.pdf-page {
+  --aid-sheet: #ffffff;
+  --aid-ink: #1d2129;
+  --aid-ink-soft: #4d5561;
+  --aid-context: #2b4a6f;
+  --aid-gloss: #2b4a6f;
+  --aid-context-rgb: 43, 74, 111;
+  --aid-rule: rgba(29, 33, 41, 0.14);
+}
+:root[data-pdf-pages='dark'] .pdf-page {
+  --aid-sheet: #1a1a1a;
+  --aid-ink: #e6e6e6;
+  --aid-ink-soft: #b4b9c2;
+  --aid-context: #7ea6d8;
+  --aid-gloss: #7ea6d8;
+  --aid-context-rgb: 126, 166, 216;
+  --aid-rule: rgba(255, 255, 255, 0.16);
+}
+
+/* Over the page and its words, and letting the pointer through to them:
+   a marked word is selected, copied and searched as any other. */
+.aid-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.aid-mark { position: absolute; box-sizing: border-box; }
+/* A gloss: dotted, in the accent, heavy enough to be seen at a glance
+   down the page. A context whose card was read elsewhere keeps its
+   underline and loses its tint. */
+.aid-mark.is-gloss { border-bottom: 3px dotted var(--aid-gloss); }
+.aid-mark.is-context {
+  border-radius: 2px;
+  background: rgba(var(--aid-context-rgb), 0.16);
+}
+.aid-mark.is-context.is-open { background: rgba(var(--aid-context-rgb), 0.3); }
+.pdf-page[data-over-aid] .textLayer :is(span, br, .endOfContent) { cursor: pointer; }
+
+/* A mark's key, for the keyboard: nothing to see until it is focused. */
+.aid-key, .aid-key:hover:not(:disabled) {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.aid-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* A gloss's note: beside its word, over the page, moving nothing. */
+.aid-note {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, 86%);
+  margin-top: 5px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: var(--fs-sm)/1.45 var(--font-ui);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  user-select: text;
+}
+.aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
+/* A note that is only under the pointer lets it through, so it goes the
+   moment the pointer leaves its word. */
+.aid-note.is-passing { pointer-events: none; user-select: none; }
+
+/* A page cut in two (AidedPage): with a context card open, the page is
+   there twice, each the whole page and each showing one side of the line
+   the card's paragraph ends on (--cut, a fraction down the page). The
+   first is cut off below the line and gives back the room under it; the
+   second is cut off above it and drawn up to meet the first, less the
+   card's height (--card-h), which is what moves the rest of the page down.
+   Each half keeps the page's own box, so a place on it is still a
+   fraction of that box. */
+.pdf-page[data-slice='head'] {
+  /* Over the half below, and three pixels past the cut (blank page,
+     between two lines): a layer of the half below can show a hair above
+     its own clip, and this covers it. */
+  z-index: 1;
+  margin-bottom: calc(var(--page-h) * (var(--cut) - 1));
+  clip-path: inset(-9999px -9999px calc((1 - var(--cut)) * 100% - 3px) -9999px);
+}
+.pdf-page[data-slice='tail'] {
+  margin-top: calc(var(--card-h, 0px) - var(--page-h) * var(--cut));
+  clip-path: inset(calc(var(--cut) * 100% - var(--card-h, 0px)) -9999px -9999px -9999px);
+  transition: margin-top var(--motion-base, 220ms) var(--ease-out, ease-out), clip-path var(--motion-base, 220ms) var(--ease-out, ease-out);
+}
+.pages.zooming .pdf-page[data-slice='tail'] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .pdf-page[data-slice='tail'] { transition: none; } }
+
+/* The card: a band of the sheet itself, between the paragraph and what
+   follows it. Its foot stands on the cut. */
+.aid-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  box-sizing: border-box;
+  padding: 16px 11% 14px;
+  /* Its first three pixels are under the half above. */
+  border-top: 3px solid transparent;
+  border-bottom: 1px solid var(--aid-rule);
+  background-color: color-mix(in srgb, var(--aid-context) 7%, var(--aid-sheet));
+  color: var(--aid-ink);
+  font: 1.05rem/1.55 var(--font-ui);
+  cursor: auto;
+  user-select: text;
+}
+/* Focus is moved to the card as it opens, for what reads it aloud; it is
+   no control, so it wears no ring. */
+.aid-card:focus, .aid-card:focus-visible { outline: none; }
+.aid-card-body { max-width: 62ch; margin: 0 auto; border-left: 2px solid var(--aid-context); padding-left: 16px; }
+.aid-card-body::after { content: ''; display: block; clear: both; }
+.aid-card p { margin: 0 0 9px; }
+.aid-card-kind {
+  margin: 0 0 1px;
+  color: var(--aid-context);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.aid-card .aid-card-kind { margin-bottom: 1px; }
+.aid-card-title { margin: 0 0 8px; font: 600 1.25rem/1.3 var(--font-ui); color: var(--aid-ink); }
+
+@media ${PHONE} {
+  .aid-card { padding: 12px 5% 12px; font-size: 0.98rem; }
+  .aid-card-body { padding-left: 12px; }
+}
+
 /* ---------- The phone's strip ---------- */
 
 /* The sections by name, in a row, where the bar would be (see SectionStrip).

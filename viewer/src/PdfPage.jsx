@@ -24,6 +24,7 @@ import { darkShown, subscribeTheme } from '../../shared/theme.js';
 import ThingBar from './ThingBar.jsx';
 import DebugLayer from './DebugLayer.jsx';
 import { telescopeHolds } from './telescope.js';
+import { AidLayer, ContextCard } from './ReadingAids.jsx';
 
 /**
  * One rendered page, plus the pins that live on it.
@@ -609,6 +610,11 @@ function PdfPage({
   onDragTelescope,
   telescope = null,
   terms = EMPTY_TERMS,
+  // The paper's reading aids, { sha, data, resolve } (readingAids.js), and,
+  // while a context card is open on this page, which half of the page
+  // this is: { part: 'head' | 'tail', cardId, place, cut } (AidedPage).
+  aids = null,
+  slice = null,
   onSelectAnchor,
   onMoveAnchor,
   readOnly = false,
@@ -696,6 +702,19 @@ function PdfPage({
   // What the drawing on show was made for, { doc, scale }: the text layer
   // waits for the first one, and the sharp detail for each.
   const [drawn, setDrawn] = useState(null);
+  // The lower half of a page cut in two is a second drawing of the page,
+  // which takes a moment: until it is in, it shows the first half's.
+  useLayoutEffect(() => {
+    if (slice?.part !== 'tail') return;
+    const host = canvasHostRef.current;
+    const shown = document.querySelector(`.pdf-page[data-page="${pageNumber}"]:not([data-slice="tail"]) .page-canvas > canvas:not(.page-detail)`);
+    if (!host || host.firstChild || !shown?.width) return;
+    const copy = document.createElement('canvas');
+    copy.width = shown.width;
+    copy.height = shown.height;
+    try { copy.getContext('2d', { alpha: false }).drawImage(shown, 0, 0); } catch { return; }
+    if (!host.firstChild) host.appendChild(copy);
+  }, []);
   const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
   // A sharper drawing of the part on screen, over a limited bitmap:
   // { canvas, doc, scale, region }, the region in fractions of the page.
@@ -2208,6 +2227,10 @@ function PdfPage({
         width: size.width ? size.width * scale : undefined,
         height: size.height ? size.height * scale : undefined,
         cursor: hoveredCitation >= 0 || hoveredLink >= 0 ? 'pointer' : undefined,
+        // The page's height, for the half of it a context card moves
+        // (styles.js, "A page cut in two"); App writes it with the zoom.
+        '--page-h': size.height ? `${size.height * scale}px` : undefined,
+        '--cut': slice ? slice.cut : undefined,
         // Do not advertise an invisible background image to paint/LCP while
         // an opaque sharp canvas is already present. It appears only in the
         // interval after that canvas is released and before its replacement.
@@ -2286,6 +2309,7 @@ function PdfPage({
         onOpenReference(cite.referenceUuid, anchor, cite.reference || null, cite.referenceUuids, cite.label || null, placeOf(cite, pageNumber));
       }}
       data-page={pageNumber}
+      data-slice={slice?.part}
       data-page-width={size.width || undefined}
       data-page-height={size.height || undefined}
       data-render-scale={renderScale}
@@ -2687,6 +2711,17 @@ function PdfPage({
           ))}
         </div>
       </div>
+      {/* The reading aids: marks under glossed words and context phrases,
+          and the context card open under its paragraph. */}
+      {aids && (
+        <AidLayer
+          doc={doc} pageNumber={pageNumber} near={near} aids={aids} holderRef={holderRef}
+          tool={tool} slice={slice} onFollowLink={onFollowLink}
+        />
+      )}
+      {aids && slice?.part === 'tail' && (
+        <ContextCard doc={doc} aids={aids} slice={slice} onFollowLink={onFollowLink} />
+      )}
       {clips.map((clip) => (
         <ClipBox
           key={clip._renderKey || clip.uuid}

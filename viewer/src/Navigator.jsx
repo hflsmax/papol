@@ -11,6 +11,7 @@ import { PHONE } from './styles';
 import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
+import { AID_LEVELS, AID_LEVEL_NAMES, aidLevel, chooseAidLevel, subscribeAidLevel } from './readingAids.js';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -196,6 +197,11 @@ export default function Navigator({
   // The terms the reader defined in this paper, listed under the gear to
   // go to or remove; null where there can be none (definedTerms.js).
   terms = null,
+  // How the paper's reading aids stand (readingAids.js), for the gear to
+  // say and to offer to have them prepared; null where a paper has none
+  // to offer.
+  aids = null,
+  onPrepareAids,
   onRemoveTerm,
   onTerm,
   hint = true,
@@ -706,8 +712,21 @@ export default function Navigator({
         <span className="navigator-here" aria-hidden="true" />
         <span className="navigator-tip" ref={tipRef} role="presentation" hidden />
       </div>
-      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} />
+      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} aids={aids} onPrepareAids={onPrepareAids} />
     </div>
+  );
+}
+
+// The three levels of reading aids, as the marks they put on the page: a
+// plain line of text, one with a dotted underline, one with a tinted bar.
+function AidGlyph({ level }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M2 3.5h8" />
+      {level === 'none' && <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M2 7.5h8" />}
+      {level !== 'none' && <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.1 2" d="M2 7.5h8" />}
+      {level === 'cards' && <path fill="currentColor" opacity="0.45" d="M1.5 9.3h9v1.7h-9z" />}
+    </svg>
   );
 }
 
@@ -720,7 +739,8 @@ export default function Navigator({
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
-function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm }) {
+function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids }) {
+  const aidsShown = useSyncExternalStore(subscribeAidLevel, aidLevel, () => 'cards');
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
   const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
@@ -764,9 +784,9 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
     <div className="navigator-choice" ref={boxRef} data-tauri-drag-region="false">
       <button
         type="button"
-        className={`navigator-gear${open ? ' open' : ''}`}
-        aria-label="View options"
-        title="View options"
+        className={`navigator-gear${open ? ' open' : ''}${aids?.status === 'pending' ? ' working' : ''}`}
+        aria-label={aids?.status === 'pending' ? 'View options. Preparing this paper’s reading aids' : 'View options'}
+        title={aids?.status === 'pending' ? 'Preparing this paper’s reading aids' : 'View options'}
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
       >
@@ -834,6 +854,57 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               </svg>
             </button>
           ))}
+            </div>
+          )}
+          {aids && (
+            <div className="navigator-section navigator-aids" role="group" aria-labelledby="navigator-section-aids">
+              <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
+              {aids.status === 'off' && (
+                <>
+                  <p className="navigator-aids-note">Reading aids are a feature under test and have not been released yet.</p>
+                  <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>
+                </>
+              )}
+              {aids.status !== 'off' && AID_LEVELS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className="navigator-kind"
+                  aria-pressed={aidsShown === level}
+                  onClick={() => chooseAidLevel(level)}
+                >
+                  <AidGlyph level={level} />
+                  <span className="navigator-kind-name">{AID_LEVEL_NAMES[level]}</span>
+                  <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
+                  </svg>
+                </button>
+              ))}
+              {aids.status === 'ready' && (
+                <p className="navigator-aids-note">
+                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'} and {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} in this paper.
+                </p>
+              )}
+              {aids.status === 'pending' && (
+                <p className="navigator-aids-note is-working" role="status">
+                  <span className="aid-spinner" aria-hidden="true" />
+                  Preparing this paper’s aids. It takes a few minutes; they appear when ready.
+                </p>
+              )}
+              {(aids.status === 'none' || aids.status === 'failed') && (
+                <>
+                  {(aids.status === 'failed' || aids.why) && (
+                    <p className="navigator-aids-note">
+                      {aids.status === 'failed' ? 'This paper’s aids could not be prepared.' : aids.why}
+                    </p>
+                  )}
+                  {(aids.status === 'failed' || aids.can_prepare) && (
+                    <button type="button" className="navigator-aids-prepare" onClick={() => onPrepareAids?.()}>
+                      {aids.status === 'failed' ? 'Try again' : 'Prepare aids'}
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           )}
           {debug && (
