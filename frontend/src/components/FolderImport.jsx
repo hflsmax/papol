@@ -18,6 +18,7 @@ import {
   rowTitle,
 } from '../agentFolder.js';
 import TagPicker from './TagPicker';
+import { Select } from '../../../shared/ui/Select';
 
 // A folder of papers an agent gathered (USER_STORIES.md §2c, the format
 // in agentFolder.js). Three steps in one panel: how it works and the
@@ -346,13 +347,13 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
           <div className="form-group">
             <label htmlFor="folder-shelf">Shelf</label>
             <div className="shelf-select upload-shelf-select">
-              <select id="folder-shelf" value={shelfUuid} disabled={saving} onChange={(event) => setShelfUuid(event.target.value)}>
-                {shelves.map((shelf) => (
-                  <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-                ))}
-                {canAddShelf && <option value={NEW_SHELF}>New private shelf…</option>}
-              </select>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+              <Select
+                id="folder-shelf" value={shelfUuid} disabled={saving} onChange={setShelfUuid}
+                options={[
+                  ...shelves.map((shelf) => ({ value: shelf.uuid, label: `${shelf.name} · ${shelf.is_public ? 'Public' : 'Private'}` })),
+                  ...(canAddShelf ? [{ value: NEW_SHELF, label: 'New private shelf…' }] : []),
+                ]}
+              />
             </div>
           </div>
           {shelfUuid === NEW_SHELF && (

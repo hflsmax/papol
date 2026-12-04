@@ -23,6 +23,7 @@ import {
   nativeRepository, nativeSyncInProgress, openDiagnosticLogsInFinder, openNativeStorageInFinder, pdfViewerStatus,
   persistNativeSyncPreference, subscribeNativeData, subscribeNativeSyncProgress, syncAllNow,
 } from '../../../shared/nativeData.js';
+import { Select } from '../../../shared/ui/Select';
 
 const SYNC_PHASES = {
   uploading: 'Sending changes',
@@ -217,14 +218,15 @@ function LocalDeviceSettings({ onSynced }) {
       <div className="local-setting-row">
         <label htmlFor="local-sync-preference"><strong>Uploading</strong></label>
         <div className="local-sync-actions">
-          <select
+          <Select
             id="local-sync-preference"
             value={syncPreference}
-            onChange={(event) => chooseSyncPreference(event.target.value)}
-          >
-            <option value="automatic">Upload automatically</option>
-            <option value="manual">Upload when I click Sync</option>
-          </select>
+            onChange={chooseSyncPreference}
+            options={[
+              { value: 'automatic', label: 'Upload automatically' },
+              { value: 'manual', label: 'Upload when I click Sync' },
+            ]}
+          />
           <button type="button" disabled={sync.running} onClick={syncNow}>
             {sync.running ? 'Syncing…' : 'Sync now'}
           </button>

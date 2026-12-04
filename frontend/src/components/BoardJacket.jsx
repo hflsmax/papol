@@ -16,6 +16,7 @@ import { appPath } from '../base';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { keep, kept } from '../lastMember';
 import { InWay } from './Way';
+import { Select } from '../../../shared/ui/Select';
 
 /**
  * A board's jacket: what is known about it, and the way in.
@@ -226,11 +227,7 @@ export default function BoardJacket({
                 {shelves.length > 0 && (
                   <span className="hint-anchor paper-shelf-picker">
                     <label htmlFor="board-shelf">Shelf:</label>
-                    <select id="board-shelf" value={board.shelf_uuid || ''} onChange={(event) => moveToShelf(event.target.value)}>
-                      {shelves.map((shelf) => (
-                        <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-                      ))}
-                    </select>
+                    <Select id="board-shelf" value={board.shelf_uuid || ''} onChange={moveToShelf} options={shelves.map((shelf) => ({ value: shelf.uuid, label: `${shelf.name} · ${shelf.is_public ? 'Public' : 'Private'}` }))} />
                     {shelfWarning && <HintPop text={shelfWarning} onClose={() => setShelfWarning(null)} />}
                   </span>
                 )}

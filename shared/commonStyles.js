@@ -83,22 +83,81 @@ select {
   :where(input, textarea, select, [contenteditable]):not(.board-viewport *) { font-size: 1rem; }
 }
 
-select {
+/* Papol's dropdown (shared/ui/Select.jsx): a field that shows what is
+   chosen, and the list that drops under it. One dress wherever something
+   is picked from a list; a place sets only the field's width and density.
+   The selector is heavy on purpose, so no place's rule for its buttons
+   reaches the field. */
+.papol-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; vertical-align: middle; }
+.papol-select > button.papol-select-field {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
   min-height: 36px;
-  padding: 8px 34px 8px 10px;
+  margin: 0;
+  padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  appearance: none;
-  background-color: var(--card);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%234d5561' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-position: right 10px center;
-  background-repeat: no-repeat;
+  background: var(--card);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  transform: none;
   cursor: pointer;
+  --cap-room: 0px;
 }
-
-select:hover:not(:disabled) { border-color: var(--line-strong); background-color: var(--paper); }
-select:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-select:disabled { cursor: default; opacity: .65; }
+.papol-select > button.papol-select-field:hover:not(:disabled) { border-color: var(--line-strong); background: var(--paper); color: var(--ink); }
+.papol-select > button.papol-select-field:focus-visible,
+.papol-select.is-open > button.papol-select-field { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.papol-select > button.papol-select-field:disabled { cursor: default; opacity: .65; }
+.papol-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.papol-select-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--motion-fast) var(--ease-out); }
+.papol-select.is-open .papol-select-chevron { transform: rotate(180deg); }
+.papol-select-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 400;
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(26rem, calc(100vw - 24px));
+  max-height: 20rem;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-md);
+  color: var(--ink-soft);
+  font: 500 var(--fs-sm)/1.3 var(--font-ui);
+  text-align: left;
+}
+.papol-select-list.is-up { top: auto; bottom: calc(100% + 4px); }
+.papol-select-option { display: flex; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 4px 10px; overflow: hidden; border-radius: var(--radius); text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+/* One line is lit at a time, the one the pointer or the keys are on; the
+   chosen line is the one in bold. */
+.papol-select-option.is-active { background: var(--paper-sunken); color: var(--ink); }
+.papol-select-option.is-on { color: var(--ink); font-weight: 600; }
+.papol-select-option[aria-disabled='true'] { opacity: .5; cursor: default; }
+@media (pointer: coarse) {
+  .papol-select > button.papol-select-field { min-height: 40px; font-size: 1rem; }
+  .papol-select-list { font-size: 1rem; }
+  .papol-select-option { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .papol-select-chevron { transition: none; } }
 
 /* One button across the Desk, the board, and the viewer: the same dress,
    the same hover, the same meanings of primary, danger and disabled. Only
@@ -481,7 +540,7 @@ button:disabled {
   .project-tab, .project-tab-new, .nook-projects-chip, .desk-tag,
   .board-toolbar-project, .board-selection-menu button,
   .board-group-arrange button, .board-notice button,
-  .dig-phase-word, .dig-phase-menu button, .talk-card-owners button,
+  .dig-phase-word, .talk-card-owners button,
   .project-pill, .thing-face
 ) {
   display: inline-flex;

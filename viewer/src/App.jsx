@@ -26,6 +26,7 @@ import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations,
 import { listProjects } from '../../shared/api/projects.js';
 import { listShelves, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
+import { Select } from '../../shared/ui/Select.jsx';
 import ThingBar from './ThingBar.jsx';
 import { selectionBarPlace } from './selectionBar.js';
 import DigMargin, { MARGIN_GAP, MARGIN_WIDTH } from './DigMargin.jsx';
@@ -1834,6 +1835,8 @@ export default function App() {
 
   // Not while the user is writing: in a textarea, x is an x.
   onKeyRef.current = (e) => {
+      // An open dropdown's list takes Escape for itself.
+      if (e.key === 'Escape' && e.target?.closest?.('[role="combobox"][aria-expanded="true"]')) return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key?.toLowerCase() === 'f') {
         e.preventDefault();
         setSearchOpen(true);
@@ -5966,32 +5969,25 @@ export default function App() {
                           </span>
                         </label>
                       </div>
-                      {sendTo !== LOUNGE && <select
+                      {sendTo !== LOUNGE && <Select
                         aria-label="Board"
                         value={sendTo}
-                        onChange={(event) => setSendTo(event.target.value)}
+                        onChange={setSendTo}
                         disabled={!sendBoards.length}
-                      >
-                        {!sendBoards.length && <option value="">No boards yet</option>}
-                        {sendBoards.map((candidate) => (
-                          <option key={candidate.uuid} value={candidate.uuid}>{candidate.name}</option>
-                        ))}
-                      </select>}
+                        options={sendBoards.length ? sendBoards.map((candidate) => ({ value: candidate.uuid, label: candidate.name })) : [{ value: '', label: 'No boards yet' }]}
+                      />}
                     </div>
                   ) : (
-                    <label className="send-selection-field">
-                      <span>Board</span>
-                      <select
+                    <div className="send-selection-field">
+                      <label htmlFor="send-to-board">Board</label>
+                      <Select
+                        id="send-to-board"
                         value={sendTo}
-                        onChange={(event) => setSendTo(event.target.value)}
+                        onChange={setSendTo}
                         disabled={!sendBoards.length}
-                      >
-                        {!sendBoards.length && <option value="">No boards available</option>}
-                        {sendBoards.map((candidate) => (
-                          <option key={candidate.uuid} value={candidate.uuid}>{candidate.name}</option>
-                        ))}
-                      </select>
-                    </label>
+                        options={sendBoards.length ? sendBoards.map((candidate) => ({ value: candidate.uuid, label: candidate.name })) : [{ value: '', label: 'No boards available' }]}
+                      />
+                    </div>
                   )}
                   <label className="send-selection-field">
                     <span>{sendTo === LOUNGE ? 'My words' : 'Comment'} <small>optional</small></span>

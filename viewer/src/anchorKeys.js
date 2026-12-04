@@ -10,7 +10,9 @@ export function isEditingTarget(el) {
     el?.isContentEditable ||
     el?.tagName === 'INPUT' ||
     el?.tagName === 'TEXTAREA' ||
-    el?.tagName === 'SELECT',
+    el?.tagName === 'SELECT' ||
+    // Papol's dropdown: letters typed on it jump through its list.
+    el?.getAttribute?.('role') === 'combobox',
   );
 }
 

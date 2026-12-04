@@ -2205,7 +2205,8 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   font-size: var(--fs-xs);
   font-weight: 600;
 }
-.send-selection-field select { width: 100%; font-size: var(--fs-sm); }
+.send-selection-field .papol-select { width: 100%; }
+.send-selection-field .papol-select > button.papol-select-field { font-size: var(--fs-sm); font-weight: 400; }
 .send-selection-field small { color: var(--ink-faint); font-size: inherit; font-weight: 400; }
 .send-selection-source {
   margin: 0 0 14px;
@@ -2241,7 +2242,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .send-to-choice input:checked + span { background: var(--card); color: var(--accent); box-shadow: 0 1px 2px rgba(var(--shade-rgb), .16), 0 0 0 1px var(--accent-line); }
 .send-to-choice.is-lounge input:checked + span { background: var(--gold-soft); color: var(--gold-ink); box-shadow: 0 1px 2px rgba(var(--shade-rgb), .16), 0 0 0 1px var(--gold-line); }
 .send-to-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
-.send-selection-field .send-to + select { margin-top: 3px; }
+.send-selection-field .send-to + .papol-select { margin-top: 3px; }
 @media (hover: none) { .send-to-choice span { height: 40px; } }
 /* After a send to the Lounge: the way there, beside Done. */
 .send-selection-lounge { align-self: center; margin-right: auto; color: var(--accent); font: 500 var(--fs-sm) var(--font-ui); text-decoration: none; }

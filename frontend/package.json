@@ -9,10 +9,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "npm run test:unit && VITE_BASE=/papol/ npm run build && npm run smoke:browser && npm run smoke:upload && npm run smoke:folder && npm run smoke:postbox && npm run smoke:digs && npm run smoke:leave",
+    "test": "npm run test:unit && VITE_BASE=/papol/ npm run build && npm run smoke:browser && npm run smoke:upload && npm run smoke:folder && npm run smoke:postbox && npm run smoke:digs && npm run smoke:leave && npm run smoke:select",
     "smoke:postbox": "node scripts/post-box-smoke.mjs",
     "smoke:digs": "node scripts/digs-refresh-smoke.mjs",
     "smoke:leave": "node scripts/leave-project-smoke.mjs",
+    "smoke:select": "node scripts/select-smoke.mjs",
     "test:unit": "node --test --import ./src/browserGlobals.mjs src/*.test.js",
     "smoke:browser": "node scripts/browser-smoke.mjs",
     "smoke:upload": "node scripts/upload-smoke.mjs",
