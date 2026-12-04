@@ -5780,11 +5780,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* On a phone the Projects heading is the press that folds its list away:
    the heading's own words, a chevron that turns down when open, and how
    many there are. */
-.desk-fold { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.desk-fold { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; line-height: 1; letter-spacing: inherit; text-transform: inherit; }
 .desk-fold:hover, .desk-fold:focus-visible { background: none; color: var(--ink-soft); }
 .desk-fold-mark { flex: none; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .12s ease; }
 .desk-fold[aria-expanded="true"] .desk-fold-mark { transform: rotate(90deg); }
-.desk-fold .desk-count { letter-spacing: 0; }
+.desk-fold .desk-count { font-size: inherit; line-height: 1; letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) { .desk-fold-mark { transition: none; } }
 .desk-quiet { padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); letter-spacing: 0; text-transform: none; }
 .desk-quiet:hover, .desk-quiet:focus-visible { color: var(--accent); background: none; }
