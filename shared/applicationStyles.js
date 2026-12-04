@@ -179,8 +179,10 @@ ${commonStyles}
 #way-slot > .project-seats { margin-left: auto; }
 #way-slot > .detail-title-row { flex: 1; min-width: 0; margin: 0; }
 /* A paper's title runs long, so it is set smaller. Under it, its authors
-   on the left and its venue and year on the right. What is the member's
-   own about the paper stays in its jacket. */
+   on the left and its venue and year on the right, where both fit on one
+   line; where they do not, the venue starts a line of its own from the
+   title's left edge. What is the member's own about the paper stays in its
+   jacket. */
 #way-slot > .paper-way-head { flex: 0 1 auto; min-width: 0; display: grid; gap: 2px; }
 .paper-way-facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-4); }
 .paper-way-head h2 { margin: 0; font: 600 var(--fs-2xl)/1.25 var(--font-serif); color: var(--ink); }
@@ -191,7 +193,9 @@ ${commonStyles}
 .paper-way-head .authors { margin: 0; color: var(--ink-soft); font: italic var(--fs-sm)/var(--fact-line) var(--font-serif); }
 .paper-way-head .metadata, .paper-way-facts > .doi-fact { font: var(--fs-sm)/var(--fact-line) var(--font-ui); }
 .paper-way-head .metadata :is(span, a), .paper-way-facts > .doi-fact a { font: inherit; }
-.paper-way-head .metadata { margin: 0 0 0 auto; gap: var(--space-1); justify-content: flex-end; text-align: right; }
+/* Nothing pushes the venue to the right: beside the authors, the row
+   spreads the two apart; alone on its line, it starts the line. */
+.paper-way-head .metadata { margin: 0; gap: var(--space-1); justify-content: flex-start; text-align: left; }
 /* The dot ends the fact before it, so a fact that wraps starts its line clean. */
 .paper-way-head .metadata span:not(:last-child)::after { content: '·'; margin-left: var(--space-1); }
 .paper-way-head .metadata .doi { overflow-wrap: anywhere; }
@@ -200,7 +204,7 @@ ${commonStyles}
 @media (max-width: 560px) {
   .paper-way-facts { align-items: center; justify-content: flex-start; }
   .paper-way-facts > :is(.authors, .metadata, .doi-fact) { flex: 1 1 100%; min-width: 0; }
-  .paper-way-head .metadata { display: block; margin-left: 0; text-align: left; }
+  .paper-way-head .metadata { display: block; }
   .paper-way-facts > .doi-fact a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
   .paper-way-head .metadata span:not(:last-child)::after { margin-right: var(--space-1); }
 }
