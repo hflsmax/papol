@@ -65,6 +65,8 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .dig-phase-word .papol-select-value { display: contents; }
 .dig-phase-pick .dig-phase-word .papol-select-chevron { display: none; }
 .dig-phase-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Open, the list under it says where the keyboard is; the pill only darkens. */
+.dig-phase-pick.is-open .dig-phase-word, .dig-phase-pick.is-open .dig-phase-word:focus-visible { outline: 0; color: var(--ink); }
 @media (pointer: coarse) { .dig-phase-word { height: 32px; line-height: 32px; } .papol-select-list.dig-phase-menu { font-size: var(--fs-sm); } }
 .dig-phase-pick + .talk-card-close { margin-left: 0; }
 /* On a post's head line the phase sits level with the name and date, in

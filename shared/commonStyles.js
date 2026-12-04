@@ -147,9 +147,10 @@ select {
 }
 .papol-select-list.is-up { top: auto; bottom: calc(100% + 4px); }
 .papol-select-option { display: flex; align-items: center; gap: 6px; min-height: 32px; box-sizing: border-box; padding: 4px 10px; overflow: hidden; border-radius: var(--radius); text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.papol-select-option.is-active { background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); }
-.papol-select-option.is-on, .papol-select-option.is-on.is-active { background: var(--paper-sunken); color: var(--ink); font-weight: 600; }
-.papol-select-option.is-on.is-active { box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* One line is lit at a time, the one the pointer or the keys are on; the
+   chosen line is the one in bold. */
+.papol-select-option.is-active { background: var(--paper-sunken); color: var(--ink); }
+.papol-select-option.is-on { color: var(--ink); font-weight: 600; }
 .papol-select-option[aria-disabled='true'] { opacity: .5; cursor: default; }
 @media (pointer: coarse) {
   .papol-select > button.papol-select-field { min-height: 40px; font-size: 1rem; }
