@@ -1052,11 +1052,8 @@ export default function App() {
       setAidsPreparing(false);
     }
   };
-  // What a page is given of them: the paper they belong to, the aids, and
-  // where a picture kept beside them is fetched from.
-  const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc && paper?.sha256
-    ? { sha: paper.sha256, data: aids.data, resolve: (url) => (url.startsWith('/') ? backendPath(url) : url) }
-    : null), [aids, doc, paper?.sha256]);
+  // What a page is given of them, once they are ready.
+  const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc ? { data: aids.data } : null), [aids, doc]);
   // The term being defined: the words, while the reader chooses which of
   // the paper's definitions is theirs.
   const [defining, setDefining] = useState(null);

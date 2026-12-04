@@ -13,7 +13,7 @@
 // the asking: `POST /api/papers/:name/aids`. The text is kept as
 // `uploads/<sha256>.aids-source.json` until the job (`reading_aids`) has
 // read it; what Claude wrote is kept as `uploads/<sha256>.aids.json`,
-// written once, and a card's picture beside it. One live job a paper, by
+// written once. One live job a paper, by
 // the job's key. Every phrase kept is one the page it names really
 // prints, so the aids of a paper can only ever point into that paper.
 //
@@ -47,12 +47,11 @@ const MAX_TOKENS = 64000;
 const {
   text_chars_max: TEXT_MAX, page_chars_max: PAGE_MAX, pages_max: PAGES_MAX,
   papers_per_user_per_day: PER_USER_PER_DAY, papers_per_month: PER_MONTH,
-  phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX, picture_kb_max: PICTURE_KB_MAX,
+  phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX,
 } = limits.reading_aids;
 
 export const aidsKey = (sha256: string): string => `${UPLOADS}${sha256}.aids.v${VERSION}.json`;
 export const sourceKey = (sha256: string): string => `${UPLOADS}${sha256}.aids-source.json`;
-const pictureKey = (sha256: string, n: number, extension: string): string => `${UPLOADS}${sha256}.aid-${n}.${extension}`;
 const urlOf = (env: Env, key: string): string => fileUrl(env, key) ?? `/${key}`;
 
 // Everything kept for a paper's aids, for when the paper is dropped.
@@ -149,8 +148,7 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
 // more than once and the first is not the one meant.
 export interface Gloss { page: number; phrase: string; note: string; within?: string }
 export interface Place { page: number; phrase: string }
-export interface Picture { url: string; width: number; height: number; caption: string; source: string }
-export interface Card { id: string; title: string; body: string[]; places: Place[]; picture?: Picture }
+export interface Card { id: string; title: string; body: string[]; places: Place[] }
 export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[] }
 
 const SYSTEM = `You prepare reading aids for a general reader, shown inside a reading app. The reader is a capable adult who does not share the cultural and historical background the text takes for granted: they may come from another country, another language, another generation or another walk of life than the people the author wrote for. The text may be of any kind and any time: a story or novel, old or recent, an essay, a memoir, a speech, a piece of history or journalism. Such a reader gets stuck on two things: words and references they do not know, and customs, institutions or events that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the text, so each one is short, plain and exact, and there are no more of them than the text needs.
@@ -167,7 +165,6 @@ Gloss a word where the text first uses it in that sense, and again only if it re
 - a title: the name of the custom or background, a few words, such as "Cutting in";
 - a body: two or three short paragraphs of plain explanation, written for someone who has never heard of it and may never have lived in that country or time. Facts only, as a careful historian would give them; say less if you are not sure;
 - places: the places in the text where the reader cannot follow what is happening without this background, in reading order. Every place is tinted on the page, so choose them sparingly: the first passage that depends on it, and later only a passage that would again be misread without it. Not every sentence that touches the subject: most cards have one to four places, and never two in the same paragraph. For each, quote from the page the few words (about three to twelve) that carry the dependence, not the whole sentence. The body must be enough for the reader to see what the background changes at each of them;
-- wikipedia: the exact title of the English Wikipedia article about this custom or thing, only when you are confident such an article exists and that its lead picture would be a photograph or illustration of it from the time and place the text is about. Otherwise null.
 
 Rules for every phrase you mark, gloss or place:
 - It is copied character for character from one page of the text, with the same spelling, punctuation and capitals, and it lies wholly on the page you name. If a sentence runs over a page break, mark only the part on one page.
@@ -195,7 +192,7 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "body", "places", "wikipedia"],
+        required: ["title", "body", "places"],
         properties: {
           title: { type: "string" },
           body: { type: "array", items: { type: "string" } },
@@ -208,7 +205,6 @@ const SCHEMA = {
               properties: { page: { type: "integer" }, phrase: { type: "string" } },
             },
           },
-          wikipedia: { type: ["string", "null"] },
         },
       },
     },
@@ -223,7 +219,7 @@ const userTurn = (pages: PageText[]): string => [
 
 interface Written {
   glosses?: { page?: unknown; phrase?: unknown; within?: unknown; note?: unknown }[];
-  cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown }[]; wikipedia?: unknown }[];
+  cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown }[] }[];
 }
 
 // What Claude answered, as the JSON the format asks for. Streamed, since
@@ -276,7 +272,7 @@ const slug = (title: string): string => title.normalize("NFKD").toLowerCase().re
 // What is kept of what was written: every gloss and place whose phrase
 // its page prints, with its words held to length. A card with no place
 // left, or nothing to say, is not kept.
-export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: (Card & { wikipedia?: string })[] } {
+export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: Card[] } {
   const printed = new Map(pages.map(({ page, text }) => [page, plain(text)]));
   const prints = (page: unknown, phrase: string): page is number =>
     typeof page === "number" && phrase.length > 0 && Boolean(printed.get(page)?.includes(plain(phrase)));
@@ -294,7 +290,7 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     marked.add(mark);
     glosses.push({ page: gloss.page, phrase, note, ...(within ? { within } : {}) });
   }
-  const cards: (Card & { wikipedia?: string })[] = [];
+  const cards: Card[] = [];
   const ids = new Set<string>();
   for (const card of Array.isArray(written.cards) ? written.cards : []) {
     const title = line(card?.title, 80);
@@ -309,38 +305,9 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     let id = slug(title);
     for (let n = 2; ids.has(id); n += 1) id = `${slug(title)}-${n}`;
     ids.add(id);
-    const wikipedia = line(card?.wikipedia, 200);
-    cards.push({ id, title, body, places, ...(wikipedia ? { wikipedia } : {}) });
+    cards.push({ id, title, body, places });
   }
   return { glosses, cards };
-}
-
-// A card's picture: the lead picture of the Wikipedia article Claude
-// named, fetched once and kept beside the aids, so a reader's page asks
-// nothing of anyone but Papol. Null when there is none to be had; a card
-// reads the same without one.
-async function pictureFor(env: Env, sha256: string, n: number, article: string): Promise<Picture | null> {
-  try {
-    const contact = env.PAPOL_CONTACT_EMAIL ? `; mailto:${env.PAPOL_CONTACT_EMAIL}` : "";
-    const headers = { "user-agent": `Papol/1.0 (Paper Reading App${contact})` };
-    const summary = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(article.replace(/ /g, "_"))}`, { headers, signal: AbortSignal.timeout(10_000) });
-    if (!summary.ok) return null;
-    const about = await summary.json() as { type?: string; title?: string; thumbnail?: { source?: string; width?: number; height?: number }; content_urls?: { desktop?: { page?: string } } };
-    const thumbnail = about.thumbnail;
-    const source = about.content_urls?.desktop?.page;
-    if (about.type !== "standard" || !thumbnail?.source || !source || !/^https:\/\/upload\.wikimedia\.org\//.test(thumbnail.source)) return null;
-    const picture = await fetch(thumbnail.source, { headers, signal: AbortSignal.timeout(15_000) });
-    const mime = (picture.headers.get("content-type") ?? "").split(";")[0].trim();
-    const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[mime];
-    if (!picture.ok || !extension) return null;
-    const bytes = await picture.arrayBuffer();
-    if (!bytes.byteLength || bytes.byteLength > PICTURE_KB_MAX * 1024) return null;
-    const key = pictureKey(sha256, n, extension);
-    await env.FILES.put(key, bytes, { httpMetadata: { contentType: mime } });
-    return { url: urlOf(env, key), width: thumbnail.width ?? 0, height: thumbnail.height ?? 0, caption: line(about.title, 120) || article, source };
-  } catch {
-    return null;
-  }
 }
 
 export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses: number; cards: number }> {
@@ -351,13 +318,8 @@ export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses:
   const pages = pagesGiven(source ? (await source.json<{ pages?: unknown }>().catch(() => null))?.pages : null);
   if (!pages) throw new JobError("The paper's text was not kept to be read");
   const { glosses, cards } = kept(await ask(env, pages), pages);
-  const pictured: Card[] = [];
-  for (const [n, { wikipedia, ...card }] of cards.entries()) {
-    const picture = wikipedia ? await pictureFor(env, sha256, n + 1, wikipedia) : null;
-    pictured.push(picture ? { ...card, picture } : card);
-  }
-  const aids: Aids = { version: VERSION, model: MODEL, glosses, cards: pictured };
+  const aids: Aids = { version: VERSION, model: MODEL, glosses, cards };
   await env.FILES.put(aidsKey(sha256), JSON.stringify(aids), { httpMetadata: { contentType: "application/json" } });
   await env.FILES.delete(sourceKey(sha256));
-  return { glosses: glosses.length, cards: pictured.length };
+  return { glosses: glosses.length, cards: cards.length };
 }

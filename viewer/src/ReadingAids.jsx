@@ -261,15 +261,13 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
  * A context card, open under its paragraph. It lives in the lower half
  * of a page cut in two (AidedPage): its foot sits on the cut, and the
  * half below is moved down by its height, so nothing covers the passage
- * above. Always the same shape: a title, the explanation, sometimes a
- * picture. It is closed as it was opened, by a press on its phrase, or
- * with Escape.
+ * above. Always the same shape: a title and the explanation. It is
+ * closed as it was opened, by a press on its phrase, or with Escape.
  */
 export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const card = cardOf(aids, slice.cardId);
   const place = card?.places[slice.place];
   const ref = useRef(null);
-  const [pictured, setPictured] = useState(true);
 
   // The half below moves down by as much as the card is tall.
   useLayoutEffect(() => {
@@ -315,21 +313,6 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
       <div className="aid-card-body">
         <p className="aid-card-kind">Context</p>
         <h3 className="aid-card-title" id={titleId}>{card.title}</h3>
-        {card.picture && pictured && (
-          <figure className="aid-card-picture">
-            <img
-              src={aids.resolve(card.picture.url)}
-              alt={card.picture.caption}
-              width={card.picture.width || undefined}
-              height={card.picture.height || undefined}
-              loading="lazy"
-              onError={() => setPictured(false)}
-            />
-            <figcaption>
-              <a href={card.picture.source} target="_blank" rel="noreferrer noopener">{card.picture.caption}, from Wikipedia</a>
-            </figcaption>
-          </figure>
-        )}
         {card.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
       </div>
     </section>

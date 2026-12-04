@@ -1,6 +1,6 @@
 // A paper's reading aids, written by Claude (src/papers/aids.ts): who may
-// have them prepared, what is sent, and what is kept. Claude and
-// Wikipedia are stood in for.
+// have them prepared, what is sent, and what is kept. Claude is stood
+// in for.
 import { createExecutionContext, createMessageBatch, env, getQueueResult } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
@@ -36,23 +36,18 @@ const WRITTEN = {
         { page: 2, phrase: "a dozen men who had meant to cut in fell back" },
         { page: 1, phrase: "No one had cut in on her all evening" },
       ],
-      wikipedia: "Cutting in",
     },
     // Nothing of it is printed: the card is not kept.
-    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat" }], wikipedia: null },
+    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat" }] },
   ],
 };
 
 interface Sent { model: string; system: string; text: string; betas: string | null; body: Json }
 
-// Claude's streamed answer, and Wikipedia's picture.
+// Claude's streamed answer.
 function claude(sent: Sent[], { status = 200, written = WRITTEN as Json, stop = "end_turn" } = {}) {
   vi.stubGlobal("fetch", async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input instanceof Request ? input.url : input);
-    if (url.startsWith("https://en.wikipedia.org/api/rest_v1/page/summary/")) {
-      return Response.json({ type: "standard", title: "Cutting in", thumbnail: { source: "https://upload.wikimedia.org/thumb/dance.jpg", width: 320, height: 240 }, content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Cutting_in" } } });
-    }
-    if (url === "https://upload.wikimedia.org/thumb/dance.jpg") return new Response(new Uint8Array([255, 216, 255, 224]), { headers: { "content-type": "image/jpeg" } });
     if (url !== "https://api.anthropic.com/v1/messages") throw new Error(`Nothing stands in for ${url}`);
     const request = input instanceof Request ? input : new Request(url, init);
     const body = await request.json<Json>();
@@ -173,12 +168,7 @@ describe("a paper's reading aids", () => {
       const aids = await (await env.FILES.get(aidsKey(digest)))!.json<Json>();
       expect(aids).toMatchObject({ version: VERSION, model: MODEL });
       expect(aids.glosses.length).toBe(2);
-      expect(aids.cards[0]).toMatchObject({
-        id: "cutting-in", title: "Cutting in",
-        picture: { url: `/uploads/${digest}.aid-1.jpg`, caption: "Cutting in", source: "https://en.wikipedia.org/wiki/Cutting_in" },
-      });
-      expect(aids.cards[0].wikipedia).toBeUndefined();
-      expect(await env.FILES.head(`uploads/${digest}.aid-1.jpg`)).not.toBeNull();
+      expect(aids.cards[0]).toMatchObject({ id: "cutting-in", title: "Cutting in" });
       // The text is not kept past the writing.
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 

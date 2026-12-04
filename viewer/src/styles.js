@@ -959,11 +959,6 @@ ${fileDropStyles}
 }
 .aid-card .aid-card-kind { margin-bottom: 1px; }
 .aid-card-title { margin: 0 0 8px; font: 600 1.08rem/1.3 var(--font-ui); color: var(--aid-ink); }
-.aid-card-picture { float: right; width: min(34%, 150px); margin: 2px 0 8px 14px; }
-.aid-card-picture img { display: block; width: 100%; height: auto; border-radius: 3px; }
-:root[data-pdf-pages='dark'] .aid-card-picture img { opacity: 0.88; }
-.aid-card-picture figcaption { margin-top: 3px; font-size: 0.68rem; line-height: 1.3; }
-.aid-card-picture a { color: var(--aid-ink-soft); }
 
 @media ${PHONE} {
   .aid-card { padding: 12px 5% 12px; font-size: 0.86rem; }

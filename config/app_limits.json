@@ -133,8 +133,7 @@
     "papers_per_user_per_day": 5,
     "papers_per_month": 300,
     "phrase_chars_max": 80,
-    "note_chars_max": 320,
-    "picture_kb_max": 600
+    "note_chars_max": 320
   },
   "user_state": {
     "changes_per_request": 200,
