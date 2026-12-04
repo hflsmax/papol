@@ -6245,9 +6245,6 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-2) 0 0 26px; }
 .paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 0 0 26px; }
 .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-4); border-top: 1px solid var(--line); }
-.paper-dig .talk-reply button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
-.paper-dig .talk-reply button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.paper-dig .talk-reply button:hover, .paper-dig .talk-reply button:focus-visible { background: none; color: var(--accent); }
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }

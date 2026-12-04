@@ -576,7 +576,7 @@ export default function PaperJacket({
             : <span className="badge visibility-badge private" title="On a private shelf, a dig is yours alone.">private</span>}
       </h4>
       <TalkCard
-        key={paper.sha256} inline single conversation tucked folded dig="mine" projectUuid={null} prompt="Your dig on the whole paper"
+        key={paper.sha256} inline single conversation tucked dig="mine" projectUuid={null} prompt="Your dig on the whole paper"
         about={markDigs.length > 0 || friendDigs.length > 0 ? WHOLE_PAPER : null}
         subject={`paper:${paper.sha256}`} label={paper.title} currentUser={currentUser}
       />
@@ -588,7 +588,7 @@ export default function PaperJacket({
           {markDigs.map((dig) => (
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
               <TalkCard
-                inline single conversation tucked folded only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
+                inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -1463,7 +1463,7 @@ export default function PaperJacket({
                     so what stands over it is what it is about: the whole
                     paper, or a place in it, which opens the paper there. */}
                 <TalkCard
-                  inline single conversation tucked folded only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
+                  inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>

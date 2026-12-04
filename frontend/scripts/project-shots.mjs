@@ -73,7 +73,8 @@ const REPLY_SEND = `const sendIt = () => { const b = document.querySelector('.th
 // The same written under a dig: in `box`, the box that posts in it.
 const DIG_BOX = '.project-talk-panel .talk-reply-box';
 const JACKET_DIG_BOX = '.paper-friend-digs .talk-reply-box';
-const DIG_AT = (box) => `const type = () => { const f = document.querySelector('${box} .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('${box} .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Forty frames fits best, not the hundred they fix. @b'); }; type();`;
+// The box comes when Reply is pressed.
+const DIG_AT = (box) => `const type = () => { const f = document.querySelector('${box} .md-field'); if (!f) { document.querySelector('${box.replace('-box', '')} button')?.click(); return setTimeout(type, 100); } f.focus(); if (!document.querySelector('${box} .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Forty frames fits best, not the hundred they fix. @b'); }; type();`;
 const DIG_DROP = (box) => REPLY_DROP.replaceAll('.thread-jacket-reply', box);
 const DIG_STORED = (box) => REPLY_STORED.replaceAll('.thread-jacket-reply', box);
 const DIG_SEND = (box) => `const sendIt = () => { const b = document.querySelector('${box} .talk-send'); if (!(${DIG_STORED(box)}) || !b || b.disabled) return setTimeout(sendIt, 100); b.click(); }; sendIt();`;
@@ -178,11 +179,11 @@ const SHOTS = {
   // A dig's phase in a brief, pressed: the three phases drop down under it.
   'desk-paper-phase': { ...desk('papers', '.project-papers-panel .dig-phase-menu', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const w = document.querySelector('.project-papers-panel .dig-phase-word'); if (w) w.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A brief's dig with its folded post box opened.
-  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-reply-box .md-field'); if (b) b.focus(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
+  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-reply button'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A press on blank desk beside a brief's dig, then on its post box: only
   // the box itself opens.
   'desk-paper-blank-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', { x: 600, y: 797 }]] },
-  'desk-paper-box-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-papers-panel .talk-reply-box .md-field']] },
+  'desk-paper-box-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-papers-panel .is-yours .md-field']] },
   // Your own post in a brief's dig, its options shown.
   'desk-post-actions': { ...desk('papers', '.project-papers-panel .talk-post.is-mine .talk-post-actions button', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
   // A member's face in a paper's dig, and where it leads: their nook.

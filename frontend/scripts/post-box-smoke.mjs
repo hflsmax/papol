@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
 import { P_ERROR, PROJECT, projectServer } from './fixtures/projectPages.mjs';
 
-// A brief's post boxes open only when pressed. An editable box at rest let
+// A brief's boxes open only when pressed. An editable box at rest let
 // the browser put the caret in it for a press on blank page beside it, so
-// a press anywhere on the desk opened the nearest box.
+// a press anywhere on the desk opened the nearest box. The box that posts
+// in a dig is not there at all until its word, Reply, is pressed.
 const paper = P_ERROR.slice(0, 32);
 const server = await projectServer();
 const browser = new Browser();
@@ -26,14 +27,15 @@ try {
   await browser.evaluate("document.getElementById('project-tab-papers').click(); return true;");
   await browser.waitFor("document.querySelector('.project-paper')", { what: 'the papers tab' });
   await browser.evaluate(`document.querySelector('[data-paper^="${paper}"]').click(); return true;`);
-  await browser.waitFor("document.querySelector('.project-papers-panel .talk-reply-box .md-field')", { what: 'the brief' });
+  await browser.waitFor("document.querySelector('.project-papers-panel .talk-reply button')", { what: 'the brief' });
   await pause(500);
 
   // Blank page level with each box, left of the brief and just above it.
   const boxes = await browser.evaluate(`return [...document.querySelectorAll('.project-papers-panel .md-field')]
     .map((f) => f.getBoundingClientRect()).filter((r) => r.bottom < innerHeight)
     .map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));`);
-  assert.ok(boxes.length >= 2, 'the brief shows its boxes');
+  assert.ok(boxes.length >= 1, 'the brief shows the box a dig is started in');
+  assert.equal(await browser.evaluate("return document.querySelectorAll('.project-papers-panel .talk-reply-box').length;"), 0, 'a dig shows Reply, not the box that posts');
   const panelLeft = await browser.evaluate("return document.querySelector('.project-papers-panel').getBoundingClientRect().x;");
   for (const box of boxes) {
     for (const [x, y] of [[panelLeft - 40, box.y + box.h / 2], [box.x + box.w / 2, box.y - 2]]) {
@@ -54,11 +56,25 @@ try {
   await browser.evaluate('document.activeElement.blur(); return true;');
 
   // Reached from the keyboard or from code, it takes typing too.
-  await browser.evaluate("document.querySelectorAll('.project-papers-panel .md-field')[1].focus(); return true;");
-  await browser.send('Input.insertText', { text: 'typed' });
-  assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'typed');
+  await browser.evaluate("document.querySelector('.project-papers-panel .md-field').focus(); return true;");
+  await browser.send('Input.insertText', { text: ' typed' });
+  assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'hello typed');
+  await browser.evaluate('document.activeElement.blur(); return true;');
+
+  // Reply pressed brings the box that posts, with the caret in it; left
+  // empty, it is the word again.
+  await browser.evaluate("document.querySelector('.project-papers-panel .talk-reply button').click(); return true;");
+  await browser.waitFor("document.activeElement.closest('.project-papers-panel .talk-reply-box')", { what: 'the box that posts' });
+  await browser.send('Input.insertText', { text: 'a post' });
+  assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'a post');
+  const replies = "document.querySelectorAll('.project-papers-panel .talk-reply').length";
+  const before = await browser.evaluate(`return ${replies};`);
+  await browser.evaluate("document.execCommand('selectAll'); document.execCommand('delete'); return true;");
+  await pause(150);
+  await browser.evaluate('document.activeElement.blur(); return true;');
+  await browser.waitFor(`${replies} === ${before + 1}`, { what: 'the box left empty to fold back to Reply' });
 } finally {
   await browser.stop();
   await server.close();
 }
-console.log('post box: a press on blank page beside a brief opens no box; a press on the box, or focus from code, takes typing');
+console.log('post box: a press on blank page beside a brief opens no box; a press on the box, or focus from code, takes typing; Reply brings the box that posts');
