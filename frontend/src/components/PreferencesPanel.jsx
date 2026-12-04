@@ -1,6 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { updateProfile } from '../../../shared/api/account.js';
 import { chooseTheme, readTheme, subscribeTheme } from '../../../shared/theme.js';
+import { Select } from '../../../shared/ui/Select';
 
 // Every choice a member makes about how Papol behaves for them, in one
 // place: how it looks, who sees and finds them, and how often Papol
@@ -43,10 +44,10 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
   const choice = (id, label, on, yes, no, change) => (
     <div className="local-setting-row preferences-row">
       <label htmlFor={id}><strong>{label}</strong></label>
-      <select id={id} value={on ? 'on' : 'off'} disabled={busy} onChange={(e) => keep(change(e.target.value === 'on'))}>
-        <option value="on">{yes}</option>
-        <option value="off">{no}</option>
-      </select>
+      <Select
+        id={id} value={on ? 'on' : 'off'} disabled={busy} onChange={(value) => keep(change(value === 'on'))}
+        options={[{ value: 'on', label: yes }, { value: 'off', label: no }]}
+      />
     </div>
   );
 
@@ -57,11 +58,14 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
         <h2 className="panel-title" id="preferences-appearance">Appearance</h2>
         <div className="local-setting-row preferences-row">
           <label htmlFor="preference-theme"><strong>Theme</strong></label>
-          <select id="preference-theme" value={theme} onChange={(e) => chooseTheme(e.target.value)}>
-            <option value="system">Same as system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
+          <Select
+            id="preference-theme" value={theme} onChange={chooseTheme}
+            options={[
+              { value: 'system', label: 'Same as system' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
         </div>
       </section>
       <section className="panel preferences-block" aria-labelledby="preferences-privacy">
@@ -74,9 +78,10 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
         {EMAILS.filter(([kind]) => mine.includes(kind)).map(([kind, label, offered]) => (
           <div className="local-setting-row preferences-row" key={kind}>
             <label htmlFor={`preference-email-${kind}`}><strong>{label}</strong></label>
-            <select id={`preference-email-${kind}`} value={emails[kind]} disabled={busy} onChange={(e) => keep({ emails: { [kind]: e.target.value } })}>
-              {offered.map((often) => <option key={often} value={often}>{OFTEN[often]}</option>)}
-            </select>
+            <Select
+              id={`preference-email-${kind}`} value={emails[kind]} disabled={busy} onChange={(often) => keep({ emails: { [kind]: often } })}
+              options={offered.map((often) => ({ value: often, label: OFTEN[often] }))}
+            />
           </div>
         ))}
         {/* Every email above to Never at once; each is put back from its own

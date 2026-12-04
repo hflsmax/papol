@@ -22,6 +22,7 @@ import { nextSort, sortIndicator, sortRows } from '../adminSort.js';
 import { NEWSLETTER_DRAFTS } from '../newsletterDrafts.js';
 import { ago, readingTime, USER_WINDOWS, windowLabel } from '../adminUsers.js';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
+import { Select } from '../../../shared/ui/Select';
 
 // The open accounts a broadcast can go to, for the audience picker.
 function useRecipients(setError) {
@@ -324,23 +325,22 @@ function EmailPanel() {
         {NEWSLETTER_DRAFTS.length > 0 && (
           <div className="form-group">
             <label htmlFor="admin-email-draft">Draft</label>
-            <select
+            <Select
               id="admin-email-draft"
               value={draft}
-              onChange={(event) => {
-                const chosen = NEWSLETTER_DRAFTS.find((d) => d.name === event.target.value);
-                setDraft(event.target.value);
+              onChange={(name) => {
+                const chosen = NEWSLETTER_DRAFTS.find((d) => d.name === name);
+                setDraft(name);
                 if (chosen) {
                   setSubject(chosen.subject);
                   setBody(chosen.body);
                 }
               }}
-            >
-              <option value="">Start from a blank email</option>
-              {NEWSLETTER_DRAFTS.map((d) => (
-                <option key={d.name} value={d.name}>{d.name}: {d.subject}</option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'Start from a blank email' },
+                ...NEWSLETTER_DRAFTS.map((d) => ({ value: d.name, label: `${d.name}: ${d.subject}` })),
+              ]}
+            />
           </div>
         )}
         <div className="form-group">
@@ -682,9 +682,10 @@ function UserTable({ users, when, recentDays, label }) {
 
 function WindowPicker({ id, value, onChange }) {
   return (
-    <select id={id} className="admin-users-window" value={value} onChange={(event) => onChange(Number(event.target.value))}>
-      {USER_WINDOWS.map((days) => <option key={days} value={days}>{windowLabel(days)}</option>)}
-    </select>
+    <Select
+      id={id} className="admin-users-window" value={value} onChange={onChange}
+      options={USER_WINDOWS.map((days) => ({ value: days, label: windowLabel(days) }))}
+    />
   );
 }
 
@@ -845,9 +846,7 @@ function DatabasePanel() {
 
         <div className="admin-table-picker">
           <label htmlFor="admin-table-select">Table</label>
-          <select id="admin-table-select" value={selected ?? ''} onChange={(e) => setSelected(e.target.value)}>
-            {tables.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
+          <Select id="admin-table-select" value={selected ?? ''} onChange={setSelected} options={tables.map((t) => ({ value: t, label: t }))} />
           {data && <span className="admin-table-count">{data.rows.length === appLimits.counts.admin_table_rows ? `first ${data.rows.length} rows` : `${data.rows.length} ${data.rows.length === 1 ? 'row' : 'rows'}`}</span>}
         </div>
 

@@ -246,7 +246,7 @@ ${commonStyles}
    tag field's are the same size, each nudged so its capitals centre on the
    boxes' middle (a select and an input centre their line box, which sits
    the capitals a pixel or two high). */
-.paper-actions-row .paper-shelf-picker select { padding-top: 7px; padding-bottom: 5px; font-size: var(--fs-sm); }
+.paper-actions-row .paper-shelf-picker .papol-select > button.papol-select-field { font-size: var(--fs-sm); }
 .app:has(.nook-desk) .way { gap: 0; }
 .app:has(.nook-desk) .way-mark { flex: none; width: calc(15rem + var(--space-6)); }
 .app:has(.nook-desk.is-project) .way-mark { width: auto; padding-right: var(--space-4); }
@@ -1134,11 +1134,11 @@ button.full-width {
 
 .upload-review-form .form-group input,
 .upload-review-form .form-group textarea,
-.upload-review-form .form-group select {
+.upload-review-form .form-group .papol-select > button.papol-select-field {
   padding: 7px 9px;
 }
 
-.upload-review-form .form-group select { width: 100%; }
+.upload-review-form .form-group .papol-select { width: 100%; }
 
 .upload-review-form .tag-editor-card,
 .upload-review-form .upload-private-card,
@@ -1319,7 +1319,6 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .upload-private-card { padding: 8px 12px; background: var(--accent-soft); border-radius: var(--radius); }
 .upload-private-field > label { color: var(--accent); }
 .upload-shelf-select { position: relative; padding: 6px; border-radius: var(--radius); background: var(--accent-soft); }
-.upload-shelf-select svg { right: 16px; }
 /* The shelf and the tags share a row: the shelf's name is short, the tags take the rest. */
 .upload-shelf-tags { grid-template-columns: minmax(200px, 1fr) 2fr; align-items: start; }
 .upload-public-field > label { color: var(--green-ink); }
@@ -1404,7 +1403,8 @@ ${inDark([[
    no border of its own. */
 .form-group .tag-editor .tag-input { padding: 3px 2px; border: 0; background: none; box-shadow: none; }
 .paper-shelf-picker { display: inline-flex; align-items: center; gap: 6px; }
-.paper-shelf-picker select { max-width: 13rem; min-height: 34px; padding: 5px 30px 5px 10px; border-color: var(--line-strong); color: var(--ink); font-family: var(--font-ui); font-size: var(--fs-xs); }
+.paper-shelf-picker .papol-select { max-width: 13rem; }
+.paper-shelf-picker .papol-select > button.papol-select-field { min-height: 34px; padding: 5px 8px 5px 10px; border-color: var(--line-strong); font-family: var(--font-ui); font-size: var(--fs-xs); }
 
 .search-bar {
   margin-bottom: 12px;
@@ -1425,18 +1425,6 @@ ${inDark([[
   font-size: var(--fs-sm);
   color: var(--ink-soft);
   white-space: nowrap;
-}
-
-.sort-control select {
-  padding: 7px 30px 7px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background-color: var(--card);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%234d5561' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-position: right 8px center;
-  background-repeat: no-repeat;
-  font: inherit;
-  color: inherit;
 }
 
 .search-bar input {
@@ -1517,11 +1505,12 @@ ${inDark([[
 .board-create-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, .65fr); gap: 14px; }
 .board-create-fields .form-group { margin-bottom: 0; }
 /* One shelf picker, wherever a shelf is being chosen: the accent ring and
-   its own drawn chevron over the shared select. */
+   the chevron in the accent, on Papol's dropdown. */
 .shelf-select { position: relative; }
-.shelf-select select { width: 100%; min-width: 0; border-color: var(--accent-line); background-image: none; }
-.shelf-select select:focus { border-color: var(--accent); }
-.shelf-select svg { position: absolute; top: 50%; right: 11px; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.shelf-select .papol-select { width: 100%; }
+.shelf-select .papol-select > button.papol-select-field { border-color: var(--accent-line); }
+.shelf-select .papol-select > button.papol-select-field:focus-visible, .shelf-select .papol-select.is-open > button.papol-select-field { border-color: var(--accent); }
+.shelf-select .papol-select-chevron { stroke: var(--accent); stroke-width: 2; }
 .board-create-shelf-hint { margin-top: 4px; color: var(--ink-faint); font-size: var(--fs-xs); }
 
 .paper-title-link {
@@ -2592,7 +2581,8 @@ ${inDark([[
   .paper-actions-row .paper-shelf-picker { flex: 1; min-width: 0; }
   /* Sixteen pixels in a field is what keeps iOS from zooming the page when
      the field is focused. */
-  .paper-actions-row .paper-shelf-picker select { flex: 1; min-width: 0; max-width: none; min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
+  .paper-actions-row .paper-shelf-picker .papol-select { flex: 1; min-width: 0; max-width: none; }
+  .paper-actions-row .paper-shelf-picker .papol-select > button.papol-select-field { min-height: 40px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-editor .tag-input { padding: 3px 2px; font-size: 16px; }
   .paper-actions-row > .paper-tags .tag-chip-x { padding: 8px; }
   /* A tag reads at the size of the field it sits in and the shelf over it. */
@@ -2960,7 +2950,7 @@ ${inDark([[
 .profile-page,
 .profile-page input,
 .profile-page label,
-.profile-page select,
+.profile-page .papol-select,
 .profile-page button {
   font-family: var(--font-ui);
 }
@@ -3543,13 +3533,10 @@ ${inDark([[
   display: block;
 }
 
-.local-setting-row select {
-  min-width: 120px;
-  padding: 7px 28px 7px 9px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  background-color: var(--card);
-  color: var(--ink);
+.local-setting-row .papol-select { min-width: 120px; }
+.local-setting-row .papol-select > button.papol-select-field {
+  padding: 7px 9px;
+  border-color: var(--line-strong);
   font-size: var(--fs-sm);
 }
 
@@ -4139,7 +4126,7 @@ a.button:hover {
   color: var(--ink-soft);
 }
 
-.admin-table-picker select {
+.admin-table-picker .papol-select > button.papol-select-field, .admin-table-picker .papol-select-list {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
@@ -4149,7 +4136,7 @@ a.button:hover {
 }
 
 /* A draft's long name must not push its picker past the panel. */
-.admin-message-compose .form-group select {
+.admin-message-compose .form-group .papol-select {
   width: 100%;
   max-width: 100%;
 }
@@ -4251,10 +4238,10 @@ a.button:hover {
   color: var(--ink-soft);
 }
 
-.admin-users-window {
-  width: auto;
+.admin-users-window .papol-select > button.papol-select-field {
+  min-height: 0;
+  padding: 4px 8px;
   font-size: var(--fs-xs);
-  padding: 4px 28px 4px 8px;
 }
 
 .admin-users-count {
@@ -5010,7 +4997,6 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   .library-search-line { flex-direction: row; align-items: center; gap: 8px; }
   .library-search-line > input { flex: 1 1 0; width: 0; min-height: 42px; }
   .library-search-line .sort-control { flex: none; width: auto; gap: 4px; font-size: var(--fs-xs); }
-  .library-search-line .sort-control select { width: 130px; min-width: 0; min-height: 42px; }
   .library-page .grouped-papers { margin-top: 2px; }
   .library-page .paper-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 13px 8px; }
   .library-page .paper-group-head { min-width: 0; }
@@ -5994,7 +5980,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .preferences-block .panel-title, .preferences-block .panel-note { margin: 0; }
 .preferences-row label strong { color: var(--ink); font: 400 var(--fs-sm)/1.4 var(--font-ui); }
 .preferences-row label { line-height: 1.4; }
-.preferences-row select { width: 11rem; font-family: var(--font-ui); }
+.preferences-row .papol-select { width: 11rem; font-family: var(--font-ui); }
 /* The one button among the dropdowns: as wide as they are, under a hairline
    that sets it apart from the rows it turns off. */
 .preferences-email-all { margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--line); }

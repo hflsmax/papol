@@ -34,6 +34,7 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import { Select } from '../../../shared/ui/Select';
 
 // Whether the window is as narrow as a phone's: the width the stylesheet
 // lays the jacket out for a phone at.
@@ -662,11 +663,7 @@ export default function PaperJacket({
   const shelfPicker = hasEntry && (
     <span className="hint-anchor paper-shelf-picker">
       <label htmlFor="paper-shelf" className="visually-hidden">Shelf</label>
-      <select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={(e) => handleShelfChange(shelves.find((shelf) => String(shelf.uuid) === e.target.value)?.uuid)}>
-        {shelves.map((shelf) => (
-          <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-        ))}
-      </select>
+      <Select id="paper-shelf" value={paper.shelf_uuid || ''} onChange={handleShelfChange} options={shelves.map((shelf) => ({ value: shelf.uuid, label: `${shelf.name} · ${shelf.is_public ? 'Public' : 'Private'}` }))} />
       {toggleWarning && (
         <HintPop
           text={toggleWarning}

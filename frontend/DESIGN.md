@@ -122,6 +122,15 @@ inside an admin data table. Never leave a control unstyled: a bare
 `<textarea>` falls back to the browser's monospace default. Prose the user
 writes (digs, summaries, messages) is serif.
 
+**Dropdowns.** One of a few things picked from a list is always
+`shared/ui/Select.jsx`, never a native `<select>`: the system's own menu
+looks different in every browser and in the Mac app. It keeps a
+`<select>`'s keys and tells a screen reader its label, value and each line
+(`npm run smoke:select`). A place sets only the field's width and density,
+through `.papol-select` and `.papol-select-field`. Menus of actions (Share,
+Read, Add to project) and fields that suggest as you type (tags, mentions)
+are different things and keep their own components.
+
 Scale (use the nearest step, never a bespoke rem value):
 
 | Token | Value | Typical use |

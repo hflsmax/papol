@@ -14,6 +14,7 @@ import ThreadComposer from './ThreadComposer.jsx';
 import { when } from './when.js';
 import { plainTitle } from '../texTitle.js';
 import { useDismiss } from '../useDismiss.js';
+import { Select } from './Select.jsx';
 
 // A dig: one member's writing about one thing the project holds, which
 // anyone in the project can post in. A thing holds one dig per member who
@@ -78,53 +79,24 @@ export const phaseRank = (phase) => Math.max(0, PHASES.findIndex((p) => p.key ==
 export function PhasePicker({ dig, onMoved, className = '' }) {
   const current = dig.phase ?? 'digging';
   const [shown, setShown] = useState(current);
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const pick = useRef(null);
   useEffect(() => setShown(current), [current]);
-  useDismiss(open, pick, () => setOpen(false));
-  useEffect(() => {
-    if (open) pick.current?.querySelector('[aria-selected="true"]')?.focus();
-  }, [open]);
   const move = async (phase) => {
-    setOpen(false);
-    pick.current?.querySelector('.dig-phase-word')?.focus();
     if (phase === shown || busy) return;
     setShown(phase);
     setBusy(true);
     try { onMoved?.(await moveDig(dig.uuid, phase)); } catch { setShown(current); } finally { setBusy(false); }
   };
-  // Up and down walk the phases; Enter or Space moves the dig.
-  const walk = (e) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const items = [...e.currentTarget.querySelectorAll('[role="option"]')];
-    const at = items.indexOf(document.activeElement);
-    items[(at + step + items.length) % items.length]?.focus();
-  };
+  // Papol's dropdown, in the phase's own dress: a pill for its field.
   return (
-    <span ref={pick} className={`dig-phase-pick ${className}`}>
-      <button
-        type="button" className={`dig-phase-word is-${shown}${busy ? ' is-busy' : ''}`} aria-haspopup="listbox" aria-expanded={open}
-        aria-label={`Phase: ${phaseWord(shown)}`} onClick={() => setOpen((was) => !was)}
-        onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
-      >
-        <PhaseGlyph phase={shown} />{phaseWord(shown)}
-      </button>
-      {open && (
-        <div className="dig-phase-menu" role="listbox" aria-label="Phase" onKeyDown={walk}>
-          {PHASES.map((p) => (
-            <button
-              key={p.key} type="button" role="option" aria-selected={shown === p.key}
-              className={shown === p.key ? 'is-on' : ''} onClick={() => move(p.key)}
-            >
-              <PhaseGlyph phase={p.key} />{p.word}
-            </button>
-          ))}
-        </div>
-      )}
-    </span>
+    <Select
+      className={`dig-phase-pick ${className}`}
+      buttonClassName={`dig-phase-word is-${shown}${busy ? ' is-busy' : ''}`}
+      listClassName="dig-phase-menu"
+      aria-label="Phase" value={shown} onChange={move}
+      options={PHASES.map((p) => ({ value: p.key, label: p.word }))}
+      renderOption={(option) => <><PhaseGlyph phase={option.value} />{option.label}</>}
+    />
   );
 }
 

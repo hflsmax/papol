@@ -5,7 +5,6 @@ const FOCUSABLE = [
   'a[href]',
   'button:not([disabled])',
   'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
   'textarea:not([disabled])',
   'summary',
   '[tabindex]:not([tabindex="-1"])',
@@ -49,6 +48,8 @@ export function useModalDialog(open, onClose) {
       const visibleModals = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')];
       if (visibleModals.at(-1) !== dialog) return;
       if (event.key === 'Escape') {
+        // An open dropdown's list is put away first; the dialog stays.
+        if (event.target?.closest?.('[role="combobox"][aria-expanded="true"]')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         closeRef.current?.();

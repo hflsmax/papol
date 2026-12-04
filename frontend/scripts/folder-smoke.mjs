@@ -36,13 +36,11 @@ try {
 
   // The user files the batch: a new private shelf named after the folder,
   // and one of their tags.
-  const shelfOptions = await browser.evaluate('return [...document.querySelectorAll("#folder-shelf option")].map((o) => o.textContent);');
+  await browser.evaluate('document.querySelector("#folder-shelf").click(); return true;');
+  await browser.waitFor('document.querySelector("#folder-shelf-list [role=option]")');
+  const shelfOptions = await browser.evaluate('return [...document.querySelectorAll("#folder-shelf-list [role=option]")].map((o) => o.textContent);');
   assert.deepEqual(shelfOptions, ['Reading · Public', 'New private shelf…']);
-  await browser.evaluate(`
-    const select = document.querySelector('#folder-shelf');
-    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'new');
-    select.dispatchEvent(new Event('change', {bubbles: true}));
-    return true;`);
+  await browser.evaluate('document.querySelector("#folder-shelf-list [role=option]:last-child").click(); return true;');
   await browser.waitFor('document.querySelector("#folder-new-shelf")');
   assert.equal(await browser.evaluate('return document.querySelector("#folder-new-shelf").value;'), 'Transformers review');
   await browser.evaluate('document.querySelector("#folder-tags").focus(); return true;');

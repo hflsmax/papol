@@ -43,13 +43,15 @@ const set = (field, proto, value) => `{ const f = ${field}; Object.getOwnPropert
 const hasLounge = `!!document.querySelector('.send-to-lounge')`;
 const sheet = [
   select, { waitFor: sendButton }, `${sendButton}.click(); return true;`,
-  { waitFor: `document.querySelector('.send-selection-sheet select option:not([value=""])')` },
+  { waitFor: `document.querySelector('.send-selection-sheet .papol-select-field:not(:disabled)')` },
   `if (${hasLounge}) { document.querySelector('.send-to-lounge').click(); ${set(`document.querySelectorAll('.send-selection-sheet textarea')[1]`, 'HTMLTextAreaElement', 'Is this still true once the sequences get long? I half remember a result that recurrence wins there.')} } return true;`,
   { wait: 300 },
 ];
 const SCENES = {
   select: { steps: [select, { waitFor: sendButton }, `${sendButton}.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); ${sendButton}.focus(); return true;`, { wait: 700 }] },
   board: { steps: sheet.slice(0, 4) },
+  // The list of boards dropped under its field.
+  'board-open': { steps: [...sheet.slice(0, 4), `document.querySelector('.send-selection-sheet .papol-select-field').click(); return true;`, { wait: 200 }] },
   sheet: { steps: sheet },
   sent: { needs: true, steps: [...sheet, `document.querySelector('.send-selection-sheet button.primary').click(); return true;`, { waitFor: `document.querySelector('.send-selection-sheet h3')?.textContent === 'Sent to the Lounge'` }] },
 };

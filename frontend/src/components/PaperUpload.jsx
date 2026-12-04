@@ -16,6 +16,7 @@ import { droppedFolder, severalPdfs } from '../agentFolder.js';
 import {
   READ_FIELDS, fillUnedited, knownVersionLine, publishedVersion, refillUnedited, reviewFields, savedFile, titleFromFilename,
 } from '../uploadReview';
+import { Select } from '../../../shared/ui/Select';
 
 // The upload is a bar in the drop zone (docs/waiting.md), over the hash
 // and the bytes going up. The form opens the moment the upload has
@@ -426,12 +427,11 @@ export default function PaperUpload({
             <div className="form-group upload-private-field upload-shelf-field">
               <label htmlFor="upload-paper-shelf">Shelf</label>
               <div className="shelf-select upload-shelf-select">
-                <select id="upload-paper-shelf" name="shelf_uuid" value={formData.shelf_uuid} onChange={handleInputChange}>
-                  {shelves.map((shelf) => (
-                    <option key={shelf.uuid} value={shelf.uuid}>{shelf.name} · {shelf.is_public ? 'Public' : 'Private'}</option>
-                  ))}
-                </select>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+                <Select
+                  id="upload-paper-shelf" value={formData.shelf_uuid}
+                  onChange={(value) => handleInputChange({ target: { name: 'shelf_uuid', value } })}
+                  options={shelves.map((shelf) => ({ value: shelf.uuid, label: `${shelf.name} · ${shelf.is_public ? 'Public' : 'Private'}` }))}
+                />
               </div>
             </div>
 
