@@ -939,7 +939,7 @@ ${fileDropStyles}
   border-bottom: 1px solid var(--aid-rule);
   background-color: color-mix(in srgb, var(--aid-context) 7%, var(--aid-sheet));
   color: var(--aid-ink);
-  font: 0.9rem/1.55 var(--font-ui);
+  font: 1.05rem/1.55 var(--font-ui);
   cursor: auto;
   user-select: text;
 }
@@ -952,16 +952,16 @@ ${fileDropStyles}
 .aid-card-kind {
   margin: 0 0 1px;
   color: var(--aid-context);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .aid-card .aid-card-kind { margin-bottom: 1px; }
-.aid-card-title { margin: 0 0 8px; font: 600 1.08rem/1.3 var(--font-ui); color: var(--aid-ink); }
+.aid-card-title { margin: 0 0 8px; font: 600 1.25rem/1.3 var(--font-ui); color: var(--aid-ink); }
 
 @media ${PHONE} {
-  .aid-card { padding: 12px 5% 12px; font-size: 0.86rem; }
+  .aid-card { padding: 12px 5% 12px; font-size: 0.98rem; }
   .aid-card-body { padding-left: 12px; }
 }
 
