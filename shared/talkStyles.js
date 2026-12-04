@@ -322,5 +322,12 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 /* At the end of a row of chips the emoji open from the row's start. */
 .reactions .reaction-menu { right: auto; left: -4px; }
 .reaction-tally { display: inline-flex; gap: 6px; white-space: nowrap; }
+/* Papol's own hint (shared/tip.js): the name of what is under the pointer,
+   in the Navigator's dark label, hung on the body over the thing. */
+.papol-tip { position: fixed; z-index: 2000; top: 0; left: 0; box-sizing: border-box; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 4px 8px; border-radius: 5px; background: var(--ink); color: var(--ink-inverse); font: 500 var(--fs-xs)/1.35 var(--font-ui); overflow-wrap: break-word; box-shadow: var(--shadow-md); pointer-events: none; }
+/* Its words stand midway in the label by their capitals, not by the line's
+   box, which leaves more under them than over. */
+@supports (text-box: trim-both cap alphabetic) { .papol-tip { padding: 7px 8px; text-box: trim-both cap alphabetic; } }
+.papol-tip[hidden] { display: none; }
 @media (pointer: coarse) { .reaction-add-button { width: 32px; height: 32px; } .reaction { height: 30px; padding: 0 10px; } .reaction-add .reaction-grid button { width: 34px; height: 34px; } .reaction-grid { grid-template-columns: repeat(7, max-content); } .reaction-none { width: 250px; } }
 `;

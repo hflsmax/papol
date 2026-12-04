@@ -3,6 +3,7 @@ import { setReaction, takeBackReaction } from '../api/reactions.js';
 import { allEmojis } from '../allEmojis.js';
 import EMOJIS from '../reactionEmojis.js';
 import { useDismiss } from '../useDismiss.js';
+import { useTips } from '../tip.js';
 
 // Reactions: the emoji set on something said. A thread, a reply in one, a
 // dig and a post in one each take them (`kind` is 'thread', 'reply', 'dig'
@@ -13,8 +14,11 @@ import { useDismiss } from '../useDismiss.js';
 // the words, one per emoji, with how many set it once more than one has, there only
 // once somebody has. A chip pressed sets that emoji or takes the reader's own back.
 // Both answer with the reactions as they now stand (`onChanged`).
+//
+// What an emoji is, and who set one, is said by Papol's own hint
+// (`data-tip`, see ../tip.js), never the browser's `title`.
 
-// Who set an emoji, as a chip's title says it.
+// Who set an emoji, as a chip's hint says it.
 function names(reaction) {
   const who = reaction.who ?? [];
   const shown = who.slice(0, 8).join(', ');
@@ -103,7 +107,7 @@ function EveryEmoji({ reactions, pick }) {
               {group.emojis.map(([emoji, name]) => {
                 const mine = reactions.some((r) => r.emoji === emoji && r.mine);
                 return (
-                  <button key={emoji} type="button" className={mine ? 'is-mine' : ''} aria-pressed={mine} aria-label={`React with ${name}`} title={name} onClick={() => pick(emoji)}>
+                  <button key={emoji} type="button" className={mine ? 'is-mine' : ''} aria-pressed={mine} aria-label={`React with ${name}`} data-tip={name} onClick={() => pick(emoji)}>
                     {emoji}
                   </button>
                 );
@@ -124,6 +128,7 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
   const [every, setEvery] = useState(false);
   const self = useRef(null);
   const toggle = useToggle(kind, uuid, reactions, onChanged);
+  useTips();
   const shut = () => { setOpen(false); setEvery(false); };
   useDismiss(open, self, shut);
   const pick = (emoji) => { shut(); toggle(emoji); };
@@ -144,7 +149,7 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
   return (
     <span ref={self} className={`reaction-add${open ? ' is-open' : ''} ${className}`}>
       <button
-        type="button" className="reaction-add-button" aria-label="React" title="React" aria-haspopup="true" aria-expanded={open}
+        type="button" className="reaction-add-button" aria-label="React" data-tip={open ? undefined : 'React'} aria-haspopup="true" aria-expanded={open}
         onClick={() => (open ? shut() : setOpen(true))}
       >
         <ReactGlyph />
@@ -166,7 +171,7 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
                   );
                 })}
               </span>
-              <button type="button" className="reaction-more" aria-label="More emoji" title="More emoji" onClick={() => setEvery(true)}><MoreGlyph /></button>
+              <button type="button" className="reaction-more" aria-label="More emoji" data-tip="More emoji" onClick={() => setEvery(true)}><MoreGlyph /></button>
             </>
           )}
         </span>
@@ -181,13 +186,14 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
 // With nothing set and no button, nothing is drawn.
 export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd = false, className = '' }) {
   const toggle = useToggle(kind, uuid, reactions, onChanged);
+  useTips();
   if (!reactions.length && !withAdd) return null;
   return (
     <p className={`reactions ${className}`} role="group" aria-label="Reactions">
       {reactions.map((reaction) => (
         <button
           key={reaction.emoji} type="button" className={`reaction${reaction.mine ? ' is-mine' : ''}`} aria-pressed={reaction.mine}
-          aria-label={`${reaction.emoji} ${reaction.count}, set by ${names(reaction)}${reaction.mine ? '. Take yours back' : '. Set it too'}`} title={names(reaction)}
+          aria-label={`${reaction.emoji} ${reaction.count}, set by ${names(reaction)}${reaction.mine ? '. Take yours back' : '. Set it too'}`} data-tip={names(reaction)}
           onClick={() => toggle(reaction.emoji)}
         >
           <span className="reaction-emoji" aria-hidden="true">{reaction.emoji}</span>

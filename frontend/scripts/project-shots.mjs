@@ -362,6 +362,12 @@ const SHOTS = {
   // More pressed: every emoji, in groups, in a panel that scrolls; and narrowed by a name.
   'room-thread-every': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post')", pointer: [['click', '.thread-jacket-replies .talk-post:nth-child(1) .reaction-add-button'], ['click', '.thread-jacket .reaction-more'], ['move', { x: 700, y: 300 }]], size: wide },
   // The emoji offered on a phone.
+  // The pointer resting on a chip, and on an emoji among them all: each is
+  // named by Papol's own hint, over it.
+  'room-thread-chip-hint': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post .reaction')", pointer: [['move', '.thread-jacket-replies .reaction']], size: wide },
+  'mac-room-thread-chip-hint': { path: '/lounge?shell=desktop', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post .reaction')", pointer: [['move', '.thread-jacket-replies .reaction']], size: wide },
+  'room-thread-every-hint': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post')", pointer: [['click', '.thread-jacket-replies .talk-post:nth-child(1) .reaction-add-button'], ['click', '.thread-jacket .reaction-more'], ['move', '.thread-jacket .reaction-group:nth-child(2) .reaction-grid button:nth-child(12)']], size: wide },
+  'room-thread-react-hint': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post')", pointer: [['move', '.thread-jacket-replies .talk-post:nth-child(1) .reaction-add-button']], size: wide },
   'phone-room-thread-reacting': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post')", pointer: [['click', '.thread-jacket-replies .talk-post:nth-child(1) .reaction-add-button']], size: phone },
   // The paper a thread came from, pointed at: it is the way to that place.
   'room-thread-cited': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket a.thread-jacket-paper')", pointer: [['move', '.thread-jacket a.thread-jacket-paper .thread-jacket-paper-title']], size: wide },

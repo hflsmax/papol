@@ -131,6 +131,14 @@ through `.papol-select` and `.papol-select-field`. Menus of actions (Share,
 Read, Add to project) and fields that suggest as you type (tags, mentions)
 are different things and keep their own components.
 
+**Hints.** What an emoji is, who set a reaction, what a glyph does: said by
+Papol's own hint, `data-tip` on the thing with `useTips()` from
+`shared/tip.js`, never a native `title`. It is the Navigator's dark label
+(`.papol-tip`), shown at once over the thing for the pointer and for the
+keyboard's focus, not at all for a finger. It is for the eye only, so the
+thing says the same in its `aria-label`. Reactions use it today; other
+`title`s move to it as they are touched.
+
 Scale (use the nearest step, never a bespoke rem value):
 
 | Token | Value | Typical use |
