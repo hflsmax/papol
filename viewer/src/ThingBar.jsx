@@ -38,7 +38,7 @@ export function DigPin({ digs, annotation, label, startOpen = false, beside = fa
 // else: pressing the face opens the digs on it, where the spade would for
 // the reader's own. A gold dot on the face says someone wrote since the
 // reader looked.
-function FaceDig({ digs, annotation, label, startOpen = false }) {
+function FaceDig({ digs, annotation, label, startOpen = false, beside = false, reopen = null }) {
   const who = annotation.user;
   const uuid = annotation.uuid;
   const summary = digs?.digs[uuid];
@@ -48,8 +48,16 @@ function FaceDig({ digs, annotation, label, startOpen = false }) {
   const [seen, setSeen] = useState(false);
   const face = useRef(null);
   const key = subjectKey({ annotation: uuid });
-  const inMargin = digs?.inMargin?.(uuid);
+  const inMargin = beside ? null : digs?.inMargin?.(uuid);
   const host = useTalkHost(face, open && !inMargin);
+  // As the reader's own pin does: the thing reached for again brings a
+  // closed card back.
+  const reopened = useRef(reopen);
+  useEffect(() => {
+    if (reopened.current === reopen) return;
+    reopened.current = reopen;
+    if (reopen != null && !inMargin) setOpen(true);
+  }, [reopen, inMargin]);
   useEffect(() => { setSeen(false); }, [summary?.post_count, summary?.uuid]);
   const changed = useCallback((discussion, total) => {
     const next = discussion
@@ -113,7 +121,7 @@ export default function ThingBar({ digs, annotation, label, actions = [], action
       onClick={stop}
       onDoubleClick={stop}
     >
-      {theirs && can && <FaceDig digs={digs} annotation={annotation} label={label} startOpen={startOpen} />}
+      {theirs && can && <FaceDig digs={digs} annotation={annotation} label={label} startOpen={startOpen} beside={beside} reopen={reopen} />}
       {/* `unseen`: the thing brings its dig up by itself when picked, so
           the spade is not shown; it stays in place, unseen, as what the
           dig's card stands beside. */}

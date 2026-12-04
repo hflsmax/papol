@@ -122,10 +122,37 @@ try {
   await browser.waitFor("document.querySelector('.ink-actions')", { what: 'the bar of paint nobody has dug' });
   await new Promise((done) => setTimeout(done, 500));
   check('paint nobody has dug opens no dig', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  // With the project on too, the dig comes up beside the paint, as the
+  // card of its writer's face on the bar, and the margin stays folded:
+  // only a face pressed there opens a dig in the margin.
+  const theirs = "[...document.querySelectorAll('.talk-card')].some((card) => !card.closest('.dig-margin-card') && card.textContent.includes('3.5 days on eight GPUs'))";
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
-  await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig on the picked paint to open' });
-  const opened = await browser.evaluate("return document.querySelector('.dig-margin-card').textContent;");
-  check('picking dug paint opens its dig', opened.includes('3.5 days on eight GPUs'), opened);
+  await browser.waitFor(theirs, { what: 'the dig beside the picked paint, with the project on' });
+  check('picking dug paint opens its dig beside it', true);
+  const beside = await browser.evaluate(`
+    const card = [...document.querySelectorAll('.talk-card')].find((c) => c.textContent.includes('3.5 days on eight GPUs')).getBoundingClientRect();
+    const bar = document.querySelector('.ink-actions').getBoundingClientRect();
+    const paint = document.querySelector('[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab').getBoundingClientRect();
+    return { card: [card.left, card.right, card.top, card.bottom], bar: [bar.left, bar.top], pressed: [paint.left + paint.width / 2, paint.top + paint.height / 2] };`);
+  check('the card stands by where the paint was pressed',
+    beside.card[0] <= beside.pressed[0] && beside.pressed[0] <= beside.card[1] && Math.min(Math.abs(beside.card[2] - beside.pressed[1]), Math.abs(beside.card[3] - beside.pressed[1])) < 120,
+    JSON.stringify(beside));
+  check('with the project on, the margin stays folded', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
+  // Closed, it comes back when the paint is pressed again.
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.waitFor(`!(${theirs})`, { what: 'their dig to close on Escape' });
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
+  await browser.waitFor(theirs, { what: 'their dig to come back on a second press' });
+  check('pressing their paint again brings its dig back', true);
+  // Its face in the margin opens the dig there, and the one beside the
+  // paint is gone; the paint pressed then takes the dig back beside it.
+  await browser.evaluate(`document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face').click(); return true;`);
+  await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the dig to open in the margin from its face' });
+  const inMargin = await browser.evaluate("return document.querySelector('.dig-margin-card').textContent;");
+  check('its face in the margin opens the dig there', inMargin.includes('3.5 days on eight GPUs'), inMargin);
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
+  await browser.waitFor(theirs, { what: 'the dig to move beside the paint' });
+  check('the paint pressed takes its dig from the margin', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
 
   // Reading alone, the dig on picked paint comes up beside the paint, as
   // the card of its bar's pin, and the margin stays folded.

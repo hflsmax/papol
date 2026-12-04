@@ -2917,25 +2917,17 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
-  // Paint that has been dug brings its dig up when it is picked, as a
-  // press on its pin would. Reading alone, the dig is the reader's own and
-  // comes up beside the paint, as the card of its bar's pin, where they
-  // are looking; so it does on a phone, which has no margin. With a
-  // project on it opens in the margin, among the faces of who wrote what.
-  // Paint nobody has dug only shows its bar. A link's landing has opened
-  // the dig it asked for already, and that one is left be.
-  const inkDigBeside = !projectView || !withMargin;
+  // Paint that has been dug brings its dig up when it is picked, beside
+  // the paint, as the card of its bar's pin (or, another member's, of
+  // their face there), where the reader is looking: alone or with a
+  // project on, on a wide window or a phone. The margin opens a dig only
+  // when a face in it is pressed. Paint nobody has dug only shows its bar.
+  // A link's landing has opened the dig it asked for already, in the
+  // margin, and that one is left be.
   const inkDug = useMemo(
     () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
     [selectedStrokes, digView?.digs],
   );
-  const openPickedInk = useEvent(() => {
-    const line = inkDug && !inkDigBeside && marginLines.find((l) => l.annotation === inkDug.uuid);
-    if (line && marginOpen?.key !== line.key) openInMargin(line);
-  });
-  // Each press counts, so a dig that was closed comes back when its paint
-  // is pressed again.
-  useEffect(() => { openPickedInk(); }, [selectedInk?.uuid, selectedInk?.groupUuid, selectedInk?.at]);
 
   // A selected ink stroke offers to be removed, or to send the text under it
   // to a board. The text is worked out from the annotation's shape and the text
@@ -4502,11 +4494,20 @@ export default function App() {
   const pageDrawStroke = useEvent(drawStroke);
   // `at` is where on its page the stroke was pressed, which is where its
   // bar goes.
-  const pageSelectInk = useEvent((stroke, at = null) => setSelectedInk(stroke ? {
-    uuid: stroke.uuid,
-    groupUuid: stroke.group_uuid || null,
-    at,
-  } : null));
+  const pageSelectInk = useEvent((stroke, at = null) => {
+    // Pressed while the margin holds this paint's dig open, the dig moves
+    // to the paint: it is shown once, beside what was pressed.
+    if (stroke && at && marginOpen) {
+      const line = marginLines.find((l) => l.key === marginOpen.key);
+      const held = line?.kind === 'ink' && shownInk.find((x) => x.uuid === line.annotation);
+      if (held && (held.uuid === stroke.uuid || (stroke.group_uuid && held.group_uuid === stroke.group_uuid))) setMarginOpen(null);
+    }
+    setSelectedInk(stroke ? {
+      uuid: stroke.uuid,
+      groupUuid: stroke.group_uuid || null,
+      at,
+    } : null);
+  });
   const pageHoverInk = useEvent((_page, objects) => {
     const wanted = new Set(objects);
     const pages = new Set();
@@ -5672,8 +5673,8 @@ export default function App() {
                 key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
-                startOpen={Boolean(inkDug) && inkDigBeside && marginOpen?.key !== inkDug.uuid}
-                beside={!projectView}
+                startOpen={Boolean(inkDug) && marginOpen?.key !== inkDug.uuid}
+                beside
                 unseen={Boolean(inkDug)}
                 reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}

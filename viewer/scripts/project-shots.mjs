@@ -64,8 +64,11 @@ const SHOTS = {
   // in the margin, or on a phone, which has none, as the pin's own card.
   'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
   'yours-ink-dug-phone': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: { width: 390, height: 800 } },
-  // With the project on, another member's dug paint does the same.
+  // With the project on, another member's dug paint brings its dig up
+  // beside it too, and the margin stays folded.
   'project-ink-dug': { path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // Its face in the margin pressed: the dig opens there.
+  'project-ink-face': { path: on, ready: `${painted} && document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face')`, then: `document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face').click(); return true;`, settled: '.dig-margin-card .talk-post', size: wide },
   // Paint pressed near its start: its bar comes up there, under the hand,
   // not at the far end of the line. A red dot marks the press.
   'yours-ink-pressed': {
