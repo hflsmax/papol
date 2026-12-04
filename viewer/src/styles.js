@@ -857,7 +857,7 @@ ${fileDropStyles}
 /* A gloss: dotted, in the accent, heavy enough to be seen at a glance
    down the page. A context whose card was read elsewhere keeps its
    underline and loses its tint. */
-.aid-mark.is-gloss { border-bottom: 4px dotted var(--aid-gloss); }
+.aid-mark.is-gloss { border-bottom: 3px dotted var(--aid-gloss); }
 .aid-mark.is-context {
   border-radius: 2px;
   background: rgba(var(--aid-context-rgb), 0.16);
