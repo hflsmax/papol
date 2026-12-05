@@ -381,6 +381,16 @@ const SHOTS = {
   'phone-room-thread': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THREAD, settled: "document.querySelector('.thread-jacket .talk-post')", size: phone },
   'mac-mode-lounge-thread': { path: '/lounge?shell=desktop', ready: "document.querySelector('.room-row')", then: `${PROD_CHROME} ${OPEN_THREAD}`, settled: "document.querySelector('.thread-jacket .talk-post')", size: wide },
   'phone-room': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: "return true;", settled: "document.querySelector('.room-dig-open')", size: phone },
+  // Its Friends opened by their heading (they start folded on a phone);
+  // what the press remembered is cleared, so the next picture starts folded.
+  // The foot of the Lounge on a phone, where its Friends are, folded.
+  'phone-room-foot': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row') && document.querySelector('.room .desk-fold')", then: "document.querySelector('.room .desk-fold').scrollIntoView({ block: 'center' }); return true;", size: phone },
+  // A friend picked there: the page is back at its top, on that friend's news.
+  'phone-room-friend-picked': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row') && document.querySelector('.room .desk-fold')", then: "const fold = document.querySelector('.room .desk-fold'); fold.scrollIntoView(); fold.click(); localStorage.removeItem('papol.loungeFriendsOpen'); const pick = () => { const b = [...document.querySelectorAll('.room-friend')].find((x) => x.textContent.includes('Ana Reyes')); if (b) b.click(); else setTimeout(pick, 100); }; pick(); return true;", settled: "document.querySelector('.room-friend.is-on') && window.scrollY === 0", size: phone },
+  'phone-room-friends-open': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row') && document.querySelector('.room .desk-fold')", then: "const fold = document.querySelector('.room .desk-fold'); fold.click(); fold.scrollIntoView({ block: 'center' }); localStorage.removeItem('papol.loungeFriendsOpen'); return true;", settled: "document.querySelector('#room-friends-list')", size: phone },
+  // The request answered from its card at the top of a phone: the card is
+  // gone and the Friends heading counts one more.
+  'phone-room-request-accepted': { path: '/lounge?shell=web', ready: "document.querySelector('.room-requests .friend-accept')", then: "document.querySelector('.room-requests .friend-accept').click(); return true;", settled: "!document.querySelector('.room-requests') && document.querySelector('.desk-fold .desk-count').textContent === '3'", size: phone },
   // Lounge mode in the Mac app: the sidebar's switch, the nook's sidebar
   // and the Lounge's, and the pages opened from the Lounge keeping it. The
   // chrome is shown in the app's own grey, not the dev server's pink.

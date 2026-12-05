@@ -5936,6 +5936,12 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   /* A paper opened from the Lounge on a narrow window: the paper alone,
      the bar's step back above it. */
   .room.has-jacket .desk-rail { display: none; }
+  /* Whoever asked to be friends comes first on a phone, over the folded
+     Friends: an answer owed is not left under what can wait. */
+  .room-requests { order: -3; }
+  /* The Lounge's Friends come after the news on a phone, at the foot of
+     the page (the nook's Projects stay over its papers). */
+  .room .desk-rail-part:first-child { order: 0; }
   /* The same in the nook: a jacket on a narrow window is the paper alone,
      without the projects, shelves and boards. The mark leads back to them. */
   .nook-desk:has(.paper-jacket) .desk-rail { display: none; }

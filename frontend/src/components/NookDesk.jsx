@@ -16,6 +16,7 @@ import { InWay } from './Way';
 import { readAge, readAgeLabel } from '../readAge';
 import { setOpenShelf } from '../openShelf.js';
 import { projectsFolded, rememberProjectsFolded } from '../projectsFold.js';
+import { useNarrow } from '../useNarrow.js';
 
 const added = (at) => {
   const day = new Date(at);
@@ -91,20 +92,6 @@ const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users
 // still chosen. Search and tags narrow what the main area shows. Every place
 // is a link the app follows without reloading; the papers stay mounted
 // behind whatever opens, so Back finds them filtered and scrolled as left.
-// Whether the window is a phone's width, where the rail joins the column
-// (the same width the styles fold it at).
-function useNarrow() {
-  const query = '(max-width: 760px)';
-  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setNarrow(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return narrow;
-}
-
 export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onManage, board: boardAsked = null, shelf: shelfAsked = null, marked: markedAsked = false, digs: digsAsked = false, project = null, renderProject, paper = null, renderPaper, onOpenCanvas, onChanged, onOpenProject }) {
   const board = project ? null : boardAsked;
   const shelf = nook.shelves.some((s) => s.uuid === shelfAsked) ? shelfAsked : null;
