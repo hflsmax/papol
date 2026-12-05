@@ -489,6 +489,9 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const setWho = (next) => {
     setLounge({ who: next });
     if (jacket) onLeave?.();
+    // On a phone the rail is at the foot of the page: the news it has
+    // just narrowed starts at the top.
+    if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0);
   };
   // The room is marked seen once per visit: what was new when it opened
   // keeps its dot until the member comes back.
@@ -556,11 +559,10 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const requestsApart = narrow && Boolean(room) && !chosen && !jacket;
   const foldFriends = () => { rememberFriendsFolded(!folded); setFolded(!folded); };
 
-  return (
-    <FacesLead.Provider value>
-      <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}${jacket ? ' has-jacket' : ''}`}>
-        {requestsApart && <Requests requests={friends?.requests ?? []} />}
-        {!DESKTOP && (
+  // The rail: whose news. Beside the news on a wide window; on a phone it
+  // comes after the news, at the foot of the page, so the news starts as
+  // high as it can.
+  const rail = DESKTOP ? null : (
         <aside className="desk-rail">
           <div className="desk-rail-body">
             <section className="desk-rail-part" aria-labelledby="room-friends">
@@ -630,7 +632,13 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
             )}
           </div>
         </aside>
-        )}
+  );
+
+  return (
+    <FacesLead.Provider value>
+      <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}${jacket ? ' has-jacket' : ''}`}>
+        {requestsApart && <Requests requests={friends?.requests ?? []} />}
+        {!narrow && rail}
 
         {jacket && <section className="desk-main desk-paper-view">{jacket}</section>}
         <section className="desk-main" aria-label="The Lounge" hidden={Boolean(jacket)}>
@@ -671,6 +679,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
             </>
           )}
         </section>
+        {narrow && rail}
       </div>
     </FacesLead.Provider>
   );
