@@ -6163,7 +6163,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-thread-open:hover:not(:disabled) { background: none; }
 .room-thread-open:hover .room-thread-about, .room-thread-open:focus-visible .room-thread-about { color: var(--accent); text-decoration: underline; }
 .room-thread-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.room-thread-about { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; vertical-align: bottom; max-width: calc(100% - 5rem); }
+/* What a thread is about is one line of the row, however long its words:
+   cut where the line ends, in the middle of a word too long to fit, so a
+   long name or address does not leave the line to its first few words. */
+.room-thread-about { display: block; overflow: hidden; max-width: calc(100% - 5rem); white-space: nowrap; text-overflow: ellipsis; }
 .room-thread-about.is-quote { font-style: italic; }
 /* A thread's line is a row on one baseline: its kind, what it is about and
    the dot, which rests on that baseline (cap-middle, .news-dot). */
@@ -6285,7 +6288,9 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
-  .room-thread-about { display: inline; max-width: none; }
+  /* On a phone the line is narrow, so the words get three of them, and the
+     thread's own page has the rest. */
+  .room-thread-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: none; white-space: normal; }
   .room-pop { left: 0; right: 0; width: auto; max-width: none; }
     .their-head { flex-wrap: wrap; }
 }
