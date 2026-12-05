@@ -366,7 +366,11 @@ const SUGGESTED = 3;
 // here leaves the row as someone sent away does, and the next comes up in
 // their place: the row is of people yet to ask, and a request is taken
 // back on their nook.
-function Suggestions({ currentUser, requests, sent }) {
+//
+// On a phone those who asked stand apart, over the whole page
+// (`Requests`): `apart` leaves them out of this row, which still keeps
+// their places, so no more are suggested than beside them on a wide window.
+function Suggestions({ currentUser, requests, sent, apart = false }) {
   const [people, setPeople] = useState(null);
   const [error, setError] = useState(null);
   // Another draw, of which only who is not here yet comes up behind
@@ -405,13 +409,14 @@ function Suggestions({ currentUser, requests, sent }) {
   const suggested = (people ?? [])
     .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && !sent.includes(s.user.uuid))
     .slice(0, Math.max(0, SUGGESTED - requests.length));
-  if (!requests.length && !suggested.length) return null;
+  const asking = apart ? [] : requests;
+  if (!asking.length && !suggested.length) return null;
   return (
     <section className="room-suggested" aria-labelledby="room-suggested">
-      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(requests.length, suggested.length)}</h3>
+      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
-        {requests.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
+        {asking.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
         {suggested.map((suggestion) => {
           const { user } = suggestion;
           return (
@@ -429,6 +434,23 @@ function Suggestions({ currentUser, requests, sent }) {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+// On a phone, whoever asked me to be friends comes first on the page, over
+// the folded Friends and the box to start a thread: an answer owed is not
+// left under what can wait. The cards are the row's own.
+function Requests({ requests }) {
+  const [error, setError] = useState(null);
+  if (!requests.length) return null;
+  return (
+    <section className="room-requests" aria-labelledby="room-requests">
+      <h3 id="room-requests" className="room-suggested-head">{peopleHeading(requests.length, 0)}</h3>
+      {error && <div className="error" role="alert">{error}</div>}
+      <ul className="room-suggestions">
+        {requests.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
       </ul>
     </section>
   );
@@ -528,11 +550,16 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const narrow = useNarrow();
   const [folded, setFolded] = useState(friendsFolded);
   const friendsShown = !narrow || !folded;
+  // On a phone those who asked come first on the page, wherever the
+  // request cards would be shown at all: not over an open jacket, nor
+  // while the news is narrowed to one friend.
+  const requestsApart = narrow && Boolean(room) && !chosen && !jacket;
   const foldFriends = () => { rememberFriendsFolded(!folded); setFolded(!folded); };
 
   return (
     <FacesLead.Provider value>
       <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}${jacket ? ' has-jacket' : ''}`}>
+        {requestsApart && <Requests requests={friends?.requests ?? []} />}
         {!DESKTOP && (
         <aside className="desk-rail">
           <div className="desk-rail-body">
@@ -613,7 +640,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
-          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} />}
+          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} apart={narrow} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
             <p className="room-empty">The Lounge shows your friends’ activities, and your own as they see them.</p>

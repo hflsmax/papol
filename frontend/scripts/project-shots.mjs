@@ -379,6 +379,9 @@ const SHOTS = {
   // Its Friends opened by their heading (they start folded on a phone);
   // what the press remembered is cleared, so the next picture starts folded.
   'phone-room-friends-open': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row') && document.querySelector('.room .desk-fold')", then: "document.querySelector('.room .desk-fold').click(); localStorage.removeItem('papol.loungeFriendsOpen'); return true;", settled: "document.querySelector('#room-friends-list')", size: phone },
+  // The request answered from its card at the top of a phone: the card is
+  // gone and the Friends heading counts one more.
+  'phone-room-request-accepted': { path: '/lounge?shell=web', ready: "document.querySelector('.room-requests .friend-accept')", then: "document.querySelector('.room-requests .friend-accept').click(); return true;", settled: "!document.querySelector('.room-requests') && document.querySelector('.desk-fold .desk-count').textContent === '3'", size: phone },
   // Lounge mode in the Mac app: the sidebar's switch, the nook's sidebar
   // and the Lounge's, and the pages opened from the Lounge keeping it. The
   // chrome is shown in the app's own grey, not the dev server's pink.

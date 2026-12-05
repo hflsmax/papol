@@ -100,3 +100,16 @@ test('on a phone the Lounge\'s Friends heading folds its list, and remembers', a
     globalThis.localStorage = before;
   }
 });
+
+// A friend request is an answer owed: on a phone its card comes first on
+// the page, over the folded Friends, and is not shown a second time in
+// the row of people.
+test('on a phone friend requests come first on the Lounge', () => {
+  const room = readFileSync(new URL('./components/Room.jsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../../shared/applicationStyles.js', import.meta.url), 'utf8');
+  assert.match(room, /const requestsApart = narrow && Boolean\(room\) && !chosen && !jacket;/);
+  assert.match(room, /\{requestsApart && <Requests requests=\{friends\?\.requests \?\? \[\]\} \/>\}\s*\{!DESKTOP && \(\s*<aside className="desk-rail">/);
+  assert.match(room, /<Suggestions [^>]*apart=\{narrow\} \/>/);
+  assert.match(room, /const asking = apart \? \[\] : requests;/);
+  assert.match(styles, /@media \(max-width: 760px\) \{[\s\S]*?\.room-requests \{ order: -3; \}/);
+});
