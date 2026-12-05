@@ -16,6 +16,8 @@ import { keep, kept } from '../lastMember';
 import { friendActs, loadFriends, useFriends } from '../friendsStore';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
+import { friendsFolded, rememberFriendsFolded } from '../friendsFold.js';
+import { useNarrow } from '../useNarrow.js';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
@@ -518,6 +520,15 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const who = isMe || mine.some((f) => f.user.uuid === pickedWho) ? pickedWho : '';
   const chosen = isMe ? currentUser : mine.find((f) => f.user.uuid === who)?.user;
   const shown = narrowed(rows, who);
+  // On a phone the rail stands in the one column, over the news: the
+  // Friends heading folds its list, and the requests sent under it, away,
+  // and stays folded or open as the member left it (friendsFold.js). Beside
+  // the news on a wide window the list is always there. Find stays beside
+  // the heading either way.
+  const narrow = useNarrow();
+  const [folded, setFolded] = useState(friendsFolded);
+  const friendsShown = !narrow || !folded;
+  const foldFriends = () => { rememberFriendsFolded(!folded); setFolded(!folded); };
 
   return (
     <FacesLead.Provider value>
@@ -527,11 +538,20 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           <div className="desk-rail-body">
             <section className="desk-rail-part" aria-labelledby="room-friends">
               <div className="desk-rail-head">
-                <h3 id="room-friends">Friends</h3>
+                <h3 id="room-friends">
+                  {narrow ? (
+                    <button type="button" className="desk-fold" aria-expanded={!folded} aria-controls="room-friends-list" onClick={foldFriends}>
+                      <span className="desk-fold-mark" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg></span>
+                      Friends
+                      <span className="desk-count">{mine.length}</span>
+                    </button>
+                  ) : 'Friends'}
+                </h3>
                 <button type="button" className="desk-quiet room-add" aria-expanded={finding} onClick={() => { setFinding(!finding); if (jacket) onLeave?.(); }}>{finding ? 'Done' : 'Find'}</button>
               </div>
               {finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
-              <ul className="desk-rail-list">
+              {friendsShown && (
+              <ul className="desk-rail-list" id="room-friends-list">
                 <li>
                   <button type="button" className={who ? 'desk-row' : 'desk-row is-on'} aria-pressed={!who} onClick={() => setWho('')}>
                     <span className="desk-row-name">All friends</span>
@@ -557,10 +577,11 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                   </li>
                 ))}
               </ul>
+              )}
             </section>
             {/* Whom I asked and who has not accepted: each leads to their
                 nook, and the button beside them takes the request back. */}
-            {waiting.length > 0 && (
+            {waiting.length > 0 && friendsShown && (
               <section className="desk-rail-part room-sent" aria-labelledby="room-sent">
                 <div className="desk-rail-head">
                   <h3 id="room-sent">Requests sent</h3>

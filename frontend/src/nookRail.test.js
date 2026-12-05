@@ -72,3 +72,31 @@ test('on a phone the Projects heading folds its list, and remembers', async () =
     globalThis.localStorage = before;
   }
 });
+
+// The Lounge's rail is the nook's: on a phone its Friends stand over the
+// news, and their heading folds them the same way, with its own memory.
+test('on a phone the Lounge\'s Friends heading folds its list, and remembers', async () => {
+  const room = readFileSync(new URL('./components/Room.jsx', import.meta.url), 'utf8');
+  assert.match(room, /const friendsShown = !narrow \|\| !folded;/);
+  assert.match(room, /\{narrow \? \(\s*<button type="button" className="desk-fold" aria-expanded=\{!folded\} aria-controls="room-friends-list" onClick=\{foldFriends\}>/);
+  assert.match(room, /\{friendsShown && \(\s*<ul className="desk-rail-list" id="room-friends-list">/);
+  assert.match(room, /\{waiting\.length > 0 && friendsShown && \(/);
+  // Find stays beside the heading, folded or not.
+  assert.match(room, /<\/h3>\s*<button type="button" className="desk-quiet room-add"/);
+  const { friendsFolded, rememberFriendsFolded } = await import('./friendsFold.js');
+  const { projectsFolded } = await import('./projectsFold.js');
+  const kept = new Map();
+  const before = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  try {
+    assert.equal(friendsFolded(), true);
+    rememberFriendsFolded(false);
+    assert.equal(friendsFolded(), false);
+    // Each rail keeps its own choice.
+    assert.equal(projectsFolded(), true);
+    rememberFriendsFolded(true);
+    assert.equal(friendsFolded(), true);
+  } finally {
+    globalThis.localStorage = before;
+  }
+});
