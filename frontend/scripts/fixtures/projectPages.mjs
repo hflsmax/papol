@@ -422,6 +422,21 @@ const threadState = () => [
     uuid: 'e2b2c3d4-0000-4000-8000-000000000080', user: me, is_mine: true, paper_sha256: P_LEARN, page: 3, y: 0.6, mark: 'W1szLDAuMTMsMC44NywwLjYsMC4wMjFdXQ==', box: null,
     excerpt: 'Twelve examples suffice when the prior is the instrument\u2019s own interaction matrix.', picture_url: null, words: null, created_at: daysAgo(3), reactions: [reaction('💡', ['Ana Ruiz'])], replies: [],
   },
+  // A thread whose words run long, over several paragraphs: the Lounge's row
+  // keeps to a few lines of them, and its own page has them whole.
+  {
+    uuid: 'e2b2c3d4-0000-4000-8000-000000000086', user: ana, is_mine: false, paper_sha256: null, page: null, y: null, mark: null, box: null,
+    excerpt: null, picture_url: null, words: 'I went back through all of last month\u2019s closed-loop telemetry to see whether the window length matters as much as the survey says. Short version: it does, but not in the direction I expected.\n\nOn the calm nights a longer window wins by a clear margin, as the paper predicts. On the nights when the top layer is moving fast, anything past about forty frames is worse than no prediction at all, because the fit is chasing wind that has already gone. That is most of our nights between November and February.\n\nSo I think we should stop arguing about one best window and fit it per night, or even per hour, from the first few minutes of telemetry. I have a rough notebook that does this and I can clean it up by Friday if people think it is worth a group meeting.', created_at: hoursAgo(4),
+    replies: [
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000087', user: ben, body: 'Worth a meeting. Bring the forty-frame plot.', created_at: hoursAgo(3.5), is_mine: false },
+    ],
+  },
+  // And one whose words hold a name too long to break at a space.
+  {
+    uuid: 'e2b2c3d4-0000-4000-8000-000000000088', user: ben, is_mine: false, paper_sha256: null, page: null, y: null, mark: null, box: null,
+    excerpt: null, picture_url: null, words: 'The column to plot is `closed_loop_residual_wavefront_error_rms_nm_per_subaperture_after_predictive_filter_window_length_fit_per_night_v3_final` and nothing else in that table is trustworthy yet.', created_at: hoursAgo(8),
+    replies: [],
+  },
 ];
 let threadsNow = threadState();
 const threadRow = (thread, isNew) => {
