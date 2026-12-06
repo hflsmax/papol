@@ -47,6 +47,13 @@ const SHOTS = {
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
   // The pointer over a name: nothing says it can be pressed.
   hover: { hover: ['Bernice', 1] },
+  // A context pressed: its card opens in the page, at the end of its
+  // paragraph or three lines under the phrase, whichever is nearer.
+  // A phrase on the first of five lines: the card opens three lines under it.
+  'card-long': { press: ['Saturday night', 0], settled: '.aid-card' },
+  'card-long-phone': { press: ['Saturday night', 0], settled: '.aid-card', size: phone },
+  card: { press: ['four times', 0], settled: '.aid-card' },
+  'card-second': { press: ['all evening', 0], settled: '.aid-card' },
   // Only the characters shown: the page as it was printed, and a name still answers.
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },

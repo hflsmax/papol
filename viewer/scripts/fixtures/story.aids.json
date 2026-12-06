@@ -8,6 +8,17 @@
   ],
   "cards": [
     {
+      "id": "club-dances",
+      "title": "The Saturday dance",
+      "body": [
+        "In an American town of about 1920 the country club held a dance every Saturday of the summer. It was where the town's young people met, and where their mothers watched them do it.",
+        "The windows stood open for the heat, so who danced with whom was the whole town's business by Sunday."
+      ],
+      "places": [
+        { "page": 1, "phrase": "After dark on Saturday night" }
+      ]
+    },
+    {
       "id": "cutting-in",
       "title": "Cutting in",
       "body": [
