@@ -576,6 +576,8 @@ try {
     uploadReads.as = shot.reads ?? 'known';
     for (const path of shot.hold ?? []) held.add(path);
     await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 2, mobile: false, ...shot.size });
+    // PAPOL_SHOTS_DARK=1 takes every picture at night.
+    await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: process.env.PAPOL_SHOTS_DARK === '1' ? 'dark' : 'light' }] });
     // The Mac shell is remembered per tab, so a web shot says so.
     await browser.navigate(origin + shot.path);
     await browser.waitFor(shot.ready, { timeout: 40_000, what: `${name} to be ready` });

@@ -4959,6 +4959,9 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   /* A board's name keeps its badge beside it; the pair takes the row. */
   .detail-title-row .board-jacket-heading { flex-basis: 100%; }
   .detail-title-row .board-jacket-heading h2 { flex-basis: auto; }
+  /* In a project its only tool is the bin, which stays beside the name. */
+  .project-boards-view .detail-title-row { flex-wrap: nowrap; align-items: flex-start; }
+  .project-boards-view .detail-title-row .board-jacket-heading { flex: 1 1 0; }
 
   .panel {
     padding: 16px;
@@ -5329,6 +5332,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-field + .project-manage-field { margin-top: var(--space-2); }
 .project-manage-label { color: var(--ink-soft); }
 .project-manage-input { width: 100%; box-sizing: border-box; padding: var(--space-1) var(--space-2); }
+/* The description is read whole: its box is as tall as its words. */
+.project-manage-field.is-long { align-items: start; }
+.project-manage-field.is-long > .project-manage-label, .project-manage-field.is-long > .project-manage-kept { padding-top: var(--space-2); }
+textarea.project-manage-input { display: block; min-height: 0; resize: none; field-sizing: content; line-height: 1.4; }
 .project-manage-value { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .project-manage-none, .project-manage-note { color: var(--ink-faint); }
 .project-manage-note { margin: var(--space-3) 0 0; font-size: var(--fs-xs); }
@@ -5353,6 +5360,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
+.project-manage-danger .project-manage-row { padding-top: 0; }
 @media (max-width: 640px) {
   .project-manage-section { padding: var(--space-3) var(--space-4); }
   .project-manage-field { grid-template-columns: minmax(0, 1fr) auto; }
@@ -5363,9 +5371,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
   .project-tab { padding: 5px var(--space-2); }
   .project-manage .project-person { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
   .project-manage .project-person-name, .project-manage .project-person-actions button { white-space: nowrap; }
-  /* An ask's two answers, under its name and in line with it. */
+  /* An ask's two answers, under its name and in line with it: past the
+     face (22px) and the row's own gap. */
   .project-manage .project-ask { row-gap: var(--space-1); padding-bottom: var(--space-2); }
-  .project-manage .project-ask .project-person-actions { flex-basis: 100%; gap: var(--space-2); margin-left: calc(var(--space-6) + var(--space-2)); }
+  .project-manage .project-ask .project-person-actions { flex-basis: 100%; gap: var(--space-2); margin-left: calc(22px + var(--space-2)); }
 }
 [data-shell='desktop'] .project-desk { margin-top: 0; }
 /* The desk's three views: quiet words, the one shown on a soft pill. */
@@ -5448,7 +5457,7 @@ button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper
 .project-tag-error { flex-basis: 100%; color: var(--red); font: var(--fs-2xs) var(--font-ui); }
 .paper-brief-tags .project-paper-tags { margin-top: var(--space-1); }
 @container (max-width: 1099px) {
-  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: 2px; column-gap: var(--space-3); }
+  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: var(--space-1); column-gap: var(--space-3); }
   /* The facts share one line and one left edge whatever a row lacks. */
   .project-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); grid-area: facts; font-size: var(--fs-xs); }
   .project-row-text { grid-area: text; }
@@ -5511,7 +5520,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
    row on a wide window, under it on a narrow one. */
 .project-talk-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Wide: the list stays put and the dig opens beside it. */
-.project-talk.is-wide { display: grid; grid-template-columns: minmax(360px, 460px) minmax(420px, 1fr); column-gap: var(--space-6); align-items: start; }
+.project-talk.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); column-gap: var(--space-6); align-items: start; }
 /* Bands by phase, parted by space: digging first and unheaded, then a
    quiet heading with its count for each of the others. */
 .project-talk-bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }

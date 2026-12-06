@@ -711,7 +711,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           onKeep={onRename}
         />
         <ManageField
-          label="Description" value={project.description ?? ''} editable={keeper}
+          label="Description" value={project.description ?? ''} editable={keeper} long
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
@@ -759,7 +759,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
 
 // One of the project's own words in Manage: kept when left, taken back with
 // Escape, as the name and description in the bar are.
-function ManageField({ label, value, editable, required = false, maxLength, placeholder, onKeep }) {
+function ManageField({ label, value, editable, required = false, long = false, maxLength, placeholder, onKeep }) {
   const [text, setText] = useState(value);
   const [kept, setKept] = useState(false);
   const reverting = useRef(false);
@@ -773,6 +773,9 @@ function ManageField({ label, value, editable, required = false, maxLength, plac
       </div>
     );
   }
+  // Words that run long are shown whole, on as many lines as they take;
+  // they are still one line of text, so Enter keeps them.
+  const Field = long ? 'textarea' : 'input';
   const keep = async () => {
     if (reverting.current) { reverting.current = false; return; }
     const next = text.trim();
@@ -780,14 +783,14 @@ function ManageField({ label, value, editable, required = false, maxLength, plac
     if (await onKeep(next)) { setKept(true); window.setTimeout(() => setKept(false), 2000); } else setText(value);
   };
   return (
-    <div className="project-manage-field">
+    <div className={`project-manage-field${long ? ' is-long' : ''}`}>
       <label className="project-manage-label" htmlFor={id}>{label}</label>
-      <input
-        id={id} className="project-manage-input" value={text} maxLength={maxLength} placeholder={placeholder}
-        onChange={(e) => setText(e.target.value)}
+      <Field
+        id={id} rows={long ? 3 : undefined} className="project-manage-input" value={text} maxLength={maxLength} placeholder={placeholder}
+        onChange={(e) => setText(long ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value)}
         onBlur={keep}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
           if (e.key === 'Escape') { reverting.current = true; setText(value); e.currentTarget.blur(); }
         }}
       />
