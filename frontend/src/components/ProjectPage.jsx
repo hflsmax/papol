@@ -1079,6 +1079,14 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
 
 // Every dig, latest first. Each is a card that opens its dig right there.
 export const SUBJECT_WORDS = { paper: 'Paper', card: 'Card', annotation: 'Annotation' };
+// How a dig's subject reads in the Digs tab: a small word for what it is,
+// then its name. A dig at a place in a paper is named by the paper, and
+// says its page (`place`) on the line with who and when, as a dig does in
+// a paper's brief and on its jacket.
+function subjectWords(subject) {
+  if (subject.kind === 'annotation' && subject.page && subject.paper_title) return { kind: SUBJECT_WORDS.paper, name: subject.paper_title, place: `on page ${subject.page}` };
+  return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
+}
 
 // Digs still digging lead, unheaded; gold and stashed ones follow in bands
 // of their own, each by latest writing. Stashed starts folded; how
@@ -1127,18 +1135,23 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
   const pane = (d) => (
     <>
       <h3 className="project-talk-subject-line">
-        <span className="project-card-kind">{SUBJECT_WORDS[d.subject.kind]}</span>
+        <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
         {d.subject.kind === 'paper' ? (
           <button type="button" className="project-talk-subject-open" onClick={() => onOpenPaper(d.subject.paper_sha256)}>
             <PaperTitle title={d.subject.label} />
           </button>
         ) : subjectHome(project, d.subject, d.uuid)
-          ? <a href={appPath(subjectHome(project, d.subject, d.uuid))} data-document={d.subject.kind === 'annotation' || undefined}><PaperTitle title={d.subject.label} /></a>
-          : <span><PaperTitle title={d.subject.label} /></span>}
+          ? <a href={appPath(subjectHome(project, d.subject, d.uuid))} data-document={d.subject.kind === 'annotation' || undefined}><PaperTitle title={subjectWords(d.subject).name} /></a>
+          : <span><PaperTitle title={subjectWords(d.subject).name} /></span>}
       </h3>
       <DigThread
         key={d.uuid}
         projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} dig={d.uuid} currentUser={currentUser} onChanged={onTalked}
+        about={subjectWords(d.subject).place && (
+          <span className="friend-dig-focus is-page">
+            <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
+          </span>
+        )}
       />
     </>
   );
@@ -1148,13 +1161,14 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
     return (
       <>
         <span className="project-talk-subject">
-          <span className="project-card-kind">{SUBJECT_WORDS[kind]}</span>
-          <span className="project-talk-label"><PaperTitle title={d.subject.label} /></span>
+          <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
+          <span className="project-talk-label"><PaperTitle title={subjectWords(d.subject).name} /></span>
         </span>
         <span className="project-talk-meta">
           {d.owner && <Avatar user={d.owner} className="mini-avatar" />}
           <span>{d.is_mine ? 'You' : d.owner?.display_name}</span>
           <span>· {when(d.updated_at)}</span>
+          {subjectWords(d.subject).place && <span>· {subjectWords(d.subject).place}</span>}
         </span>
         {d.is_new && <NewsDot />}
       </>

@@ -5643,18 +5643,18 @@ ${talkStyles}
    open beside it. */
 .paper-brief-inside { display: grid; gap: var(--space-4); padding-bottom: var(--space-2); }
 /* A place without a page is said by its name, cut where the line runs out. */
-.paper-brief-dig .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
+:is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
 /* The line never asks for more width than the sheet has. A page is said
    whole; where the line is short, a long name is cut, then a place said
    by its name. */
-.paper-brief-dig .talk-post-head { contain: inline-size; }
-.paper-brief-dig .talk-post-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.paper-brief-dig .talk-post-head > time, .paper-brief-dig .friend-dig-focus.is-page { flex: none; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head { contain: inline-size; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head > time, .friend-dig-focus.is-page { flex: none; }
 /* A phone's line has no room to say a dig is on the whole paper; there
    the digs at places say theirs and the rest are understood. */
 @media (max-width: 640px) {
   .paper-brief-dig .friend-dig-focus:has(.friend-dig-focus-what) { display: none; }
-  .paper-brief-dig .talk-post-head { gap: 6px; }
+  :is(.paper-brief-dig, .project-talk-panel) .talk-post-head { gap: 6px; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
