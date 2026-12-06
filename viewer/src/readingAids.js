@@ -99,7 +99,7 @@ export function subscribeAidKinds(listener) {
 export const openNote = createValueStore(null);
 // The one card open: { cardId, page, place, cut } or null. `place` is the
 // index among the card's places; `cut` is how far down its page the
-// paragraph ends, a fraction, filled in by that page once it has read its
+// card opens, a fraction, filled in by that page once it has read its
 // own text.
 export const openCard = createValueStore(null);
 
@@ -270,6 +270,9 @@ export function paragraphEnd(lines, from, aspect = 1) {
 
 // ------------------------------------------------------- aids on a page
 
+/** How many lines past the end of its paragraph a context's card opens. */
+export const CARD_LINES_ON = 3;
+
 /** A page's running text, as the aids are written from it and found in it. */
 export async function pageText(doc, pageNumber) {
   const page = await doc.getPage(pageNumber);
@@ -287,7 +290,8 @@ export async function paperText(doc) {
 /**
  * The aids printed on a page: each gloss and each place of a card, with
  * a box for every line its phrase covers. A context also carries `cut`,
- * how far down the page its paragraph ends (where its card opens). And
+ * how far down the page its card opens: CARD_LINES_ON lines under the
+ * end of its paragraph, or under the page's last line if that is nearer. And
  * every printing of a character's name, outside those.
  *   { glosses: [{ key, phrase, note, boxes }],
  *     contexts: [{ key, cardId, place, phrase, boxes, cut }],
@@ -325,7 +329,7 @@ export async function pageAids(doc, pageNumber, aids) {
     const last = boxes[boxes.length - 1];
     const middle = last.y + last.h / 2;
     const at = lines.findIndex((line) => middle >= line.y && middle <= line.y + line.h);
-    const end = paragraphEnd(lines, at, aspect);
+    const end = Math.min(lines.length - 1, paragraphEnd(lines, at, aspect) + CARD_LINES_ON);
     const line = lines[end] ?? last;
     const next = lines[end + 1];
     const bottom = line.y + line.h;

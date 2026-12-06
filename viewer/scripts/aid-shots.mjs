@@ -47,6 +47,10 @@ const SHOTS = {
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
   // The pointer over a name: nothing says it can be pressed.
   hover: { hover: ['Bernice', 1] },
+  // A context pressed: its card opens in the page, under the lines that follow.
+  card: { press: ['four times', 0], settled: '.aid-card' },
+  'card-second': { press: ['all evening', 0], settled: '.aid-card' },
+  'card-phone': { press: ['four times', 0], settled: '.aid-card', size: phone },
   // Only the characters shown: the page as it was printed, and a name still answers.
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
