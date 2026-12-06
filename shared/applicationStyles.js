@@ -5642,10 +5642,14 @@ ${talkStyles}
 /* Every action is a button of one size; Read alone is filled. */
 .paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Take out is a bin alone, as a jacket's is: a square as tall as
-   Read, named by its label and its tip. */
-.paper-brief-actions .paper-brief-take-out { justify-content: center; width: 32px; padding: 0; color: var(--ink); }
-.paper-brief-actions .paper-brief-take-out .action-glyph { width: 18px; height: 18px; }
+/* Take out is a bin alone, as a jacket's is: a square as tall as Read,
+   named by its label and its tip. The bin (ActionGlyph's trash) is cut out
+   of the button's own ink, in a layer the size of the button: the words
+   before it leave the button at a fraction of a pixel, and a glyph laid
+   out as a box of its own is rounded to a pixel apart from the border
+   around it, which sets it a pixel off the middle. */
+.paper-brief-actions .paper-brief-take-out { position: relative; width: 32px; padding: 0; color: var(--ink); }
+.paper-brief-actions .paper-brief-take-out::before { content: ''; position: absolute; inset: -1px; background: currentColor; -webkit-mask: var(--bin) center / 18px 18px no-repeat; mask: var(--bin) center / 18px 18px no-repeat; --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3Cpath d='M10.5 11v5M13.5 11v5'/%3E%3C/svg%3E"); }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
