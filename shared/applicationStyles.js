@@ -5625,7 +5625,7 @@ ${talkStyles}
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
    the posts a step in from the dig. */
-.paper-brief-digs { display: grid; gap: var(--space-4); padding-bottom: var(--space-1); }
+.paper-brief-digs { display: grid; gap: var(--space-3); }
 /* A dig stands flat on the brief, as on the paper's jacket: its posts a
    step in are what holds it together, and the room between digs what
    tells one from the next. */
@@ -5641,14 +5641,14 @@ ${talkStyles}
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
-.paper-brief-inside { display: grid; gap: var(--space-4); }
-/* Reply belongs to the dig over it: it sits close under the dig's last
-   words, and the space that parts one dig from the next is all under it.
-   So nothing is left under the last words, and the word's line is no
-   taller than the word. */
+.paper-brief-inside { display: grid; gap: var(--space-3); }
+/* Reply stands evenly between its dig's last words and the dig after it:
+   as much space over the word as under it. So nothing but its own margin
+   is left under the last words, and the word's line is no taller than the
+   word. */
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
-:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 2px; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 10px; }
 .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: var(--space-2); }
 /* A place without a page is said by its name, cut where the line runs out. */
 :is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
