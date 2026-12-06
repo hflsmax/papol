@@ -10,59 +10,86 @@
 // paragraph, the rest of the page moving down to make room
 // (ReadingAids.jsx).
 //
-// The reader chooses how much of this they see: nothing, glosses, or
-// glosses and cards. Kept on this device, as dark mode is, and followed
-// from another tab.
+// A character is someone the text follows. Nothing marks a character's
+// name on the page: wherever the text prints one, a press on it shows who
+// that is, in a note like a gloss's.
+//
+// The reader chooses which of the three kinds they have: each is shown or
+// not on its own. Kept on this device, as dark mode is, and followed from
+// another tab.
 
 import { createValueStore } from './valueStore.js';
 import { itemBox, lineBoxes } from './references.js';
 import { linkPieces, runningText } from './textLinks.js';
 
-export const AID_LEVELS = Object.freeze(['none', 'glosses', 'cards']);
-export const AID_LEVEL_NAMES = Object.freeze({ none: 'No aids', glosses: 'Word glosses', cards: 'Glosses and context cards' });
+export const AID_KINDS = Object.freeze(['glosses', 'cards', 'characters']);
+export const AID_KIND_NAMES = Object.freeze({ glosses: 'Glosses', cards: 'Contexts', characters: 'Characters' });
+export const KINDS_KEY = 'papol_reading_aid_kinds';
+// What the choice was kept as while it was one of three levels: no aids,
+// glosses, or glosses and cards. Still read, where nothing newer is kept.
 export const LEVEL_KEY = 'papol_reading_aids';
+const LEVELS = Object.freeze({ none: [], glosses: ['glosses', 'characters'], cards: AID_KINDS });
 
 const storage = () => {
   try { return globalThis.localStorage ?? null; } catch { return null; }
 };
 
-// ------------------------------------------------------------ the level
+// ------------------------------------------------------------ the kinds
 
-const levelListeners = new Set();
-let level = null;
+const kindListeners = new Set();
+let kinds = null;
 let following = false;
 
-const readLevel = () => {
+const kindsOf = (shown) => Object.freeze(Object.fromEntries(AID_KINDS.map((kind) => [kind, shown.includes(kind)])));
+const same = (a, b) => AID_KINDS.every((kind) => a[kind] === b[kind]);
+
+/**
+ * The kinds shown, from what the device keeps: the kinds by name with
+ * commas between ("none" for none), or, where that was never kept, the
+ * level chosen when the choice was one of three. All of them otherwise.
+ */
+export const keptAidKinds = (kept, level = null) => (typeof kept === 'string' ? kindsOf(kept.split(',')) : kindsOf(LEVELS[level] ?? AID_KINDS));
+
+const readKinds = () => {
   let kept = null;
-  try { kept = storage()?.getItem(LEVEL_KEY); } catch { /* the default */ }
-  return AID_LEVELS.includes(kept) ? kept : 'cards';
+  let level = null;
+  try {
+    kept = storage()?.getItem(KINDS_KEY);
+    level = storage()?.getItem(LEVEL_KEY);
+  } catch { /* the default */ }
+  return keptAidKinds(kept, level);
 };
 
-export function aidLevel() {
-  if (level === null) level = readLevel();
-  return level;
+/** Which kinds of aid the reader has shown: { glosses, cards, characters }, each true or false. All, until they choose. */
+export function aidKinds() {
+  if (kinds === null) kinds = readKinds();
+  return kinds;
 }
 
-export function chooseAidLevel(next) {
-  if (!AID_LEVELS.includes(next)) return;
-  level = next;
-  try { storage()?.setItem(LEVEL_KEY, next); } catch { /* this tab still wears it */ }
-  for (const listener of [...levelListeners]) listener();
+/** Whether any kind is shown. */
+export const anyAidKind = (shown = aidKinds()) => AID_KINDS.some((kind) => shown[kind]);
+
+/** Show a kind of aid or not; with no `on`, the other way from how it stands. */
+export function showAidKind(kind, on = !aidKinds()[kind]) {
+  if (!AID_KINDS.includes(kind) || aidKinds()[kind] === Boolean(on)) return;
+  kinds = Object.freeze({ ...aidKinds(), [kind]: Boolean(on) });
+  try { storage()?.setItem(KINDS_KEY, AID_KINDS.filter((each) => kinds[each]).join(',') || 'none'); } catch { /* this tab still wears it */ }
+  for (const listener of [...kindListeners]) listener();
 }
 
-export function subscribeAidLevel(listener) {
+export function subscribeAidKinds(listener) {
   if (!following) {
     following = true;
     globalThis.addEventListener?.('storage', (event) => {
-      if (event.key !== LEVEL_KEY && event.key !== null) return;
-      const next = readLevel();
-      if (next === level) return;
-      level = next;
-      for (const each of [...levelListeners]) each();
+      if (event.key !== KINDS_KEY && event.key !== null) return;
+      const next = readKinds();
+      if (same(next, aidKinds())) return;
+      kinds = next;
+      for (const each of [...kindListeners]) each();
     });
   }
-  levelListeners.add(listener);
-  return () => { levelListeners.delete(listener); };
+  kindListeners.add(listener);
+  return () => { kindListeners.delete(listener); };
 }
 
 // ------------------------------------------------- what is open, and read
@@ -119,7 +146,7 @@ export function foldAidText(text) {
     starts.push(start);
     ends.push(end);
   }
-  return { folded, starts, ends };
+  return { folded, starts, ends, text: source };
 }
 
 export const plainAidText = (text) => foldAidText(text).folded.trim();
@@ -151,6 +178,42 @@ export function findPhrase(fold, phrase, taken = [], within = '') {
     if (found) return found;
   }
   return null;
+}
+
+const WORD = /[\p{L}\p{N}]/u;
+const CAPITAL = /\p{Lu}/u;
+
+/**
+ * Every place folded text prints one of the characters' names as a word
+ * or words of its own ("Tom", not the start of "Tomorrow"), in reading
+ * order: [{ index, length, character, name }]. Where one name lies in
+ * another ("Harvey" in "Mrs. Harvey") the longer is the one printed. A
+ * name written with a capital is found only where the text prints it
+ * with one, so "Rose" is not every rose. Nothing is found inside what is
+ * `taken` already.
+ */
+export function findNames(fold, characters, taken = []) {
+  const forms = [];
+  for (const character of characters || []) {
+    for (const name of character.names || []) {
+      const wanted = plainAidText(name);
+      if (WORD.test(wanted)) forms.push({ wanted, character, name, capital: CAPITAL.test(String(name).trim()[0] ?? '') });
+    }
+  }
+  forms.sort((a, b) => b.wanted.length - a.wanted.length);
+  const found = [];
+  const clear = (index, length, others) => !others.some((other) => index < other.index + other.length && other.index < index + length);
+  for (const { wanted, character, name, capital } of forms) {
+    for (let at = fold.folded.indexOf(wanted); at >= 0; at = fold.folded.indexOf(wanted, at + 1)) {
+      if (WORD.test(fold.folded[at - 1] ?? ' ') || WORD.test(fold.folded[at + wanted.length] ?? ' ')) continue;
+      const index = fold.starts[at];
+      const length = fold.ends[at + wanted.length - 1] - index;
+      if (capital && !CAPITAL.test(String.fromCodePoint(fold.text.codePointAt(index)))) continue;
+      if (!clear(index, length, taken) || !clear(index, length, found)) continue;
+      found.push({ index, length, character, name });
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
 }
 
 // ------------------------------------------------------------ paragraphs
@@ -224,16 +287,20 @@ export async function paperText(doc) {
 /**
  * The aids printed on a page: each gloss and each place of a card, with
  * a box for every line its phrase covers. A context also carries `cut`,
- * how far down the page its paragraph ends (where its card opens).
+ * how far down the page its paragraph ends (where its card opens). And
+ * every printing of a character's name, outside those.
  *   { glosses: [{ key, phrase, note, boxes }],
- *     contexts: [{ key, cardId, place, phrase, boxes, cut }] }
+ *     contexts: [{ key, cardId, place, phrase, boxes, cut }],
+ *     people: [{ key, characterId, name, who, first, boxes }] }
+ * `first` marks a character's first printing on the page.
  */
 export async function pageAids(doc, pageNumber, aids) {
   const glosses = (aids?.glosses || []).filter((gloss) => gloss.page === pageNumber);
   const places = (aids?.cards || []).flatMap((card) => card.places
     .map((place, index) => ({ card, place, index }))
     .filter(({ place }) => place.page === pageNumber));
-  if (!glosses.length && !places.length) return { glosses: [], contexts: [] };
+  const characters = aids?.characters || [];
+  if (!glosses.length && !places.length && !characters.length) return { glosses: [], contexts: [], people: [] };
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
   const items = (await page.getTextContent()).items || [];
@@ -273,7 +340,16 @@ export async function pageAids(doc, pageNumber, aids) {
     taken.push(at);
     found.push({ key: `g:${pageNumber}:${index}`, phrase: gloss.phrase, note: gloss.note, boxes });
   });
-  return { glosses: found, contexts };
+  const people = [];
+  const met = new Set();
+  findNames(fold, characters, taken).forEach((at, index) => {
+    const boxes = boxesAt(at);
+    if (!boxes.length) return;
+    const { character } = at;
+    people.push({ key: `p:${pageNumber}:${index}`, characterId: character.id, name: character.name, who: character.who, first: !met.has(character.id), boxes });
+    met.add(character.id);
+  });
+  return { glosses: found, contexts, people };
 }
 
 /** Where one place of a card is printed: { page, y, kind, box } for the viewer to go to, or null. */
