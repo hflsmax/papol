@@ -2,7 +2,6 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { appPath } from './base';
 import { useDismiss } from '../../shared/useDismiss.js';
 import { paperName } from '../../shared/paperName.js';
-import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
 
 /**
@@ -239,11 +238,8 @@ export default function ReferenceCard({
       </button>
 
       <div className="ref-card-body" ref={bodyRef}>
-      <div className="ref-card-header">
-        <div className="ref-experimental">
-          <ExperimentalBadge />
-        </div>
-        {count > 1 && (
+      {count > 1 && (
+        <div className="ref-card-header">
           <nav className="ref-range-nav" aria-label="References in citation range">
             <button type="button" onClick={onPrevious} disabled={!onPrevious} aria-label="Previous reference">
               ←
@@ -253,8 +249,8 @@ export default function ReferenceCard({
               →
             </button>
           </nav>
-        )}
-      </div>
+        </div>
+      )}
 
       {requiresNook && (
         <p className="ref-unmatched">

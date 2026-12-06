@@ -2591,7 +2591,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   min-height: 24px;
   margin: -2px 24px 8px 0;
 }
-.ref-experimental { margin: 0; }
 .ref-range-nav {
   display: flex;
   align-items: center;
