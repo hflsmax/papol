@@ -261,6 +261,17 @@ function viewerFixture(server) {
       res.end(JSON.stringify({ status: 'ready', url: '/ocr-words.json' }));
     });
   }
+  // The paper's reading aids, kept and ready (PAPOL_FIXTURE_AIDS names
+  // the JSON as the Worker keeps it): word glosses, context cards and
+  // who each character is (aid-shots.mjs).
+  if (process.env.PAPOL_FIXTURE_AIDS) {
+    const aids = readFileSync(process.env.PAPOL_FIXTURE_AIDS);
+    server.middlewares.use('/reading-aids.json', (req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(aids); });
+    server.middlewares.use(`/api/papers/${PAPER.slice(0, 32)}/aids`, (req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ status: 'ready', url: '/reading-aids.json' }));
+    });
+  }
   // The small things the reader's devices share, as Papol keeps them:
   // the change made last wins.
   const states = new Map();

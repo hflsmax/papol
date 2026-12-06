@@ -1,0 +1,30 @@
+{
+  "version": 6,
+  "model": "fixture",
+  "glosses": [
+    { "page": 1, "phrase": "stags", "note": "Young men who came to a dance without a partner, and stood by to cut in on the couples." },
+    { "page": 1, "phrase": "high color", "note": "A naturally rosy face." },
+    { "page": 1, "phrase": "her card", "note": "A dance card: a small booklet in which a girl's partners wrote their names against each dance beforehand." }
+  ],
+  "cards": [
+    {
+      "id": "cutting-in",
+      "title": "Cutting in",
+      "body": [
+        "At an American dance of about 1920 a man without a partner could tap a dancing man on the shoulder and take over his partner. The first man had to give way.",
+        "How often it happened to a girl was how her popularity was counted, in full view of the room. A girl nobody cut in on was left with the same partner, and both of them were stuck."
+      ],
+      "places": [
+        { "page": 1, "phrase": "had been cut in on four times in a single dance" },
+        { "page": 1, "phrase": "nobody had cut in on her all evening" }
+      ]
+    }
+  ],
+  "characters": [
+    { "id": "warren-mcintyre", "name": "Warren McIntyre", "names": ["Warren McIntyre", "Warren"], "who": "A young man of the town, home from Yale for the summer. He is in love with Marjorie Harvey, who keeps him waiting." },
+    { "id": "marjorie-harvey", "name": "Marjorie Harvey", "names": ["Marjorie Harvey", "Marjorie", "Miss Harvey"], "who": "The most sought-after girl at the club's dances, and the daughter of the house Bernice is staying in. Bernice is her cousin." },
+    { "id": "bernice", "name": "Bernice", "names": ["Bernice"], "who": "Marjorie's cousin from Eau Claire, spending August with the Harveys. She is pretty, and the young men of the town find her hard to talk to." },
+    { "id": "otis-ormonde", "name": "Otis Ormonde", "names": ["Otis Ormonde", "Otis"], "who": "A boy of sixteen, one of the youngest at the dances, who gets left with the girls nobody else asks." },
+    { "id": "mrs-harvey", "name": "Mrs. Harvey", "names": ["Mrs. Harvey"], "who": "Marjorie's mother and Bernice's aunt, who watches the dances from the veranda with the other older ladies." }
+  ]
+}
