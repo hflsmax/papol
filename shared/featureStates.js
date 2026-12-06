@@ -52,6 +52,15 @@ export const PROJECT_VISIBILITY_TIP = {
   unsetLabel: 'Not dismissed',
 };
 
+export const PROJECT_VIEW_TIP = {
+  key: 'papol_learn_project_view',
+  value: 'seen',
+  name: 'Project view tip',
+  description: 'The Learn Papol card under the viewer’s project button that says the button switches between the user’s own view of a paper and a project’s, shown the first time they open a paper one of their projects holds, until they dismiss it or press the button.',
+  setLabel: 'Shown',
+  unsetLabel: 'Not shown',
+};
+
 export const DARK_PAGES_TIP = {
   key: 'papol_learn_dark_pages',
   value: 'seen',
@@ -128,6 +137,7 @@ export const FEATURE_STATES = [
   LINK_NAVIGATION_TIP,
   VISIBILITY_TIP,
   PROJECT_VISIBILITY_TIP,
+  PROJECT_VIEW_TIP,
   DARK_PAGES_TIP,
   LOUNGE_TIP,
   NOOK_TIP,
