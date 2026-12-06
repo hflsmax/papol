@@ -297,6 +297,8 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // The box that posts is the word Reply until pressed, wherever a dig shows.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
+// `lead` is drawn under that line, over the dig's words: the piece of the
+// page it is on, as a thread shows the passage it started from.
 // With tucked, the box that starts your dig and the box that posts are each
 // one thin line with a send button at its end, opening downward when pressed.
 // What a change leaves on the thing: how many digs and posts it holds, and
@@ -318,7 +320,7 @@ export function DigThread(props) {
 
 export function TalkCard({
   anchor, projectUuid, subject, label, dig = null, currentUser, onChanged, onClose, inline = false, askBeforeRemoving = true, focus = false, unread = 0, seekUnread = () => true,
-  single = false, conversation = false, tucked = false, only = false, about = null, prompt = 'Your dig', unnamed = false,
+  single = false, conversation = false, tucked = false, only = false, about = null, lead = null, prompt = 'Your dig', unnamed = false,
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
@@ -669,7 +671,7 @@ export function TalkCard({
                 <Said
                   key={post.uuid} user={post.user} at={post.created_at} mine={post.is_mine} words={post.body}
                   files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT} tagged={index === 0 && Boolean(post.is_mine)}
-                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 && (about || conversation) ? <>{about}{conversation ? picker : null}</> : null}
+                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 && (about || conversation) ? <>{about}{conversation ? picker : null}</> : null} lead={index === 0 ? lead : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
                   editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
                   removeLabel="Delete" onRemove={() => remove(post)}

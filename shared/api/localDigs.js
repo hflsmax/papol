@@ -42,12 +42,29 @@ function markDown(mark) {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
+// The piece of its page a clip or ink covers, as the service says it
+// (annotationShows): a box in screen-space fractions, ink with its stroke.
+function markShows(mark) {
+  const body = mark?.body ?? {};
+  const page = Number(body.source?.page ?? mark?.page);
+  if (!Number.isInteger(page) || page < 1) return null;
+  if (mark.kind === 'clip') {
+    const { x, y, w, h } = body.source ?? {};
+    return [x, y, w, h].every(Number.isFinite) && w > 0 && h > 0 ? { page, x, y, w, h } : null;
+  }
+  if (mark.kind !== 'ink') return null;
+  const points = (body.points ?? []).map((p) => [Number(p.x), 1 - Number(p.y)]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  if (!points.length) return null;
+  const width = typeof body.width === 'number' ? body.width : 0.004;
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  const left = Math.max(0, Math.min(...xs) - width / 2), top = Math.max(0, Math.min(...ys) - width / 2);
+  const right = Math.min(1, Math.max(...xs) + width / 2), bottom = Math.min(1, Math.max(...ys) + width / 2);
+  return { page, x: left, y: top, w: right - left, h: bottom - top, ink: [{ points, color: body.color ?? '#b3923d', width, opacity: body.opacity ?? 1 }] };
+}
+
 function markLabel(mark) {
-  const where = mark?.page ? ` on page ${mark.page}` : '';
-  if (mark?.kind === 'ink') return `Ink${where}`;
-  if (mark?.kind === 'clip') return `A clip${where}`;
-  if (mark?.kind === 'anchor') return `An anchor${where}`;
-  return 'An annotation';
+  // By where it is, whatever its kind, as the server names it.
+  return mark?.page ? `On page ${mark.page}` : 'An annotation';
 }
 
 // What a dig is about, named as the service names it.
@@ -55,7 +72,7 @@ function subjectOf({ paper_sha256: paper, paper_title: title = null, annotation_
   if (!markUuid) return { key: `paper:${paper}`, kind: 'paper', paper_sha256: paper, label: title ?? 'A paper' };
   return {
     key: `annotation:${markUuid}`, kind: 'annotation', annotation_uuid: markUuid, paper_sha256: paper, paper_title: title,
-    annotation_kind: mark?.kind ?? null, page: mark?.page ?? null, down: markDown(mark),
+    annotation_kind: mark?.kind ?? null, page: mark?.page ?? null, down: markDown(mark), shows: markShows(mark),
     user_uuid: mark?.user_uuid ?? null, by: mark ? owner?.display_name ?? null : null, label: markLabel(mark),
   };
 }

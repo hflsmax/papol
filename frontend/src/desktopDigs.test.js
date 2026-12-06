@@ -79,7 +79,7 @@ test('a dig at a mark of one\'s own is written with the paper the mark is on', a
   assert.deepEqual(written()[0].values, { paper_sha256: PAPER, annotation_uuid: MARK, text: 'At the lemma' });
   assert.deepEqual(
     { kind: dig.subject.kind, page: dig.subject.page, down: dig.subject.down, label: dig.subject.label },
-    { kind: 'annotation', page: 3, down: 0.75, label: 'An anchor on page 3' },
+    { kind: 'annotation', page: 3, down: 0.75, label: 'On page 3' },
   );
 });
 

@@ -18,7 +18,7 @@ import { pdfFetchCredentials } from './pdfFetch.js';
 // reading being put away never takes it from the next one (a file chosen
 // again at once would otherwise be read as having no identifier).
 let runtime = null;
-function pdfjs() {
+export function pdfjs() {
   runtime ??= import('pdfjs-dist/legacy/build/pdf.mjs').then((lib) => ({
     lib,
     worker: new lib.PDFWorker({ port: new Worker(workerUrl, { type: 'module' }) }),

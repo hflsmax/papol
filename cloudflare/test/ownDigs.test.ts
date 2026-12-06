@@ -18,7 +18,7 @@ describe("a dig of one's own", () => {
 
     expect(await ok("GET", `/api/papers/${name}/digs`, { headers: ada.headers })).toEqual({ digs: {}, paper_digs: null });
     const empty = await ok("GET", `/api/digs?subject=annotation:${anchor.uuid}`, { headers: ada.headers });
-    expect(empty).toMatchObject({ mine: null, digs: [], project: null, subject: { kind: "annotation", annotation_kind: "anchor", page: 3, down: 0.75, label: "An anchor on page 3" } });
+    expect(empty).toMatchObject({ mine: null, digs: [], project: null, subject: { kind: "annotation", annotation_kind: "anchor", page: 3, down: 0.75, label: "On page 3" } });
 
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Lemma 2 again" } });
     expect(dig).toMatchObject({ project: null, is_mine: true, text: "Lemma 2 again", posts: [], subject: { annotation_uuid: anchor.uuid } });

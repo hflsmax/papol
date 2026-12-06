@@ -316,7 +316,14 @@ ${commonStyles}
   .app:has(.nook-desk) .way a.way-from { flex: 1; width: auto; padding-left: var(--space-3); }
   .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
-  .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-1)); }
+  /* The first face stands on the title's left edge: a seat is 44px wide
+     round a 28px face. */
+  .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-2)); }
+  /* A project's bar ends in its people, and the tabs follow as near as
+     the list follows the tabs. */
+  .app:has(.project-page) .way-bar { margin-bottom: var(--space-3); }
+  .project-head .project-tabs, .project-head > .project-tabs-row > .project-mark-all { margin-top: 0; }
+  #way-slot > .project-title-row { gap: var(--space-1); }
 }
 
 /* About, Learn and the Mac app, for a member: at the foot of the page.
@@ -4959,6 +4966,9 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
   /* A board's name keeps its badge beside it; the pair takes the row. */
   .detail-title-row .board-jacket-heading { flex-basis: 100%; }
   .detail-title-row .board-jacket-heading h2 { flex-basis: auto; }
+  /* In a project its only tool is the bin, which stays beside the name. */
+  .project-boards-view .detail-title-row { flex-wrap: nowrap; align-items: flex-start; }
+  .project-boards-view .detail-title-row .board-jacket-heading { flex: 1 1 0; }
 
   .panel {
     padding: 16px;
@@ -5329,6 +5339,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-field + .project-manage-field { margin-top: var(--space-2); }
 .project-manage-label { color: var(--ink-soft); }
 .project-manage-input { width: 100%; box-sizing: border-box; padding: var(--space-1) var(--space-2); }
+/* The description is read whole: its box is as tall as its words. */
+.project-manage-field.is-long { align-items: start; }
+.project-manage-field.is-long > .project-manage-label, .project-manage-field.is-long > .project-manage-kept { padding-top: var(--space-2); }
+textarea.project-manage-input { display: block; min-height: 0; resize: none; field-sizing: content; line-height: 1.4; }
 .project-manage-value { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .project-manage-none, .project-manage-note { color: var(--ink-faint); }
 .project-manage-note { margin: var(--space-3) 0 0; font-size: var(--fs-xs); }
@@ -5353,6 +5367,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
+.project-manage-danger .project-manage-row { padding-top: 0; }
 @media (max-width: 640px) {
   .project-manage-section { padding: var(--space-3) var(--space-4); }
   .project-manage-field { grid-template-columns: minmax(0, 1fr) auto; }
@@ -5363,9 +5378,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
   .project-tab { padding: 5px var(--space-2); }
   .project-manage .project-person { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
   .project-manage .project-person-name, .project-manage .project-person-actions button { white-space: nowrap; }
-  /* An ask's two answers, under its name and in line with it. */
+  /* An ask's two answers, under its name and in line with it: past the
+     face (22px) and the row's own gap. */
   .project-manage .project-ask { row-gap: var(--space-1); padding-bottom: var(--space-2); }
-  .project-manage .project-ask .project-person-actions { flex-basis: 100%; gap: var(--space-2); margin-left: calc(var(--space-6) + var(--space-2)); }
+  .project-manage .project-ask .project-person-actions { flex-basis: 100%; gap: var(--space-2); margin-left: calc(22px + var(--space-2)); }
 }
 [data-shell='desktop'] .project-desk { margin-top: 0; }
 /* The desk's three views: quiet words, the one shown on a soft pill. */
@@ -5409,6 +5425,9 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
    or when open, where it takes the pane's white; news is the dot. */
 .project-rows { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .project-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 170px 96px; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-lg); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+/* A paper's row says what the paper is; who added it and when is in its
+   brief, so the row has no column for it. */
+.project-paper { grid-template-columns: minmax(0, 1fr) 190px 96px; }
 .project-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .project-row-text { min-width: 0; }
 .project-row .project-card-title { display: block; font-size: var(--fs-base); -webkit-line-clamp: unset; }
@@ -5429,6 +5448,22 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-paper-tag { justify-content: center; height: 22px; padding: 0 7px; border: 1px solid var(--accent-line); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font: 500 var(--fs-2xs) var(--font-ui); }
 .project-tag-edit { justify-content: center; height: 22px; min-height: 0; padding: 0 5px; border: 0; background: transparent; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-2xs) var(--font-ui); }
 .project-tag-edit:hover:not(:disabled), .project-tag-edit:focus-visible { border: 0; background: transparent; color: var(--accent); }
+/* A paper's tags are words on a line, not chips, in its row and in its
+   brief. In the brief each can be taken off: its cross turns red with the
+   word when the pointer or the keys are on it. */
+:is(.project-row, .paper-brief-tags) .project-paper-tag-list { gap: 2px var(--space-2); }
+.project-row .project-paper-tag-list { margin-top: 2px; }
+:is(.project-row, .paper-brief-tags) .project-paper-tag { height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.paper-brief-tags button.project-paper-tag.is-removable:hover:not(:disabled), .paper-brief-tags button.project-paper-tag.is-removable:focus-visible { border: 0; background: none; color: var(--red); }
+.paper-brief-tags button.project-paper-tag.is-removable:hover .project-paper-tag-remove, .paper-brief-tags button.project-paper-tag.is-removable:focus-visible .project-paper-tag-remove { color: var(--red); }
+.paper-brief-tags button.project-paper-tag.is-removable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.paper-brief-tags .project-paper-tags { gap: 4px var(--space-2); }
+/* The cross that takes a tag off is a small disc of its own, so it reads
+   as something to press and not as part of the word. */
+.project-paper-tag .project-paper-tag-remove { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--paper-sunken); }
+.project-paper-tag-remove svg { display: block; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-soft); }
+.paper-brief-tags button.project-paper-tag.is-removable:hover .project-paper-tag-remove, .paper-brief-tags button.project-paper-tag.is-removable:focus-visible .project-paper-tag-remove { background: var(--red-soft); }
 button.project-paper-tag.is-removable { gap: 4px; box-shadow: none; }
 .project-paper-tag-label, .project-paper-tag-remove { display: inline-block; line-height: inherit; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-faint); }
@@ -5448,7 +5483,7 @@ button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper
 .project-tag-error { flex-basis: 100%; color: var(--red); font: var(--fs-2xs) var(--font-ui); }
 .paper-brief-tags .project-paper-tags { margin-top: var(--space-1); }
 @container (max-width: 1099px) {
-  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: 2px; column-gap: var(--space-3); }
+  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: var(--space-1); column-gap: var(--space-3); }
   /* The facts share one line and one left edge whatever a row lacks. */
   .project-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); grid-area: facts; font-size: var(--fs-xs); }
   .project-row-text { grid-area: text; }
@@ -5458,6 +5493,9 @@ button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper
 }
 @container (max-width: 559px) {
   .project-row-cite { display: none; }
+  /* Its only fact hidden, a paper's row keeps no line for facts. */
+  .project-paper { row-gap: 0; }
+  .project-paper .project-row-facts { display: none; }
 }
 .project-paper { cursor: pointer; }
 .project-card-kind { display: inline-flex; align-items: center; color: var(--ink-faint); font: 650 var(--fs-2xs) var(--font-ui); letter-spacing: .045em; text-transform: uppercase; }
@@ -5511,7 +5549,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
    row on a wide window, under it on a narrow one. */
 .project-talk-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Wide: the list stays put and the dig opens beside it. */
-.project-talk.is-wide { display: grid; grid-template-columns: minmax(360px, 460px) minmax(420px, 1fr); column-gap: var(--space-6); align-items: start; }
+.project-talk.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); column-gap: var(--space-6); align-items: start; }
 /* Bands by phase, parted by space: digging first and unheaded, then a
    quiet heading with its count for each of the others. */
 .project-talk-bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
@@ -5561,7 +5599,7 @@ ${talkStyles}
 
 /* The Papers tab: the list, and the picked paper's brief beside it on a
    wide window, laid out as the Digs tab lays out a dig. */
-.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'filters filters' 'list panel'; column-gap: var(--space-6); align-items: start; }
+.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'filters panel' 'list panel'; grid-template-rows: auto 1fr; column-gap: var(--space-6); align-items: start; }
 .project-papers-view.is-wide > .project-tag-filters { grid-area: filters; }
 .project-papers-view.is-wide > .project-papers-list { grid-area: list; }
 .project-papers-view.is-wide > .project-papers-panel { grid-area: panel; }
@@ -5581,16 +5619,15 @@ ${talkStyles}
 .project-boards-view.is-wide > .project-boards { grid-area: list; }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3) var(--space-5); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
+.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
 
 /* The open row and what it opens are the only raised white surfaces on
-   the page, alike in tone, corners and shadow, so the eye pairs them; the
-   row alone carries the mark that it is the open one. Under a row on a
+   the page, alike in tone, corners and shadow, so the eye pairs them, and
+   that pairing is the whole mark that the row is the open one. Under a row on a
    narrow window the two are one card. */
 .project-row.is-selected, .project-talk .project-talk-item.is-selected, .project-papers-panel, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
 .project-row.is-selected, .project-row.is-selected:hover, .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-papers-view.is-wide > .project-papers-panel, .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
 .project-row.is-selected, .project-talk-item.is-selected { position: relative; }
-.project-row.is-selected::before, .project-talk-item.is-selected::before { content: ''; position: absolute; top: var(--space-3); bottom: var(--space-3); left: 4px; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .project-papers-view:not(.is-wide) .project-row.is-selected, .project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
 
 
@@ -5605,28 +5642,61 @@ ${talkStyles}
 /* Every action is a button of one size; Read alone is filled. */
 .paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Take out is a bin alone, as a jacket's is: a square as tall as Read,
+   named by its label and its tip. The bin (ActionGlyph's trash) is cut out
+   of the button's own ink, in a layer the size of the button: the words
+   before it leave the button at a fraction of a pixel, and a glyph laid
+   out as a box of its own is rounded to a pixel apart from the border
+   around it, which sets it a pixel off the middle. */
+.paper-brief-actions .paper-brief-take-out { position: relative; width: 32px; padding: 0; color: var(--ink); }
+.paper-brief-actions .paper-brief-take-out::before { content: ''; position: absolute; inset: -1px; background: currentColor; -webkit-mask: var(--bin) center / 18px 18px no-repeat; mask: var(--bin) center / 18px 18px no-repeat; --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3Cpath d='M10.5 11v5M13.5 11v5'/%3E%3C/svg%3E"); }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
-/* The paper's digs, each on a sheet of its own: parted by space and tone,
-   everything in a sheet on one left edge, the posts a step in from the dig. */
-.paper-brief-digs { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
-.paper-brief-dig { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--paper-sunken); }
+/* The paper's digs, parted by space: everything in a dig on one left edge,
+   the posts a step in from the dig. */
+.paper-brief-digs { display: grid; gap: var(--space-3); }
+/* A dig stands flat on the brief, as on the paper's jacket: its posts a
+   step in are what holds it together, and the room between digs what
+   tells one from the next. */
+.paper-brief-dig { padding: 0; }
 .paper-brief-dig .talk-post:first-child .talk-post-body { font-size: var(--fs-md); line-height: 1.45; }
-/* Yours, not yet written: no sheet, just your face and a line to write in. */
-.paper-brief-dig.is-yours { padding: 0 var(--space-3); background: none; }
+/* Yours, not yet written: your face and a line to write in. */
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
 /* Your face in the column of the owners' faces below, the line where
    their post boxes start. */
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 18px; height: 18px; margin-top: 5px; font-size: 9px; }
-/* The digs made inside the paper, in reading order. Each sheet opens with
-   its place: an anchor, or the ink or clip, and its page. The place is
-   the way into the paper there, with the dig open beside it. */
-.paper-brief-inside { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
-.paper-brief-place { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--paper-sunken); }
-.paper-brief-place .paper-brief-dig { padding: 0; background: none; }
-.paper-brief-place-link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: var(--space-1); color: var(--ink-soft); font: italic var(--fs-sm)/1.4 var(--font-serif); text-decoration: none; }
-.paper-brief-place-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+/* The digs made inside the paper, in reading order. Each says its place
+   on its first line, after who and when: an anchor, or the ink or clip,
+   and its page. The place is the way into the paper there, with the dig
+   open beside it. */
+.paper-brief-inside { display: grid; gap: var(--space-3); }
+/* Reply stands evenly between its dig's last words and the dig after it:
+   as much space over the word as under it. So nothing but its own margin
+   is left under the last words, and the word's line is no taller than the
+   word. */
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 10px; }
+.project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: var(--space-2); }
+/* A place without a page is said by its name, cut where the line runs out. */
+:is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
+/* The line never asks for more width than the sheet has. A page is said
+   whole; where the line is short, a long name is cut, then a place said
+   by its name. */
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head { contain: inline-size; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-post-head > time, .friend-dig-focus.is-page { flex: none; }
+/* A phone's line has no room to say a dig is on the whole paper; there
+   the digs at places say theirs and the rest are understood. */
+@media (max-width: 640px) {
+  .paper-brief-dig .friend-dig-focus:has(.friend-dig-focus-what) { display: none; }
+  :is(.paper-brief-dig, .project-talk-panel) .talk-post-head { gap: 6px; }
+  /* The row's dots keep as much after them as the closer row leaves before. */
+  :is(.paper-brief-dig, .project-talk-panel) .talk-post-head .friend-dig-focus::before { margin-right: 2px; }
+  :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-post-head .dig-phase-word::before { margin-right: 0; }
+}
+.paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
 
 /* In the Mac app a project's pages keep their header in the window's
@@ -6236,6 +6306,17 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-origin .thread-jacket-paper { margin-top: var(--space-2); }
 .thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
 .thread-jacket-origin:last-child { margin-bottom: 0; }
+/* What a dig on a clip or on ink is written about: that piece of the page,
+   set under the line that says who wrote it as a thread sets the passage
+   it started from, on the same gold rule. It is paper, so it stays white
+   at night as the pages in the pictures do. Its own width is no part of
+   what its column asks for, so a wide piece on a phone is made to fit and
+   never widens the page. */
+.dig-shown { contain: inline-size; margin: var(--space-2) 0 var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.dig-shown-piece { display: block; box-sizing: border-box; max-width: 100%; max-height: 28rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.dig-shown-piece canvas { display: block; width: 100%; height: auto; }
+.dig-shown-piece:hover { border-color: var(--accent); }
+.dig-shown-piece:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
@@ -6285,6 +6366,8 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
    posts, both stepped in so they read as under the dig. */
 .friend-dig-focus { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
 .friend-dig-focus::before { content: '·'; margin-right: 2px; color: var(--ink-faint); }
+/* On a dig's first line the dot has the row's 8px on each side of it. */
+.talk-post-head .friend-dig-focus::before { margin-right: 4px; }
 a.friend-dig-focus-on { color: var(--accent); font-weight: 600; text-decoration: none; }
 a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset: 2px; }
 .friend-dig-focus-what { color: var(--ink-faint); }

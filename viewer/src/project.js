@@ -91,8 +91,7 @@ export function marginLinesOf({ paper, paperDigs, digs, anchors = [], ink = [], 
   for (const [kind, a] of all) {
     const pin = digs?.[a.uuid] ?? (a.uuid === writing ? {} : null);
     if (!pin || !a.page) continue;
-    const label = kind === 'anchor' ? `An anchor on page ${a.page}`
-      : kind === 'ink' ? `Ink on page ${a.page}` : `A clip on page ${a.page}`;
+    const label = `On page ${a.page}`;
     lines.push({ key: a.uuid, annotation: a.uuid, kind, subject: `annotation:${a.uuid}`, label, page: a.page, down: annotationDown(a), pin });
   }
   return lines.sort((x, y) => x.page - y.page || x.down - y.down);

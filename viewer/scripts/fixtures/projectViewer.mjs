@@ -82,7 +82,7 @@ const digPosts = [
 ];
 const digSubject = {
   key: `annotation:${id(7)}`, kind: 'annotation', annotation_uuid: id(7), paper_sha256: PAPER, paper_title: paper.title,
-  annotation_kind: 'anchor', page: 1, user_uuid: ANA, by: 'Ana Reyes', label: 'An anchor on page 1',
+  annotation_kind: 'anchor', page: 1, user_uuid: ANA, by: 'Ana Reyes', label: 'On page 1',
 };
 const dig = {
   uuid: DIG, created_at: hoursAgo(20), updated_at: hoursAgo(3), project: { uuid: PROJECT, name: 'Adaptive optics control' },
@@ -92,7 +92,7 @@ const dig = {
 const INK_DIG = 'e1b2c3d4-0000-4000-8000-000000000051';
 const inkDig = {
   uuid: INK_DIG, created_at: hoursAgo(6), updated_at: hoursAgo(2), project: dig.project,
-  subject: { key: `annotation:${id(8)}`, kind: 'annotation', annotation_uuid: id(8), paper_sha256: PAPER, paper_title: paper.title, annotation_kind: 'ink', page: 1, user_uuid: BEN, by: 'Ben Hall', label: 'Ink on page 1' },
+  subject: { key: `annotation:${id(8)}`, kind: 'annotation', annotation_uuid: id(8), paper_sha256: PAPER, paper_title: paper.title, annotation_kind: 'ink', page: 1, user_uuid: BEN, by: 'Ben Hall', label: 'On page 1' },
   owner: ben, is_mine: false, phase: 'digging', text: '3.5 days on eight GPUs is the number to beat for our budget.', can_moderate: true,
   posts: [{ uuid: 'f0000000-0000-4000-8000-000000000013', user: me, body: 'We have two. Call it a week.', created_at: hoursAgo(2), edited_at: null, is_mine: true }],
 };
@@ -119,8 +119,8 @@ const annotationSubject = (a, label) => ({
   annotation_kind: a.kind, page: a.page, user_uuid: ME, by: me.display_name, label,
 });
 const personalDigs = [
-  personal(60, annotationSubject(mine[2], 'An anchor on page 1'), 'The whole argument in one sentence: attention alone, no recurrence, and it trains faster.', daysAgo(2)),
-  personal(61, annotationSubject(mine[0], 'Ink on page 1'), 'Check this against the timing we measured on the bench.', daysAgo(2)),
+  personal(60, annotationSubject(mine[2], 'On page 1'), 'The whole argument in one sentence: attention alone, no recurrence, and it trains faster.', daysAgo(2)),
+  personal(61, annotationSubject(mine[0], 'On page 1'), 'Check this against the timing we measured on the bench.', daysAgo(2)),
   personal(62, paperSubject, 'Read for the loop redesign. Section 3.2 is the part that matters.', daysAgo(3)),
 ];
 const each = (d, isNew = false) => ({ uuid: d.uuid, owner: d.owner, created_at: d.created_at, is_new: isNew });
@@ -179,13 +179,13 @@ function answer(method, path, search) {
     };
   }
   // A dig written with no project on comes back as the reader's own.
-  if (path === '/digs' && method === 'POST') return personal(70, annotationSubject({ uuid: id(90), kind: 'anchor', page: 1 }, 'An anchor on page 1'), 'Written in the margin.', daysAgo(0));
+  if (path === '/digs' && method === 'POST') return personal(70, annotationSubject({ uuid: id(90), kind: 'anchor', page: 1 }, 'On page 1'), 'Written in the margin.', daysAgo(0));
   if (path === '/digs' && method === 'GET') {
     const key = search.get('subject');
     const on = personalDigs.filter((d) => d.subject.key === key);
     const [, uuid] = key.split(':');
     const about = mine.find((a) => a.uuid === uuid) ?? { uuid: id(90), kind: 'anchor', page: 1 };
-    const subject = on[0]?.subject ?? (key.startsWith('paper:') ? paperSubject : annotationSubject(about, about.kind === 'ink' ? `Ink on page ${about.page}` : `An anchor on page ${about.page}`));
+    const subject = on[0]?.subject ?? (key.startsWith('paper:') ? paperSubject : annotationSubject(about, about.kind === 'ink' ? `On page ${about.page}` : `On page ${about.page}`));
     return { mine: on[0]?.uuid ?? null, digs: on.map(({ posts, ...d }) => ({ ...d, post_count: posts.length })), project: null, subject };
   }
   if (path === `/papers/${PAPER.slice(0, 32)}/annotations`) {
@@ -228,7 +228,7 @@ function answer(method, path, search) {
     if (on.length) return { mine: null, digs: on.map(({ posts, ...d }) => ({ ...d, post_count: posts.length })), project: dig.project, subject: on[0].subject };
     const [, uuid] = key.split(':');
     const about = [...mine, ...theirs].find((a) => a.uuid === uuid);
-    const label = about?.kind === 'ink' ? `Ink on page ${about.page}` : `An anchor on page ${about?.page}`;
+    const label = about?.kind === 'ink' ? `On page ${about.page}` : `On page ${about?.page}`;
     return { mine: null, digs: [], project: dig.project, subject: { key, kind: 'annotation', annotation_uuid: uuid, paper_sha256: PAPER, page: about?.page, annotation_kind: about?.kind, by: about?.user.display_name, label } };
   }
   // A post comes back in its dig, as the reader wrote it (the words stand in).

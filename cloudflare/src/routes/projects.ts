@@ -10,6 +10,7 @@
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { uploadUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { annotationOut } from "../papers/detail";
 import { membersCopies } from "../papers/list";
@@ -188,7 +189,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   const [members, entries, held, boards, placed, latestCards, tagRows, tagLinks, digRows] = (await env.DB.batch<Row>([
     membersStatement(env, [project.uuid]),
     statement(env.DB,
-      `SELECT pp.paper_sha256, pp.added_by, pp.added_at, p.title, p.authors, p.journal, p.year, p.doi,
+      `SELECT pp.paper_sha256, pp.added_by, pp.added_at, p.title, p.authors, p.journal, p.year, p.doi, p.file_path,
               coalesce(r.seen_at, ?) AS read_at,
               u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
        FROM project_papers pp JOIN papers p ON p.sha256 = pp.paper_sha256 JOIN users u ON u.uuid = pp.added_by
@@ -271,6 +272,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     digs,
     papers: entries.map((e) => ({
       sha256: e.paper_sha256, title: e.title, authors: e.authors, journal: e.journal, year: e.year, doi: e.doi,
+      file_path: e.file_path, file_url: uploadUrl(env, e.file_path as string),
       added_by: userPublic({ ...e, uuid: e.added_by }), added_at: e.added_at,
       is_new: e.added_by !== me.uuid && (e.added_at as string) > (e.read_at as string), news_through: e.added_at,
       in_my_nook: mine.has(e.paper_sha256 as string),
@@ -351,6 +353,8 @@ export const SUBJECT_COLUMNS = `p.title AS paper_title,
   bi.kind AS card_kind, bi.content AS card_content, bi.excerpt_text AS card_excerpt, bi.original_filename AS card_file,
   bi.board_uuid AS card_board, b.name AS board_name,
   an.kind AS annotation_kind, an.page AS annotation_page, an.body AS annotation_body,
+  (SELECT json_group_array(json(ag.body)) FROM annotations ag WHERE an.kind = 'ink' AND an.group_uuid IS NOT NULL AND ag.group_uuid = an.group_uuid
+    AND ag.user_uuid = an.user_uuid AND ag.paper_sha256 = an.paper_sha256 AND ag.page = an.page AND ag.kind = 'ink' AND ag.deleted_at IS NULL) AS annotation_group,
   an.user_uuid AS annotation_user, au.display_name AS annotation_by`;
 export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256
   LEFT JOIN board_items bi ON bi.uuid = d.board_item_uuid
@@ -429,7 +433,7 @@ export function subjectOut(d: Row) {
   if (base.kind === "annotation") {
     return {
       ...base, annotation_uuid: d.annotation_uuid, paper_sha256: d.paper_sha256, paper_title: d.paper_title,
-      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
+      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
       label: annotationLabel(d),
     };
   }
@@ -454,14 +458,45 @@ export function annotationDown(d: Row): number | null {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
-// An annotation named in a line, by what it is and where: what was
-// written there is the dig itself.
+// The piece of its page a clip or ink covers, for the page to be shown
+// beside what was written on it: a box in screen-space fractions (y down),
+// on the page it is cut from. Ink brings its strokes too, every one painted
+// with it in one sweep (its group), unless they are too many points to send
+// with a list of digs. An anchor is a point, and covers nothing.
+const SHOWN_INK_POINTS = 600;
+export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number }[] } | null {
+  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
+  const read = (text: unknown): unknown => { try { return JSON.parse(String(text ?? "null")); } catch { return null; } };
+  const body = (read(d.annotation_body) ?? {}) as Body;
+  const page = Number(body.source?.page ?? d.annotation_page);
+  if (!Number.isInteger(page) || page < 1) return null;
+  const round = (n: number) => Math.round(n * 10000) / 10000;
+  if (d.annotation_kind === "clip") {
+    const { x, y, w, h } = body.source ?? {};
+    if (![x, y, w, h].every((n) => typeof n === "number" && Number.isFinite(n)) || !(w! > 0) || !(h! > 0)) return null;
+    return { page, x: round(x!), y: round(y!), w: round(w!), h: round(h!) };
+  }
+  if (d.annotation_kind !== "ink") return null;
+  const group = read(d.annotation_group);
+  const strokes = ((Array.isArray(group) && group.length ? group : [body]) as Body[]).map((stroke) => ({
+    points: (stroke?.points ?? []).map((p) => [Number(p.x), 1 - Number(p.y)]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)).map(([x, y]) => [round(x), round(y)]),
+    color: typeof stroke?.color === "string" ? stroke.color : "#b3923d",
+    width: typeof stroke?.width === "number" ? stroke.width : 0.004,
+    opacity: typeof stroke?.opacity === "number" ? stroke.opacity : 1,
+  })).filter((stroke) => stroke.points.length);
+  if (!strokes.length) return null;
+  const half = Math.max(...strokes.map((stroke) => stroke.width)) / 2;
+  const xs = strokes.flatMap((stroke) => stroke.points.map((p) => p[0])), ys = strokes.flatMap((stroke) => stroke.points.map((p) => p[1]));
+  const left = Math.max(0, Math.min(...xs) - half), top = Math.max(0, Math.min(...ys) - half);
+  const right = Math.min(1, Math.max(...xs) + half), bottom = Math.min(1, Math.max(...ys) + half);
+  const box = { page, x: round(left), y: round(top), w: round(right - left), h: round(bottom - top) };
+  return xs.length > SHOWN_INK_POINTS ? box : { ...box, ink: strokes };
+}
+
+// An annotation named in a line by where it is, whatever its kind: what
+// was written there is the dig itself.
 function annotationLabel(d: Row): string {
-  const where = d.annotation_page ? ` on page ${d.annotation_page}` : "";
-  if (d.annotation_kind === "ink") return `Ink${where}`;
-  if (d.annotation_kind === "clip") return `A clip${where}`;
-  if (d.annotation_kind === "anchor") return `An anchor${where}`;
-  return "An annotation";
+  return d.annotation_page ? `On page ${d.annotation_page}` : "An annotation";
 }
 
 function touched(env: Env, project: Project): D1PreparedStatement {
