@@ -1084,7 +1084,6 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
-                  <span className="project-card-added">{paper.added_by && <>{isMe(paper.added_by) ? 'You' : firstName(paper.added_by)} added · {when(paper.added_at)}</>}</span>
                 </span>
                 <span className="project-row-end">
                   {(paper.is_new || hasNews((subject) => subject.paper_sha256 === paper.sha256 && !(selected && subject.kind === 'paper'))) && <NewsDot />}

@@ -5425,6 +5425,9 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    or when open, where it takes the pane's white; news is the dot. */
 .project-rows { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .project-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 170px 96px; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-lg); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+/* A paper's row says what the paper is; who added it and when is in its
+   brief, so the row has no column for it. */
+.project-paper { grid-template-columns: minmax(0, 1fr) 190px 96px; }
 .project-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .project-row-text { min-width: 0; }
 .project-row .project-card-title { display: block; font-size: var(--fs-base); -webkit-line-clamp: unset; }
@@ -5478,6 +5481,9 @@ button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper
 }
 @container (max-width: 559px) {
   .project-row-cite { display: none; }
+  /* Its only fact hidden, a paper's row keeps no line for facts. */
+  .project-paper { row-gap: 0; }
+  .project-paper .project-row-facts { display: none; }
 }
 .project-paper { cursor: pointer; }
 .project-card-kind { display: inline-flex; align-items: center; color: var(--ink-faint); font: 650 var(--fs-2xs) var(--font-ui); letter-spacing: .045em; text-transform: uppercase; }
@@ -5604,13 +5610,12 @@ ${talkStyles}
 .project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
 
 /* The open row and what it opens are the only raised white surfaces on
-   the page, alike in tone, corners and shadow, so the eye pairs them; the
-   row alone carries the mark that it is the open one. Under a row on a
+   the page, alike in tone, corners and shadow, so the eye pairs them, and
+   that pairing is the whole mark that the row is the open one. Under a row on a
    narrow window the two are one card. */
 .project-row.is-selected, .project-talk .project-talk-item.is-selected, .project-papers-panel, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
 .project-row.is-selected, .project-row.is-selected:hover, .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-papers-view.is-wide > .project-papers-panel, .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
 .project-row.is-selected, .project-talk-item.is-selected { position: relative; }
-.project-row.is-selected::before, .project-talk-item.is-selected::before { content: ''; position: absolute; top: var(--space-3); bottom: var(--space-3); left: 4px; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .project-papers-view:not(.is-wide) .project-row.is-selected, .project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
 
 
