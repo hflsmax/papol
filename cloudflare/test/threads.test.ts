@@ -244,9 +244,11 @@ describe("threads in the Lounge", () => {
     // Ada starts a thread and names Grace. Alan is asked for too, but the words do not name him.
     const made = await (await start(ada, { words: "What do you make of this, @Grace Hopper?", mentions: [grace.uuid, alan.uuid, kay.uuid] })).json() as Record<string, any>;
     expect(made.mentions).toEqual([{ uuid: grace.uuid, name: "Grace Hopper" }]);
-    expect(await noticed(grace)).toEqual([{ content: "Ada mentioned you in a thread.", kind: "mention", link: `/thread/${made.uuid}`, actor_uuid: ada.uuid }]);
+    // The Lounge marks the thread for her, opened yet or not, so her inbox does not say it too.
+    expect(await noticed(grace)).toEqual([]);
+    expect(((await ok("GET", "/api/room", { headers: grace.headers })).rows as any[]).filter((r) => r.is_new).map((r) => r.key)).toEqual([`thread:${made.uuid}`]);
     expect(await noticed(alan)).toEqual([]);
-    // And by email, as it happens unless she chose otherwise.
+    // She is told by email, as it happens unless she chose otherwise.
     expect((await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.subject === "Ada mentioned you on Papol").map((m) => m.to)).toEqual(["grace@example.test"]);
 
     // Whoever reads the thread is told whom they can name in it: their friends who see it.
@@ -258,31 +260,32 @@ describe("threads in the Lounge", () => {
     expect(replied.replies[0].mentions).toEqual([{ uuid: ada.uuid, name: "Ada" }]);
     expect(await noticed(kay)).toEqual([]);
     expect(await noticed(alan)).toEqual([]);
-    expect(await noticed(ada)).toHaveLength(1);
+    expect(await noticed(ada)).toEqual([]);
+    expect(await count("thread_mentions", "user_uuid = ?", ada.uuid)).toBe(1);
 
-    // A reply is news to the others in the thread: its starter and whoever replied, each by a line and an email.
-    // Whoever the reply names was told of that instead, and whoever only reads the thread is not told.
+    // A reply is news to the others in the thread: its starter and whoever replied, each by the Lounge's mark and
+    // an email, and never a line in the inbox. Whoever the reply names was told of that instead, and whoever only
+    // reads the thread is not told.
     const replyNews = async (who: Account) => (await env.DB.prepare("SELECT content, link FROM notifications WHERE user_uuid = ? AND kind = 'thread_reply' ORDER BY created_at, uuid").bind(who.uuid).all()).results;
     const mailedTo = async (subject: string) => (await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.subject === subject).map((m) => m.to);
     expect(await replyNews(ada)).toEqual([]);
     await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: alan.headers, json: { body: "Agreed." } });
-    expect(await replyNews(ada)).toEqual([{ content: "Alan replied in your thread.", link: `/thread/${made.uuid}` }]);
     expect(await mailedTo("Alan replied in your thread on Papol")).toEqual(["ada@example.test"]);
     // Grace replied in it, but is no friend of Alan's... she still sees the thread, which is Ada's.
-    expect(await replyNews(grace)).toEqual([{ content: "Alan replied in a thread you replied in.", link: `/thread/${made.uuid}` }]);
-    expect(await replyNews(alan)).toEqual([]);
-    // Chosen never, the line still comes and no email does.
+    expect(await mailedTo("Alan replied in a thread you replied in on Papol")).toEqual(["grace@example.test"]);
+    for (const who of [ada, grace, alan]) expect(await replyNews(who)).toEqual([]);
+    // Chosen never, no email comes.
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { thread_activity: "never" } } });
     await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: ada.headers, json: { body: "Then it is settled." } });
-    expect(await replyNews(grace)).toHaveLength(2);
     expect(await mailedTo("Ada replied in a thread you replied in on Papol")).toEqual(["alan@example.test"]);
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { thread_activity: "now" } } });
 
-    // Reworded with the name still there, nobody is told again; a name added tells the one added.
+    // Reworded with the name still there, nobody is told again; a name added tells the one added, in the
+    // inbox, since words reworded are no news in the Lounge.
     const reworded = await ok("PUT", `/api/threads/${made.uuid}`, { headers: ada.headers, json: { words: "@Grace Hopper and @Alan: what do you make of this?", mentions: [grace.uuid, alan.uuid] } });
     expect(reworded.mentions).toEqual([{ uuid: grace.uuid, name: "Grace Hopper" }, { uuid: alan.uuid, name: "Alan" }]);
-    expect(await noticed(grace)).toHaveLength(1);
-    expect(await noticed(alan)).toHaveLength(1);
+    expect(await noticed(grace)).toEqual([]);
+    expect(await noticed(alan)).toEqual([{ content: "Ada mentioned you in a thread.", kind: "mention", link: `/thread/${made.uuid}`, actor_uuid: ada.uuid }]);
     // A name taken out of the words is a mention taken back.
     expect((await ok("PUT", `/api/threads/${made.uuid}`, { headers: ada.headers, json: { words: "@Alan: what do you make of this?" } })).mentions).toEqual([{ uuid: alan.uuid, name: "Alan" }]);
     const reply = replied.replies[0].uuid;

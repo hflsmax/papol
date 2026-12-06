@@ -27,7 +27,7 @@ import { rowSnapshot } from "./rows";
 import { NEW_COPY_VISIBILITY } from "../papers/visibility";
 import { forgetDig, writeDig, writePaper, writeSynced } from "./write";
 import { holdPaper } from "../papers/detail";
-import { tellKeepers, type Dig } from "../routes/digs";
+import { type Dig } from "../routes/digs";
 import { dropUnnamedFiles } from "../routes/threads";
 import limits from "../../../config/app_limits.json";
 
@@ -686,13 +686,11 @@ export async function push({ request, env }: RouteContext): Promise<Response> {
     throw error;
   }
   // What digging a paper comes to, as on the website (routes/digs.ts): a
-  // paper not in the writer's nook is held for them, and the friends who
-  // keep it are told. The push is in whatever happens here, and a replay
+  // paper not in the writer's nook is held for them. The push is in whatever happens here, and a replay
   // answers from the stored reply, so a failure is not the push's.
   try {
     for (const dig of dug) {
       if (dig.paper_sha256) await holdPaper(env.DB, user, dig.paper_sha256);
-      await tellKeepers(env, dig, user, at);
     }
     await dropUnnamedFiles(env, orphaned);
   } catch (error) {

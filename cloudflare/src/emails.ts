@@ -44,9 +44,10 @@ const CHOSEN = {
   // What friends did in the Lounge since the last (jobs/lounge.ts). Made
   // on a schedule, not by something happening: there is no "now".
   lounge_activity: { choices: ["daily", "weekly", "never"], preset: "daily", admins: false },
-  // Talk the reader is in: someone replied in a thread they started or
-  // replied in, or named them in one (routes/threads.ts), or posted in a
-  // dig they wrote or posted in (routes/digs.ts).
+  // Talk the reader is in: someone replied in a thread they started,
+  // replied in or set an emoji in, or named them in one
+  // (routes/threads.ts), or posted in a dig they wrote, posted in or set
+  // an emoji in (routes/digs.ts).
   thread_activity: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new replies and mentions in threads you’re part of` },
   feedback_report: { choices: EVERY, preset: "now", admins: true, many: (count) => `${count} new feedback reports for Papol` },
 } satisfies Record<string, Choice>;

@@ -37,7 +37,7 @@ import { copyOf, holdPaper, paperOr404 } from "../papers/detail";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
 import { blobKey, boardFileKey, stored } from "../files";
-import { friendSees, friendsOf, loungeMarks, notice, userLiteral } from "./friends";
+import { friendSees, friendsOf, notice, userLiteral } from "./friends";
 import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
 import { forgetDig, writeDig } from "../sync/write";
@@ -161,10 +161,10 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
 
 // Whether a post just made in this dig is a line the Lounge marks for
 // this user (room.ts): a dig on a paper, outside a project, that is
-// theirs or a friend's they can read, once they have opened the Lounge.
-// What the Lounge marks is not said in the inbox too.
+// theirs or a friend's they can read. What the Lounge marks is not said
+// in the inbox too.
 async function inLounge(env: Env, dig: Dig, them: User): Promise<boolean> {
-  if (!loungeMarks(them) || dig.project_uuid || !dig.paper_sha256) return false;
+  if (dig.project_uuid || !dig.paper_sha256) return false;
   if (!(await one(env.DB, "SELECT 1 FROM papers WHERE sha256 = ? AND deleted_at IS NULL", dig.paper_sha256))) return false;
   return dig.user_uuid === them.uuid || Boolean(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(them.uuid))}`, dig.uuid));
 }
@@ -244,26 +244,6 @@ const OWN: Member = { seen_at: "9999" } as Member;
 // Where a line about a dig leads: the paper's jacket, at that dig
 // (PaperJacket.jsx scrolls to it).
 export const digLink = (dig: Dig) => `/paper/${String(dig.paper_sha256).slice(0, 32)}#dig-${dig.uuid}`;
-
-// A dig of one's own on a paper is news to the friends who keep that
-// paper on a shelf of their nook, while they can read it (friendSees).
-// The Lounge marks it for them, and its email says it too
-// (jobs/lounge.ts), so it has no line in the inbox; only a keeper who
-// has never opened the Lounge, where nothing is marked yet, has the line
-// there (loungeMarks). A paper only read or written on, under Passing,
-// is not kept and its reader is not told.
-export async function tellKeepers(env: Env, dig: Dig, me: User, at: string): Promise<void> {
-  if (!dig.paper_sha256) return;
-  const everyKeeper = await all<User>(env.DB,
-    `SELECT u.* FROM users u WHERE u.deleted_at IS NULL AND u.uuid != ?
-       AND EXISTS (SELECT 1 FROM copies c WHERE c.user_uuid = u.uuid AND c.paper_sha256 = ? AND c.deleted_at IS NULL AND c.kept)
-       AND EXISTS (SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees("u.uuid")})`, me.uuid, dig.paper_sha256, dig.uuid);
-  const keepers = everyKeeper.filter((them) => !loungeMarks(them));
-  if (!keepers.length) return;
-  const paper = await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256);
-  const line = `${me.display_name} dug ${paper?.title ?? "a paper"}, a paper in your nook.`;
-  await batch(env.DB, keepers.map((them) => notice(env, them.uuid, line, "friend_dig", me, digLink(dig), at)));
-}
 
 async function ownDigsOn(env: Env, me: User, subject: string) {
   const { results } = await statement(env.DB,
@@ -492,7 +472,6 @@ export function digRoutes(router: Router) {
     if (subject.paper_sha256) await holdPaper(env.DB, me, subject.paper_sha256);
     const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: null, ...subject, text, phase: "digging", edited_at: null, created_at: at, updated_at: at };
     await batch(env.DB, await writeDig(env.DB, made, true));
-    await tellKeepers(env, made, me, at);
     return json(await digOut(env, made, null, me, OWN));
   });
 
@@ -618,7 +597,9 @@ export function digRoutes(router: Router) {
     if (!project && dig.paper_sha256) {
       const paper = await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256);
       const owner = await one<{ display_name: string }>(env.DB, "SELECT display_name FROM users WHERE uuid = ?", dig.user_uuid);
-      const others = await all<{ user_uuid: string }>(env.DB, "SELECT DISTINCT user_uuid FROM dig_posts WHERE dig_uuid = ? AND emoji IS NULL", dig.uuid);
+      // A reaction is a row of dig_posts too: whoever has any row is in it.
+      const others = await all<{ user_uuid: string; posted: number }>(env.DB, "SELECT user_uuid, max(emoji IS NULL) AS posted FROM dig_posts WHERE dig_uuid = ? GROUP BY user_uuid", dig.uuid);
+      const posted = new Set(others.filter((o) => o.posted).map((o) => o.user_uuid));
       const link = digLink(dig);
       const site = (await siteUrl(env)).replace(/\/$/, "");
       for (const uuid of new Set([dig.user_uuid, ...others.map((o) => o.user_uuid)])) {
@@ -626,10 +607,10 @@ export function digRoutes(router: Router) {
         // Someone who can no longer read the dig is not told of it: a friend
         // no longer one, or anyone once the paper went to a private shelf.
         if (uuid !== dig.user_uuid && !(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(uuid))}`, dig.uuid))) continue;
-        const whose = uuid === dig.user_uuid ? "your dig" : dig.user_uuid === me.uuid ? "a dig you posted in" : `${owner?.display_name ?? "a friend"}'s dig`;
+        const whose = uuid === dig.user_uuid ? "your dig" : !posted.has(uuid) ? "a dig you reacted to" : dig.user_uuid === me.uuid ? "a dig you posted in" : `${owner?.display_name ?? "a friend"}'s dig`;
         const line = `${me.display_name} replied in ${whose} on ${paper?.title ?? "a paper"}.`;
         // The Lounge marks the post for them, so the inbox does not say it
-        // too, unless they have never opened the Lounge (inLounge).
+        // too (inLounge).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
         const inInbox = them && (await inLounge(env, dig, them)) ? undefined : newUuid();
         if (inInbox) told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));

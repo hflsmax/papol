@@ -131,7 +131,9 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
       const about = titled(thread.words) ?? (quoted(thread.excerpt) ? `“${quoted(thread.excerpt)}”` : carried || "A clip");
       const lines: Item["lines"] = [];
       if (!thread.is_mine && String(thread.created_at) > since) lines.push({ who: name(thread.user), did: "started it" });
-      const involved = thread.is_mine || thread.replies.some((reply) => reply.is_mine);
+      // In it: started it, replied in it, or set an emoji in it (tellThread).
+      const reacted = (on: Row) => ((on.reactions ?? []) as { mine: boolean }[]).some((r) => r.mine);
+      const involved = thread.is_mine || reacted(thread) || thread.replies.some((reply) => reply.is_mine || reacted(reply));
       for (const reply of told.thread_activity && involved ? [] : thread.replies) {
         if (!reply.is_mine && String(reply.created_at) > since) lines.push({ who: name(reply.user), did: "replied", words: quoted(reply.body) });
       }
