@@ -5597,7 +5597,7 @@ ${talkStyles}
 .project-boards-view.is-wide > .project-boards { grid-area: list; }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3) var(--space-5); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
+.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
 
 /* The open row and what it opens are the only raised white surfaces on
    the page, alike in tone, corners and shadow, so the eye pairs them; the
@@ -5625,7 +5625,7 @@ ${talkStyles}
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
    the posts a step in from the dig. */
-.paper-brief-digs { display: grid; gap: var(--space-4); padding-bottom: var(--space-4); }
+.paper-brief-digs { display: grid; gap: var(--space-4); padding-bottom: var(--space-1); }
 /* A dig stands flat on the brief, as on the paper's jacket: its posts a
    step in are what holds it together, and the room between digs what
    tells one from the next. */
@@ -5641,7 +5641,15 @@ ${talkStyles}
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
-.paper-brief-inside { display: grid; gap: var(--space-4); padding-bottom: var(--space-2); }
+.paper-brief-inside { display: grid; gap: var(--space-4); }
+/* Reply belongs to the dig over it: it sits close under the dig's last
+   words, and the space that parts one dig from the next is all under it.
+   So nothing is left under the last words, and the word's line is no
+   taller than the word. */
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
+:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 2px; }
+.project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: var(--space-2); }
 /* A place without a page is said by its name, cut where the line runs out. */
 :is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
 /* The line never asks for more width than the sheet has. A page is said
