@@ -5900,6 +5900,19 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--shelf-color, var(--line-strong)); }
+/* The bar is the handle of a paper in the member's own nook: under the
+   pointer it thickens and the hand opens, and the row goes with it to a
+   shelf or a project in the rail, which lights while the paper is over it
+   (paperDrag.js). The handle is wider than the bar, so it is easy to take. */
+.desk-grip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); cursor: grab; -webkit-user-drag: element; }
+.desk-grip:active { cursor: grabbing; }
+.desk-table td.desk-col-title::before { transition: width .12s ease, left .12s ease; }
+.desk-table td.desk-col-title:has(.desk-grip:hover)::before, .desk-table tr.is-carried td.desk-col-title::before { left: calc(var(--space-2) - 1px); width: 5px; }
+.desk-table tr.is-carried { opacity: .5; }
+.desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
+.desk-row.is-drop .desk-count, .desk-row.is-drop .desk-lock { color: inherit; stroke: currentColor; }
+@media (hover: none) { .desk-grip { display: none; } }
+@media (prefers-reduced-motion: reduce) { .desk-table td.desk-col-title::before { transition: none; } }
 /* A paper's pin, at the end of its title cell: there for a pinned paper,
    and for any row under the pointer or holding focus. Where nothing
    hovers, it is always there, faint. */

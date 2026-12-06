@@ -714,9 +714,14 @@ is a dig: one person's writing about one thing, under the one spade pin.
   stay serif. A selected row is `--chrome-selected` grey, and `--accent` with
   inverse text while the list has focus, as native lists do. Arrow keys move
   the selection without adding history. A row from the user's own nook can
-  be dragged onto a shelf in the sidebar to move the paper there; the shelf
-  under the pointer lights in `--accent` with inverse text, like a native
-  drop target. Anything the chrome already offers
+  be dragged onto a shelf in the sidebar to move the paper there, or onto a
+  project to add it; the row under the pointer lights in `--accent` with
+  inverse text, like a native drop target, and a quiet notice in the
+  window's corner says what happened ("Moved to Drafts"). On the web the
+  handle is the shelf-coloured bar at the start of a row (`.desk-grip`):
+  it thickens and shows the open hand under the pointer, and the rail's
+  shelves and projects take the row the same way (`paperDrag.js`,
+  `usePaperDrop.jsx`). Anything the chrome already offers
   leaves the page: the About link, the guest pitch (a signed-out window opens
   on Sign in), the floating Feedback button (now a sidebar row) and in-page
   `.back-btn` links. The unread count is a quiet trailing number, as in Mail,

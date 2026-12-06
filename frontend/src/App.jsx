@@ -5,7 +5,6 @@ import {
   refreshStartupUser,
 } from '../../shared/api/account.js';
 import { getNotifications, getPendingAdminMessages } from '../../shared/api/notifications.js';
-import { updatePaper } from '../../shared/api/papers.js';
 import AuthPage from './components/AuthPage';
 import ErrorBoundary from '../../shared/ui/ErrorBoundary.jsx';
 import Nook, { GOING_HOME } from './components/Nook';
@@ -1168,15 +1167,6 @@ export default function App({ startupUser = null, startupError = null }) {
   // Reading happens in a three-pane browser — listing, list, paper — and every
   // other page fills the space beside the sidebar.
   if (DESKTOP) {
-    const movePaperToShelf = async (paperSha256, shelfUuid) => {
-      try {
-        await updatePaper(paperSha256, { shelf_uuid: shelfUuid });
-      } catch (err) {
-        setDesktopNotice(err.message);
-        window.setTimeout(() => setDesktopNotice(null), 5000);
-      }
-      nookState.reload();
-    };
     return (
       <>
         <DeskFileDropFeedback
@@ -1208,7 +1198,7 @@ export default function App({ startupUser = null, startupError = null }) {
             profileActive={route.page === 'profile'}
             onFeedback={() => setFeedbackRequest({ key: `manual:${Date.now()}`, content: '', reportError: false })}
             onManageNook={nookState.nook ? () => setManagingNook(true) : undefined}
-            onMovePaper={nookState.nook ? movePaperToShelf : undefined}
+            onPaperPlaced={nookState.nook ? nookState.reload : undefined}
             onNavigate={navigate}
             onReportableError={(report) => setFeedbackRequest((current) => current || ({
               key: `error:${report.signature}`,
