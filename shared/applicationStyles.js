@@ -5642,10 +5642,10 @@ ${talkStyles}
 /* Every action is a button of one size; Read alone is filled. */
 .paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* Take out is its glyph alone, as a jacket's bin is: a square as tall as
+/* Take out is a bin alone, as a jacket's is: a square as tall as
    Read, named by its label and its tip. */
-.paper-brief-actions .paper-brief-take-out { justify-content: center; width: 32px; padding: 0; color: var(--ink-soft); }
-.paper-brief-actions .paper-brief-take-out .action-glyph { width: 17px; height: 17px; }
+.paper-brief-actions .paper-brief-take-out { justify-content: center; width: 32px; padding: 0; color: var(--ink); }
+.paper-brief-actions .paper-brief-take-out .action-glyph { width: 18px; height: 18px; }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
