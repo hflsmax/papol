@@ -5692,6 +5692,9 @@ ${talkStyles}
 @media (max-width: 640px) {
   .paper-brief-dig .friend-dig-focus:has(.friend-dig-focus-what) { display: none; }
   :is(.paper-brief-dig, .project-talk-panel) .talk-post-head { gap: 6px; }
+  /* The row's dots keep as much after them as the closer row leaves before. */
+  :is(.paper-brief-dig, .project-talk-panel) .talk-post-head .friend-dig-focus::before { margin-right: 2px; }
+  :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-post-head .dig-phase-word::before { margin-right: 0; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
@@ -6363,6 +6366,8 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
    posts, both stepped in so they read as under the dig. */
 .friend-dig-focus { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
 .friend-dig-focus::before { content: '·'; margin-right: 2px; color: var(--ink-faint); }
+/* On a dig's first line the dot has the row's 8px on each side of it. */
+.talk-post-head .friend-dig-focus::before { margin-right: 4px; }
 a.friend-dig-focus-on { color: var(--accent); font-weight: 600; text-decoration: none; }
 a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset: 2px; }
 .friend-dig-focus-what { color: var(--ink-faint); }

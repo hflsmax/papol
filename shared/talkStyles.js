@@ -124,7 +124,9 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
 .talk-card.is-conversation .talk-post-head .dig-phase-word { height: auto; margin-left: 0; padding: 0; background: none; color: var(--ink-faint); font: inherit; line-height: inherit; }
-.talk-card.is-conversation .talk-post-head .dig-phase-word::before { content: '·'; margin-right: var(--space-2); color: var(--ink-faint); }
+/* The dot has as much room after it as the row leaves before it: the
+   word's own gap (6px) and this make the row's 8px. */
+.talk-card.is-conversation .talk-post-head .dig-phase-word::before { content: '·'; margin-right: 2px; color: var(--ink-faint); }
 /* The phase's word stands on the line the name, the date and the place
    stand on: its line is as tall as theirs, so centring it in the row puts
    its baseline where theirs is. Here the word is no pill, so the pills'
