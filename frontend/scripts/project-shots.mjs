@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -526,6 +526,9 @@ const SHOTS = {
   'desk-drop-landed': { ...desk('papers', '.project-paper', null), then: "document.getElementById('project-tab-papers').click(); " + DROP, settled: "document.querySelector('.project-paper.is-selected [data-paper^=ffff]') && !document.querySelector('.project-paper-arriving li')", size: wide },
   // A PDF dropped on the nook: its upload takes it, its bar while it goes
   // up, then the form.
+  // A PDF the project already holds, dropped on it: its line says so and
+  // its paper is picked; nothing is sent.
+  'desk-drop-held': { holdsDropped: true, ...desk('papers', '.project-paper', null), then: "document.getElementById('project-tab-papers').click(); " + DROP, settled: "document.querySelector('.project-paper.is-selected') && [...document.querySelectorAll('.project-paper.is-selected')].some((p) => p.innerText.includes('Attention'))", size: wide },
   'drop-uploading': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", holdThen: ['/files/upload-address'], then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing .upload-going-up')", size: wide },
   'drop-form': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'drop-form-shelf-open': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide, pointer: [['click', '#upload-paper-shelf']] },
@@ -589,6 +592,7 @@ try {
     pinnedNow.clear();
     removedNow.clear();
     shelvedNow.clear();
+    holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
     undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);

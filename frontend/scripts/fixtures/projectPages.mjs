@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -255,6 +257,10 @@ export const undug = { yes: false };
 export const removedNow = new Set();
 // The shelf each paper the member moved in a picture now sits on, by sha256.
 export const shelvedNow = new Map();
+// Whether the project already holds the PDF the pictures drop
+// (attention.pdf, under the digest of its own bytes).
+export const holdsDropped = { yes: false };
+const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./attention.pdf', import.meta.url))).digest('hex');
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -683,6 +689,9 @@ function answer(method, path, search, sent = {}) {
   // A keeper deleting the project: gone from the lists for the rest of
   // the visit, as the server has it.
   if (path === `/projects/${PROJECT}` && method === 'DELETE') { deleted = true; return { message: 'Project deleted' }; }
+  if (path === `/projects/${PROJECT}` && method === 'GET' && holdsDropped.yes) {
+    return { ...project, papers: [...papers, { ...papers[0], ...DROPPED, sha256: DROPPED_BYTES_SHA, added_by: me, added_at: daysAgo(2), is_new: false, in_my_nook: false, board_uuids: [], tags: [] }] };
+  }
   if (path === `/projects/${PROJECT}`) return project;
   // A paper added from the nook or dropped on the page: the project with it
   // first, as the server answers. Nothing is kept, so each picture starts

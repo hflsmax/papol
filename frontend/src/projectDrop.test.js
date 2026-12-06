@@ -75,3 +75,20 @@ test('with no reading, the paper is named after its file', () => {
   });
   assert.equal(droppedMetadata(file, { authors: ['X'] }).authors, '["X"]');
 });
+
+test('a PDF the project already holds is not sent, saved or added again', async () => {
+  const api = fakeApi();
+  const states = [];
+  const result = await addPdfToProject(PROJECT, file, { projectShas: new Set(['a'.repeat(64)]), onState: (s) => states.push(s) }, api);
+  assert.deepEqual(result, { project: null, sha256: 'a'.repeat(64), already: true });
+  assert.deepEqual(states, ['uploading']);
+  assert.deepEqual(api.calls, []);
+});
+
+test('another version of a paper the project holds is discarded, and the nook left alone', async () => {
+  const held = 'b'.repeat(64);
+  const api = fakeApi({ read: { title: 'T', existing: { sha256: held, file_path: `${held}.pdf` } } });
+  const result = await addPdfToProject(PROJECT, file, { projectShas: new Set([held]) }, api);
+  assert.deepEqual(result, { project: null, sha256: held, already: true });
+  assert.deepEqual(api.calls, ['upload', 'read', 'discard']);
+});

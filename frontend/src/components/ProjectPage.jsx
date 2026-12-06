@@ -36,6 +36,9 @@ import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
 import { setDropTarget } from '../dropTarget.js';
 
+// How long a dropped PDF's line says the project already holds it.
+const HELD_TOLD_MS = 5000;
+
 // Kept for the projects-list cache boundary. Read state now lives on the
 // server, per item, rather than in one module-global visit snapshot.
 export function forgetArrivals() {}
@@ -146,11 +149,22 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     try {
       nookShas = new Set(((await getNook(currentUser.uuid)).papers ?? []).map((p) => p.sha256));
     } catch { /* each PDF is sent, and the server says if it is already there */ }
+    // What the project holds, kept up as each PDF lands: one already there
+    // is said to be, and is neither sent nor put in the nook.
+    const projectShas = new Set((project?.papers ?? []).map((p) => p.sha256));
+    const titles = new Map((project?.papers ?? []).map((p) => [p.sha256, p.title]));
     for (const [i, file] of files.entries()) {
       const { key } = rows[i];
       const set = (patch) => setArriving((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
       try {
-        const { project: next, sha256 } = await addPdfToProject(projectUuid, file, { nookShas, onState: (state) => set({ state }) });
+        const { project: next, sha256, already } = await addPdfToProject(projectUuid, file, { nookShas, projectShas, onState: (state) => set({ state }) });
+        if (already) {
+          set({ state: 'held', title: titles.get(sha256) });
+          pick(sha256);
+          window.setTimeout(() => setArriving((current) => current.filter((row) => row.key !== key)), HELD_TOLD_MS);
+          continue;
+        }
+        projectShas.add(sha256);
         if (next?.uuid === projectUuid) setProject(show(next));
         setArriving((current) => current.filter((row) => row.key !== key));
         pick(sha256);
