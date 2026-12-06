@@ -17,6 +17,8 @@ import { readAge, readAgeLabel } from '../readAge';
 import { setOpenShelf } from '../openShelf.js';
 import { projectsFolded, rememberProjectsFolded } from '../projectsFold.js';
 import { useNarrow } from '../useNarrow.js';
+import { carryPaper } from '../paperDrag.js';
+import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
 
 const added = (at) => {
   const day = new Date(at);
@@ -144,6 +146,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   const projectsShown = !foldable || !folded;
   const foldProjects = () => { rememberProjectsFolded(!folded); setFolded(!folded); };
   const me = nook.user.uuid;
+  // A paper taken by its row's bar and carried to a shelf or a project in
+  // the rail (paperDrag.js).
+  const [carrying, setCarrying] = useState(null);
+  const { dropProps, isOver, notice: placed } = usePaperDrop({ onChanged });
   const shelfOf = (uuid) => nook.shelves.find((s) => s.uuid === uuid);
 
   // The papers the member pinned lead whatever is listed: all their papers,
@@ -200,9 +206,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 {nook.projects.map((p) => (
                   <li key={p.uuid}>
                     <a
-                      className={`desk-project${p.uuid === project ? ' is-on' : ''}`}
+                      className={`desk-project${p.uuid === project ? ' is-on' : ''}${isOver({ kind: 'project', uuid: p.uuid }) ? ' is-drop' : ''}`}
                       href={appPath(`/project/${p.uuid}`)}
                       aria-current={p.uuid === project ? 'page' : undefined}
+                      {...dropProps({ kind: 'project', uuid: p.uuid, name: p.name })}
                     >
                       <span className="desk-project-name">{p.name}</span>
                       <span className="desk-project-foot">
@@ -227,9 +234,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 return (
                   <li key={s.uuid ?? 'all'}>
                     <a
-                      className={on ? 'desk-row is-on' : 'desk-row'}
+                      className={`desk-row${on ? ' is-on' : ''}${s.uuid && isOver({ kind: 'shelf', uuid: s.uuid }) ? ' is-drop' : ''}`}
                       href={appPath(s.uuid ? `/shelf/${s.uuid}` : '/')}
                       aria-current={on ? 'page' : undefined}
+                      {...(s.uuid ? dropProps({ kind: 'shelf', uuid: s.uuid, name: s.name }) : {})}
                     >
                       <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" />
                       <span className="desk-row-name">{s.name}</span>
@@ -396,11 +404,26 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               {papers.map((paper) => (
                 <tr
                   key={paper.sha256}
-                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned'].filter(Boolean).join(' ') || undefined}
+                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', carrying === paper.sha256 && 'is-carried'].filter(Boolean).join(' ') || undefined}
                   title={readAgeLabel(paper.effort)}
                   style={{ '--shelf-color': shelfOf(paper.shelf_uuid)?.color }}
                 >
                   <td className="desk-col-title">
+                    {/* The row's bar is its handle: taken there, the paper
+                        goes to a shelf or a project in the rail. */}
+                    <span
+                      className="desk-grip"
+                      draggable="true"
+                      title="Drag to a shelf or a project"
+                      onDragStart={(event) => {
+                        carryPaper(event.dataTransfer, paper);
+                        const row = event.currentTarget.closest('tr');
+                        const box = row.getBoundingClientRect();
+                        event.dataTransfer.setDragImage(row, event.clientX - box.left, event.clientY - box.top);
+                        setCarrying(paper.sha256);
+                      }}
+                      onDragEnd={() => setCarrying(null)}
+                    />
                     <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
                     <a
                       className="desk-title"
@@ -428,6 +451,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           </table>
         )}
       </section>
+      <PaperPlaced notice={placed} />
     </div>
   );
 }

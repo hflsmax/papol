@@ -5,7 +5,7 @@ import { paperName } from '../../../shared/paperName.js';
 import { paperHref } from '../../../shared/api/papers.js';
 import { appPath } from '../base';
 import {
-  PAPER_DRAG_TYPE, matchesSearch, papersInListing,
+  matchesSearch, papersInListing,
   rememberListing, shelfOf, listingPath, tagOf,
 } from '../desktopListings';
 import { formatAuthors } from '../paperFormat';
@@ -25,7 +25,7 @@ import {
 } from '../../../shared/nativeData.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { setOpenShelf } from '../openShelf.js';
-import { plainTitle } from '../../../shared/texTitle.js';
+import { carryPaper } from '../paperDrag.js';
 
 // Papol macOS's three-pane browser (DESIGN.md, "Desktop shell"): the
 // sidebar picks a source, the list pane shows what is in it, and the chosen
@@ -449,12 +449,11 @@ export function DesktopBrowser({
                   href={paperHref(paper)}
                   aria-current={selected ? 'true' : undefined}
                   // A paper in the user's own nook can be dropped on one of
-                  // the sidebar's shelves to move it there.
+                  // the sidebar's shelves to move it there, or on one of
+                  // its projects to add it.
                   draggable="true"
                   onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData(PAPER_DRAG_TYPE, JSON.stringify({ sha256: paper.sha256, shelfUuid: paper.shelf_uuid }));
-                    event.dataTransfer.setData('text/plain', plainTitle(paper.title));
+                    carryPaper(event.dataTransfer, paper);
                     setDraggingSha256(paper.sha256);
                   }}
                   onDragEnd={() => setDraggingSha256(null)}

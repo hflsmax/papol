@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -253,6 +255,12 @@ export const pinnedNow = new Set();
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
 export const removedNow = new Set();
+// The shelf each paper the member moved in a picture now sits on, by sha256.
+export const shelvedNow = new Map();
+// Whether the project already holds the PDF the pictures drop
+// (attention.pdf, under the digest of its own bytes).
+export const holdsDropped = { yes: false };
+const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./attention.pdf', import.meta.url))).digest('hex');
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -261,7 +269,7 @@ const listed = (p, mine = false) => {
   return {
     doi: p.doi, title: p.title, authors: p.authors, journal: p.journal, year: p.year, file_path: `papers/${p.sha256}.pdf`, sha256: p.sha256,
     created_at: p.added_at, summary: null, thought: mine ? own?.thought ?? null : null, is_public: mine ? true : null, is_author: mine ? false : null,
-    tags: [], shelf_uuid: mine ? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
+    tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
     users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, tags: [] })),
   };
@@ -489,6 +497,12 @@ function answer(method, path, search, sent = {}) {
     if (sha256 && sent.pinned) pinnedNow.add(sha256);
     else if (sha256) pinnedNow.delete(sha256);
   }
+  // A paper moved to another of the member's shelves: kept there.
+  const shelving = method === 'PUT' && typeof sent.shelf_uuid === 'string' && path.match(/^\/papers\/([0-9a-f]+)$/);
+  if (shelving) {
+    const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(shelving[1]))?.sha256;
+    if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
+  }
   // Each picture loads the app afresh: the project is back.
   if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
@@ -657,6 +671,10 @@ function answer(method, path, search, sent = {}) {
   }
   // A project started from the rail opens as the fixture's own.
   if (path === '/projects' && method === 'POST') return project;
+  // Asked about one paper, each project says whether it holds it.
+  if (path === '/projects' && method === 'GET' && search.get('paper')) {
+    return [{ ...summary, has_paper: papers.some((p) => p.sha256 === search.get('paper')) }, { ...other, has_paper: false }, closed];
+  }
   if (path === '/projects') return deleted ? [other, closed] : left ? [other, { ...leftSummary(), new_count: 0 }, closed] : [summary, other, closed];
   // Leaving: the server stops sending what is inside the project.
   if (path === `/projects/${PROJECT}/members/${ME}` && method === 'DELETE') { left = true; return { message: 'Left the project' }; }
@@ -671,6 +689,9 @@ function answer(method, path, search, sent = {}) {
   // A keeper deleting the project: gone from the lists for the rest of
   // the visit, as the server has it.
   if (path === `/projects/${PROJECT}` && method === 'DELETE') { deleted = true; return { message: 'Project deleted' }; }
+  if (path === `/projects/${PROJECT}` && method === 'GET' && holdsDropped.yes) {
+    return { ...project, papers: [...papers, { ...papers[0], ...DROPPED, sha256: DROPPED_BYTES_SHA, added_by: me, added_at: daysAgo(2), is_new: false, in_my_nook: false, board_uuids: [], tags: [] }] };
+  }
   if (path === `/projects/${PROJECT}`) return project;
   // A paper added from the nook or dropped on the page: the project with it
   // first, as the server answers. Nothing is kept, so each picture starts
