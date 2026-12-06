@@ -15,7 +15,9 @@ import PaperTitle from '../../shared/ui/PaperTitle.jsx';
  * clicking, and honest about what is known.
  */
 
-const WIDTH = 440;
+// Wide enough that its text, a step larger than the interface's, still runs
+// to a comfortable line.
+const WIDTH = 480;
 const MARGIN = 12;
 
 export default function ReferenceCard({
