@@ -5623,13 +5623,15 @@ ${talkStyles}
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
-/* The paper's digs, each on a sheet of its own: parted by space and tone,
-   everything in a sheet on one left edge, the posts a step in from the dig. */
-.paper-brief-digs { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
-.paper-brief-dig { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--paper-sunken); }
+/* The paper's digs, parted by space: everything in a dig on one left edge,
+   the posts a step in from the dig. */
+.paper-brief-digs { display: grid; gap: var(--space-4); padding-bottom: var(--space-4); }
+/* A dig stands flat on the brief, as on the paper's jacket: its posts a
+   step in are what holds it together, and the room between digs what
+   tells one from the next. */
+.paper-brief-dig { padding: 0; }
 .paper-brief-dig .talk-post:first-child .talk-post-body { font-size: var(--fs-md); line-height: 1.45; }
-/* Yours, not yet written: no sheet, just your face and a line to write in. */
-.paper-brief-dig.is-yours { padding: 0 var(--space-3); background: none; }
+/* Yours, not yet written: your face and a line to write in. */
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
 /* Your face in the column of the owners' faces below, the line where
    their post boxes start. */
@@ -5639,15 +5641,20 @@ ${talkStyles}
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
-.paper-brief-inside { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
-/* A place's name can be a line of the paper: it is cut where the line runs out. */
+.paper-brief-inside { display: grid; gap: var(--space-4); padding-bottom: var(--space-2); }
+/* A place without a page is said by its name, cut where the line runs out. */
 .paper-brief-dig .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
-/* A phone's line has no room for it: the place takes the line under who
-   and when, without the dot that joined it to them. */
+/* The line never asks for more width than the sheet has. A page is said
+   whole; where the line is short, a long name is cut, then a place said
+   by its name. */
+.paper-brief-dig .talk-post-head { contain: inline-size; }
+.paper-brief-dig .talk-post-head > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paper-brief-dig .talk-post-head > time, .paper-brief-dig .friend-dig-focus.is-page { flex: none; }
+/* A phone's line has no room to say a dig is on the whole paper; there
+   the digs at places say theirs and the rest are understood. */
 @media (max-width: 640px) {
-  .paper-brief-dig .talk-post-head { flex-wrap: wrap; row-gap: 0; }
-  .paper-brief-dig .talk-post-head .friend-dig-focus { order: 1; flex-basis: 100%; }
-  .paper-brief-dig .talk-post-head .friend-dig-focus::before { content: none; }
+  .paper-brief-dig .friend-dig-focus:has(.friend-dig-focus-what) { display: none; }
+  .paper-brief-dig .talk-post-head { gap: 6px; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }

@@ -62,7 +62,7 @@ test('a row lists a dig as one line, its tags apart', () => {
 });
 
 test('the filter looks in a dig\'s words and in what it is on', () => {
-  const dig = { text: 'Half ours', subject: { label: 'An anchor on page 3', paper_title: 'Error dynamics' }, project: { name: 'Adaptive optics' } };
+  const dig = { text: 'Half ours', subject: { label: 'On page 3', paper_title: 'Error dynamics' }, project: { name: 'Adaptive optics' } };
   assert.equal(digMatches(dig, ' error '), true);
   assert.equal(digMatches(dig, 'optics'), true);
   assert.equal(digMatches(dig, 'zebra'), false);

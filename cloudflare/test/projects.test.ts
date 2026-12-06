@@ -379,14 +379,14 @@ describe("a paper with the project on", () => {
 
     // A dig at Dana's anchor, the place; the dig is Dana's, seen by the project.
     const dig = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${danas.uuid}`, text: "Which panel?" } });
-    expect(dig.subject).toMatchObject({ kind: "annotation", key: `annotation:${danas.uuid}`, paper_sha256: A_PAPER, page: 2, down: 0.5, annotation_kind: "anchor", by: "Desktop Test", label: "An anchor on page 2" });
+    expect(dig.subject).toMatchObject({ kind: "annotation", key: `annotation:${danas.uuid}`, paper_sha256: A_PAPER, page: 2, down: 0.5, annotation_kind: "anchor", by: "Desktop Test", label: "On page 2" });
     // Anchors are never shared: Ana gets Dana's only as the place of the dig.
     const withDig = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers });
     expect(withDig.annotations.map((a: any) => a.uuid)).toEqual([anas.uuid]);
     expect(withDig.places.map((a: any) => [a.uuid, a.kind, a.page])).toEqual([[danas.uuid, "anchor", 2]]);
     // Ana's ink sits by its highest point, measured from the top of the page.
     const onInk = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${anas.uuid}`, text: "Same as eq. 3" } });
-    expect(onInk.subject).toMatchObject({ annotation_kind: "ink", page: 1, down: 0.8, paper_sha256: A_PAPER, label: "Ink on page 1" });
+    expect(onInk.subject).toMatchObject({ annotation_kind: "ink", page: 1, down: 0.8, paper_sha256: A_PAPER, label: "On page 1" });
     const again = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: dana.headers });
     expect((await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers })).digs[danas.uuid])
       .toMatchObject({ uuid: dig.uuid, dig_count: 1, post_count: 0, is_new: true, lead: { owner: { uuid: dana.uuid }, phase: "digging", excerpt: "Which panel?" } });
@@ -399,7 +399,7 @@ describe("a paper with the project on", () => {
     const bens = (await ok("GET", `/api/papers/${name}/annotations`, { headers: ben.headers }))[0];
     expect((await call("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `annotation:${bens.uuid}`, text: "?" } })).status).toBe(404);
     const listed = (await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).digs;
-    expect(listed.map((d: any) => d.subject.label).sort()).toEqual(["An anchor on page 2", "Ink on page 1", "Loss Curves"]);
+    expect(listed.map((d: any) => d.subject.label).sort()).toEqual(["Loss Curves", "On page 1", "On page 2"]);
   });
 
   it("shows a member's digs and ink to the project while they keep the paper on a public shelf, or chose that it reads their private shelves", async () => {
@@ -544,17 +544,17 @@ describe("a paper with the project on", () => {
     const dig = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Which panel?" } });
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ana.headers, json: { body: "The left one." } });
     const labels = async () => (await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).digs.map((d: any) => d.subject.label);
-    expect(await labels()).toEqual(["An anchor on page 2"]);
+    expect(await labels()).toEqual(["On page 2"]);
     // A deleted anchor takes its digs out of sight, and out of the news;
     // undoing the delete brings them back.
     await ok("DELETE", `/api/annotations/${anchor.uuid}`, { headers: dana.headers });
     expect(await labels()).toEqual([]);
     expect((await ok("GET", "/api/projects", { headers: dana.headers })).find((p: any) => p.uuid === project.uuid).new_count).toBe(0);
     await ok("POST", `/api/annotations/${anchor.uuid}/restore`, { headers: dana.headers });
-    expect(await labels()).toEqual(["An anchor on page 2"]);
+    expect(await labels()).toEqual(["On page 2"]);
     // So does a paper taken out of the project.
     await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `paper:${A_PAPER}`, text: "Read it for the curves." } });
-    expect((await labels()).sort()).toEqual(["An anchor on page 2", "Loss Curves"]);
+    expect((await labels()).sort()).toEqual(["Loss Curves", "On page 2"]);
     await ok("DELETE", `/api/projects/${project.uuid}/papers/${A_PAPER}`, { headers: dana.headers });
     expect(await labels()).toEqual([]);
   });

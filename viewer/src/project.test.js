@@ -83,7 +83,7 @@ describe('the dig margin', () => {
       clips: [{ uuid: 'later', page: 3, frame: { x: 0, y: 0.1, w: 0.2, h: 0.2 } }],
     });
     assert.deepEqual(lines.map((l) => [l.key, l.label]), [
-      ['paper', 'Attention'], ['high', 'An anchor on page 1'], ['ink', 'Ink on page 1'], ['low', 'An anchor on page 1'], ['later', 'A clip on page 3'],
+      ['paper', 'Attention'], ['high', 'On page 1'], ['ink', 'On page 1'], ['low', 'On page 1'], ['later', 'On page 3'],
     ]);
   });
 

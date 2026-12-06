@@ -146,8 +146,8 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                   unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}
                   projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} currentUser={currentUser}
                   about={(
-                    <span className="friend-dig-focus">
-                      <a className="friend-dig-focus-on" href={place} data-document onClick={open(place)}><PaperTitle title={d.subject.label} /></a>
+                    <span className={`friend-dig-focus${d.subject.page ? ' is-page' : ''}`}>
+                      <a className="friend-dig-focus-on" href={place} data-document onClick={open(place)}>{d.subject.page ? `on page ${d.subject.page}` : <PaperTitle title={d.subject.label} />}</a>
                     </span>
                   )}
                   onChanged={changed}

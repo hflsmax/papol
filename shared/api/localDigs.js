@@ -43,11 +43,8 @@ function markDown(mark) {
 }
 
 function markLabel(mark) {
-  const where = mark?.page ? ` on page ${mark.page}` : '';
-  if (mark?.kind === 'ink') return `Ink${where}`;
-  if (mark?.kind === 'clip') return `A clip${where}`;
-  if (mark?.kind === 'anchor') return `An anchor${where}`;
-  return 'An annotation';
+  // By where it is, whatever its kind, as the server names it.
+  return mark?.page ? `On page ${mark.page}` : 'An annotation';
 }
 
 // What a dig is about, named as the service names it.

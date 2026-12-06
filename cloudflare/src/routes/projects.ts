@@ -454,14 +454,10 @@ export function annotationDown(d: Row): number | null {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
-// An annotation named in a line, by what it is and where: what was
-// written there is the dig itself.
+// An annotation named in a line by where it is, whatever its kind: what
+// was written there is the dig itself.
 function annotationLabel(d: Row): string {
-  const where = d.annotation_page ? ` on page ${d.annotation_page}` : "";
-  if (d.annotation_kind === "ink") return `Ink${where}`;
-  if (d.annotation_kind === "clip") return `A clip${where}`;
-  if (d.annotation_kind === "anchor") return `An anchor${where}`;
-  return "An annotation";
+  return d.annotation_page ? `On page ${d.annotation_page}` : "An annotation";
 }
 
 function touched(env: Env, project: Project): D1PreparedStatement {
