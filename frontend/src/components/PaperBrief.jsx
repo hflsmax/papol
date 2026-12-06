@@ -98,7 +98,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
           {!paper.in_my_nook && (
             <button type="button" onClick={() => act(() => addToNook(paper.sha256))}><ActionGlyph name="add" /><span className="cap-text">Add to my nook</span></button>
           )}
-          {canTakeOut && <button type="button" className="paper-brief-take-out" onClick={takeOut}><span className="cap-text">Take out</span></button>}
+          {canTakeOut && <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}><ActionGlyph name="take-out" /></button>}
           {paper.added_by && (
             <span className="project-paper-added">Added by {isMe(paper.added_by) ? 'you' : paper.added_by.display_name} · {day(paper.added_at)}</span>
           )}
