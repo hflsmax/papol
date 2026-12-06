@@ -31,6 +31,7 @@ import type { User } from "../auth";
 import { batch, one, type Row } from "../db";
 import { fileUrl, paperKey, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
+import { answered, meter, ocrCost } from "../usage";
 
 export const KIND = "ocr_paper";
 // Whether Google reads formulas as formulas (its math OCR, a premium
@@ -279,6 +280,8 @@ async function readPages(env: Env, token: string, content: Uint8Array, pages: nu
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json; charset=utf-8" },
     body: new Blob(['{"rawDocument":{"content":"', content, tail]),
   });
+  // Google bills the pages it read; a request it refused read none.
+  meter("google_ocr", "read_pages", response.ok ? { units: pages.length, cost_micros: ocrCost(pages.length, MATH) } : answered(response.status));
   if (!response.ok) {
     const said = await response.json().catch(() => null) as { error?: { message?: string } } | null;
     throw new JobError(`Google could not read pages ${pages[0]} to ${pages[pages.length - 1]} (${response.status}${said?.error?.message ? `: ${said.error.message}` : ""})`);

@@ -16,11 +16,13 @@ import {
   adminListEmails,
   adminGetEmail,
   adminListUsers,
+  adminGetUsage,
 } from '../../../shared/api/admin.js';
 import appLimits from '../../../shared/appLimits.js';
 import { nextSort, sortIndicator, sortRows } from '../adminSort.js';
 import { NEWSLETTER_DRAFTS } from '../newsletterDrafts.js';
 import { ago, readingTime, USER_WINDOWS, windowLabel } from '../adminUsers.js';
+import { count, money, seconds, serviceRows, userRows } from '../adminUsage.js';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { Select } from '../../../shared/ui/Select';
 
@@ -736,6 +738,129 @@ function UsersPanel() {
   );
 }
 
+// A table of the Usage panel: its columns sort, and a cell is its column's
+// own words for the row.
+function UsageTable({ columns, rows, rowKey, label, initialSort = null }) {
+  const [sort, setSort] = useState(initialSort);
+  return (
+    <div className="admin-table-wrap">
+      <table className="admin-table admin-users-table admin-usage-table" aria-label={label}>
+        <thead>
+          <tr>
+            {columns.map((c) => {
+              const { ariaSort, arrow } = sortIndicator(sort, c.key);
+              return (
+                <th key={c.key} aria-sort={ariaSort} className={c.number ? 'number' : undefined}>
+                  <button className="admin-sort" onClick={() => setSort(nextSort(sort, c.key))} title={c.title ?? `Sort by ${c.label.toLowerCase()}`}>
+                    {c.label}
+                    <span className="admin-sort-arrow" aria-hidden="true">{arrow}</span>
+                  </button>
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody>
+          {sortRows(rows, sort).map((row) => (
+            <tr key={row[rowKey]}>
+              {columns.map((c) => <td key={c.key} className={[c.number && 'number', c.className].filter(Boolean).join(' ') || undefined}>{c.cell(row)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const SERVICE_COLUMNS = [
+  { key: 'label', label: 'Service', className: 'admin-usage-service', cell: (s) => (
+    <>
+      <strong>{s.label}{!s.configured && <span className="admin-user-badge">not set up</span>}</strong>
+      <small>{s.purpose}</small>
+      <small>{s.terms}</small>
+    </>
+  ) },
+  { key: 'calls', label: 'Requests', number: true, className: 'admin-usage-asked', cell: (s) => <>{count(s.calls)}<small className="admin-usage-wrap">{s.asked}</small></> },
+  { key: 'failures', label: 'Failed', number: true, cell: (s) => count(s.failures) },
+  { key: 'throttled', label: 'Rate limited', title: 'Requests turned away for asking too often', number: true, cell: (s) => count(s.throttled) },
+  { key: 'used', label: 'Used', number: true, cell: (s) => s.used },
+  { key: 'cost_micros', label: 'Cost', title: 'Estimated at list prices', number: true, cell: (s) => money(s.cost_micros) },
+];
+
+const USAGE_USER_COLUMNS = [
+  { key: 'display_name', label: 'User', className: 'admin-user', cell: (u) => (u.nobody ? (
+    <>
+      <strong>{u.display_name}</strong>
+      <small className="admin-usage-wrap">Signed-out readers, and Papol's own work</small>
+    </>
+  ) : (
+    <>
+      <strong>{u.display_name}{u.is_admin && <span className="admin-user-badge">admin</span>}{u.closed && <span className="admin-user-badge">closed</span>}</strong>
+      <small title={u.email ?? undefined}>{u.email}{u.affiliation ? ` · ${u.affiliation}` : ''}</small>
+    </>
+  )) },
+  { key: 'tokens', label: 'Claude', title: 'Tokens sent to and written by Claude', number: true, cell: (u) => (
+    <>{count(u.tokens)}<small>{u.tokens ? `${count(u.input_tokens)} in, ${count(u.output_tokens)} out` : ''}</small></>
+  ) },
+  { key: 'ocr_pages', label: 'OCR', title: 'Scanned pages read by Google', number: true, cell: (u) => count(u.ocr_pages) },
+  { key: 'browser_ms', label: 'Browser', title: 'Time the rendering browser was open', number: true, cell: (u) => (
+    <>{seconds(u.browser_ms)}<small>{u.captures ? `${count(u.captures)} ${u.captures === 1 ? 'page' : 'pages'}` : ''}</small></>
+  ) },
+  { key: 'emails', label: 'Emails', title: 'Emails sent to them', number: true, cell: (u) => count(u.emails) },
+  { key: 'lookups', label: 'Lookups', title: 'Requests to CrossRef, OpenAlex and DataCite', number: true, cell: (u) => count(u.lookups) },
+  { key: 'previews', label: 'Previews', title: 'Link and video pages read', number: true, cell: (u) => count(u.previews) },
+  { key: 'throttled', label: 'Limited', title: 'Requests turned away for asking too often', number: true, cell: (u) => count(u.throttled) },
+  { key: 'cost_micros', label: 'Cost', title: 'Estimated at list prices', number: true, cell: (u) => money(u.cost_micros) },
+];
+
+// What Papol asked of the services that charge for what they do or count
+// what they are asked, and who caused it: every service with its sums,
+// then one row a user.
+function UsagePanel() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let current = true;
+    setError(null);
+    adminGetUsage({ days })
+      .then((d) => { if (current) setData(d); })
+      .catch((e) => { if (current) setError(e.message); });
+    return () => { current = false; };
+  }, [days]);
+
+  if (error) return <div className="error" role="alert">{error}</div>;
+  if (!data) return <div className="loading"><Working label="Loading usage…" /></div>;
+
+  const services = serviceRows(data);
+  const users = userRows(data);
+  const cost = services.reduce((total, s) => total + s.cost_micros, 0);
+  const limited = services.reduce((total, s) => total + s.throttled, 0);
+  return (
+    <>
+      <p className="panel-note">
+        {data.counted_since
+          ? `Counted since ${new Date(`${data.counted_since}T00:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', dateStyle: 'medium' })}. `
+          : 'Nothing has been counted yet. '}
+        A cost is an estimate at list prices, before any free allowance. Days are UTC days.
+      </p>
+      <div className="admin-users-head">
+        <h3>Services <span className="admin-users-count">{cost ? `${money(cost)} · ` : ''}{limited ? `${count(limited)} rate limited` : 'none rate limited'}</span></h3>
+        <label htmlFor="admin-usage-window">Used in the</label>
+        <WindowPicker id="admin-usage-window" value={days} onChange={setDays} />
+      </div>
+      <UsageTable columns={SERVICE_COLUMNS} rows={services} rowKey="key" label="Usage by service" />
+      <div className="admin-users-head">
+        <h3>By user <span className="admin-users-count">{users.filter((u) => !u.nobody).length}</span></h3>
+      </div>
+      {users.length === 0
+        ? <p className="no-papers">Nothing was asked of any service in the {windowLabel(data.days)}.</p>
+        : <UsageTable columns={USAGE_USER_COLUMNS} rows={users} rowKey="uuid" label="Usage by user" />}
+    </>
+  );
+}
+
 // Every table as it is, a row at a time, and one raw statement: no
 // validation, so it comes last.
 function DatabasePanel() {
@@ -973,6 +1098,7 @@ function DatabasePanel() {
 // a reload or a link lands on the same one.
 const SECTIONS = [
   { key: 'users', label: 'Users', title: 'Users', Panel: UsersPanel },
+  { key: 'usage', label: 'Usage', title: 'Paid and rate-limited services', Panel: UsagePanel },
   { key: 'feedback', label: 'Reports', title: 'Bug reports and feature requests', Panel: FeedbackPanel },
   { key: 'message', label: 'Message', title: 'Message users in Papol', Panel: AdminMessagePanel },
   { key: 'email', label: 'Email', title: 'Email users', Panel: EmailPanel },

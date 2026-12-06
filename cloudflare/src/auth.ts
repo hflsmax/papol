@@ -11,6 +11,7 @@ import navMarks from "../../config/nav_marks.json";
 import { now, one, statement, type Row } from "./db";
 import { emailChoices } from "./emails";
 import { refuse } from "./http";
+import { noteUser } from "./usage";
 
 // The Worker's form: `pbkdf2$<iterations>$<salt>$<hex>`, at the most
 // the platform's native PBKDF2 allows.
@@ -131,6 +132,7 @@ export async function optionalUser(request: Request, env: Env): Promise<User | n
     await statement(env.DB, "UPDATE auth_tokens SET last_used_at = ? WHERE token = ?", now(), token).run();
   }
   const { token: _token, last_used_at: _seen, ...user } = session;
+  noteUser(session.uuid);
   return user as User;
 }
 

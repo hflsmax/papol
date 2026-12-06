@@ -8,6 +8,7 @@ import { json, readJson, refuse, type Router } from "../http";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
 import { queueAnnouncement } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
+import { SERVICES } from "../usage";
 import * as validate from "../validate";
 import { audienceOf, feedbackOut, requireAdmin } from "./inbox";
 
@@ -141,7 +142,51 @@ export async function recentUsers(db: D1Database, activeDays: number, newDays: n
   };
 }
 
+// What Papol asked of the services outside it within a window, by who
+// caused it (usage.ts): every service with whether it is set up, the
+// window's sums by service and by what was asked, and each user's share,
+// the dearest first, then the busiest. `user` is null for what was
+// nobody's: a reader not signed in, and Papol's own work.
+const USAGE_SUMS = `sum(a.calls) AS calls, sum(a.failures) AS failures, sum(a.throttled) AS throttled, sum(a.units) AS units,
+    sum(a.input_tokens) AS input_tokens, sum(a.output_tokens) AS output_tokens, sum(a.cost_micros) AS cost_micros`;
+
+export async function usageReport(env: Env, windowDays: number) {
+  // The window is whole UTC days, today among them.
+  const since = new Date(Date.now() - (windowDays - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [totals, shares, first] = await Promise.all([
+    all<Row>(env.DB, `SELECT a.service, a.operation, ${USAGE_SUMS} FROM api_usage a WHERE a.day >= ? GROUP BY a.service, a.operation ORDER BY a.service, a.operation`, since),
+    all<Row>(env.DB, `SELECT a.user_uuid, u.display_name, u.email, u.affiliation, u.is_admin, u.deleted_at, a.service, a.operation, ${USAGE_SUMS}
+      FROM api_usage a LEFT JOIN users u ON u.uuid = a.user_uuid WHERE a.day >= ?
+      GROUP BY a.user_uuid, a.service, a.operation ORDER BY a.user_uuid, a.service, a.operation`, since),
+    one<{ day: string | null }>(env.DB, "SELECT min(day) AS day FROM api_usage"),
+  ]);
+  const users = new Map<string, { user: Row | null; cost_micros: number; calls: number; usage: Row[] }>();
+  for (const { user_uuid: uuid, display_name, email, affiliation, is_admin, deleted_at, ...usage } of shares) {
+    const key = String(uuid ?? "");
+    let entry = users.get(key);
+    if (!entry) {
+      entry = { user: key ? { uuid: key, display_name: display_name ?? "A removed user", email: email ?? null, affiliation: affiliation ?? null, is_admin: Boolean(is_admin), closed: Boolean(deleted_at) } : null, cost_micros: 0, calls: 0, usage: [] };
+      users.set(key, entry);
+    }
+    entry.usage.push(usage);
+    entry.cost_micros += Number(usage.cost_micros);
+    entry.calls += Number(usage.calls);
+  }
+  return {
+    days: windowDays, since, counted_since: first?.day ?? null,
+    services: SERVICES.map(({ secrets, ...service }) => ({ ...service, configured: secrets.every((name) => Boolean(env[name])) })),
+    totals,
+    users: [...users.values()].sort((a, b) => b.cost_micros - a.cost_micros || b.calls - a.calls),
+  };
+}
+
 export function adminRoutes(router: Router) {
+  // What was asked of the paid and the rate-limited services, by user.
+  router.on("GET", "/api/admin/usage", async ({ request, env, url }) => {
+    await requireAdmin(request, env);
+    return json(await usageReport(env, days(url.searchParams.get("days"), 30)));
+  });
+
   // The users seen lately and the users new lately, with their numbers.
   router.on("GET", "/api/admin/users", async ({ request, env, url }) => {
     await requireAdmin(request, env);

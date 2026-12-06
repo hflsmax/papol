@@ -13,7 +13,8 @@
 import limits from "../../../config/app_limits.json";
 import { textHtml } from "./letter";
 import { JobError } from "./queue";
-import { one } from "../db";
+import { all, one } from "../db";
+import { answered, meter } from "../usage";
 
 export interface Mail {
   to: string;
@@ -40,6 +41,26 @@ function emailApi(env: Env, path = "", init: RequestInit = {}): Promise<Response
   });
 }
 
+// A request to send, counted (usage.ts). The request is Papol's own; each
+// email it sent is counted as its recipient's, where the address is a
+// user's, so what a user is sent can be seen beside what they asked for.
+async function counted(env: Env, response: Response, to: string[]): Promise<void> {
+  meter("resend", "send", { ...answered(response.status), user: null });
+  if (!response.ok) return;
+  // An address is kept as it was typed at sign-up; D1 binds at most a hundred values.
+  const users = to.length ? await all<{ uuid: string; email: string }>(env.DB,
+    `SELECT uuid, email FROM users WHERE deleted_at IS NULL AND email IN (${to.map(() => "?").join(",")})`, ...to).catch(() => []) : [];
+  const whose = new Map(users.map((user) => [user.email, user.uuid]));
+  for (const address of to) meter("resend", "email", { calls: 0, units: 1, user: whose.get(address) ?? null });
+}
+
+// A reading of Resend's record, counted as the admin's who asked.
+async function reading(env: Env, path: string): Promise<Response> {
+  const response = await emailApi(env, path);
+  meter("resend", "read", answered(response.status));
+  return response;
+}
+
 export async function siteUrl(env: Env): Promise<string> {
   const setting = await one<{ value: string }>(env.DB, "SELECT value FROM settings WHERE key = 'site_url'");
   return env.PAPOL_URL || setting?.value || "https://papol.io/";
@@ -51,6 +72,7 @@ function outgoing(env: Env, mail: Mail, site: string) {
 
 export async function sendEmail(env: Env, mail: Mail): Promise<void> {
   const response = await emailApi(env, "", { method: "POST", body: JSON.stringify(outgoing(env, mail, await siteUrl(env))) });
+  await counted(env, response, [mail.to]);
   if (!response.ok) throw new JobError(`Email to ${mail.to} failed: ${response.status} ${(await response.text()).slice(0, 200)}`);
 }
 
@@ -61,6 +83,7 @@ export async function sendEmails(env: Env, mails: Mail[]): Promise<void> {
   for (let start = 0; start < mails.length; start += BATCH) {
     const chunk = mails.slice(start, start + BATCH);
     const response = await emailApi(env, "/batch", { method: "POST", body: JSON.stringify(chunk.map((mail) => outgoing(env, mail, site))) });
+    await counted(env, response, chunk.map((mail) => mail.to));
     if (!response.ok) throw new JobError(`Email to ${chunk.length} recipients failed after ${start} sent: ${response.status} ${(await response.text()).slice(0, 200)}`);
   }
 }
@@ -84,7 +107,7 @@ export async function sentEmails(env: Env): Promise<SentEmail[]> {
   const emails: SentEmail[] = [];
   let after = "";
   for (let page = 0; page < limits.counts.sent_email_pages; page++) {
-    const list = await read<{ data: SentEmail[]; has_more: boolean }>(await emailApi(env, `?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`));
+    const list = await read<{ data: SentEmail[]; has_more: boolean }>(await reading(env, `?limit=100${after ? `&after=${encodeURIComponent(after)}` : ""}`));
     emails.push(...list.data);
     if (!list.has_more || !list.data.length) break;
     after = list.data[list.data.length - 1].id;
@@ -93,6 +116,6 @@ export async function sentEmails(env: Env): Promise<SentEmail[]> {
 }
 
 export async function sentEmail(env: Env, id: string): Promise<{ text: string | null; html: string | null }> {
-  const email = await read<{ text?: string | null; html?: string | null }>(await emailApi(env, `/${encodeURIComponent(id)}`));
+  const email = await read<{ text?: string | null; html?: string | null }>(await reading(env, `/${encodeURIComponent(id)}`));
   return { text: email.text ?? null, html: email.html ?? null };
 }

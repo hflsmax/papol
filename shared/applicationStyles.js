@@ -4304,6 +4304,21 @@ a.button:hover {
   font-size: var(--fs-2xs, 11px);
 }
 
+/* The Usage panel's tables are the Users panel's, with a service's two
+   lines of what it is and how it charges under its name. */
+.admin-usage-table td.admin-usage-service {
+  max-width: 420px;
+}
+
+.admin-usage-table td.admin-usage-asked {
+  max-width: 230px;
+}
+
+.admin-usage-table td.admin-usage-service small,
+.admin-usage-table small.admin-usage-wrap {
+  white-space: normal;
+}
+
 .admin-user-badge {
   margin-left: 6px;
   padding: 0 5px;

@@ -26,6 +26,7 @@ import { all, now, one, statement, type Row } from "./db";
 import { refuse } from "./http";
 import { blobKey, boardFileKey, fileUrl, sha256Hex, stored } from "./files";
 import { paperByName } from "./papers/detail";
+import { answered as outcome, meter } from "./usage";
 import { videoLink } from "./videos";
 
 const PICTURE_LIMIT = limits.files.board_file_mb * 1024 * 1024;
@@ -47,7 +48,9 @@ export async function videoPreview(env: Env, url: string): Promise<VideoPreview>
   let page: Awaited<ReturnType<typeof preview>>;
   try {
     page = await preview(url.trim(), { fetch: outbound.fetch, timeout: limits.timeouts_ms.link_preview });
+    meter("link_preview", "YouTube", outcome(page.statusCode));
   } catch (error) {
+    meter("link_preview", "YouTube", { ok: false });
     if (error instanceof LinkpeekError && error.code === "TIMEOUT") refuse(502, "YouTube did not answer in time");
     refuse(502, `YouTube could not be reached: ${(error as Error).message}`);
   }
@@ -226,7 +229,9 @@ async function readLink(env: Env, url: string): Promise<Read | null> {
   // that comes first. Bluesky names a post at 27 to 29 KB of its page
   // (measured 2026-12-02), a hair inside that, and other sites write
   // longer heads still, so the head is read as far as a megabyte.
-  const page = await preview(url, { fetch: outbound.fetch, timeout: limits.timeouts_ms.link_preview, maxBytes: LINK_PAGE_LIMIT });
+  const page = await preview(url, { fetch: outbound.fetch, timeout: limits.timeouts_ms.link_preview, maxBytes: LINK_PAGE_LIMIT })
+    .catch((error) => { meter("link_preview", "Other pages", { ok: false }); throw error; });
+  meter("link_preview", "Other pages", outcome(page.statusCode));
   if (page.statusCode >= 400) return null;
   const title = clean(page.title, TITLE_MAX);
   if (!title) return null;
@@ -271,7 +276,9 @@ const PLATFORMS: Platform[] = [
 // wrote it, with its words under; a video by its title, with whose it is.
 async function readEmbed(env: Env, platform: Platform, url: string): Promise<Read | null> {
   const answered = await outbound.fetch(platform.ask(url, url.match(platform.link)!),
-    { headers: { accept: "application/json" }, signal: AbortSignal.timeout(limits.timeouts_ms.link_preview) });
+    { headers: { accept: "application/json" }, signal: AbortSignal.timeout(limits.timeouts_ms.link_preview) })
+    .catch((error) => { meter("link_preview", platform.site, { ok: false }); throw error; });
+  meter("link_preview", platform.site, outcome(answered.status));
   if (!answered.ok) return null;
   const given = await answered.json<Record<string, unknown>>();
   const quoted = String(given.html ?? "").match(/<blockquote[^>]*>[\s\S]*?<p[^>]*>([\s\S]*?)<\/p>/i)?.[1];

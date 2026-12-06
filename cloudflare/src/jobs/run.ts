@@ -16,6 +16,7 @@ import { claim, claimDue, fail, finish, JobError, payloadOf, wake, type Job } fr
 import { SEND_ANNOUNCEMENT, SEND_EMAIL, sendAnnouncementJob, sendEmailJob } from "./notifications";
 import { SEND_DIGESTS, sendDigestsJob } from "./digests";
 import { LOUNGE_NEWS, loungeNewsJob } from "./lounge";
+import { during } from "../usage";
 
 export type Handler = (env: Env, payload: Row) => Promise<unknown>;
 
@@ -40,7 +41,8 @@ export async function runOne(env: Env, job: Job): Promise<boolean> {
     return false;
   }
   try {
-    const result = await handler(env, payloadOf(job));
+    // What the job asks of the services outside is its user's (usage.ts).
+    const result = await during(env, () => handler(env, payloadOf(job)), { user: job.user_uuid });
     await finish(env.DB, job.uuid, result);
     return true;
   } catch (error) {
