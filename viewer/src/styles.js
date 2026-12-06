@@ -2581,7 +2581,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   max-width: calc(100vw - 24px);
   overflow-y: auto;
   font-family: var(--font-ui);
-  font-size: var(--fs-base);
+  font-size: var(--fs-lg);
 }
 
 .ref-card-header {
@@ -2591,7 +2591,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   min-height: 24px;
   margin: -2px 24px 8px 0;
 }
-.ref-experimental { margin: 0; }
 .ref-range-nav {
   display: flex;
   align-items: center;
@@ -2599,7 +2598,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   min-height: 20px;
   margin: 0;
   color: var(--ink-faint);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
 .ref-range-nav button {
   width: 28px;
@@ -2618,7 +2617,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .ref-title {
   overflow-wrap: anywhere;
   font-family: var(--font-serif);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-2xl);
   line-height: 1.35;
   margin: 0 22px 6px 0;
 }
@@ -2626,12 +2625,12 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .ref-title a { color: var(--accent); text-decoration: none; }
 .ref-title a:hover { text-decoration: underline; }
 
-.ref-authors { margin: 0 0 2px; color: var(--ink-soft); font-size: var(--fs-sm); }
+.ref-authors { margin: 0 0 2px; color: var(--ink-soft); font-size: var(--fs-base); }
 
 .ref-where {
   margin: 0 0 8px;
   color: var(--ink-faint);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   display: flex;
   gap: 10px;
   align-items: baseline;
@@ -2650,7 +2649,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .ref-abstract {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: var(--fs-base);
+  font-size: var(--fs-lg);
   line-height: 1.55;
   color: var(--ink-soft);
   display: -webkit-box;
@@ -2673,7 +2672,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 }
 
 .ref-link {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   color: var(--accent);
   text-decoration: none;
   border: 1px solid var(--line);
@@ -2687,7 +2686,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
    the same as its neighbours. */
 button.ref-link {
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   background: none;
   cursor: pointer;
 }
@@ -2710,7 +2709,7 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   justify-content: flex-end;
   margin-top: 8px;
 }
-.ref-report-button.link-button { font-size: var(--fs-sm); color: var(--ink-faint); }
+.ref-report-button.link-button { font-size: var(--fs-base); color: var(--ink-faint); }
 .ref-report-button.link-button:hover { color: var(--accent); }
 .ref-links .ref-report-button { margin-left: auto; align-self: center; }
 
@@ -2721,7 +2720,7 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   padding-top: 8px;
   border-top: 1px solid var(--line);
   color: var(--ink-soft);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
 .ref-places-row { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .ref-places-what { flex: 1; }
@@ -2768,7 +2767,7 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-serif);
-  font-size: var(--fs-base);
+  font-size: var(--fs-lg);
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper-sunken);

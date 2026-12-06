@@ -20,7 +20,7 @@ At rest, before any step:
 
 ```
 ┌──────────────────────────────────────────────┐
-│ EXPERIMENTAL                     ← 1/3 →   × │
+│ ← 1/3 →                                    × │
 │ Attention Is All You Need                    │
 │ Vaswani, Shazeer, Parmar, and 5 others       │
 │ NeurIPS · 2017                Cited by 120k  │
@@ -59,7 +59,7 @@ following any link in the paper.
 │      …as shown in [12], attention alone suffices for…                │
 │                  ▔▔▔▔ lit, pulses once                               │
 │   ┌──────────────────────────────────────────────┐                   │
-│   │ EXPERIMENTAL                     ← 1/3 →   × │                   │
+│   │ ← 1/3 →                                    × │                   │
 │   │ Attention Is All You Need                    │                   │
 │   │ …                                            │                   │
 │   │ ┌──────────────────────────────────────────┐ │                   │
