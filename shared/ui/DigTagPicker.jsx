@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { listTags } from '../api/papers.js';
 import { listMyDigs, onMyDigsChanged } from '../api/projects.js';
-import { insertTag, tagCounts, tagKey, tagQuery } from '../digTags.js';
+import { insertTag, tagCounts, tagQuery } from '../digTags.js';
 
 /**
  * Tagging a dig in the box its own words are written in: type "#" and
- * pick one of your tags, or go on typing a new one. The list names the
+ * pick one of your dig tags, or go on typing a new one. The list names the
  * tags and says nothing of how often each is used.
  *
  * Only a dig's own words take a tag, and only for their writer: a reply,
@@ -23,20 +22,11 @@ import { insertTag, tagCounts, tagKey, tagQuery } from '../digTags.js';
  *   hint(text)      the line under the box while the words hold a tag
  */
 
-// The writer's tags, the most used first: those in their digs with how
-// many digs carry each, then those on their papers that no dig has yet.
-// One list by name: "#to-cite" in a dig is the paper tag "to cite".
+// The writer's dig tags, the most used first: those in their digs, with how
+// many digs carry each. The tags on their papers are another list, and are
+// not offered here.
 export async function myTags() {
-  const [digs, onPapers] = await Promise.all([listMyDigs().catch(() => []), Promise.resolve().then(listTags).catch(() => [])]);
-  const tags = tagCounts(digs);
-  const have = new Set(tags.map((tag) => tag.key));
-  for (const tag of [...(onPapers ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
-    const key = tagKey(tag.name);
-    if (!key || have.has(key)) continue;
-    have.add(key);
-    tags.push({ key, name: tag.name, count: 0 });
-  }
-  return tags;
+  return tagCounts(await listMyDigs().catch(() => []));
 }
 
 export function useDigTags(field, enabled = true) {
@@ -145,7 +135,7 @@ function TagList({ asking, on, onPick, onOver }) {
   useEffect(() => { box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [on]);
   return (
     <ul
-      ref={box} className="mention-list is-tags" role="listbox" aria-label="Your tags"
+      ref={box} className="mention-list is-tags" role="listbox" aria-label="Your dig tags"
       style={{ left, maxWidth: WIDTH, ...(above ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }) }}
       // A press on the list must not take the caret out of the box.
       onMouseDown={(event) => event.preventDefault()}

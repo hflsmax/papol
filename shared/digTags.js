@@ -6,6 +6,9 @@
 // them. A tag works for its writer alone (it is tinted, pressed and
 // gathered for them); whoever else reads the dig reads "#word" as the
 // plain words it is.
+//
+// Dig tags are apart from the tags on papers: a tag typed in a dig is not
+// offered for a paper, and a paper's tag is not offered in a dig.
 
 // "#" and a word of letters and digits, with "-" and "_" inside it.
 export const TAG_SOURCE = '#[\\p{L}\\p{N}](?:[\\p{L}\\p{N}_-]*[\\p{L}\\p{N}])?';
@@ -25,8 +28,9 @@ export function isTag(text, at, found) {
   return LETTER.test(found) && found.length - 1 <= NAME_MAX;
 }
 
-// One tag whatever its case, and whether its words are joined by "-", "_"
-// or, on a paper, a space: "#to-cite" is the paper tag "to cite".
+// One tag whatever its case, and whether its words are joined by "-" or
+// "_": "#To_Cite" is "#to-cite". Dig tags are a list of their own: a tag
+// on a paper of the same name is another tag.
 export function tagKey(name) {
   return String(name ?? '').replace(/^#/, '').trim().toLowerCase().replace(/[\s_-]+/g, '-');
 }

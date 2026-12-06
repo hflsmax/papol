@@ -797,7 +797,7 @@ function answer(method, path, search, sent = {}) {
   if (path === '/files/upload-address') return { stored: true, file_path: `${'f'.repeat(64)}.pdf` };
   if (path === '/papers/lookup') return { doi: '10.48550/arXiv.1706.03762', title: 'Attention Is All You Need', authors: '["Ashish Vaswani","Noam Shazeer","Niki Parmar"]', journal: 'NeurIPS', year: 2017 };
   if (path === '/papers/uploaded') return { job: null, file_path: `${'f'.repeat(64)}.pdf`, sha256: 'f'.repeat(64) };
-  // The member's paper tags: offered beside their dig tags when "#" is typed in a dig.
+  // The member's paper tags: their own list, never offered when "#" is typed in a dig.
   if (path === '/tags') return ['control', 'to cite', 'wavefront'].map((name, at) => ({ uuid: `ad00000${at}-0000-4000-8000-000000000001`, name }));
   if (path === '/boards') return [];
   if (path === '/users') return [me, ana, ben, mia].map((u) => ({ ...u, paper_count: 2 }));

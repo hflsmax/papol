@@ -3,7 +3,7 @@ import test from 'node:test';
 import { digMatches, insertTag, tagCounts, tagKey, tagPieces, tagQuery, tagsIn } from '../../shared/digTags.js';
 import { styledMarkdown } from '../../shared/markdownStyled.js';
 
-const mine = [{ key: 'loop-delay', name: 'loop-delay', count: 3 }, { key: 'todo', name: 'todo', count: 2 }, { key: 'to-cite', name: 'to cite', count: 0 }];
+const mine = [{ key: 'loop-delay', name: 'loop-delay', count: 3 }, { key: 'todo', name: 'todo', count: 2 }, { key: 'to-cite', name: 'to-cite', count: 1 }];
 
 test('a # that starts a word, anywhere in a dig, is a tag', () => {
   assert.deepEqual(tagsIn('#todo Their #loop-delay is half ours (#Thesis), see #to_cite.'), [
@@ -17,9 +17,9 @@ test('a number, a heading, an address, code and a # inside a word are not tags',
   assert.deepEqual(tagsIn('# Heading\nissue #3, C#sharp, a#b, https://x.org/#frag [see #this](https://x.org) `#code`\n```\n#fenced\n```'), []);
 });
 
-test('a dig tag and a paper tag of the same name are one tag', () => {
-  assert.equal(tagKey('to cite'), 'to-cite');
+test('a dig tag is one tag whatever its case and however its words are joined', () => {
   assert.equal(tagKey('#To_Cite'), 'to-cite');
+  assert.equal(tagKey('#to-cite'), 'to-cite');
 });
 
 test('tags are counted by the digs that carry them, the most used first', () => {
