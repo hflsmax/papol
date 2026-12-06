@@ -49,17 +49,17 @@ async function hasNews(env: Env, me: User): Promise<{ news: boolean }> {
   if (await one(env.DB, `SELECT 1 FROM friendships f JOIN users u ON u.uuid = f.asker_uuid AND u.deleted_at IS NULL
     WHERE f.asked_uuid = ? AND f.state = 'asked' LIMIT 1`, me.uuid)) return { news: true };
   // Asked of the rows themselves, so the dot is lit exactly when a row
-  // in the room wears one. Before the first visit nothing is new.
-  if (!me.room_seen_at) return { news: false };
+  // in the room wears one.
   return { news: (await latest(env, me)).rows.some((row) => row.is_new) };
 }
 
 // The room's rows, newest first. A row is new when a friend did something
-// in it after `seen`: the reader's last visit, or whatever time the
-// caller counts news from (the email of the Lounge, jobs/lounge.ts).
+// in it after `seen`: the reader's last visit (all of it, to one who has
+// never opened the room), or whatever time the caller counts news from
+// (the email of the Lounge, jobs/lounge.ts).
 // With `own`, what the reader did themselves is in the rows too, as their
 // friends see it; it never makes a row new.
-export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "9999", own = false) {
+export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "", own = false) {
   const mine = userLiteral(me.uuid);
   const friends = friendsOf(mine);
   const people = own ? `(SELECT ${mine} UNION SELECT * FROM ${friends})` : friends;
@@ -84,7 +84,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     // A post in a dig the reader can see, a friend's or their own.
     statement(env.DB,
       `SELECT ${digOn}, dp.body, dp.created_at AS posted_at,
-              (d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.emoji IS NULL AND x.user_uuid = ${mine})) AS involved, ${PERSON}
+              (d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine})) AS involved, ${PERSON}
        FROM dig_posts dp JOIN digs d ON d.uuid = dp.dig_uuid LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = dp.user_uuid
        WHERE dp.emoji IS NULL AND dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
        ORDER BY dp.created_at`, since),

@@ -16,7 +16,9 @@
 // these rows out (emoji IS NULL), so it is no news, raises no dot and no
 // email, counts as no reply and no post, and moves nothing in the Lounge.
 // It is told one way only: a line in the inbox of whoever wrote the thing
-// (told, below), there while the emoji stands unread.
+// (told, below), there while the emoji stands unread. Whoever set one is
+// in the thread or the dig, though, and is told of what is said there
+// next as whoever replied is (threads.ts tellThread, the posts of digs.ts).
 
 import { currentUser, type User } from "../auth";
 import { all, batch, newUuid, now, one, statement, type Row } from "../db";

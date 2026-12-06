@@ -490,8 +490,14 @@ describe("a paper with the project on", () => {
     expect((await ok("GET", `/api/digs/${dig.uuid}`, { headers: ana.headers })).mentionable.map((u: any) => u.display_name)).toEqual(["Dana"]);
     const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ana.headers, json: { body: "@Dana @Ben which panel?", mentions: [dana.uuid, ben.uuid] } });
     expect(posted.posts[0].mentions).toEqual([{ uuid: dana.uuid, name: "Dana" }]);
+    // The dig is Dana's own on a paper, so the post is a line of her Lounge, marked there and not in her inbox too; the email leads to the project.
     const told = (await ok("GET", "/api/notifications", { headers: dana.headers })).notifications.filter((n: any) => n.kind === "mention");
-    expect(told).toMatchObject([{ content: "Ana mentioned you in a dig on Error dynamics.", link: `/project/${project.uuid}` }]);
+    expect(told).toEqual([]);
+    expect(((await ok("GET", "/api/room", { headers: dana.headers })).rows as any[]).filter((r) => r.is_new).map((r) => r.kind)).toEqual(["paper"]);
+    const mail = (await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.to === dana.email && m.subject === "Ana mentioned you on Papol");
+    expect(mail).toHaveLength(1);
+    expect(mail[0].body).toContain(`Ana mentioned you in a dig on Error dynamics.`);
+    expect(mail[0].body).toContain(`/project/${project.uuid}`);
     expect((await ok("GET", "/api/notifications", { headers: ben.headers })).notifications.filter((n: any) => n.kind === "mention")).toEqual([]);
   });
 

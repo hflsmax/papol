@@ -9,6 +9,10 @@ const name = (letter: string) => digest(letter).slice(0, 32);
 const friends = (account: Account) => ok("GET", "/api/friends", { headers: account.headers });
 const room = (account: Account, query = "") => ok("GET", `/api/room${query}`, { headers: account.headers });
 const inbox = async (account: Account) => (await ok("GET", "/api/notifications", { headers: account.headers })).notifications;
+// What the Lounge marks as new for someone: the last line of each such row, who did what.
+const marked = async (account: Account) => ((await ok("GET", "/api/room", { headers: account.headers })).rows as any[]).filter((r) => r.is_new)
+  .map((r) => `${r.lines[0].user.display_name} ${r.lines[0].did}`);
+const toldOf = async (account: Account, kinds: string[]) => (await inbox(account)).filter((n: any) => kinds.includes(n.kind));
 const privateShelf = async (account: Account) => (await row<{ uuid: string }>("SELECT uuid FROM shelves WHERE user_uuid = ? AND is_public = 0", account.uuid))!.uuid;
 
 async function befriend(a: Account, b: Account) {
@@ -253,11 +257,13 @@ describe("what a friend sees", () => {
     expect((await call("PUT", `/api/digs/${onPaper.uuid}/phase`, { headers: grace.headers, json: { phase: "gold" } })).status).toBe(403);
     expect((await call("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: alan.headers, json: { body: "?" } })).status).toBe(404);
 
-    // Ada hears of it, and can answer now that somebody has posted.
-    expect((await inbox(ada))[0]).toMatchObject({ kind: "dig_post", content: "Grace replied in your dig on Out in the open.", link: `/paper/${name("a")}#dig-${onPaper.uuid}` });
+    // Ada hears of it in her Lounge, never opened or not, and not in her inbox too; she can answer now that somebody has posted.
+    expect(await marked(ada)).toContain("Grace posted");
+    expect(await toldOf(ada, ["dig_post"])).toEqual([]);
     expect((await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ada.headers })).can_post).toBe(true);
     await ok("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: ada.headers, json: { body: "Fair" } });
-    expect((await inbox(grace))[0]).toMatchObject({ kind: "dig_post", content: "Ada replied in a dig you posted in on Out in the open." });
+    expect(await marked(grace)).toContain("Ada posted");
+    expect(await toldOf(grace, ["dig_post"])).toEqual([]);
 
     // The shelf has the last word: private, and the dig is hers alone again; public, and it is back.
     await ok("PUT", `/api/papers/${name("a")}`, { headers: ada.headers, json: { shelf_uuid: await privateShelf(ada) } });
@@ -291,14 +297,19 @@ describe("what a friend sees", () => {
     const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "@Alan @Kay tight for d = 2 though", mentions: [alan.uuid, kay.uuid] } });
     expect(posted.posts[0].mentions).toEqual([{ uuid: alan.uuid, name: "Alan" }]);
     expect(await mentions(kay)).toEqual([]);
-    expect(await mentions(alan)).toMatchObject([{ content: "Grace Hopper mentioned you in a dig on Out in the open.", link: `/paper/${name("a")}#dig-${dig.uuid}` }]);
+    // The post is a line of Alan's Lounge, marked there, so his inbox does not say it too; the email does.
+    expect(await mentions(alan)).toEqual([]);
+    expect(await marked(alan)).toContain("Grace Hopper posted");
+    const mailed = async (to: string) => (await rows("SELECT payload FROM jobs WHERE kind = 'send_email' ORDER BY created_at, uuid")).map((j) => JSON.parse(j.payload as string)).filter((m) => m.to === to).map((m) => m.subject);
+    expect(await mailed("alan@example.test")).toContain("Grace Hopper mentioned you on Papol");
     // Ada, whose dig it is, is told it was posted in; named in a post, she is told that instead, once.
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: alan.headers, json: { body: "@Ada it is.", mentions: [ada.uuid] } });
-    expect((await inbox(ada)).map((n: any) => n.kind).filter((kind: string) => ["dig_post", "mention"].includes(kind)).sort()).toEqual(["dig_post", "mention"]);
+    expect((await mailed("ada@example.test")).filter((subject) => /replied in|mentioned/.test(subject))).toEqual(["Grace Hopper replied in your dig on Papol", "Alan mentioned you on Papol"]);
+    expect(await toldOf(ada, ["dig_post", "mention"])).toEqual([]);
     // Reworded with the name still there, nobody is told again; taken out, the mention is taken back.
     const post = posted.posts[0].uuid;
     expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "@Alan tight for d = 2", mentions: [alan.uuid] } })).posts[0].mentions).toHaveLength(1);
-    expect(await mentions(alan)).toHaveLength(1);
+    expect(await mentions(alan)).toEqual([]);
     expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "Tight for d = 2" } })).posts[0].mentions).toEqual([]);
     expect(await count("dig_mentions")).toBe(1);
 
@@ -313,7 +324,7 @@ describe("what a friend sees", () => {
     const carried = (await (await send({ files })).json() as Record<string, any>).posts[2];
     expect(carried).toMatchObject({ body: "", is_mine: true, files: [{ name: "plot.png", is_picture: true }, { name: "notes.pdf", is_picture: false }] });
     expect((await call("GET", carried.files[0].url)).status).toBe(200);
-    expect((await inbox(ada))[0]).toMatchObject({ kind: "dig_post" });
+    expect(await toldOf(ada, ["dig_post"])).toEqual([]);
     // Its words are added, and taken away again while it carries something.
     expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "Last night" } })).posts[2].body).toBe("Last night");
     expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "" } })).posts[2].body).toBe("");
@@ -339,12 +350,13 @@ describe("what a friend is told", () => {
     const mailed = async () => (await rows("SELECT payload FROM jobs WHERE kind = 'send_email' ORDER BY created_at, uuid")).map((j) => JSON.parse(j.payload as string));
     const before = (await mailed()).length;
 
-    // A dig: an inbox line for the friend who keeps the paper. No email of its own: the Lounge's says it.
+    // A dig: the Lounge marks it for a friend who can read it, opened yet or not. No line in the inbox, and no
+    // email of its own: the Lounge's says it.
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("a")}`, text: "The bound in section 3 is loose" } });
-    expect((await inbox(grace))[0]).toMatchObject({ kind: "friend_dig", content: "Ada dug Out in the open, a paper in your nook.", link: `/paper/${name("a")}#dig-${dig.uuid}`, actor: { uuid: ada.uuid } });
+    expect(await marked(grace)).toEqual(["Ada dug"]);
     expect(await count("email_held")).toBe(0);
     expect((await mailed()).length).toBe(before);
-    for (const other of [alan, eve]) expect((await inbox(other)).some((n: any) => n.kind === "friend_dig")).toBe(false);
+    for (const other of [grace, alan, eve]) expect(await toldOf(other, ["friend_dig"])).toEqual([]);
 
     // A post in it: its writer is emailed at once, and whoever posted before, until they choose never.
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "Tight for d = 2 though" } });
@@ -353,14 +365,15 @@ describe("what a friend is told", () => {
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { thread_activity: "never" } } });
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "Fair" } });
     expect((await mailed()).length).toBe(before + 1);
-    expect((await inbox(grace))[0]).toMatchObject({ kind: "dig_post" });
+    expect(await marked(grace)).toEqual(["Ada posted"]);
+    expect(await toldOf(grace, ["dig_post"])).toEqual([]);
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: alan.headers, json: { body: "Agreed" } });
     expect((await mailed()).slice(before + 1).map((m: any) => m.to)).toEqual(["ada@example.test"]);
 
     // A dig on a mark of hers on it is told the same way.
     const anchor = await ok("POST", `/api/papers/${name("a")}/annotations`, { headers: ada.headers, json: { kind: "anchor", page: 4, body: { anchor: { x: 0.4, y: 0.25 } } } });
     await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Here it fails" } });
-    expect((await inbox(grace))[0]).toMatchObject({ kind: "friend_dig" });
+    expect(await toldOf(grace, ["friend_dig"])).toEqual([]);
     expect(await count("email_held")).toBe(0);
   });
 });

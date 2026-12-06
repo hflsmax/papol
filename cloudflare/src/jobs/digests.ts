@@ -13,7 +13,7 @@
 // read, or is gone (a request answered): its user saw it in Papol. Such
 // rows go on any day's run, and a user left with nothing is sent nothing.
 // An email held with no line is of something the Lounge marks instead
-// (a reply in a thread, a post in a dig: friends.ts, loungeMarks), and
+// (a reply in a thread, a post in a dig), and
 // is not sent once its user opened the Lounge after it was held.
 //
 // How often is asked when the job runs, not when the email was held: a

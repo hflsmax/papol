@@ -31,7 +31,7 @@ import { wake } from "../jobs/queue";
 import { linkPicture, linkPreviews, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { friendsOf, loungeMarks, notice, PERSON, userLiteral } from "./friends";
+import { friendsOf, notice, PERSON, userLiteral } from "./friends";
 import { reactionsIn, type Reaction } from "./reactions";
 
 const FILES_MAX = limits.counts.thread_files;
@@ -146,8 +146,8 @@ export function attaching(check: ReturnType<typeof validate.checking>, given: un
 // the words as they now stand; a name no longer in them is a mention
 // taken back. Someone named before stays named while their name is there,
 // and is not told again. Words just said (`news`) are a row the Lounge
-// marks for whoever is named, so they get no line in the inbox as well
-// (loungeMarks); words reworded are not news, and the inbox says it.
+// marks for whoever is named, so they get no line in the inbox as well;
+// words reworded are not news, and the inbox says it.
 async function naming(env: Env, me: User, thread: Row, replyUuid: string | null, words: string | null, wanted: string[], at: string, news: boolean) {
   const threadUuid = String(thread.thread_uuid ?? thread.uuid);
   const before = await all<Row>(env.DB,
@@ -173,7 +173,7 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
       named.add(uuid);
       const line = `${me.display_name} mentioned you in a thread.`;
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
-      const inInbox = news && them && loungeMarks(them) ? undefined : newUuid();
+      const inInbox = news ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
@@ -184,36 +184,34 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 }
 
 // A reply is news to the others in its thread, its starter and whoever
-// replied in it, while they still see it: the Lounge marks the thread's
-// row for them, and Papol emails it as often as they chose for talk they
-// are in (emails.ts). What the Lounge marks has no line in the inbox;
-// one who has never opened the Lounge has the line there instead
-// (loungeMarks). Whoever the reply names is told that instead (naming),
-// once.
+// replied in it or set an emoji in it, while they still see it: the
+// Lounge marks the thread's row for them, and Papol emails it as often
+// as they chose for talk they are in (emails.ts). What the Lounge marks
+// has no line in the inbox. Whoever the reply names is told that instead
+// (naming), once.
 async function tellThread(env: Env, me: User, thread: Row, body: string, files: number, named: Set<string>, at: string) {
   const threadUuid = String(thread.thread_uuid);
-  const others = await all<User>(env.DB,
-    `SELECT u.* FROM users u JOIN threads t ON t.uuid = ?1
+  // A reaction is a row of thread_replies too: whoever has any row is in it.
+  const others = await all<User & { replied: number }>(env.DB,
+    `SELECT u.*, EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid AND r.emoji IS NULL) AS replied
+     FROM users u JOIN threads t ON t.uuid = ?1
      WHERE u.deleted_at IS NULL AND u.uuid != ?2 AND ${seesThread("u.uuid")}
-       AND (u.uuid = t.user_uuid OR EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid AND r.emoji IS NULL))
+       AND (u.uuid = t.user_uuid OR EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid))
      ORDER BY u.uuid`, threadUuid, me.uuid);
-  const statements: D1PreparedStatement[] = [];
   const mails: Queued[] = [];
-  if (!others.length) return { statements, wake: [] as string[] };
+  if (!others.length) return { statements: [] as D1PreparedStatement[], wake: [] as string[] };
   const site = (await siteUrl(env)).replace(/\/$/, "");
   const link = `/thread/${threadUuid}`;
   const said = body ? `“${body.length > 400 ? `${body.slice(0, 400).trimEnd()}…` : body}”` : files === 1 ? "A file." : `${files} files.`;
   for (const them of others) {
     if (named.has(them.uuid)) continue;
-    const whose = them.uuid === thread.user_uuid ? "your thread" : "a thread you replied in";
+    const whose = them.uuid === thread.user_uuid ? "your thread" : them.replied ? "a thread you replied in" : "a thread you reacted to";
     const line = `${me.display_name} replied in ${whose}.`;
-    const inInbox = loungeMarks(them) ? undefined : newUuid();
-    if (inInbox) statements.push(notice(env, them.uuid, line, "thread_reply", me, link, at, inInbox));
     const mail = queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
-      [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+      [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"));
     if (mail) mails.push(mail);
   }
-  return { statements: [...statements, ...mails.map((m) => m.statement)], wake: mails.flatMap((m) => m.wake) };
+  return { statements: mails.map((m) => m.statement), wake: mails.flatMap((m) => m.wake) };
 }
 
 // A file's bytes go when nothing names its digest any more: no card on a
