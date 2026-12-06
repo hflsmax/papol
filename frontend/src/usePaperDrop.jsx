@@ -46,7 +46,7 @@ export function usePaperDrop({ onChanged } = {}) {
         if (!carried) return;
         try {
           const { changed, text } = await placePaper(carried, place);
-          tell({ text });
+          tell({ text, plain: !changed });
           if (changed) onChanged?.();
         } catch (failure) {
           tell({ text: failure?.message || 'That did not work. Try again.', failed: true });
@@ -59,12 +59,13 @@ export function usePaperDrop({ onChanged } = {}) {
 }
 
 // What became of the paper, in the window's corner for a few seconds
-// (shared/fileDropStyles.js).
+// (shared/fileDropStyles.js). The tick is for something done: a notice
+// that nothing changed (`plain`, "Already in …") has none.
 export function PaperPlaced({ notice }) {
   if (!notice) return null;
   return (
     <div className={`desk-file-drop-notice${notice.failed ? '' : ' is-done'}`} role={notice.failed ? 'alert' : 'status'}>
-      {!notice.failed && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>}
+      {!notice.failed && !notice.plain && <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>}
       {notice.text}
     </div>
   );

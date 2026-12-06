@@ -165,7 +165,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
         if (already) {
           setArriving((current) => current.filter((row) => row.key !== key));
           pick(sha256);
-          setHeld({ text: 'Already in this project' });
+          setHeld({ text: 'Already in this project', plain: true });
           window.clearTimeout(heldTimer.current);
           heldTimer.current = window.setTimeout(() => setHeld(null), HELD_TOLD_MS);
           // The paper it is, brought into sight in the list.
