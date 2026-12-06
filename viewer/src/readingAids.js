@@ -10,8 +10,12 @@
 // paragraph, the rest of the page moving down to make room
 // (ReadingAids.jsx).
 //
+// A character is someone the text follows. Nothing marks a character's
+// name on the page: wherever the text prints one, a press on it shows who
+// that is, in a note like a gloss's.
+//
 // The reader chooses how much of this they see: nothing, glosses, or
-// glosses and cards. Kept on this device, as dark mode is, and followed
+// glosses and cards (who a character is comes with either). Kept on this device, as dark mode is, and followed
 // from another tab.
 
 import { createValueStore } from './valueStore.js';
@@ -119,7 +123,7 @@ export function foldAidText(text) {
     starts.push(start);
     ends.push(end);
   }
-  return { folded, starts, ends };
+  return { folded, starts, ends, text: source };
 }
 
 export const plainAidText = (text) => foldAidText(text).folded.trim();
@@ -151,6 +155,42 @@ export function findPhrase(fold, phrase, taken = [], within = '') {
     if (found) return found;
   }
   return null;
+}
+
+const WORD = /[\p{L}\p{N}]/u;
+const CAPITAL = /\p{Lu}/u;
+
+/**
+ * Every place folded text prints one of the characters' names as a word
+ * or words of its own ("Tom", not the start of "Tomorrow"), in reading
+ * order: [{ index, length, character, name }]. Where one name lies in
+ * another ("Harvey" in "Mrs. Harvey") the longer is the one printed. A
+ * name written with a capital is found only where the text prints it
+ * with one, so "Rose" is not every rose. Nothing is found inside what is
+ * `taken` already.
+ */
+export function findNames(fold, characters, taken = []) {
+  const forms = [];
+  for (const character of characters || []) {
+    for (const name of character.names || []) {
+      const wanted = plainAidText(name);
+      if (WORD.test(wanted)) forms.push({ wanted, character, name, capital: CAPITAL.test(String(name).trim()[0] ?? '') });
+    }
+  }
+  forms.sort((a, b) => b.wanted.length - a.wanted.length);
+  const found = [];
+  const clear = (index, length, others) => !others.some((other) => index < other.index + other.length && other.index < index + length);
+  for (const { wanted, character, name, capital } of forms) {
+    for (let at = fold.folded.indexOf(wanted); at >= 0; at = fold.folded.indexOf(wanted, at + 1)) {
+      if (WORD.test(fold.folded[at - 1] ?? ' ') || WORD.test(fold.folded[at + wanted.length] ?? ' ')) continue;
+      const index = fold.starts[at];
+      const length = fold.ends[at + wanted.length - 1] - index;
+      if (capital && !CAPITAL.test(String.fromCodePoint(fold.text.codePointAt(index)))) continue;
+      if (!clear(index, length, taken) || !clear(index, length, found)) continue;
+      found.push({ index, length, character, name });
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
 }
 
 // ------------------------------------------------------------ paragraphs
@@ -224,16 +264,20 @@ export async function paperText(doc) {
 /**
  * The aids printed on a page: each gloss and each place of a card, with
  * a box for every line its phrase covers. A context also carries `cut`,
- * how far down the page its paragraph ends (where its card opens).
+ * how far down the page its paragraph ends (where its card opens). And
+ * every printing of a character's name, outside those.
  *   { glosses: [{ key, phrase, note, boxes }],
- *     contexts: [{ key, cardId, place, phrase, boxes, cut }] }
+ *     contexts: [{ key, cardId, place, phrase, boxes, cut }],
+ *     people: [{ key, characterId, name, who, first, boxes }] }
+ * `first` marks a character's first printing on the page.
  */
 export async function pageAids(doc, pageNumber, aids) {
   const glosses = (aids?.glosses || []).filter((gloss) => gloss.page === pageNumber);
   const places = (aids?.cards || []).flatMap((card) => card.places
     .map((place, index) => ({ card, place, index }))
     .filter(({ place }) => place.page === pageNumber));
-  if (!glosses.length && !places.length) return { glosses: [], contexts: [] };
+  const characters = aids?.characters || [];
+  if (!glosses.length && !places.length && !characters.length) return { glosses: [], contexts: [], people: [] };
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
   const items = (await page.getTextContent()).items || [];
@@ -273,7 +317,16 @@ export async function pageAids(doc, pageNumber, aids) {
     taken.push(at);
     found.push({ key: `g:${pageNumber}:${index}`, phrase: gloss.phrase, note: gloss.note, boxes });
   });
-  return { glosses: found, contexts };
+  const people = [];
+  const met = new Set();
+  findNames(fold, characters, taken).forEach((at, index) => {
+    const boxes = boxesAt(at);
+    if (!boxes.length) return;
+    const { character } = at;
+    people.push({ key: `p:${pageNumber}:${index}`, characterId: character.id, name: character.name, who: character.who, first: !met.has(character.id), boxes });
+    met.add(character.id);
+  });
+  return { glosses: found, contexts, people };
 }
 
 /** Where one place of a card is printed: { page, y, kind, box } for the viewer to go to, or null. */

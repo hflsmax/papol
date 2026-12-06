@@ -17,7 +17,7 @@ async function woken(id: string) {
 }
 
 const PAGES = [
-  { page: 1, text: "The stags lined the walls. No one had cut in on her all evening, and she knew what that meant." },
+  { page: 1, text: "The stags lined the walls. No one had cut in on her all evening, and she knew what that meant. Tomorrow Marjorie would tell Bernice so." },
   { page: 2, text: "When the music stopped a dozen men who had meant to cut in fell back, and the chaperons nodded." },
 ];
 
@@ -39,6 +39,13 @@ const WRITTEN = {
     },
     // Nothing of it is printed: the card is not kept.
     { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat" }] },
+  ],
+  characters: [
+    { name: "Bernice", names: ["Bernice", "Miss Harvey"], who: "Marjorie's cousin, visiting for the summer." },
+    // "Bernice" is the first's to keep; "Marjorie Harvey" is not printed.
+    { name: "Marjorie Harvey", names: ["Marjorie", "Bernice"], who: "Bernice's cousin and hostess." },
+    // Printed only as the start of another word: not kept.
+    { name: "Tom", names: ["Tom"], who: "Nobody in this story." },
   ],
 };
 
@@ -125,7 +132,11 @@ describe("a paper's reading aids", () => {
   });
 
   it("keeps only what its page prints", () => {
-    const { glosses, cards } = kept(WRITTEN, PAGES);
+    const { glosses, cards, characters } = kept(WRITTEN, PAGES);
+    expect(characters).toEqual([
+      { id: "bernice", name: "Bernice", names: ["Bernice"], who: "Marjorie's cousin, visiting for the summer." },
+      { id: "marjorie-harvey", name: "Marjorie Harvey", names: ["Marjorie"], who: "Bernice's cousin and hostess." },
+    ]);
     expect(glosses.map((g) => [g.page, g.phrase])).toEqual([[1, "stags"], [2, "chaperons"]]);
     expect(cards.map((c) => c.id)).toEqual(["cutting-in"]);
     // In reading order, whatever order they were written in.
@@ -157,7 +168,7 @@ describe("a paper's reading aids", () => {
       const sent: Sent[] = [];
       claude(sent);
       await woken(jobs.results[0].uuid);
-      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 1 }) });
+      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 1, characters: 2 }) });
 
       expect(sent.length).toBe(1);
       expect(sent[0].model).toBe("claude-opus-5-5");
@@ -169,6 +180,7 @@ describe("a paper's reading aids", () => {
       expect(aids).toMatchObject({ version: VERSION, model: MODEL });
       expect(aids.glosses.length).toBe(2);
       expect(aids.cards[0]).toMatchObject({ id: "cutting-in", title: "Cutting in" });
+      expect(aids.characters.map((character: Json) => character.name)).toEqual(["Bernice", "Marjorie Harvey"]);
       // The text is not kept past the writing.
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 

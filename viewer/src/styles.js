@@ -898,6 +898,8 @@ ${fileDropStyles}
   user-select: text;
 }
 .aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
+/* Who a character is: their name over the words. */
+.aid-note-name { display: block; margin-bottom: 2px; font-weight: 600; }
 /* A note that is only under the pointer lets it through, so it goes the
    moment the pointer leaves its word. */
 .aid-note.is-passing { pointer-events: none; user-select: none; }

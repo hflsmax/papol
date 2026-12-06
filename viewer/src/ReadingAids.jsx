@@ -6,7 +6,9 @@ import {
 
 /**
  * The reading aids on one page (readingAids.js): the marks under its
- * glossed words and context phrases, and the one note showing.
+ * glossed words and context phrases, and the one note showing. A
+ * character's name wears no mark at all: a press on it shows who that
+ * is, in the same note.
  *
  * Nothing here sits between the pointer and the words: the marks let it
  * through, and what is under it is found by where it is, as a citation
@@ -16,7 +18,7 @@ import {
  * Escape puts either away.
  */
 
-const NOTHING = Object.freeze({ glosses: [], contexts: [] });
+const NOTHING = Object.freeze({ glosses: [], contexts: [], people: [] });
 
 const boxStyle = (box) => ({
   left: `${box.x * 100}%`,
@@ -65,7 +67,10 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     const contexts = level !== 'cards' ? [] : found.contexts.map((context) => {
       return { ...context, kind: 'context', title: cardOf(aids, context.cardId)?.title ?? '' };
     });
-    return [...contexts, ...glosses].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
+    // A character's name, at either level: nothing drawn, nothing under
+    // the pointer, and a press says who it is.
+    const people = (found.people || []).map((person) => ({ ...person, kind: 'person', phrase: person.name, note: person.who }));
+    return [...contexts, ...glosses, ...people].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
   }, [found, level, slice, aids]);
 
   // A card opened by its place alone does not say how far down the page
@@ -120,6 +125,11 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (over?.mark.kind === 'context') holder.dataset.overAid = 'context';
       else delete holder.dataset.overAid;
       const showing = openNote.get();
+      // A character's name is as any other word under the pointer.
+      if (over?.mark.kind === 'person') {
+        if (showing?.page === pageNumber && !showing.pinned) letGo();
+        return;
+      }
       if (!over || over.mark.kind === 'context') {
         if (showing?.page === pageNumber && !showing.pinned) letGo();
         return;
@@ -138,7 +148,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (event.button !== 0 || !window.getSelection()?.isCollapsed) return;
       const over = under(event);
       if (!over) return;
-      if (over.mark.kind !== 'gloss') { toggleRef.current(over.mark); return; }
+      if (over.mark.kind === 'context') { toggleRef.current(over.mark); return; }
       const showing = openNote.get();
       const pinnedHere = showing?.pinned && showing.page === pageNumber && showing.key === over.mark.key;
       openNote.set(pinnedHere ? null : { page: pageNumber, key: over.mark.key, piece: over.piece, pinned: true });
@@ -207,21 +217,23 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         const open = mark.kind === 'context' && sameCard(card, pageNumber, mark);
         return (
           <React.Fragment key={mark.key}>
-            {mark.boxes.map((box, i) => (
+            {mark.kind !== 'person' && mark.boxes.map((box, i) => (
               <span key={i} className={`aid-mark is-${mark.kind}${open ? ' is-open' : ''}`} style={markStyle(box)} aria-hidden="true" />
             ))}
             {/* The mark's key: for the keyboard and for what reads the page
-                aloud. The pointer goes through it to the words. */}
-            <button
+                aloud. The pointer goes through it to the words. A
+                character has one on a page, where the page first names
+                them. */}
+            {(mark.kind !== 'person' || mark.first) && <button
               type="button"
               className="aid-key"
               style={boxStyle(mark.boxes[0])}
               data-aid-key={mark.key}
-              aria-label={mark.kind === 'gloss' ? mark.phrase : `Context: ${mark.title}`}
+              aria-label={mark.kind === 'gloss' ? mark.phrase : mark.kind === 'person' ? `Who is ${mark.name}` : `Context: ${mark.title}`}
               aria-describedby={shown?.key === mark.key ? noteId : undefined}
-              aria-expanded={mark.kind === 'gloss' ? undefined : open}
+              aria-expanded={mark.kind === 'context' ? open : undefined}
               onFocus={(event) => {
-                if (mark.kind === 'context' || !event.currentTarget.matches(':focus-visible')) return;
+                if (mark.kind !== 'gloss' || !event.currentTarget.matches(':focus-visible')) return;
                 openNote.set({ page: pageNumber, key: mark.key, piece: 0, pinned: true });
               }}
               onBlur={(event) => {
@@ -230,10 +242,10 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
               }}
               onClick={(event) => {
                 event.stopPropagation();
-                if (mark.kind !== 'gloss') toggleCard(mark);
+                if (mark.kind === 'context') toggleCard(mark);
                 else openNote.set(shown?.key === mark.key ? null : { page: pageNumber, key: mark.key, piece: 0, pinned: true });
               }}
-            />
+            />}
           </React.Fragment>
         );
       })}
@@ -250,6 +262,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
           }}
           onPointerLeave={() => { if (!openNote.get()?.pinned) letGo(); }}
         >
+          {shown.kind === 'person' && <strong className="aid-note-name">{shown.name}</strong>}
           {shown.note}
         </span>
       )}

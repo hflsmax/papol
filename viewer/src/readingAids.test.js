@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  LEVEL_KEY, aidLevel, chooseAidLevel, findPhrase, foldAidText, linesOf,
+  LEVEL_KEY, aidLevel, chooseAidLevel, findNames, findPhrase, foldAidText, linesOf,
   paragraphEnd, plainAidText, subscribeAidLevel,
 } from './readingAids.js';
 
@@ -100,4 +100,22 @@ test('the reader gets glosses and cards until they choose less, and the choice i
   stop();
   chooseAidLevel('cards');
   assert.equal(heard, 2);
+});
+
+test('a character is found wherever the text prints one of their names, as a word of its own', () => {
+  const bernice = { id: 'bernice', name: 'Bernice', names: ['Bernice'] };
+  const marjorie = { id: 'marjorie', name: 'Marjorie', names: ['Marjorie', 'Miss Harvey'] };
+  const mother = { id: 'mrs-harvey', name: 'Mrs. Harvey', names: ['Mrs. Harvey'] };
+  const rose = { id: 'rose', name: 'Rose', names: ['Rose', 'Tom'] };
+  const text = 'Bernice rose. “Tomorrow,” said Mrs. Harvey, “Bernice’s cousin, Miss  Harvey, and Rose will go.” MARJORIE laughed with Mar- jorie.';
+  const fold = foldAidText(text);
+  const found = findNames(fold, [bernice, marjorie, mother, rose]);
+  assert.deepEqual(
+    found.map((at) => [text.slice(at.index, at.index + at.length), at.character.id]),
+    [['Bernice', 'bernice'], ['Mrs. Harvey', 'mrs-harvey'], ['Bernice', 'bernice'], ['Miss  Harvey', 'marjorie'], ['Rose', 'rose'], ['MARJORIE', 'marjorie'], ['Mar- jorie', 'marjorie']],
+  );
+  // Not inside what a gloss or a context has already.
+  const taken = [{ index: 0, length: 12 }];
+  assert.equal(findNames(fold, [bernice], taken).length, 1);
+  assert.deepEqual(findNames(fold, []), []);
 });
