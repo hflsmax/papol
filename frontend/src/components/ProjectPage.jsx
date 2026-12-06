@@ -34,10 +34,11 @@ import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
 import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
+import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
 
-// How long a dropped PDF's line says the project already holds it.
-const HELD_TOLD_MS = 5000;
+// How long the page says the project already holds a dropped PDF.
+const HELD_TOLD_MS = 4000;
 
 // Kept for the projects-list cache boundary. Read state now lives on the
 // server, per item, rather than in one module-global visit snapshot.
@@ -141,6 +142,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   // failed one stays until dismissed.
   const [arriving, setArriving] = useState([]);
   const takeFiles = useRef(null);
+  const [held, setHeld] = useState(null);
+  const heldTimer = useRef(null);
+  useEffect(() => () => window.clearTimeout(heldTimer.current), []);
   takeFiles.current = async (files) => {
     chooseView('papers');
     const rows = files.map((file) => ({ key: globalThis.crypto.randomUUID(), name: file.name, state: 'waiting' }));
@@ -150,18 +154,22 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
       nookShas = new Set(((await getNook(currentUser.uuid)).papers ?? []).map((p) => p.sha256));
     } catch { /* each PDF is sent, and the server says if it is already there */ }
     // What the project holds, kept up as each PDF lands: one already there
-    // is said to be, and is neither sent nor put in the nook.
+    // is said to be, in the window's corner as a paper dragged from the
+    // nook is (usePaperDrop.jsx), and is neither sent nor put in the nook.
     const projectShas = new Set((project?.papers ?? []).map((p) => p.sha256));
-    const titles = new Map((project?.papers ?? []).map((p) => [p.sha256, p.title]));
     for (const [i, file] of files.entries()) {
       const { key } = rows[i];
       const set = (patch) => setArriving((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
       try {
         const { project: next, sha256, already } = await addPdfToProject(projectUuid, file, { nookShas, projectShas, onState: (state) => set({ state }) });
         if (already) {
-          set({ state: 'held', title: titles.get(sha256) });
+          setArriving((current) => current.filter((row) => row.key !== key));
           pick(sha256);
-          window.setTimeout(() => setArriving((current) => current.filter((row) => row.key !== key)), HELD_TOLD_MS);
+          setHeld({ text: 'Already in this project' });
+          window.clearTimeout(heldTimer.current);
+          heldTimer.current = window.setTimeout(() => setHeld(null), HELD_TOLD_MS);
+          // The paper it is, brought into sight in the list.
+          requestAnimationFrame(() => document.querySelector(`.project-paper [data-paper="${sha256}"]`)?.scrollIntoView({ block: 'nearest' }));
           continue;
         }
         projectShas.add(sha256);
@@ -408,6 +416,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
                   onFiles={(files) => { void takeFiles.current(files); }}
                 />
                 <ArrivingPapers rows={arriving} onDismiss={(key) => setArriving((current) => current.filter((row) => row.key !== key))} />
+                <PaperPlaced notice={held} />
               </>
             )}
           />

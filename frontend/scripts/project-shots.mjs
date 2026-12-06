@@ -526,9 +526,9 @@ const SHOTS = {
   'desk-drop-landed': { ...desk('papers', '.project-paper', null), then: "document.getElementById('project-tab-papers').click(); " + DROP, settled: "document.querySelector('.project-paper.is-selected [data-paper^=ffff]') && !document.querySelector('.project-paper-arriving li')", size: wide },
   // A PDF dropped on the nook: its upload takes it, its bar while it goes
   // up, then the form.
-  // A PDF the project already holds, dropped on it: its line says so and
+  // A PDF the project already holds, dropped on it: the corner says so and
   // its paper is picked; nothing is sent.
-  'desk-drop-held': { holdsDropped: true, ...desk('papers', '.project-paper', null), then: "document.getElementById('project-tab-papers').click(); " + DROP, settled: "document.querySelector('.project-paper.is-selected') && [...document.querySelectorAll('.project-paper.is-selected')].some((p) => p.innerText.includes('Attention'))", size: wide },
+  'desk-drop-held': { holdsDropped: true, ...desk('papers', '.project-paper', null), then: "document.getElementById('project-tab-papers').click(); " + DROP, settled: "document.querySelector('.desk-file-drop-notice.is-done') && [...document.querySelectorAll('.project-paper.is-selected')].some((p) => p.innerText.includes('Attention'))", size: wide },
   'drop-uploading': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", holdThen: ['/files/upload-address'], then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing .upload-going-up')", size: wide },
   'drop-form': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'drop-form-shelf-open': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide, pointer: [['click', '#upload-paper-shelf']] },

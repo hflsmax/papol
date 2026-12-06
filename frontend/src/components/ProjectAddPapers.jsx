@@ -139,19 +139,17 @@ export default function ProjectAddPapers({ project, currentUser, onAdd, onFiles,
 
 const STATE_WORDS = {
   waiting: 'Waiting…', uploading: 'Uploading…', reading: 'Reading…', saving: 'Saving to your nook…', adding: 'Adding…',
-  held: '✓ Already in this project',
 };
 
 // PDFs on their way in from a drop or Choose PDFs, one line each, until
-// each is in the project's list or has failed. One the project already
-// holds says so for a few seconds, its paper picked in the list.
+// each is in the project's list or has failed.
 export function ArrivingPapers({ rows, onDismiss }) {
   if (!rows.length) return null;
   return (
     <ul className="project-paper-arriving" aria-live="polite">
       {rows.map((row) => (
         <li key={row.key} className={`is-${row.state}`}>
-          <span className="project-paper-arriving-name">{row.title ? <PaperTitle title={row.title} /> : row.name}</span>
+          <span className="project-paper-arriving-name">{row.title || row.name}</span>
           <span className="project-paper-arriving-state">
             {row.state === 'failed' ? row.error || 'Could not be added' : STATE_WORDS[row.state]}
           </span>
