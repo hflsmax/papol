@@ -16,6 +16,10 @@ function day(iso) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(thisYear ? {} : { year: 'numeric' }) });
 }
 
+// Said on a dig about the paper itself where digs at places in it stand
+// below, as the paper's jacket says it.
+const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-dig-focus-what">on the whole paper</span></span>;
+
 // A paper's brief: the paper as one project sees it, shown in the Papers
 // tab beside the list (or under its row on a narrow window). Where the
 // Library's jacket says what the paper is, the brief says what this group
@@ -111,6 +115,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
               <DigThread
                 unread={mine ? unread[mine.uuid] ?? 0 : 0} seekUnread={() => false} dig={mine?.uuid ?? 'mine'}
                 projectUuid={project.uuid} subject={subject} label={paper.title} currentUser={currentUser}
+                about={inside.length > 0 ? WHOLE_PAPER : null}
                 onChanged={changed}
               />
             </div>
@@ -120,6 +125,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
               <DigThread
                 unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}
                 projectUuid={project.uuid} subject={subject} label={paper.title} currentUser={currentUser}
+                about={inside.length > 0 ? WHOLE_PAPER : null}
                 onChanged={changed}
               />
             </div>
@@ -129,22 +135,23 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
 
       {inside.length > 0 && (
         <section className="paper-brief-inside" aria-label="Digs inside the paper">
-          {/* Each led by its place in the paper, which opens the paper
-              there with this dig open beside it. */}
+          {/* Each says its place in the paper on its first line, after who
+              and when, as a dig does on the paper's jacket; the place opens
+              the paper there with this dig open beside it. */}
           {inside.map((d) => {
             const place = appPath(annotationViewerPath(project.uuid, paper.sha256, { annotation: d.subject.annotation_uuid, dig: d.uuid }));
             return (
-              <div className="paper-brief-place" key={d.uuid}>
-                <a className="paper-brief-place-link" href={place} data-document onClick={open(place)}>
-                  <PaperTitle title={d.subject.label} />
-                </a>
-                <div className="paper-brief-dig">
-                  <DigThread
-                    unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}
-                    projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} currentUser={currentUser}
-                    onChanged={changed}
-                  />
-                </div>
+              <div className="paper-brief-dig" key={d.uuid}>
+                <DigThread
+                  unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}
+                  projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} currentUser={currentUser}
+                  about={(
+                    <span className="friend-dig-focus">
+                      <a className="friend-dig-focus-on" href={place} data-document onClick={open(place)}><PaperTitle title={d.subject.label} /></a>
+                    </span>
+                  )}
+                  onChanged={changed}
+                />
               </div>
             );
           })}

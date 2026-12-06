@@ -316,7 +316,14 @@ ${commonStyles}
   .app:has(.nook-desk) .way a.way-from { flex: 1; width: auto; padding-left: var(--space-3); }
   .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
-  .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-1)); }
+  /* The first face stands on the title's left edge: a seat is 44px wide
+     round a 28px face. */
+  .app:has(.nook-desk) #way-slot > .project-seats { margin-left: calc(-1 * var(--space-2)); }
+  /* A project's bar ends in its people, and the tabs follow as near as
+     the list follows the tabs. */
+  .app:has(.project-page) .way-bar { margin-bottom: var(--space-3); }
+  .project-head .project-tabs, .project-head > .project-tabs-row > .project-mark-all { margin-top: 0; }
+  #way-slot > .project-title-row { gap: var(--space-1); }
 }
 
 /* About, Learn and the Mac app, for a member: at the foot of the page.
@@ -5628,14 +5635,21 @@ ${talkStyles}
    their post boxes start. */
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 18px; height: 18px; margin-top: 5px; font-size: 9px; }
-/* The digs made inside the paper, in reading order. Each sheet opens with
-   its place: an anchor, or the ink or clip, and its page. The place is
-   the way into the paper there, with the dig open beside it. */
+/* The digs made inside the paper, in reading order. Each says its place
+   on its first line, after who and when: an anchor, or the ink or clip,
+   and its page. The place is the way into the paper there, with the dig
+   open beside it. */
 .paper-brief-inside { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
-.paper-brief-place { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--paper-sunken); }
-.paper-brief-place .paper-brief-dig { padding: 0; background: none; }
-.paper-brief-place-link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-bottom: var(--space-1); color: var(--ink-soft); font: italic var(--fs-sm)/1.4 var(--font-serif); text-decoration: none; }
-.paper-brief-place-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+/* A place's name can be a line of the paper: it is cut where the line runs out. */
+.paper-brief-dig .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
+/* A phone's line has no room for it: the place takes the line under who
+   and when, without the dot that joined it to them. */
+@media (max-width: 640px) {
+  .paper-brief-dig .talk-post-head { flex-wrap: wrap; row-gap: 0; }
+  .paper-brief-dig .talk-post-head .friend-dig-focus { order: 1; flex-basis: 100%; }
+  .paper-brief-dig .talk-post-head .friend-dig-focus::before { content: none; }
+}
+.paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
 
 /* In the Mac app a project's pages keep their header in the window's
