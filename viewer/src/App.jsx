@@ -48,6 +48,7 @@ import { nextPlace, papolPlace, samePlace } from './readingPlace.js';
 import { useModalDialog } from '../../shared/useModalDialog.js';
 import { useDismiss } from '../../shared/useDismiss.js';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
+import { TalkGlyph } from '../../shared/ui/Talk.jsx';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import FeedbackDialog from '../../shared/ui/FeedbackDialog.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
@@ -3092,9 +3093,11 @@ export default function App() {
     openSendText(text, bands);
   };
 
-  const paintSelection = async () => {
-    if (!selectionPaint) return;
-    if (await promptToAddForAnnotations()) return;
+  // The selected words, painted: every line of them one stroke of a group.
+  // Answers the strokes as they were saved.
+  const inkSelection = async () => {
+    if (!selectionPaint) return [];
+    if (await promptToAddForAnnotations()) return [];
     const groupUuid = crypto.randomUUID();
     const specs = selectionPaint.strokes.map((fragment) => ({
         ...fragment,
@@ -3109,7 +3112,7 @@ export default function App() {
     const entries = results
       .map((stroke, index) => stroke && ({ uuid: stroke.uuid, stroke: specs[index] }))
       .filter(Boolean);
-    if (!entries.length) return;
+    if (!entries.length) return [];
     remember({
       undo: async () => Promise.all(entries.map((entry) => eraseStroke(entry.uuid, false))),
       redo: async () => {
@@ -3119,6 +3122,16 @@ export default function App() {
         restored.forEach((stroke, index) => { entries[index].uuid = stroke.uuid; });
       },
     });
+    return entries.map((entry) => ({ uuid: entry.uuid, groupUuid }));
+  };
+
+  const paintSelection = async () => { await inkSelection(); };
+
+  // Dig: the selected words are painted, and the paint is picked out with
+  // its dig open beside it, ready to be written.
+  const digSelection = async () => {
+    const [first] = await inkSelection();
+    if (first) setSelectedInk({ ...first, dig: true });
   };
 
   // The boards stay from the last send, so the sheet opens with them and
@@ -5699,6 +5712,17 @@ export default function App() {
                     disabled: selectionPaint.text == null,
                     onSelect: paintSelection,
                   },
+                  // Where the reader can dig: paint these words and open
+                  // the paint's dig.
+                  ...(pageProject ? [{
+                    label: 'Dig selected text',
+                    title: selectionPaint.text == null
+                      ? 'Preparing selected text…'
+                      : 'Dig: paint selected text and write about it',
+                    icon: <TalkGlyph outline />,
+                    disabled: selectionPaint.text == null,
+                    onSelect: digSelection,
+                  }] : []),
                   {
                     label: 'Send selected text to a board or the Lounge',
                     title: selectionPaint.text == null
@@ -5738,7 +5762,7 @@ export default function App() {
                 key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
-                startOpen={Boolean(inkDug) && marginOpen?.key !== inkDug.uuid}
+                startOpen={(Boolean(inkDug) && marginOpen?.key !== inkDug.uuid) || Boolean(selectedInk?.dig)}
                 beside
                 unseen={Boolean(inkDug)}
                 reopen={inkDug ? selectedInk?.at : null}

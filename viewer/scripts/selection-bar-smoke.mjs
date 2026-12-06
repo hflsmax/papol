@@ -103,6 +103,35 @@ try {
   now = await seen();
   check('and brings it back on release', now.bar, JSON.stringify(now));
 
+  // Dig: the selected words are painted, and the paint's dig opens beside
+  // it, ready to be written.
+  const inkBefore = await browser.evaluate("return document.querySelectorAll('.ink-grab').length;");
+  const dig = await browser.evaluate(`
+    const button = document.querySelector('.selection-actions button[aria-label="Dig selected text"]');
+    const box = button?.getBoundingClientRect();
+    return box && !button.disabled ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;`);
+  check('the bar offers Dig', !!dig, JSON.stringify(dig));
+  if (dig) {
+    await mouse('mouseMoved', dig, 0);
+    await mouse('mousePressed', dig);
+    await mouse('mouseReleased', dig, 0);
+    await browser.waitFor("document.querySelector('.talk-card')", { timeout: 10_000, what: 'the dig of the new paint' });
+    await new Promise((r) => setTimeout(r, 400));
+    const dug = await browser.evaluate(`
+      return {
+        ink: document.querySelectorAll('.ink-grab').length,
+        bar: !!document.querySelector('.ink-actions .thing-bar'),
+        selected: !getSelection().isCollapsed,
+        selectionBar: !!document.querySelector('.selection-actions:not(.ink-actions)'),
+        writing: !!document.activeElement?.closest('.talk-card') && document.activeElement.matches('[role="textbox"]'),
+      };`);
+    check('pressing it paints the words', dug.ink > inkBefore, JSON.stringify({ inkBefore, ...dug }));
+    check('picks the paint out, with its bar', dug.bar, JSON.stringify(dug));
+    check('opens its dig, ready to be written', dug.writing, JSON.stringify(dug));
+    check('and the selection is put away', !dug.selected && !dug.selectionBar, JSON.stringify(dug));
+    await shoot('dug', dig, 'pressed Dig');
+  }
+
   await checks.settle();
 } finally {
   await browser.stop();
