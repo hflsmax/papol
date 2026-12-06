@@ -1,5 +1,5 @@
 import { updatePaper } from '../../shared/api/papers.js';
-import { addPaperToProject } from '../../shared/api/projects.js';
+import { addPaperToProject, listProjects } from '../../shared/api/projects.js';
 import { plainTitle } from '../../shared/texTitle.js';
 import { PAPER_DRAG_TYPE } from './desktopListings.js';
 
@@ -8,7 +8,7 @@ import { PAPER_DRAG_TYPE } from './desktopListings.js';
 // moves there; on a project it is added, and stays on its shelf. Either
 // way the member is told what happened.
 
-const defaultApi = { updatePaper, addPaperToProject };
+const defaultApi = { updatePaper, addPaperToProject, listProjects };
 
 export function carriesPaper(dataTransfer) {
   return Array.from(dataTransfer?.types ?? []).includes(PAPER_DRAG_TYPE);
@@ -39,6 +39,10 @@ export const dropEffectOn = (place) => (place.kind === 'project' ? 'copy' : 'mov
 // now different. A refusal is thrown, with the server's words.
 export async function placePaper(carried, place, api = defaultApi) {
   if (place.kind === 'project') {
+    // Adding twice changes nothing, so the member is told it was there
+    // rather than that it was added. If the asking fails, the add answers.
+    const mine = await api.listProjects({ paperSha256: carried.sha256 }).catch(() => []);
+    if (mine.some((p) => p.uuid === place.uuid && p.has_paper)) return { changed: false, text: `Already in ${place.name}` };
     await api.addPaperToProject(place.uuid, carried.sha256);
     return { changed: true, text: `Added to ${place.name}` };
   }

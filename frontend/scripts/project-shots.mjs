@@ -228,16 +228,18 @@ const SHOTS = {
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
   // A paper taken by its row's bar: the pointer on the bar; the row held
   // over a shelf; and what the nook says once it is dropped on a shelf, on
-  // the shelf it was already on, and on a project. The same in the Mac
+  // the shelf it was already on, on a project, and on a project that
+  // already holds it. The same in the Mac
   // app, where the whole row is the handle.
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
   'nook-carry-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`, false), settled: "document.querySelector('.desk-row.is-drop')", size: wide },
   'nook-carry-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project', false), settled: "document.querySelector('.desk-project.is-drop')", size: wide },
   'nook-placed-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   'nook-placed-same-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-row[href*="/shelf/"]'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
-  'nook-placed-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'nook-placed-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(6) .desk-grip', '.desk-project'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'nook-placed-project-again': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   'mac-nook-carry-project': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', '.desktop-sidebar-item[href*="/project/"]', false), settled: "document.querySelector('.desktop-sidebar-item.drop-target')", size: wide },
-  'mac-nook-placed-project': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', '.desktop-sidebar-item[href*="/project/"]'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'mac-nook-placed-project': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(6)', '.desktop-sidebar-item[href*="/project/"]'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   'mac-nook-placed-shelf': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', `.desktop-sidebar-item[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   // A filter that no paper answers: the list keeps its frame and headings,
   // with no rows under them.

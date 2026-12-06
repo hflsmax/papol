@@ -16,6 +16,7 @@ const recording = () => {
     calls,
     updatePaper: async (...sent) => { calls.push(['updatePaper', ...sent]); },
     addPaperToProject: async (...sent) => { calls.push(['addPaperToProject', ...sent]); },
+    listProjects: async () => [{ uuid: 'p1', has_paper: false }, { uuid: 'p2', has_paper: true }],
   };
 };
 
@@ -60,4 +61,18 @@ test('a project is added to, and the paper keeps its shelf', async () => {
 test('a refusal is thrown for the page to show', async () => {
   const api = { ...recording(), addPaperToProject: async () => { throw new Error('Only members can open this project'); } };
   await assert.rejects(placePaper({ sha256: 'ab' }, { kind: 'project', uuid: 'p1', name: 'X' }, api), /Only members/);
+});
+
+test('a project that already holds the paper says so and is not added to', async () => {
+  const api = recording();
+  assert.deepEqual(
+    await placePaper({ sha256: 'ab', shelfUuid: 's1' }, { kind: 'project', uuid: 'p2', name: 'Adaptive optics control' }, api),
+    { changed: false, text: 'Already in Adaptive optics control' },
+  );
+  assert.deepEqual(api.calls, []);
+});
+
+test('a project is still added to when its papers cannot be asked for', async () => {
+  const api = { ...recording(), listProjects: async () => { throw new Error('offline'); } };
+  assert.equal((await placePaper({ sha256: 'ab' }, { kind: 'project', uuid: 'p1', name: 'X' }, api)).text, 'Added to X');
 });

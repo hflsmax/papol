@@ -665,6 +665,10 @@ function answer(method, path, search, sent = {}) {
   }
   // A project started from the rail opens as the fixture's own.
   if (path === '/projects' && method === 'POST') return project;
+  // Asked about one paper, each project says whether it holds it.
+  if (path === '/projects' && method === 'GET' && search.get('paper')) {
+    return [{ ...summary, has_paper: papers.some((p) => p.sha256 === search.get('paper')) }, { ...other, has_paper: false }, closed];
+  }
   if (path === '/projects') return deleted ? [other, closed] : left ? [other, { ...leftSummary(), new_count: 0 }, closed] : [summary, other, closed];
   // Leaving: the server stops sending what is inside the project.
   if (path === `/projects/${PROJECT}/members/${ME}` && method === 'DELETE') { left = true; return { message: 'Left the project' }; }
