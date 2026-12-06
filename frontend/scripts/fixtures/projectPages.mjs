@@ -1,3 +1,4 @@
+import { createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
@@ -114,13 +115,21 @@ const boards = [
   },
 ];
 
+// Two lines of page 5 painted in one sweep, as "Dig selected text" paints them.
+const INK_SHOWS = {
+  page: 5, x: 0.176, y: 0.649, w: 0.648, h: 0.031,
+  ink: [
+    { points: [[0.176, 0.658], [0.824, 0.658]], color: '#e0b84a', width: 0.018, opacity: 0.45 },
+    { points: [[0.176, 0.6705], [0.6, 0.6705]], color: '#e0b84a', width: 0.018, opacity: 0.45 },
+  ],
+};
 const subject = {
   paperError: { key: `paper:${P_ERROR}`, kind: 'paper', paper_sha256: P_ERROR, label: 'Error dynamics in adaptive optics loops' },
   paperSurvey: { key: `paper:${P_SURVEY}`, kind: 'paper', paper_sha256: P_SURVEY, label: 'A survey of predictive control for telescopes' },
   // Digs made inside the error-dynamics paper: on an anchor, on ink, on a clip.
   anchorDelay: { key: 'annotation:a9000000-0000-4000-8000-000000000001', kind: 'annotation', annotation_uuid: 'a9000000-0000-4000-8000-000000000001', paper_sha256: P_ERROR, paper_title: 'Error dynamics in adaptive optics loops', annotation_kind: 'anchor', page: 3, down: 0.42, by: 'Ben Hall', label: 'On page 3' },
-  inkBudget: { key: 'annotation:a9000000-0000-4000-8000-000000000002', kind: 'annotation', annotation_uuid: 'a9000000-0000-4000-8000-000000000002', paper_sha256: P_ERROR, paper_title: 'Error dynamics in adaptive optics loops', annotation_kind: 'ink', page: 5, down: 0.3, by: 'Ana Reyes', label: 'On page 5' },
-  clipFigure: { key: 'annotation:a9000000-0000-4000-8000-000000000003', kind: 'annotation', annotation_uuid: 'a9000000-0000-4000-8000-000000000003', paper_sha256: P_ERROR, paper_title: 'Error dynamics in adaptive optics loops', annotation_kind: 'clip', page: 8, down: 0.2, by: 'Dana Okafor', label: 'On page 8' },
+  inkBudget: { key: 'annotation:a9000000-0000-4000-8000-000000000002', kind: 'annotation', annotation_uuid: 'a9000000-0000-4000-8000-000000000002', paper_sha256: P_ERROR, paper_title: 'Error dynamics in adaptive optics loops', annotation_kind: 'ink', page: 5, down: 0.3, shows: INK_SHOWS, by: 'Ana Reyes', label: 'On page 5' },
+  clipFigure: { key: 'annotation:a9000000-0000-4000-8000-000000000003', kind: 'annotation', annotation_uuid: 'a9000000-0000-4000-8000-000000000003', paper_sha256: P_ERROR, paper_title: 'Error dynamics in adaptive optics loops', annotation_kind: 'clip', page: 8, down: 0.2, shows: { page: 8, x: 0.17, y: 0.075, w: 0.66, h: 0.236 }, by: 'Dana Okafor', label: 'On page 8' },
   card: { key: `card:${CARD_SPARSE}`, kind: 'card', board_item_uuid: CARD_SPARSE, board_uuid: BOARD_PLAN, board_name: 'Bench plan', card_kind: 'comment', label: 'Sparse attention at long context' },
 };
 
@@ -205,7 +214,7 @@ const project = {
   is_member: true, is_keeper: true, invite_code: 'Ab3dE5gH7j',
   // Someone who pressed Ask to join, waiting for the keeper's answer.
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
-  boards, digs, papers, tags: [TAG_BACKGROUND, TAG_BENCH, TAG_METHODS],
+  boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })), tags: [TAG_BACKGROUND, TAG_BENCH, TAG_METHODS],
 };
 
 const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3 };
@@ -823,6 +832,12 @@ export const held = new Set();
 const isHeld = (path) => [...held].some((each) => (each.endsWith('*') ? path.startsWith(each.slice(0, -1)) : each === path));
 
 function projectFixture(server) {
+  // Every paper's PDF is the one fixture: a dig on a clip or on ink shows
+  // the piece of its page it covers.
+  server.middlewares.use('/uploads/papers', (req, res) => {
+    res.setHeader('Content-Type', 'application/pdf');
+    createReadStream(new URL('./attention.pdf', import.meta.url)).pipe(res);
+  });
   server.middlewares.use('/api', (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (isHeld(url.pathname)) return;

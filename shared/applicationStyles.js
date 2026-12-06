@@ -6253,6 +6253,17 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-origin .thread-jacket-paper { margin-top: var(--space-2); }
 .thread-jacket-origin .thread-jacket-paper:first-child { margin-top: 0; }
 .thread-jacket-origin:last-child { margin-bottom: 0; }
+/* What a dig on a clip or on ink is written about: that piece of the page,
+   set under the line that says who wrote it as a thread sets the passage
+   it started from, on the same gold rule. It is paper, so it stays white
+   at night as the pages in the pictures do. Its own width is no part of
+   what its column asks for, so a wide piece on a phone is made to fit and
+   never widens the page. */
+.dig-shown { contain: inline-size; margin: var(--space-2) 0 var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
+.dig-shown-piece { display: block; box-sizing: border-box; max-width: 100%; max-height: 28rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.dig-shown-piece canvas { display: block; width: 100%; height: auto; }
+.dig-shown-piece:hover { border-color: var(--accent); }
+.dig-shown-piece:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread, phaseRank } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
+import DigShown from './DigShown.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { annotationViewerPath, findDigs, removePaperFromProject } from '../../../shared/api/projects.js';
 import { addToNook } from '../../../shared/api/papers.js';
@@ -150,6 +151,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                       <a className="friend-dig-focus-on" href={place} data-document onClick={open(place)}>{d.subject.page ? `on page ${d.subject.page}` : <PaperTitle title={d.subject.label} />}</a>
                     </span>
                   )}
+                  lead={d.subject.shows && <DigShown paper={paper} shows={d.subject.shows} href={place} onOpen={open(place)} />}
                   onChanged={changed}
                 />
               </div>

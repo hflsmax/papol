@@ -19,6 +19,7 @@ import { InWay } from './Way';
 import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
+import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
 import { keeperNames } from './ProjectMembers';
 import ProjectDoor, { keepersOf } from './ProjectDoor';
@@ -1151,6 +1152,9 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
           <span className="friend-dig-focus is-page">
             <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
           </span>
+        )}
+        lead={d.subject.shows && (
+          <DigShown paper={project.papers.find((p) => p.sha256 === d.subject.paper_sha256)} shows={d.subject.shows} href={appPath(subjectHome(project, d.subject, d.uuid))} />
         )}
       />
     </>
