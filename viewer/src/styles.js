@@ -1254,8 +1254,9 @@ ${fileDropStyles}
 .learn-papol.dark-pages-tip { left: auto; right: 0; z-index: 2000; width: max-content; white-space: nowrap; }
 .learn-papol.dark-pages-tip::before { left: auto; right: 10px; }
 /* The project pill is last in the bar, so its card hangs leftward from it. */
-.learn-papol.project-visibility-tip { left: auto; right: 0; }
-.learn-papol.project-visibility-tip::before { left: auto; right: 14px; }
+.learn-papol.project-visibility-tip, .learn-papol.project-view-tip { left: auto; right: 0; }
+.learn-papol.project-visibility-tip::before, .learn-papol.project-view-tip::before { left: auto; right: 14px; }
+.project-view-tip em { color: var(--ink); font-style: normal; }
 /* On a private shelf it offers two things to do beside Dismiss: each keeps
    to one line, and the row breaks between them when the card is narrow. */
 .project-visibility-tip .pdf-viewer-tip-actions { flex-wrap: wrap; justify-content: flex-end; }

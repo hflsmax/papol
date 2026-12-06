@@ -92,7 +92,8 @@ import {
   DESKTOP, DOCUMENT_WINDOW, MAC, closeDesktopDocumentWindow, focusDesktopDeskWindow,
 } from '../../shared/desktopShell';
 import {
-  FEATURE_STATES_TAKEN, LINK_NAVIGATION_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN, isFeatureStateSet,
+  FEATURE_STATES_TAKEN, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
+  isFeatureStateSet,
   setFeatureState,
 } from '../../shared/featureStates';
 import { closeAnnotationStorageNotice, showsAnnotationStorageNotice } from './annotationStorageNotice.js';
@@ -818,6 +819,17 @@ export default function App() {
     if (projectVisibilityTipNever) setFeatureState(PROJECT_VISIBILITY_TIP, true);
     setProjectVisibilityTipDismissed(true);
   };
+  // That the project pill switches whose view the pages show, said under it
+  // the first time the reader opens, on their own, a paper one of their
+  // projects holds: once for the reader, not once a paper. They have been
+  // told once they dismiss the card or press the pill.
+  const [projectViewTipTold, setProjectViewTipTold] = useState(() => isFeatureStateSet(PROJECT_VIEW_TIP));
+  const tellProjectViewTip = () => {
+    if (projectViewTipTold) return;
+    setFeatureState(PROJECT_VIEW_TIP, true);
+    setProjectViewTipTold(true);
+  };
+  const projectViewTipUp = !projectViewTipTold && !projectView && projectsHolding.length > 0 && !projectMenuOpen;
   const [movingShelf, setMovingShelf] = useState(false);
   // The shelves of the other kind, offered once the reader asks to move:
   // null while not choosing.
@@ -879,6 +891,7 @@ export default function App() {
   useEffect(() => {
     const look = () => {
       if (isFeatureStateSet(PROJECT_VISIBILITY_TIP)) setProjectVisibilityTipDismissed(true);
+      if (isFeatureStateSet(PROJECT_VIEW_TIP)) setProjectViewTipTold(true);
       setReturnPillHidden(isFeatureStateSet(RETURN_PILL_HIDDEN));
     };
     window.addEventListener(FEATURE_STATES_TAKEN, look);
@@ -4837,7 +4850,7 @@ export default function App() {
           // project's tip do, so it waits for them; and for a citation's
           // card, over whose buttons no lesson may sit.
           hint={!paperPopupOpen && !projectMenuOpen && !openCite && !exploring
-            && !(projectView?.myShelf && !projectVisibilityTipDismissed)}
+            && !(projectView?.myShelf && !projectVisibilityTipDismissed) && !projectViewTipUp}
           scrollerRef={scrollerRef}
           live={Boolean(doc && hasScale)}
           onSection={byNavigator(goToSection)}
@@ -5225,7 +5238,7 @@ export default function App() {
                   aria-haspopup="menu"
                   aria-expanded={projectMenuOpen}
                   title={projectView ? `Reading in ${projectView.name}` : 'Read with a project on'}
-                  onClick={() => { setProjectMenuOpen((open) => !open); setPaperInfoOpen(false); }}
+                  onClick={() => { setProjectMenuOpen((open) => !open); setPaperInfoOpen(false); tellProjectViewTip(); }}
                 >
                   <svg className="project-glyph" viewBox="0.5 0.65 24 24" aria-hidden="true">
                     <circle cx="8.5" cy="9" r="3.2" /><circle cx="16.5" cy="9" r="3.2" />
@@ -5241,6 +5254,21 @@ export default function App() {
                     </span>
                   )}
                 </button>
+                {projectViewTipUp && (
+                  <span className="learn-papol project-view-tip" role="dialog" aria-labelledby="project-view-tip-title">
+                    <span className="kicker">Tip</span>
+                    <strong id="project-view-tip-title">Switch views here</strong>
+                    <span>
+                      {projectsHolding.length === 1
+                        ? <>This paper is also in <em>{projectsHolding[0].name}</em>. </>
+                        : <>This paper is also in {projectsHolding.length} of your projects. </>}
+                      Read it with only your own marks, or with everyone’s in {projectsHolding.length === 1 ? 'the' : 'a'} project.
+                    </span>
+                    <button type="button" className="learn-papol-close" onClick={tellProjectViewTip} aria-label="Dismiss this tip">
+                      Got it
+                    </button>
+                  </span>
+                )}
                 {projectView?.myShelf && !projectVisibilityTipDismissed && !projectMenuOpen && (
                   <span className="learn-papol project-visibility-tip" data-shelf={projectView.myShelf} data-choosing={shelfChoices ? 'true' : undefined} role="dialog" aria-label="Who sees your digs">
                     {shelfChoices ? (
