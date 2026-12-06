@@ -5445,6 +5445,10 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-paper-tag { justify-content: center; height: 22px; padding: 0 7px; border: 1px solid var(--accent-line); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font: 500 var(--fs-2xs) var(--font-ui); }
 .project-tag-edit { justify-content: center; height: 22px; min-height: 0; padding: 0 5px; border: 0; background: transparent; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-2xs) var(--font-ui); }
 .project-tag-edit:hover:not(:disabled), .project-tag-edit:focus-visible { border: 0; background: transparent; color: var(--accent); }
+/* In a paper's row its tags are words on a line, not chips: the row is
+   read, and nothing on a tag there is pressed. */
+.project-row .project-paper-tag-list { gap: 2px var(--space-2); margin-top: 2px; }
+.project-row .project-paper-tag { height: auto; padding: 0; border: 0; border-radius: 0; background: none; }
 button.project-paper-tag.is-removable { gap: 4px; box-shadow: none; }
 .project-paper-tag-label, .project-paper-tag-remove { display: inline-block; line-height: inherit; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-faint); }
@@ -5577,7 +5581,7 @@ ${talkStyles}
 
 /* The Papers tab: the list, and the picked paper's brief beside it on a
    wide window, laid out as the Digs tab lays out a dig. */
-.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'filters filters' 'list panel'; column-gap: var(--space-6); align-items: start; }
+.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'filters panel' 'list panel'; grid-template-rows: auto 1fr; column-gap: var(--space-6); align-items: start; }
 .project-papers-view.is-wide > .project-tag-filters { grid-area: filters; }
 .project-papers-view.is-wide > .project-papers-list { grid-area: list; }
 .project-papers-view.is-wide > .project-papers-panel { grid-area: panel; }
