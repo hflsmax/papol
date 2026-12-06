@@ -23,7 +23,7 @@ import { itemBox, lineBoxes } from './references.js';
 import { linkPieces, runningText } from './textLinks.js';
 
 export const AID_KINDS = Object.freeze(['glosses', 'cards', 'characters']);
-export const AID_KIND_NAMES = Object.freeze({ glosses: 'Word glosses', cards: 'Context cards', characters: 'Character names' });
+export const AID_KIND_NAMES = Object.freeze({ glosses: 'Glosses', cards: 'Contexts', characters: 'Characters' });
 export const KINDS_KEY = 'papol_reading_aid_kinds';
 // What the choice was kept as while it was one of three levels: no aids,
 // glosses, or glosses and cards. Still read, where nothing newer is kept.
