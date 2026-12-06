@@ -130,6 +130,30 @@ try {
     check('opens its dig, ready to be written', dug.writing, JSON.stringify(dug));
     check('and the selection is put away', !dug.selected && !dug.selectionBar, JSON.stringify(dug));
     await shoot('dug', dig, 'pressed Dig');
+
+    // Written, the dig stays where it was written.
+    const cardAt = () => browser.evaluate(`
+      const card = document.querySelector('.talk-card')?.getBoundingClientRect();
+      return card ? { left: Math.round(card.left), bottom: Math.round(card.bottom), top: Math.round(card.top) } : null;`);
+    const before = await cardAt();
+    await browser.send('Input.insertText', { text: 'Why recurrent at all?' });
+    await new Promise((r) => setTimeout(r, 200));
+    const send = await browser.evaluate(`
+      const box = [...document.querySelectorAll('.talk-card button')].find((b) => b.textContent.trim() === 'Dig' && !b.disabled)?.getBoundingClientRect();
+      return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;`);
+    check('the dig can be sent', !!send);
+    if (send) {
+      await mouse('mouseMoved', send, 0);
+      await mouse('mousePressed', send);
+      await mouse('mouseReleased', send, 0);
+      await browser.waitFor("document.querySelector('.talk-card .talk-post, .talk-card article, .talk-card time')", { timeout: 10_000, what: 'the dig as written' }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 600));
+      const after = await cardAt();
+      const edge = before.top < dig.y ? 'bottom' : 'top';
+      check('written, the dig stays where it was written', after && after.left === before.left && Math.abs(after[edge] - before[edge]) <= 2,
+        JSON.stringify({ before, after }));
+      await shoot('dug-written', send, 'sent');
+    }
   }
 
   await checks.settle();

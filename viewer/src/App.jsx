@@ -2740,7 +2740,10 @@ export default function App() {
   const marginPicked = activeAnchorUuid ?? selectedInk?.uuid ?? selectedClipUuid ?? null;
   const pageProject = useMemo(() => (digView ? {
     uuid: digView.uuid, me: digView.me, digs: digView.digs, onDigChanged: digChanged, landing, inMargin,
-  } : null), [digView?.uuid, digView?.me, digView?.digs, landing, inMargin]);
+    // The thing whose dig the margin holds open, which opens no second
+    // card beside itself.
+    marginKey: marginOpen?.key ?? null,
+  } : null), [digView?.uuid, digView?.me, digView?.digs, landing, inMargin, marginOpen?.key]);
 
 
   // A stroke appears the instant the pointer lifts and is saved behind it.
@@ -2989,6 +2992,13 @@ export default function App() {
     () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
     [selectedStrokes, digView?.digs],
   );
+  // Whether the paint in hand was dug already when it was picked. A dig
+  // written while it is in hand leaves its bar, and so its card, as they
+  // stand: the box stays where the reader wrote in it.
+  const inkPick = useRef({ pick: null, dug: false });
+  if (inkPick.current.pick !== selectedInk && (!selectedInk || selectedStrokes.length)) {
+    inkPick.current = { pick: selectedInk, dug: Boolean(inkDug) };
+  }
 
   // A selected ink stroke offers to be removed, or to send the text under it
   // to a board. The text is worked out from the annotation's shape and the text
@@ -3894,8 +3904,8 @@ export default function App() {
     };
     setAnchors((prev) => [...prev, optimistic]);
     // An anchor is a place to dig: once saved, the reader's dig there opens
-    // to be written, in the margin level with it or off its pin. Left
-    // without one, the anchor stays, a place marked.
+    // to be written, off its pin where it was dropped, margin or none.
+    // Left without one, the anchor stays, a place marked.
     setActiveAnchorUuid(tempUuid);
 
     const saving = annotations.anchors
@@ -3905,8 +3915,7 @@ export default function App() {
           n.uuid === tempUuid ? { ...saved, ...n, uuid: saved.uuid } : n
         )));
         setActiveAnchorUuid((uuid) => (uuid === tempUuid ? saved.uuid : uuid));
-        if (withMargin) openInMargin({ key: saved.uuid, annotation: saved.uuid, kind: 'anchor' }, 'mine', true);
-        else setLanding({ annotation: saved.uuid, dig: 'mine' });
+        setLanding({ annotation: saved.uuid, dig: 'mine' });
         return saved;
       })
       .catch((e) => {
@@ -5764,7 +5773,7 @@ export default function App() {
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
                 startOpen={(Boolean(inkDug) && marginOpen?.key !== inkDug.uuid) || Boolean(selectedInk?.dig)}
                 beside
-                unseen={Boolean(inkDug)}
+                unseen={Boolean(inkDug) && inkPick.current.dug}
                 reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
                 actionsLabel="Paint actions"

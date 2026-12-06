@@ -514,6 +514,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       className="clip-bar"
       digs={project}
       annotation={clip}
+      beside
       label={`a clip on page ${clip.page}`}
       actionsLabel="Clip actions"
       actions={readOnly ? [] : [
@@ -2692,8 +2693,9 @@ function PdfPage({
           {/* The anchor in hand wears the bar every picked thing wears:
               whose it is with a project on, its dig, and — the reader's
               own — the way to remove it. An anchor is the place of its
-              digs, so with no margin beside the pages to hold them, its
-              dig card opens at once. */}
+              digs, so its dig card opens at once, beside the anchor,
+              margin or none: the box is where the dig was placed. Only a
+              dig the margin already holds open is left there. */}
           {anchors.filter((pin) => pin.uuid === activeAnchorUuid && !(drag?.uuid === pin.uuid && drag.moved)).map((pin) => (
             <ThingBar
               key={`bar-${pin.uuid}`}
@@ -2702,7 +2704,8 @@ function PdfPage({
               digs={project}
               annotation={pin}
               label={`an anchor on page ${pin.page}`}
-              startOpen={Boolean(project) && !project.inMargin?.(pin.uuid)}
+              startOpen={Boolean(project) && project.marginKey !== pin.uuid}
+              beside
               actionsLabel="Anchor actions"
               actions={readOnly || pin.theirs ? [] : [
                 { label: 'Remove anchor', title: 'Remove anchor (Delete)', icon: <ActionGlyph name="trash" />, danger: true, onSelect: () => onRemoveAnchor(pin.uuid) },

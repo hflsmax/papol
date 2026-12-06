@@ -98,6 +98,17 @@ try {
   check('where it was double-clicked', placed.pin && Math.abs(placed.pin.x - at.bare.x) < 30, JSON.stringify({ placed, at: at.bare }));
   await new Promise((r) => setTimeout(r, 1200));
   await shoot('double-click-bare', at.bare);
+  // The dig of the anchor opens to be written where the anchor was
+  // dropped, not off in the margin (the fixture's paper has one).
+  const box = await browser.evaluate(`
+    const card = document.querySelector('.talk-card')?.getBoundingClientRect();
+    return { margin: !!document.querySelector('.dig-margin-line'), inMargin: !!document.querySelector('.dig-margin-card'),
+             card: card && { left: card.left, right: card.right, top: card.top, bottom: card.bottom },
+             writing: !!document.activeElement?.closest('.talk-card') };`);
+  check('its dig opens to be written', box.card && box.writing, JSON.stringify(box));
+  check('at the anchor, with a margin shown', box.margin && !box.inMargin && box.card
+    && box.card.left - 40 <= placed.pin.x && placed.pin.x <= box.card.right && Math.abs(box.card.top - placed.pin.bottom) < 80,
+    JSON.stringify({ box, pin: placed.pin }));
 
   // Twice on the new pin: it is a control, not paper.
   if (placed.pin) {
