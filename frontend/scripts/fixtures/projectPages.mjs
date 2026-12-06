@@ -253,6 +253,8 @@ export const pinnedNow = new Set();
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
 export const removedNow = new Set();
+// The shelf each paper the member moved in a picture now sits on, by sha256.
+export const shelvedNow = new Map();
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -261,7 +263,7 @@ const listed = (p, mine = false) => {
   return {
     doi: p.doi, title: p.title, authors: p.authors, journal: p.journal, year: p.year, file_path: `papers/${p.sha256}.pdf`, sha256: p.sha256,
     created_at: p.added_at, summary: null, thought: mine ? own?.thought ?? null : null, is_public: mine ? true : null, is_author: mine ? false : null,
-    tags: [], shelf_uuid: mine ? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
+    tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
     users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, tags: [] })),
   };
@@ -488,6 +490,12 @@ function answer(method, path, search, sent = {}) {
     const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(pinning[1]))?.sha256;
     if (sha256 && sent.pinned) pinnedNow.add(sha256);
     else if (sha256) pinnedNow.delete(sha256);
+  }
+  // A paper moved to another of the member's shelves: kept there.
+  const shelving = method === 'PUT' && typeof sent.shelf_uuid === 'string' && path.match(/^\/papers\/([0-9a-f]+)$/);
+  if (shelving) {
+    const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(shelving[1]))?.sha256;
+    if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
   if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }

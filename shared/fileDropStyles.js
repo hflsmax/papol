@@ -51,4 +51,23 @@ export const fileDropStyles = `
   box-shadow: 0 8px 24px rgba(var(--shade-rgb), .18);
   font: var(--fs-sm) var(--font-ui);
 }
+/* The same corner saying that something worked: a paper dropped on a shelf
+   or a project (frontend usePaperDrop.jsx). */
+.desk-file-drop-notice.is-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.desk-file-drop-notice.is-done svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--green, var(--accent));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 `;

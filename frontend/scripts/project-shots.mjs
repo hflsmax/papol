@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -37,6 +37,9 @@ const DROP = "return fetch('/scripts/fixtures/attention.pdf').then((r) => r.blob
 const DRAG_OVER = "const data = new DataTransfer(); data.items.add(new File(['%PDF'], 'attention.pdf', { type: 'application/pdf' })); document.body.dispatchEvent(new DragEvent('dragenter', { bubbles: true, dataTransfer: data, cancelable: true })); return true;";
 // The member's second shelf, which is not their default one.
 const DRAFTS = 'ab000000-0000-4000-8000-000000000002';
+// A paper's row taken at `from` and held over `to` in the rail, and let go
+// there unless it is only held.
+const CARRY = (from, to, drop = true) => `const data = new DataTransfer(); const send = (at, type) => document.querySelector(at).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientX: 0, clientY: 0 })); send('${from}', 'dragstart'); send('${to}', 'dragenter'); send('${to}', 'dragover'); ${drop ? `send('${to}', 'drop'); send('${from}', 'dragend');` : ''} return true;`;
 // The Mac chrome as the built app paints it, and the Lounge's sidebar
 // without its tint.
 const PROD_CHROME = "document.documentElement.style.setProperty('--chrome', '#eaedf1');";
@@ -223,6 +226,19 @@ const SHOTS = {
   'dig-tag-reword': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const go = () => { const e = document.querySelector('#your-dig .talk-post [aria-label=\"Edit\"]'); if (!e) return setTimeout(go, 100); e.click(); const type = () => { const f = document.querySelector('#your-dig .talk-post-edit .md-field'); if (!f) return setTimeout(type, 100); f.blur(); f.focus(); document.execCommand('insertText', false, ' #t'); }; type(); }; go(); return true;", settled: "document.querySelectorAll('.mention-list.is-tags li').length > 1 && document.querySelector('#your-dig .talk-post-edit .dig-tag-hint')", size: wide },
   'jacket-dig-tags': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const show = () => { if (document.querySelectorAll('#your-dig .talk-post').length < 3) return setTimeout(show, 100); document.querySelector('#your-dig').scrollIntoView({ block: 'center' }); }; show(); return true;", settled: TAGS_READ, size: wide },
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
+  // A paper taken by its row's bar: the pointer on the bar; the row held
+  // over a shelf; and what the nook says once it is dropped on a shelf, on
+  // the shelf it was already on, and on a project. The same in the Mac
+  // app, where the whole row is the handle.
+  'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
+  'nook-carry-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`, false), settled: "document.querySelector('.desk-row.is-drop')", size: wide },
+  'nook-carry-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project', false), settled: "document.querySelector('.desk-project.is-drop')", size: wide },
+  'nook-placed-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'nook-placed-same-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-row[href*="/shelf/"]'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'nook-placed-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'mac-nook-carry-project': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', '.desktop-sidebar-item[href*="/project/"]', false), settled: "document.querySelector('.desktop-sidebar-item.drop-target')", size: wide },
+  'mac-nook-placed-project': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', '.desktop-sidebar-item[href*="/project/"]'), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  'mac-nook-placed-shelf': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row[draggable=true]')", then: CARRY('.desktop-row:nth-child(2)', `.desktop-sidebar-item[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   // A filter that no paper answers: the list keeps its frame and headings,
   // with no rows under them.
   'nook-no-match': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: NO_MATCH, settled: "!document.querySelector('.desk-table .desk-title')", size: wide },
@@ -570,6 +586,7 @@ try {
     held.clear();
     pinnedNow.clear();
     removedNow.clear();
+    shelvedNow.clear();
     inboxSeen.yes = false;
     undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);

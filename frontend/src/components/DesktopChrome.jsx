@@ -5,7 +5,8 @@ import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import Avatar from './Avatar';
 import Glyph from './DesktopGlyph';
 import LoungeTip from './LoungeTip';
-import { PAPER_DRAG_TYPE, isBrowsing, listingPath } from '../desktopListings';
+import { isBrowsing, listingPath } from '../desktopListings';
+import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
 import { appPath } from '../base';
 import { DESKTOP, MAC } from '../../../shared/desktopShell';
 import { getSyncStatus, OFFLINE_MODE_MESSAGE } from '../../../shared/connectivity.js';
@@ -147,6 +148,7 @@ export function desktopNavigation({
           key: `project:${project.uuid}`,
           label: project.name,
           path: `/project/${project.uuid}`,
+          projectUuid: project.uuid,
           glyph: 'folder',
           active: page === 'project' && route.uuid === project.uuid,
           news: project.new_count > 0,
@@ -335,36 +337,14 @@ function ModeSwitch({ modes }) {
   );
 }
 
-export function DesktopSidebar({ groups, modes, user, profileActive, finding = false, onFeedback, onFind, onManageNook, onMovePaper, onNavigate, onReportableError, onSync, notice }) {
-  const [dropKey, setDropKey] = useState(null);
-  // Shelves accept a paper dragged from the list, the way a Finder sidebar
-  // accepts files: the shelf lights up under the pointer and takes the paper
-  // on release.
-  const shelfDropProps = (item) => {
-    if (item.shelfUuid == null || !onMovePaper) return {};
-    const carriesPaper = (event) => Array.from(event.dataTransfer.types).includes(PAPER_DRAG_TYPE);
-    const over = (event) => {
-      if (!carriesPaper(event)) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      setDropKey(item.key);
-    };
-    return {
-      onDragEnter: over,
-      onDragOver: over,
-      onDragLeave: (event) => {
-        if (event.currentTarget.contains(event.relatedTarget)) return;
-        setDropKey((current) => (current === item.key ? null : current));
-      },
-      onDrop: (event) => {
-        if (!carriesPaper(event)) return;
-        event.preventDefault();
-        setDropKey(null);
-        const { sha256, shelfUuid } = JSON.parse(event.dataTransfer.getData(PAPER_DRAG_TYPE));
-        if (shelfUuid !== item.shelfUuid) onMovePaper(sha256, item.shelfUuid);
-      },
-    };
-  };
+export function DesktopSidebar({ groups, modes, user, profileActive, finding = false, onFeedback, onFind, onManageNook, onPaperPlaced, onNavigate, onReportableError, onSync, notice }) {
+  // Shelves and projects accept a paper dragged from the list, the way a
+  // Finder sidebar accepts files: the row lights up under the pointer and
+  // takes the paper on release (paperDrag.js).
+  const { dropProps, isOver, notice: placed } = usePaperDrop({ onChanged: onPaperPlaced });
+  const placeOf = (item) => (!onPaperPlaced ? null
+    : item.shelfUuid != null ? { kind: 'shelf', uuid: item.shelfUuid, name: item.label }
+    : item.projectUuid != null ? { kind: 'project', uuid: item.projectUuid, name: item.label } : null);
 
   return (
     <aside className="desktop-sidebar">
@@ -403,6 +383,7 @@ export function DesktopSidebar({ groups, modes, user, profileActive, finding = f
               </div>
             )}
             {group.items.map((item) => {
+              const place = placeOf(item);
               // A row that narrows the Lounge is a button; one that goes
               // somewhere is a link.
               const Row = item.onSelect ? 'button' : 'a';
@@ -413,9 +394,9 @@ export function DesktopSidebar({ groups, modes, user, profileActive, finding = f
               <Row
                 key={item.key}
                 {...where}
-                className={`desktop-sidebar-item${item.active ? ' active' : ''}${dropKey === item.key ? ' drop-target' : ''}`}
+                className={`desktop-sidebar-item${item.active ? ' active' : ''}${place && isOver(place) ? ' drop-target' : ''}`}
                 title={item.shortcut ? `${item.title || item.label} (${MOD}${item.shortcut})` : item.title}
-                {...shelfDropProps(item)}
+                {...(place ? dropProps(place) : {})}
               >
                 <ItemMark item={item} />
                 <span className="desktop-sidebar-text">{item.label}</span>
@@ -434,6 +415,7 @@ export function DesktopSidebar({ groups, modes, user, profileActive, finding = f
           </nav>
         ))}
         {notice && <p className="desktop-sidebar-notice" role="alert">{notice}</p>}
+        <PaperPlaced notice={placed} />
       </div>
       <div className="desktop-sidebar-footer">
         <button type="button" className="desktop-sidebar-item" onClick={onFeedback}>
