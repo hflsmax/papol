@@ -125,6 +125,11 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
 .talk-card.is-conversation .talk-post-head .dig-phase-word { height: auto; margin-left: 0; padding: 0; background: none; color: var(--ink-faint); font: inherit; line-height: inherit; }
 .talk-card.is-conversation .talk-post-head .dig-phase-word::before { content: '·'; margin-right: var(--space-2); color: var(--ink-faint); }
+/* The phase's word stands on the line the name, the date and the place
+   stand on: its line is as tall as theirs, so centring it in the row puts
+   its baseline where theirs is. Here the word is no pill, so the pills'
+   trimmed line (commonStyles) is undone, as firmly as it was set. */
+.talk-card.is-conversation .talk-post-head .dig-phase-word { line-height: normal !important; }
 .talk-card.is-conversation .talk-post-head .dig-phase-word:hover:not(:disabled) { background: none; color: var(--ink); }
 .talk-card.is-conversation .talk-post-head .dig-phase-pick { margin-left: 0; }
 .talk-card.is-conversation .talk-post-head .papol-select-list.dig-phase-menu { right: auto; left: 0; }
