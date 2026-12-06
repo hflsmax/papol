@@ -9,6 +9,7 @@
 // polite pool, and an OpenAlex key raises its daily allowance.
 
 import limits from "../../../config/app_limits.json";
+import { answered, meter } from "../usage";
 
 const TIMEOUT_MS = limits.timeouts_ms.bibliography_http;
 
@@ -42,6 +43,20 @@ function userAgent(env: Env): string {
   return `Papol/1.0 (Paper Reading App${contact})`;
 }
 
+// One request of an index, counted (usage.ts): a lookup that finds
+// nothing was still answered.
+async function ask(service: string, operation: "lookup" | "search", url: string, init: RequestInit): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    meter(service, operation, { ok: false });
+    throw error;
+  }
+  meter(service, operation, answered(response.status, (status) => status === 200 || status === 404));
+  return response;
+}
+
 function bare(doi: string): string {
   return doi.trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
 }
@@ -54,7 +69,7 @@ const unescapeHtml = (text: string) => text
 export async function crossrefByDoi(env: Env, doi: string): Promise<Record<string, any> | null> {
   let response: Response;
   try {
-    response = await fetch(`https://api.crossref.org/works/${encodeURIComponent(bare(doi))}`, {
+    response = await ask("crossref", "lookup", `https://api.crossref.org/works/${encodeURIComponent(bare(doi))}`, {
       headers: { "user-agent": userAgent(env) }, signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
@@ -129,7 +144,7 @@ export async function crossrefMatch(env: Env, raw: string): Promise<Record<strin
   });
   let response: Response;
   try {
-    response = await fetch(`https://api.crossref.org/works?${params}`, { headers: { "user-agent": userAgent(env) }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    response = await ask("crossref", "search", `https://api.crossref.org/works?${params}`, { headers: { "user-agent": userAgent(env) }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
     throw new Unavailable(String((error as Error).message ?? error));
   }
@@ -158,7 +173,7 @@ async function openalexGet(env: Env, path: string, extra: Record<string, string>
   const query = params.toString();
   let response: Response;
   try {
-    response = await fetch(`https://api.openalex.org${path}${query ? `?${query}` : ""}`, {
+    response = await ask("openalex", path === "/works" ? "search" : "lookup", `https://api.openalex.org${path}${query ? `?${query}` : ""}`, {
       headers: { "user-agent": userAgent(env) }, signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
@@ -256,7 +271,7 @@ export const ARXIV_DOI_PREFIX = "10.48550/";
 export async function dataciteByDoi(env: Env, doi: string): Promise<Record<string, any> | null> {
   let response: Response;
   try {
-    response = await fetch(`https://api.datacite.org/dois/${encodeURIComponent(bare(doi).toLowerCase())}`, {
+    response = await ask("datacite", "lookup", `https://api.datacite.org/dois/${encodeURIComponent(bare(doi).toLowerCase())}`, {
       headers: { "user-agent": userAgent(env), accept: "application/vnd.api+json" }, signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {

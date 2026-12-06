@@ -22,6 +22,7 @@ import { refuse } from "../http";
 import { blobKey, boardFileKey, sha256Hex, stored } from "../files";
 import { boardReplica, writeSynced } from "../sync/write";
 import { JobError } from "./queue";
+import { browserCost, meter } from "../usage";
 
 export const WEBPAGE = "capture_webpage";
 
@@ -123,9 +124,14 @@ export async function captureWebpageJob(env: Env, payload: Row): Promise<Row> {
   const item = await card(env, payload);
   const url = String(payload.url);
   let captured: Capture;
+  // The browser is paid for by how long it is open, a capture that fails included.
+  const began = Date.now();
+  const spent = (ok: boolean) => { const ms = Date.now() - began; meter("browser", "capture_webpage", { ok, units: ms, cost_micros: browserCost(ms) }); };
   try {
     captured = await capturers.webpage(env, url);
+    spent(true);
   } catch (error) {
+    spent(false);
     throw new JobError(`Could not capture the webpage: ${(error as Error).message}`);
   }
   const hostname = (() => { try { return new URL(url).hostname; } catch { return url; } })();

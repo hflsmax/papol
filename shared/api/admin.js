@@ -67,3 +67,8 @@ export function adminListUsers({ activeDays, newDays } = {}) {
   const search = query.toString();
   return request(`/admin/users${search ? `?${search}` : ''}`);
 }
+
+// What Papol asked of the paid and the rate-limited services, by user.
+export function adminGetUsage({ days } = {}) {
+  return request(`/admin/usage${days ? `?days=${days}` : ''}`);
+}

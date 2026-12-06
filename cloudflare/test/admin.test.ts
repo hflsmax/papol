@@ -14,7 +14,7 @@ describe("the admin pages", () => {
   it("are for admins only", async () => {
     const user = await register();
     for (const [method, path] of [["GET", "/api/admin/feedback"], ["GET", "/api/admin/tables"], ["GET", "/api/admin/tables/users"], ["POST", "/api/admin/sql"],
-      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"]]) {
+      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/usage"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"]]) {
       expect((await call(method, path, { headers: user.headers, ...(method === "POST" ? { json: {} } : {}) })).status, `${method} ${path}`).toBe(403);
     }
     expect((await call("GET", "/api/admin/tables")).status).toBe(401);

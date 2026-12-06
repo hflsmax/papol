@@ -29,9 +29,11 @@ import { referenceRoutes } from "./routes/references";
 import { roomRoutes } from "./routes/room";
 import { sharableRoutes } from "./routes/sharables";
 import { suggestionRoutes } from "./routes/suggestions";
+import { optionalUser } from "./auth";
 import { getBlob } from "./sync/blobs";
 import { pull, snapshot } from "./sync/pull";
 import { push } from "./sync/push";
+import { during } from "./usage";
 
 // What no route claims is the website: the main frontend's files and,
 // for any clean path, its document (History API routing). An unknown
@@ -96,7 +98,10 @@ router.on("GET", "/api/sync/blobs/:sha256", getBlob);
 // start on anything else — under `wrangler dev`, though not in the suite.
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    return router.handle(request, env);
+    // What the request asks of the services outside is counted as its
+    // user's (usage.ts): whoever its route found signed in, or, where the
+    // route asked nobody, whoever its credential names.
+    return during(env, () => router.handle(request, env), { who: async () => (await optionalUser(request, env))?.uuid ?? null });
   },
 
   // A wake-up for a job the API just wrote.

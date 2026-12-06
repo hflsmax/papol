@@ -35,6 +35,7 @@ import type { User } from "../auth";
 import { batch, one, type Row } from "../db";
 import { fileUrl, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
+import { meter, tokenCost } from "../usage";
 
 export const KIND = "reading_aids";
 // The shape and the asking of the aids. Aids written by an earlier
@@ -265,11 +266,20 @@ async function ask(env: Env, pages: PageText[]): Promise<Written> {
       messages: [{ role: "user", content: userTurn(pages) }],
     }).finalMessage();
   } catch (error) {
+    meter("anthropic", "reading_aids", error instanceof Anthropic.RateLimitError ? { throttled: true } : { ok: false });
     if (error instanceof Anthropic.AuthenticationError) throw new JobError("ANTHROPIC_API_KEY was refused");
     if (error instanceof Anthropic.RateLimitError) throw new JobError("Claude is busy; try again in a little while");
     if (error instanceof Anthropic.APIError) throw new JobError(`Claude could not be asked (${error.status ?? "no answer"})`);
     throw error;
   }
+  // Counted before it is judged: an answer that is not kept was paid for
+  // all the same. The model is the one that answered, which a fallback
+  // makes another than the one asked.
+  const { input_tokens: input, output_tokens: output, cache_creation_input_tokens: cacheWrite, cache_read_input_tokens: cacheRead } = message.usage;
+  meter("anthropic", "reading_aids", {
+    input_tokens: input + (cacheWrite ?? 0) + (cacheRead ?? 0), output_tokens: output,
+    cost_micros: tokenCost(message.model, { input, output, cacheWrite: cacheWrite ?? 0, cacheRead: cacheRead ?? 0 }),
+  });
   if (message.stop_reason === "refusal") throw new JobError("Claude declined to annotate this text");
   if (message.stop_reason === "max_tokens") throw new JobError("The aids for this text ran too long to keep");
   const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
