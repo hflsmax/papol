@@ -5458,6 +5458,12 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .paper-brief-tags button.project-paper-tag.is-removable:hover .project-paper-tag-remove, .paper-brief-tags button.project-paper-tag.is-removable:focus-visible .project-paper-tag-remove { color: var(--red); }
 .paper-brief-tags button.project-paper-tag.is-removable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .paper-brief-tags .project-paper-tags { gap: 4px var(--space-2); }
+/* The cross that takes a tag off is a small disc of its own, so it reads
+   as something to press and not as part of the word. */
+.project-paper-tag .project-paper-tag-remove { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--paper-sunken); }
+.project-paper-tag-remove svg { display: block; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-soft); }
+.paper-brief-tags button.project-paper-tag.is-removable:hover .project-paper-tag-remove, .paper-brief-tags button.project-paper-tag.is-removable:focus-visible .project-paper-tag-remove { background: var(--red-soft); }
 button.project-paper-tag.is-removable { gap: 4px; box-shadow: none; }
 .project-paper-tag-label, .project-paper-tag-remove { display: inline-block; line-height: inherit; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-faint); }

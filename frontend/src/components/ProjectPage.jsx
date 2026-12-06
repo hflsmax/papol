@@ -935,7 +935,7 @@ function ProjectPaperTags({ project, paper, onChanged }) {
             type="button" className="project-paper-tag is-removable" key={tag.uuid} disabled={busy}
             aria-label={`Remove ${tag.name} from this paper`}
             onClick={() => act(() => removeProjectPaperTag(project.uuid, paper.sha256, tag.uuid))}
-          ><span className="project-paper-tag-label">#{tag.name}</span><span className="project-paper-tag-remove" aria-hidden="true">×</span></button>
+          ><span className="project-paper-tag-label">#{tag.name}</span><span className="project-paper-tag-remove" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg></span></button>
         ))}
       </span>
       {!editing && (
