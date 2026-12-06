@@ -2712,7 +2712,7 @@ function PdfPage({
         </div>
       </div>
       {/* The reading aids: marks under glossed words and context phrases,
-          and the context card open a few lines under its paragraph. */}
+          and the context card open a few lines under its phrase. */}
       {aids && (
         <AidLayer
           doc={doc} pageNumber={pageNumber} near={near} aids={aids} holderRef={holderRef}

@@ -271,7 +271,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 }
 
 /**
- * A context card, open a few lines under its paragraph. It lives in the lower half
+ * A context card, open a few lines under its phrase. It lives in the lower half
  * of a page cut in two (AidedPage): its foot sits on the cut, and the
  * half below is moved down by its height, so nothing covers the passage
  * above. Always the same shape: a title and the explanation. It is
