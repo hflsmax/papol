@@ -11,7 +11,7 @@ import { PHONE } from './styles';
 import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
-import { AID_LEVELS, AID_LEVEL_NAMES, aidLevel, chooseAidLevel, subscribeAidLevel } from './readingAids.js';
+import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -717,15 +717,23 @@ export default function Navigator({
   );
 }
 
-// The three levels of reading aids, as the marks they put on the page: a
-// plain line of text, one with a dotted underline, one with a tinted bar.
-function AidGlyph({ level }) {
+// The three kinds of reading aid, as what each puts on the page: a line
+// with a dotted underline, one with a tinted bar, and a person, whose name
+// wears no mark.
+function AidGlyph({ kind }) {
+  if (kind === 'characters') {
+    return (
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <circle cx="6" cy="3.9" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M2.2 10.6c.5-2.1 1.9-3.2 3.8-3.2s3.3 1.1 3.8 3.2" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 12 12" aria-hidden="true">
       <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M2 3.5h8" />
-      {level === 'none' && <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M2 7.5h8" />}
-      {level !== 'none' && <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.1 2" d="M2 7.5h8" />}
-      {level === 'cards' && <path fill="currentColor" opacity="0.45" d="M1.5 9.3h9v1.7h-9z" />}
+      {kind === 'glosses' && <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="0.1 2" d="M2 7.5h8" />}
+      {kind === 'cards' && <path fill="currentColor" opacity="0.45" d="M1.5 6h9v3.4h-9z" />}
     </svg>
   );
 }
@@ -740,7 +748,7 @@ function AidGlyph({ level }) {
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
 function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids }) {
-  const aidsShown = useSyncExternalStore(subscribeAidLevel, aidLevel, () => 'cards');
+  const aidsShown = useSyncExternalStore(subscribeAidKinds, aidKinds, () => null);
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
   const darkPages = useSyncExternalStore(subscribeTheme, darkShown, () => false);
@@ -865,16 +873,16 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>
                 </>
               )}
-              {aids.status !== 'off' && AID_LEVELS.map((level) => (
+              {aids.status !== 'off' && AID_KINDS.map((kind) => (
                 <button
-                  key={level}
+                  key={kind}
                   type="button"
                   className="navigator-kind"
-                  aria-pressed={aidsShown === level}
-                  onClick={() => chooseAidLevel(level)}
+                  aria-pressed={Boolean(aidsShown?.[kind])}
+                  onClick={() => showAidKind(kind)}
                 >
-                  <AidGlyph level={level} />
-                  <span className="navigator-kind-name">{AID_LEVEL_NAMES[level]}</span>
+                  <AidGlyph kind={kind} />
+                  <span className="navigator-kind-name">{AID_KIND_NAMES[kind]}</span>
                   <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
                     <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
                   </svg>
@@ -882,8 +890,8 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               ))}
               {aids.status === 'ready' && (
                 <p className="navigator-aids-note">
-                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'} and {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} in this paper.
-                  {aids.data.characters?.length > 0 && ' Press a character’s name to see who they are.'}
+                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper.
+                  {aids.data.characters?.length > 0 && aidsShown?.characters && ' Press a character’s name to see who they are.'}
                 </p>
               )}
               {aids.status === 'pending' && (

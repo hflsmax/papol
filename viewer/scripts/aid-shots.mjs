@@ -18,7 +18,7 @@ const { PAPER, viewerServer } = await import('./fixtures/projectViewer.mjs');
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 900)))";
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
-const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span') && document.querySelector('.aid-mark')";
+const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span') && document.querySelector('.aid-layer')";
 // Where the page prints some words, the nth time: the middle of them.
 const where = (words, nth = 0) => `
   const walker = document.createTreeWalker(document.querySelector('.pdf-page[data-page="1"] .textLayer'), NodeFilter.SHOW_TEXT);
@@ -47,6 +47,9 @@ const SHOTS = {
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
   // The pointer over a name: nothing says it can be pressed.
   hover: { hover: ['Bernice', 1] },
+  // Only the characters shown: the page as it was printed, and a name still answers.
+  'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   gear: { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
 };
 
@@ -72,6 +75,8 @@ try {
     await browser.evaluate(`
       localStorage.setItem('papol_learn_dark_pages', 'seen');
       localStorage.removeItem('papol_reading_aids');
+      localStorage.removeItem('papol_reading_aid_kinds');
+      ${shot.kinds ? `localStorage.setItem('papol_reading_aid_kinds', '${shot.kinds}');` : ''}
       ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);
     await browser.navigate(origin + path);

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  LEVEL_KEY, aidLevel, chooseAidLevel, findNames, findPhrase, foldAidText, linesOf,
-  paragraphEnd, plainAidText, subscribeAidLevel,
+  KINDS_KEY, aidKinds, anyAidKind, findNames, findPhrase, foldAidText, keptAidKinds, linesOf,
+  paragraphEnd, plainAidText, showAidKind, subscribeAidKinds,
 } from './readingAids.js';
 
 const withStorage = (t) => {
@@ -84,22 +84,35 @@ test('items on one line are one line', () => {
   assert.ok(Math.abs(lines[0].x - 0.1) < 1e-9 && Math.abs(lines[0].w - 0.7) < 1e-9);
 });
 
-test('the reader gets glosses and cards until they choose less, and the choice is kept on the device', (t) => {
+test('the reader has every kind of aid until they choose, each kind on its own, and the choice is kept on the device', (t) => {
   const kept = withStorage(t);
-  assert.equal(aidLevel(), 'cards');
+  assert.deepEqual(aidKinds(), { glosses: true, cards: true, characters: true });
+  assert.equal(anyAidKind(), true);
   let heard = 0;
-  const stop = subscribeAidLevel(() => { heard += 1; });
-  chooseAidLevel('glosses');
-  assert.equal(aidLevel(), 'glosses');
-  assert.equal(kept.get(LEVEL_KEY), 'glosses');
-  chooseAidLevel('none');
-  assert.equal(aidLevel(), 'none');
-  assert.equal(heard, 2);
-  chooseAidLevel('everything');
-  assert.equal(aidLevel(), 'none');
+  const stop = subscribeAidKinds(() => { heard += 1; });
+  showAidKind('cards');
+  assert.deepEqual(aidKinds(), { glosses: true, cards: false, characters: true });
+  assert.equal(kept.get(KINDS_KEY), 'glosses,characters');
+  showAidKind('glosses', false);
+  showAidKind('characters', false);
+  assert.equal(anyAidKind(), false);
+  assert.equal(kept.get(KINDS_KEY), 'none');
+  assert.equal(heard, 3);
+  // Not a kind, or as it stands already: nothing changes and nobody is told.
+  showAidKind('everything');
+  showAidKind('glosses', false);
+  assert.equal(heard, 3);
   stop();
-  chooseAidLevel('cards');
-  assert.equal(heard, 2);
+  showAidKind('characters');
+  assert.equal(heard, 3);
+  assert.equal(kept.get(KINDS_KEY), 'characters');
+
+  // With none kept, a choice made when it was one of three levels stands.
+  assert.deepEqual(keptAidKinds('cards', 'none'), { glosses: false, cards: true, characters: false });
+  assert.deepEqual(keptAidKinds(null, 'glosses'), { glosses: true, cards: false, characters: true });
+  assert.deepEqual(keptAidKinds(null, 'cards'), { glosses: true, cards: true, characters: true });
+  assert.equal(anyAidKind(keptAidKinds(null, 'none')), false);
+  assert.equal(anyAidKind(keptAidKinds('none', 'cards')), false);
 });
 
 test('a character is found wherever the text prints one of their names, as a word of its own', () => {

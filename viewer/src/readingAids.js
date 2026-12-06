@@ -14,59 +14,82 @@
 // name on the page: wherever the text prints one, a press on it shows who
 // that is, in a note like a gloss's.
 //
-// The reader chooses how much of this they see: nothing, glosses, or
-// glosses and cards (who a character is comes with either). Kept on this device, as dark mode is, and followed
-// from another tab.
+// The reader chooses which of the three kinds they have: each is shown or
+// not on its own. Kept on this device, as dark mode is, and followed from
+// another tab.
 
 import { createValueStore } from './valueStore.js';
 import { itemBox, lineBoxes } from './references.js';
 import { linkPieces, runningText } from './textLinks.js';
 
-export const AID_LEVELS = Object.freeze(['none', 'glosses', 'cards']);
-export const AID_LEVEL_NAMES = Object.freeze({ none: 'No aids', glosses: 'Word glosses', cards: 'Glosses and context cards' });
+export const AID_KINDS = Object.freeze(['glosses', 'cards', 'characters']);
+export const AID_KIND_NAMES = Object.freeze({ glosses: 'Word glosses', cards: 'Context cards', characters: 'Character names' });
+export const KINDS_KEY = 'papol_reading_aid_kinds';
+// What the choice was kept as while it was one of three levels: no aids,
+// glosses, or glosses and cards. Still read, where nothing newer is kept.
 export const LEVEL_KEY = 'papol_reading_aids';
+const LEVELS = Object.freeze({ none: [], glosses: ['glosses', 'characters'], cards: AID_KINDS });
 
 const storage = () => {
   try { return globalThis.localStorage ?? null; } catch { return null; }
 };
 
-// ------------------------------------------------------------ the level
+// ------------------------------------------------------------ the kinds
 
-const levelListeners = new Set();
-let level = null;
+const kindListeners = new Set();
+let kinds = null;
 let following = false;
 
-const readLevel = () => {
+const kindsOf = (shown) => Object.freeze(Object.fromEntries(AID_KINDS.map((kind) => [kind, shown.includes(kind)])));
+const same = (a, b) => AID_KINDS.every((kind) => a[kind] === b[kind]);
+
+/**
+ * The kinds shown, from what the device keeps: the kinds by name with
+ * commas between ("none" for none), or, where that was never kept, the
+ * level chosen when the choice was one of three. All of them otherwise.
+ */
+export const keptAidKinds = (kept, level = null) => (typeof kept === 'string' ? kindsOf(kept.split(',')) : kindsOf(LEVELS[level] ?? AID_KINDS));
+
+const readKinds = () => {
   let kept = null;
-  try { kept = storage()?.getItem(LEVEL_KEY); } catch { /* the default */ }
-  return AID_LEVELS.includes(kept) ? kept : 'cards';
+  let level = null;
+  try {
+    kept = storage()?.getItem(KINDS_KEY);
+    level = storage()?.getItem(LEVEL_KEY);
+  } catch { /* the default */ }
+  return keptAidKinds(kept, level);
 };
 
-export function aidLevel() {
-  if (level === null) level = readLevel();
-  return level;
+/** Which kinds of aid the reader has shown: { glosses, cards, characters }, each true or false. All, until they choose. */
+export function aidKinds() {
+  if (kinds === null) kinds = readKinds();
+  return kinds;
 }
 
-export function chooseAidLevel(next) {
-  if (!AID_LEVELS.includes(next)) return;
-  level = next;
-  try { storage()?.setItem(LEVEL_KEY, next); } catch { /* this tab still wears it */ }
-  for (const listener of [...levelListeners]) listener();
+/** Whether any kind is shown. */
+export const anyAidKind = (shown = aidKinds()) => AID_KINDS.some((kind) => shown[kind]);
+
+/** Show a kind of aid or not; with no `on`, the other way from how it stands. */
+export function showAidKind(kind, on = !aidKinds()[kind]) {
+  if (!AID_KINDS.includes(kind) || aidKinds()[kind] === Boolean(on)) return;
+  kinds = Object.freeze({ ...aidKinds(), [kind]: Boolean(on) });
+  try { storage()?.setItem(KINDS_KEY, AID_KINDS.filter((each) => kinds[each]).join(',') || 'none'); } catch { /* this tab still wears it */ }
+  for (const listener of [...kindListeners]) listener();
 }
 
-export function subscribeAidLevel(listener) {
+export function subscribeAidKinds(listener) {
   if (!following) {
     following = true;
     globalThis.addEventListener?.('storage', (event) => {
-      if (event.key !== LEVEL_KEY && event.key !== null) return;
-      const next = readLevel();
-      if (next === level) return;
-      level = next;
-      for (const each of [...levelListeners]) each();
+      if (event.key !== KINDS_KEY && event.key !== null) return;
+      const next = readKinds();
+      if (same(next, aidKinds())) return;
+      kinds = next;
+      for (const each of [...kindListeners]) each();
     });
   }
-  levelListeners.add(listener);
-  return () => { levelListeners.delete(listener); };
+  kindListeners.add(listener);
+  return () => { kindListeners.delete(listener); };
 }
 
 // ------------------------------------------------- what is open, and read
