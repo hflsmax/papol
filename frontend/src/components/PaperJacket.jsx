@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useState, useEffect, useRef } from 'rea
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
-  addToNook, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
+  addToNook, keptOcr, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
 } from '../../../shared/api/papers.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import {
@@ -27,6 +27,7 @@ import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
+import { ORIGINAL, WITH_OCR, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
 import { VISIBILITY_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
@@ -626,36 +627,47 @@ export default function PaperJacket({
     if (onRead) onRead(href);
     else window.location.assign(href);
   };
-  // Papol macOS keeps the user's PDF in its local store. Save that copy,
-  // which needs no network and exists before the paper syncs, and read it
-  // only when asked, since a PDF can be large.
+  // Leaving with a copy of the PDF. Papol macOS keeps the user's PDF in its
+  // local store: that copy is the one saved, which needs no network and
+  // exists before the paper syncs, and it is read only when asked, since a
+  // PDF can be large. Anywhere else the bytes are fetched, from Papol's own
+  // origin or from the bucket: a copy at another origin cannot be named by
+  // a link, and a link to it opens the PDF in the browser.
+  //
+  // A scan whose pages Papol read again can be had with those words in it
+  // (shared/ocrPdf.js), and the reader is asked which they want. What is
+  // kept is asked of the service; when it cannot be reached there is
+  // nothing to offer, and the original is saved as it always was.
   const localPdf = nativeDataActive() && hasEntry && Boolean(paper.sha256);
-  const saveLocalPdf = async () => {
+  const savePdf = async () => {
+    if (savingPdf) return;
+    setSavingPdf(true);
     try {
-      savePdfBytes(await nativeBlobBytes(paper.sha256), paper);
+      const ocr = await keptOcr(paper.sha256).catch(() => null);
+      const which = hasOcrWords(ocr) ? await whichPdfCopy() : ORIGINAL;
+      if (!which) return;
+      let bytes;
+      if (localPdf) {
+        bytes = await nativeBlobBytes(paper.sha256);
+      } else {
+        const response = await fetch(pdfHref(paper));
+        if (!response.ok) throw new Error(`error ${response.status}`);
+        bytes = await response.arrayBuffer();
+      }
+      if (which === WITH_OCR) {
+        const { ocrPdfBytes } = await import('../../../shared/ocrPdf.js');
+        savePdfBytes(await ocrPdfBytes(bytes, ocr), paper, { ocr: true });
+      } else {
+        savePdfBytes(bytes, paper);
+      }
     } catch (err) {
       const message = err?.message || String(err);
       if (/blob is not available offline|pdf is not available in the local replica/i.test(message)) {
         setError('This PDF has not finished downloading to this Mac. Connect to the internet and choose Sync, then try again.');
       } else {
         setError(`PDF download failed: ${message}`);
-        onReportableError?.(err, 'downloading a PDF from My Nook');
+        if (localPdf) onReportableError?.(err, 'downloading a PDF from My Nook');
       }
-    }
-  };
-  // A copy hosted at another origin (the bucket) cannot be named by a link,
-  // and a link to it opens the PDF in the browser. Its bytes are fetched
-  // and saved under the paper's title instead.
-  const hostedPdf = !localPdf && /^https?:/.test(pdfHref(paper) || '');
-  const saveHostedPdf = async () => {
-    if (savingPdf) return;
-    setSavingPdf(true);
-    try {
-      const response = await fetch(pdfHref(paper));
-      if (!response.ok) throw new Error(`error ${response.status}`);
-      savePdfBytes(await response.arrayBuffer(), paper);
-    } catch (err) {
-      setError(`PDF download failed: ${err?.message || err}`);
     } finally {
       setSavingPdf(false);
     }
@@ -1101,7 +1113,8 @@ export default function PaperJacket({
               )}
               {/* Leaves with a copy of the PDF, saved under the paper's title
                   (Papol macOS puts it in Downloads), wherever the copy is
-                  kept: this Mac's store, Papol's own origin, or the bucket. */}
+                  kept: this Mac's store, Papol's own origin, or the bucket.
+                  A scan Papol read again is offered with those words in it. */}
               {paper.file_path && (
                 <a
                   className="button glyph-action"
@@ -1111,10 +1124,8 @@ export default function PaperJacket({
                   title={savingPdf ? 'Downloading…' : 'Download'}
                   aria-busy={savingPdf || undefined}
                   onClick={(event) => {
-                    if (!localPdf && !hostedPdf) return;
                     event.preventDefault();
-                    if (localPdf) saveLocalPdf();
-                    else saveHostedPdf();
+                    savePdf();
                   }}
                 >
                   <ActionGlyph name="download" />

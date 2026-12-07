@@ -10,6 +10,9 @@
 // in its own box on the page, in place of the PDF's items. Everything after
 // that is unchanged, since pdf.js's TextLayer and its find controller are
 // handed items and never ask where they came from.
+//
+// A downloaded copy of the PDF is given the same items, as text in the
+// file itself (ocrPdf.js), which is why this is shared and not the viewer's.
 
 // A text face's proportions, near enough for Times and its kin, and which
 // letters reach up or hang down: a line's box is drawn round its ink, so

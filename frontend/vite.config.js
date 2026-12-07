@@ -12,7 +12,7 @@ export default defineConfig({
   define: { __PAPOL_BUILD__: JSON.stringify(build) },
   // shared/ sits outside the root and names its packages bare; these are
   // resolved from this app, where they are installed.
-  resolve: { dedupe: ['react', 'react-dom', '@noble/hashes', 'linkpeek', 'katex'] },
+  resolve: { dedupe: ['react', 'react-dom', '@noble/hashes', 'linkpeek', 'katex', 'pdf-lib'] },
   build: {
     rolldownOptions: {
       output: {

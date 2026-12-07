@@ -10,7 +10,8 @@
 // of its pages are. An upload says so as it is sent (`scanned_pages` on
 // `POST /api/papers/uploaded`, from shared/printed.js), so the words are
 // sent for before the paper is first opened; and the viewer asks `POST /api/papers/:name/ocr` with those page
-// numbers. The answer is the words' address when they are kept, or that
+// numbers (`GET` only asks whether the words are kept, for a copy of the
+// PDF to be made with them in it: shared/ocrPdf.js). The answer is the words' address when they are kept, or that
 // they are on their way, and then a job (`ocr_paper`) is what fetches
 // them: the scanned pages, fifteen to a request, which is what Google's
 // online door takes. One live job a paper, by the job's key.
@@ -99,6 +100,13 @@ export async function pagesThisMonth(db: D1Database, at = new Date()): Promise<n
 
 export type Asked = { status: "ready"; url: string } | { status: "pending" | "failed" | "none" };
 
+// Whether a paper's better words are kept, and where. Only asked: nothing
+// is set going. It is what a reader about to take a copy of the PDF asks,
+// to be offered one with these words in it (shared/ocrPdf.js).
+export async function wordsKept(env: Env, sha256: string): Promise<Asked> {
+  return (await env.FILES.head(ocrKey(sha256))) ? { status: "ready", url: ocrUrl(env, sha256) } : { status: "none" };
+}
+
 // A paper's better words, asked for: where they are kept ("ready"), that
 // they are being fetched ("pending"), that the last try failed and is not
 // made again for a day ("failed"), or that there are none to be had
@@ -108,7 +116,8 @@ export type Asked = { status: "ready"; url: string } | { status: "pending" | "fa
 // needed. Null when a reading would start but the pages are not page
 // numbers.
 export async function wordsFor(env: Env, sha256: string, who: () => Promise<User | null>, named: () => Promise<unknown>): Promise<Asked | null> {
-  if (await env.FILES.head(ocrKey(sha256))) return { status: "ready", url: ocrUrl(env, sha256) };
+  const kept = await wordsKept(env, sha256);
+  if (kept.status === "ready") return kept;
   const user = await who();
   if (!user || !configured(env)) return { status: "none" };
   const key = `${KIND}:${sha256}`;

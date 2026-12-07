@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ocrTextContent, ocrTextPages, withOcrText, OCR_TEXT_FONT } from './ocrText.js';
+import { ocrTextContent, ocrTextPages, withOcrText, OCR_TEXT_FONT } from '../../shared/ocrText.js';
 import { itemLayout, itemTops } from './pdfSearch.js';
 
 // A letter page's viewport at scale 1: PDF space runs up from the bottom.
