@@ -434,17 +434,33 @@ const probe = `<script>
 
     function followFigure() {
       let clicked = false;
+      let again = false;
+      let before = 0;
       let last = 'no-link';
       const started = Date.now();
       const check = () => {
         const link = document.querySelector('.pdf-page[data-page="1"] .pdf-link');
         const page = document.querySelector('.pdf-page[data-page="2"]');
         const pages = document.querySelector('.pages');
-        if (link && !clicked) {
+        // The first press on a figure's link goes nowhere: it shows the
+        // lesson that the link can be kept as a clip, under the link. The
+        // press after it follows the link.
+        if (link && pages && !clicked) {
           clicked = true;
+          before = pages.scrollTop;
           link.click();
         }
-        if (clicked && page && pages) {
+        if (clicked && !again) {
+          last = 'no-clip-tip';
+          if (document.querySelector('.learn-papol.link-clip-tip')) {
+            if (Math.abs(pages.scrollTop - before) > 1) last = 'first-press-jumped';
+            else {
+              again = true;
+              link.click();
+            }
+          }
+        }
+        if (again && page && pages) {
           const p = page.getBoundingClientRect();
           const view = pages.getBoundingClientRect();
           const f = {
