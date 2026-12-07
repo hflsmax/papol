@@ -8,14 +8,20 @@ const {
   boardView, importNativeSharedPaper, nativeBlobImport, nativeBlobUrl, nativeDataActive,
   nativeRepository, openDroppedPdf, openNativeStorageInFinder,
 } = await import('../../shared/nativeData.js');
-const { deletePaper, getPaper, updatePaper } = await import('../../shared/api/papers.js');
+const { deletePaper, getPaper, mayDownloadPdf, updatePaper } = await import('../../shared/api/papers.js');
 
 const PAPER = '1'.repeat(64);
 const COPY = '22222222-2222-4222-8222-222222222222';
 const queriesNamed = (name) => native.argsOf('data_query').filter(({ queryName }) => queryName === name);
 // Whether the user has a link out on the paper is the service's to say,
 // and a replica read asks it alongside.
-const linkOut = (json = null) => native.route(`GET /api/papers/${PAPER.slice(0, 32)}/sharable`, { json });
+// So is whose upload it is, which decides who may leave with its file
+// (`said`: what the service answers, or a function of nothing giving it).
+const ORDINARY = { json: { no_download: false, uploaded_by_me: false, can_download: true } };
+const linkOut = (json = null, said = ORDINARY) => {
+  native.route(`GET /api/papers/${PAPER.slice(0, 32)}/sharable`, { json });
+  native.route(`GET /api/papers/${PAPER.slice(0, 32)}/download`, typeof said === 'function' ? () => said() : said);
+};
 
 test('a replica paper and its link out are read together, and no annotations with them', async () => {
   linkOut();
@@ -53,6 +59,7 @@ test('a replica paper says which link out the service has on it', async () => {
 
 test('a replica paper opens when the service cannot say whether it has a link out', async () => {
   native.route(`GET /api/papers/${PAPER.slice(0, 32)}/sharable`, { status: 502, body: 'Bad gateway' });
+  native.route(`GET /api/papers/${PAPER.slice(0, 32)}/download`, { status: 502, body: 'Bad gateway' });
   native.query('paper', { sha256: PAPER, copy_uuid: COPY });
   assert.equal((await getPaper(PAPER)).sharable_uuid, null);
 });
@@ -204,4 +211,38 @@ test('native board rows are shaped for the existing board UI without ID remappin
   assert.equal(row.items[0].uuid, 'item-uuid');
   assert.equal(row.staged_items[0].staged, true);
   assert.equal(row.groups[0].auto_arrange, false);
+});
+
+// Who uploaded a paper never leaves the service, so a paper read from the
+// replica knows only that its file was withheld: who may leave with it is
+// asked of the service alongside, as its link out is.
+const UNREACHED = { status: 502, body: 'Bad gateway' };
+
+test('a replica paper anyone may download is offered without the service saying so', async () => {
+  linkOut(null, UNREACHED);
+  native.query('paper', { sha256: PAPER, copy_uuid: COPY, no_download: 0 });
+  const paper = await getPaper(PAPER);
+  assert.deepEqual([paper.no_download, paper.uploaded_by_me, paper.can_download], [false, false, true]);
+  assert.equal(mayDownloadPdf(paper), true);
+});
+
+test('a replica paper whose file was withheld is offered to its uploader alone', async () => {
+  let said = { json: { no_download: true, uploaded_by_me: false, can_download: false } };
+  linkOut(null, () => said);
+  native.query('paper', { sha256: PAPER, copy_uuid: COPY, no_download: 1 });
+  assert.equal(mayDownloadPdf(await getPaper(PAPER)), false);
+  said = { json: { no_download: true, uploaded_by_me: true, can_download: true } };
+  const mine = await getPaper(PAPER);
+  assert.deepEqual([mine.no_download, mine.uploaded_by_me, mayDownloadPdf(mine)], [true, true, true]);
+  // The service out of reach: withheld, until it can say whose the paper is.
+  said = UNREACHED;
+  assert.equal(mayDownloadPdf(await getPaper(PAPER)), false);
+});
+
+test('a paper says for itself whether its file may be taken, and a withheld one with no word is not', () => {
+  assert.equal(mayDownloadPdf({ no_download: true, can_download: true }), true);
+  assert.equal(mayDownloadPdf({ no_download: false, can_download: true }), true);
+  assert.equal(mayDownloadPdf({ no_download: true }), false);
+  assert.equal(mayDownloadPdf({}), true);
+  assert.equal(mayDownloadPdf(null), false);
 });

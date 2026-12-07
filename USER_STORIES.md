@@ -61,6 +61,19 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
 - **US-2.13** **A paper's jacket is for people with accounts.** It asks for one
   (US-1.4), and the jacket is the paper's, not any reader's. The shelf decides
   nothing here: it governs the copy it holds and nothing else.
+- **US-2.14** **Whoever uploads a PDF may ask that nobody else download it.**
+  Some papers may be shown but not handed on: a chapter under copyright, a
+  draft not yet released. The upload form asks, and the uploader, and only
+  they, can ask later from the paper's details. **It cannot be taken back**,
+  by them or anyone, so that no one who gets hold of the switch can let the
+  file out; ticking it says so and asks me to confirm first. Everyone else
+  still reads the paper in the viewer, digs it, and keeps a copy in their
+  nook; what they are not offered is the file: no Download on the jacket or
+  in the viewer, no copy with Papol's OCR in it, no link to the PDF itself,
+  and no PDF of it in their data export. This is the one thing about a paper
+  that is somebody's (US-2.10), and it is theirs because the file was. It is
+  Papol declining to hand the file over, not a lock on it: a viewer has to be
+  given a paper's pages to draw them.
 
 ## 2c. Bringing in a folder of papers
 

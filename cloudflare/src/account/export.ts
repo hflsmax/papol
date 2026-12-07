@@ -168,7 +168,9 @@ Everything Papol holds about you, as of {date}.
                       it takes here and the URL on Papol it is fetched from.
   board-files/        Files and images attached to your boards.
   pdfs/               The PDF of every paper in your nook, named after the
-                      paper rather than after the upload.
+                      paper rather than after the upload. A paper somebody
+                      else uploaded and asked not to be downloaded is in
+                      nook.json without its PDF here.
 {avatar}
 Papol sends the data and files.json; the website's "My data" button
 fetches the PDFs, the board files and your picture and puts them into
@@ -263,8 +265,12 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
       // One PDF per paper in the nook, named after the paper. Two papers
       // can slug the same, so the second gets a number.
       const seen = new Set<string>();
+      // A paper whose uploader withheld its file (mayDownload) is listed
+      // in nook.json as every paper is, and its PDF is left out for
+      // anyone but that uploader.
       for (const kept of await all<{ file_path: string; title: string; year: number | null }>(env.DB,
-          "SELECT p.file_path, p.title, p.year FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256 WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept ORDER BY c.created_at, c.uuid", user.uuid)) {
+          `SELECT p.file_path, p.title, p.year FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256
+           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept AND (p.no_download = 0 OR p.uploaded_by = c.user_uuid) ORDER BY c.created_at, c.uuid`, user.uuid)) {
         const base = kept.year ? `${slug(kept.title)}-${kept.year}` : slug(kept.title);
         let candidate = `${base}.pdf`;
         for (let n = 2; seen.has(candidate); n++) candidate = `${base}-${n}.pdf`;

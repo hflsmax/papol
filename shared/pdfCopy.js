@@ -27,6 +27,25 @@ export function whichPdfCopy() {
   ]);
 }
 
+// Turning downloads off for a PDF is one-way: nobody, its uploader
+// included, can turn them back on, so that nobody who gets at the switch
+// can let the file out. Whoever ticks the box is told so before it is
+// ticked, on the upload form and in the paper's details alike.
+export const NO_DOWNLOAD_QUESTION = Object.freeze({
+  title: 'This can’t be undone',
+  message: 'Once this is saved, nobody can turn downloads back on for this PDF, not even you. Others will still be able to read it in Papol, and only you will be able to download it.',
+  confirm: 'Don’t allow downloads',
+  cancel: 'Cancel',
+});
+
+/** Resolves to true when the uploader goes on, false when they back out. */
+export async function confirmNoDownload() {
+  const answer = await chooseAction(NO_DOWNLOAD_QUESTION.message,
+    [{ label: NO_DOWNLOAD_QUESTION.confirm, answer: true, primary: true }],
+    { title: NO_DOWNLOAD_QUESTION.title, cancelLabel: NO_DOWNLOAD_QUESTION.cancel });
+  return answer === true;
+}
+
 /** Whether a kept reading (the file, or its pages) has any words to give. */
 export function hasOcrWords(ocr) {
   const pages = Array.isArray(ocr) ? ocr : ocr?.pages;
