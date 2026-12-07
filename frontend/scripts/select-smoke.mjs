@@ -33,7 +33,9 @@ try {
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 1, mobile: false, width: 1280, height: 800 });
   await browser.navigate(`${origin}/profile?shell=web`);
-  await browser.waitFor("document.querySelector('.you-page .activity-block')", { timeout: 40_000, what: 'the You page' });
+  // The page has its activity, or has said there is none: the fixture's
+  // sittings are at 9:30 and 14:00, so early on a Monday the week is empty.
+  await browser.waitFor("document.querySelector('.you-page :is(.activity-block, .activity-empty)')", { timeout: 40_000, what: 'the You page' });
   await browser.evaluate("document.getElementById('you-tab-preferences').click(); return true;");
   await browser.waitFor("document.getElementById('preference-theme')", { what: 'the preferences' });
   assert.equal(await browser.evaluate("return document.querySelectorAll('select').length;"), 0, 'no native <select> is left on the page');
