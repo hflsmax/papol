@@ -194,6 +194,7 @@ describe("a paper's reading aids", () => {
       expect(aids.cards[1]).toEqual({ id: "cutting-in", title: "Cutting in", body: WRITTEN.cards[0].body, page: 2, phrase: "a dozen men who had meant to cut in fell back" });
       // Claude is told to explain a background once, and has one place to give a card.
       expect(sent[0].system).toContain("Each background is explained once.");
+      expect(sent[0].system).toContain("every fact belongs to exactly one card");
       expect(sent[0].body.output_config.format.schema.properties.cards.items.required).toEqual(["title", "body", "page", "phrase"]);
       expect(aids.characters.map((character: Json) => character.name)).toEqual(["Bernice", "Marjorie Harvey"]);
       // The text is not kept past the writing.
