@@ -12,6 +12,7 @@ import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
+import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -866,7 +867,10 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
           )}
           {aids && (
             <div className="navigator-section navigator-aids" role="group" aria-labelledby="navigator-section-aids">
-              <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
+              <span className="navigator-section-head">
+                <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
+                <ExperimentalBadge />
+              </span>
               {aids.status === 'off' && (
                 <>
                   <p className="navigator-aids-note">Reading aids are a feature under test and have not been released yet.</p>

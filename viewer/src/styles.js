@@ -747,6 +747,9 @@ ${fileDropStyles}
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* A section still on trial says so beside its name. */
+.navigator-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
+.navigator-section-head .experimental-badge { flex: none; }
 
 .navigator-kind-name { flex: 1; text-align: left; }
 
