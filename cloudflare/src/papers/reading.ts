@@ -18,9 +18,6 @@ export interface Reference {
   // which point at a place, not at an id — can be matched to it.
   page: number | null;
   y: number | null;
-  // The file holds no reference list: this is a work its text cites by
-  // author and year, "Sharp 2015", and `raw` is all that is printed of it.
-  unlisted?: true;
 }
 
 export interface Box { page: number; x: number; y: number; w: number; h: number }

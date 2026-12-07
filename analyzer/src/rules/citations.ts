@@ -13,7 +13,7 @@ import type { Entry, Bibliography } from "./bibliography";
 import { normalizeName, unspaced } from "./bibliography";
 import { boxesOf, offsetIn, scannedPage, type Box, type Flow, type Layout, type Line } from "./layout";
 import {
-  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_BRACKET_NOTATION, CITE_BRACKET_RANGE, CITE_BRACKET_SCANNED, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, CITE_UNLISTED, NOT_A_NAME,
+  CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_BRACKET_NOTATION, CITE_BRACKET_RANGE, CITE_BRACKET_SCANNED, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
 } from "./registry";
 import type { Trace } from "./trace";
 import type { Citation } from "../../../cloudflare/src/papers/reading";
@@ -188,9 +188,6 @@ function superscriptHits(layout: Layout, skip: Set<Line>, byNumber: Map<number, 
 
 // --------------------------------------------------------- author–year way
 
-// What may stand before the names in a group: "(see, e.g., Lee 2020)".
-const LEAD = /^\s*(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)+/;
-
 const YEARS = String.raw`(?:1[5-9]\d\d|20\d\d)[a-z]?(?:\s*[,;]\s*(?:(?:1[5-9]\d\d|20\d\d)[a-z]?|[a-z]\b))*`;
 const YEAR_ITEM = /(?:1[5-9]\d\d|20\d\d)[a-z]?|\b[a-z]\b/g;
 
@@ -246,16 +243,7 @@ function oneEditApart(a: string, b: string): boolean {
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
-// Which entries a marker's names and years mean: the bibliography's, or,
-// where the file has none, the works the text itself names (unlisted).
-type Find = (names: string, years: string[]) => Entry[];
-
-// A year of first publication set before the edition cited, Chicago's
-// "(Dewey [1934] 2005, 3)": the edition's year is the entry's, so the
-// first is blanked, and every offset stays where it was.
-const FIRST_PUBLISHED = /\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]\d\d|20\d\d))/g;
-
-function authorYearHits(flows: Flow[], find: Find, size: (p: number) => [number, number], lead = LEAD): Hit[] {
+function authorYearHits(flows: Flow[], entries: Entry[], size: (p: number) => [number, number]): Hit[] {
   const hits: Hit[] = [];
   for (const flow of flows) {
     const claimed: [number, number][] = [];
@@ -268,12 +256,12 @@ function authorYearHits(flows: Flow[], find: Find, size: (p: number) => [number,
       for (const part of inner.split(";")) {
         const partStart = innerStart + offset;
         offset += part.length + 1;
-        const text = part.replace(FIRST_PUBLISHED, (s) => " ".repeat(s.length)).replace(lead, (s) => " ".repeat(s.length));
+        const text = part.replace(/^\s*(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)+/, (s) => " ".repeat(s.length));
         const parsed = /^(?<lead>\s*)(?<names>(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*[´`ˆ˜¨˘ˇ˚˝]?[\p{Lu}][^0-9]*?)?[,]?\s*(?<years>(?:(?:1[5-9]\d\d|20\d\d)[a-z]?)(?:\s*,\s*(?:(?:1[5-9]\d\d|20\d\d)[a-z]?|[a-z]\b))*)/u.exec(text);
         if (!parsed?.groups?.years) continue;
         if (parsed.groups.names) names = parsed.groups.names.trim();
         if (!names) continue;
-        const found = find(names, parsed.groups.years.match(YEAR_ITEM) ?? []);
+        const found = lookup(entries, names, parsed.groups.years.match(YEAR_ITEM) ?? []);
         if (!found.length) continue;
         const from = partStart + parsed.groups.lead.length, to = partStart + parsed[0].length;
         const boxes = boxesOf(flow, from, to, size);
@@ -286,7 +274,7 @@ function authorYearHits(flows: Flow[], find: Find, size: (p: number) => [number,
     while ((m = narrative.exec(flow.text))) {
       const from = m.index, to = m.index + m[0].length;
       if (claimed.some(([a, b]) => from < b && to > a)) continue;
-      const found = find(m.groups!.names, m.groups!.years.match(YEAR_ITEM) ?? []);
+      const found = lookup(entries, m.groups!.names, m.groups!.years.match(YEAR_ITEM) ?? []);
       if (!found.length) continue;
       // A word between the name and its years ("Toffoli suggests (1981)")
       // is not the citation's: the name and the years are boxed apart.
@@ -307,7 +295,7 @@ function authorYearHits(flows: Flow[], find: Find, size: (p: number) => [number,
       const start = letters.search(/\p{Lu}/u);
       if (start < 0) continue;
       const names = letters.slice(start).replace(/and(?=\p{Lu})/gu, " and ");
-      const found = find(names, m.groups!.years.match(YEAR_ITEM) ?? []);
+      const found = lookup(entries, names, m.groups!.years.match(YEAR_ITEM) ?? []);
       if (!found.length) continue;
       const from = m.index + start * 2, to = m.index + m[0].length;
       const boxes = boxesOf(flow, from, to, size);
@@ -335,101 +323,10 @@ function labelHits(flows: Flow[], entries: Entry[], size: (p: number) => [number
   return hits;
 }
 
-// ------------------------------------------------ with no list in the file
-
-// A file may cite and hold no reference list: a book taken from its
-// publisher chapter by chapter without the References, an excerpt, a
-// chapter of a collection. "(Sharp 2015, 77–97)" still says who and when,
-// and the Worker can find the work in the list the paper's registry keeps
-// (cloudflare/src/papers/unlisted.ts). With no entry to check a marker
-// against, the names themselves must read as names: one to three
-// capitalized words a person, people joined as a citation joins them, and
-// nothing else in the part but a lead-in.
-const PARTICLE = String.raw`(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)`;
-const PERSON = String.raw`(?:${PARTICLE}\s+)*\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){0,2}`;
-const PEOPLE = new RegExp(String.raw`^(?<people>${PERSON}(?:,\s${PERSON}){0,4}(?:,?\s(?:and|&)\s${PERSON})?)(?<others>\set\sal\.?)?(?:['’]s)?,?$`, "u");
-// "(see also Lopes 2010)", "(Darley 2000; as quoted in Lopes 2010, 117)",
-// "(Knizia, quoted in Chalkey 2008)": the work cited is the last named.
-const UNLISTED_LEAD = new RegExp(String.raw`^\s*(?:\p{Lu}[\p{L}'’-]+,\s(?=(?:as\s)?(?:quoted|cited)\s))?(?:(?!${PARTICLE}\s)(?:[Ss]ee|[Cc]f\.|e\.g\.|i\.e\.|and|also|but|though|as|quoted|cited|in|by|from|following|after|contra|pace|compare|esp\.|especially|for\sexample|for\sinstance)[,:]?\s+)+`, "u");
-// A capitalized word before a year in parentheses that is a publisher's
-// imprint, not a writer: "Oxford University Press (2020)" at a chapter's foot.
-const IMPRINT = new Set(["Press", "University", "Publishers", "Publishing", "Books", "Verlag", "Inc", "Ltd", "Company", "Corporation", "Association", "Society", "Edition"]);
-// Fewer different works than this, and the paper does not cite by author
-// and year: a date in parentheses after a capital is not a way of citing.
-const LEAST_UNLISTED = 5;
-
-// The works the text names, each made an entry the first time it is named:
-// "Sharp 2015", "Robson and Meskin 2016", "Nguyen 2017c". Two markers mean
-// one work when they name the same people, the same year and letter.
-function unlistedWorks(): { find: Find; entries: Entry[] } {
-  const entries: Entry[] = [];
-  const known = new Map<string, Entry>();
-  const find: Find = (names, years) => {
-    const cleaned = unspaced(names.replace(/[´`ˆ˜¨˘ˇ˚˝](?=\p{Lu})/gu, "")).replace(/\s+/g, " ").trim();
-    const parsed = PEOPLE.exec(cleaned);
-    if (!parsed) return [];
-    const people = parsed.groups!.people.split(/,?\s(?:and|&)\s|,\s/).map((n) => n.trim()).filter(Boolean);
-    const words = people[0].split(" ");
-    if (people.some((person) => person.split(" ").some((w) => NOT_A_NAME.has(w) || IMPRINT.has(w)))) return [];
-    const surnames = people.map(normalizeName).filter(Boolean);
-    if (surnames.length !== people.length || normalizeName(words[words.length - 1]).length < 2) return [];
-    const others = Boolean(parsed.groups!.others);
-    const said = `${people.length > 2 ? `${people.slice(0, -1).join(", ")}, and ${people[people.length - 1]}` : people.join(" and ")}${others ? " et al." : ""}`;
-    const out: Entry[] = [];
-    let lastYear: number | null = null;
-    for (const item of years) {
-      const letterOnly = /^[a-z]$/.test(item);
-      const year: number | null = letterOnly ? lastYear : Number(item.slice(0, 4));
-      const letter = letterOnly ? item : item.slice(4);
-      if (!year) continue;
-      lastYear = year;
-      const id = `${surnames.join("+")}${others ? "+" : ""} ${year}${letter}`;
-      let entry = known.get(id);
-      if (!entry) {
-        entry = {
-          key: `c${entries.length}`, index: entries.length, number: null, label: null, raw: `${said} ${year}${letter}`, lines: [],
-          title: null, authors: people, surnames, year, yearSuffix: letter, journal: null, doi: null, arxiv_id: null, page: 0, y: 0, unlisted: true,
-        };
-        known.set(id, entry);
-        entries.push(entry);
-      }
-      out.push(entry);
-    }
-    return out;
-  };
-  return { find, entries };
-}
-
-/**
- * The citations of a paper whose file holds no reference list, and the
- * works they name, which stand in for the list (citation.unlisted).
- */
-function findUnlisted(layout: Layout, flows: Flow[], trace: Trace): { citations: Citation[]; works: Entry[] } {
-  const size = (page: number): [number, number] => [layout.pages[page - 1].width, layout.pages[page - 1].height];
-  const { find, entries } = unlistedWorks();
-  const hits = authorYearHits(flows, find, size, UNLISTED_LEAD);
-  if (entries.length < LEAST_UNLISTED) return { citations: [], works: [] };
-  return {
-    works: entries,
-    citations: hits.map((hit) => {
-      trace.add(CITE_UNLISTED.id, hit.page, `${hit.label} → ${hit.entries.map((e) => e.raw).join("; ")}`, hit.boxes);
-      return { keys: hit.entries.map((e) => e.key), label: hit.label, inferred: false, boxes: hit.boxes };
-    }),
-  };
-}
-
 // ------------------------------------------------------------- the whole
 
-/**
- * Every citation marker, and, where the file has no reference list, the
- * works the markers name in its place.
- */
-export function findCitations(layout: Layout, flows: Flow[], bibliography: Bibliography, trace: Trace): { citations: Citation[]; works: Entry[] } {
-  if (!bibliography.entries.length) return findUnlisted(layout, flows, trace);
-  return { citations: listedCitations(layout, flows, bibliography, trace), works: [] };
-}
-
-function listedCitations(layout: Layout, flows: Flow[], bibliography: Bibliography, trace: Trace): Citation[] {
+export function findCitations(layout: Layout, flows: Flow[], bibliography: Bibliography, trace: Trace): Citation[] {
+  if (!bibliography.entries.length) return [];
   const size = (page: number): [number, number] => [layout.pages[page - 1].width, layout.pages[page - 1].height];
   const ways: Hit[][] = [];
   if (bibliography.numbering === "bracket" || bibliography.numbering === "number") {
@@ -438,7 +335,7 @@ function listedCitations(layout: Layout, flows: Flow[], bibliography: Bibliograp
   } else if (bibliography.numbering === "label") {
     ways.push(labelHits(flows, bibliography.entries, size));
   } else {
-    ways.push(authorYearHits(flows, (names, years) => lookup(bibliography.entries, names, years), size));
+    ways.push(authorYearHits(flows, bibliography.entries, size));
   }
   // A paper cites one way: the way that names the most different entries
   // (then the most citations) is kept. Counting entries rather than hits is

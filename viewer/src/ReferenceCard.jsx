@@ -368,11 +368,9 @@ export default function ReferenceCard({
               </a>
             )}
             {raw && (
-              // "Sharp 2015" finds nothing: a work named by the text
-              // alone is searched for by the title that was found.
               <a
                 className="ref-link"
-                href={scholarSearch(reference.unlisted ? [work.title, ...(work.authors || []).slice(0, 1)].filter(Boolean).join(' ') : raw)}
+                href={scholarSearch(raw)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -389,9 +387,7 @@ export default function ReferenceCard({
           <p className="ref-unmatched">
             {error || reference?.resolved_status === 'error'
               ? 'Could not look this up just now — try again in a moment.'
-              : reference?.unlisted
-                ? 'This file has no reference list, and Papol could not find this work in the one its publisher keeps.'
-                : 'No match found for this reference.'}
+              : 'No match found for this reference.'}
           </p>
           {raw && <p className="ref-raw">{raw}</p>}
           {raw && (

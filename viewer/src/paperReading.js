@@ -169,9 +169,6 @@ export const UNREAD = Object.freeze({ status: 'failed', detail: null, references
  * bibliographyCard).
  */
 export function printedCard(reference) {
-  // A work the text names in a file with no reference list: nothing is
-  // printed of it but the name and the year the card already says.
-  if (reference.unlisted) return { ...reference, resolved_status: 'unlisted', resolution: null };
   const raw = reference.raw ?? '';
   let url = null;
   if (reference.doi) url = `https://doi.org/${reference.doi}`;

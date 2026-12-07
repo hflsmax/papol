@@ -431,8 +431,6 @@ const printedOf = (reference) => ({
   journal: reference.journal ?? null,
   doi: reference.doi ?? null,
   arxiv_id: reference.arxiv_id ?? null,
-  // A work the text names in a file with no reference list.
-  ...(reference.unlisted ? { unlisted: true } : {}),
 });
 
 // One reference the viewer read off the page, looked up the first time
