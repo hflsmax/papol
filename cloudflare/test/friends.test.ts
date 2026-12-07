@@ -477,7 +477,7 @@ describe("the Lounge", () => {
     expect((await room(lone)).rows.map((r: any) => r.paper.title)).toEqual(["Alone"]);
   });
 
-  it("says when a thought changed, and not when a copy only moved", async () => {
+  it("says nothing when a thought changed or a copy only moved", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     await paperWithCopy(grace, digest("a"), "Long kept", { shelfUuid: await defaultShelf(grace) });
@@ -489,14 +489,11 @@ describe("the Lounge", () => {
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { is_author: true } });
     expect(await papers()).toEqual([]);
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "Better on a second reading" } });
-    const [changed] = await papers();
-    expect(changed.lines.map((l: any) => [l.did, l.words ?? null])).toEqual([["thought", "Better on a second reading"]]);
-    // A thought kept private says nothing.
-    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought_public: false } });
+    // "Why it matters", written long after the adding, is not in the Lounge.
     expect(await papers()).toEqual([]);
   });
 
-  it("gives a thought written days after the adding its own line, and no dot", async () => {
+  it("gives a thought written days after the adding no line and no dot", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     await paperWithCopy(grace, digest("a"), "Added last week", { shelfUuid: await defaultShelf(grace) });
@@ -507,8 +504,8 @@ describe("the Lounge", () => {
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "Worth it after all" } });
     const [row] = (await room(ada)).rows.filter((r: any) => r.kind === "paper");
     expect(row.is_new).toBe(false);
-    expect(row.lines.map((l: any) => [l.did, l.words ?? null])).toEqual([["thought", "Worth it after all"], ["added", null]]);
-    // "Why it matters" is read in the Lounge and is not news: the bar's dot stays dark.
+    expect(row.lines.map((l: any) => [l.did, l.words ?? null])).toEqual([["added", null]]);
+    // "Why it matters" written later is not in the Lounge: the bar's dot stays dark.
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
   });
 
