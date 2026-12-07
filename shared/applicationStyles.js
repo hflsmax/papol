@@ -1129,7 +1129,6 @@ button.full-width {
 .metadata-found-change ins { text-decoration: none; font-weight: 600; }
 .metadata-found-empty { color: var(--ink-faint); font-style: italic; }
 .metadata-found .form-actions { margin-top: 0; justify-content: flex-start; }
-.metadata-found-same { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 .upload-review-form .form-group {
   margin-bottom: 12px;
