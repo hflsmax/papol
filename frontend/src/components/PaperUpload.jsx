@@ -379,6 +379,23 @@ export default function PaperUpload({
                 />
                 <span>I am an author</span>
               </label>}
+              {/* Whoever uploads a PDF may ask that nobody else leave with
+                  a copy of it, once and for good. Not asked of a version
+                  Papol holds already, which is its first uploader's to say. */}
+              {!(known && useKnown) && <label className="checkbox-row inline no-download-check">
+                <input
+                  type="checkbox"
+                  checked={formData.can_download === false}
+                  onChange={async (e) => {
+                    // One-way once saved, so it is said before the box
+                    // is ticked; unticking before saving costs nothing.
+                    const wanted = e.target.checked;
+                    if (wanted && !(await confirmNoDownload())) return;
+                    setFormData((prev) => ({ ...prev, can_download: !wanted }));
+                  }}
+                />
+                <span>Forbid download</span>
+              </label>}
             </div>
             <input
               id="upload-paper-authors"
@@ -467,28 +484,6 @@ export default function PaperUpload({
               />
             </div>
           </div>}
-
-          {/* Whoever uploads a PDF may ask that nobody else leave with a
-              copy of it, once and for good. Not asked of a version Papol holds already, which
-              is its first uploader's to say. */}
-          {!(known && useKnown) && (
-            <div className="form-group upload-no-download">
-              <label className="checkbox-row no-download-check">
-                <input
-                  type="checkbox"
-                  checked={formData.can_download === false}
-                  onChange={async (e) => {
-                    // One-way once saved, so it is said before the box
-                    // is ticked; unticking before saving costs nothing.
-                    const wanted = e.target.checked;
-                    if (wanted && !(await confirmNoDownload())) return;
-                    setFormData((prev) => ({ ...prev, can_download: !wanted }));
-                  }}
-                />
-                <span>Forbid download</span>
-              </label>
-            </div>
-          )}
 
           <div className="form-actions">
             <button type="button" onClick={handleCancel} disabled={isLoading}>

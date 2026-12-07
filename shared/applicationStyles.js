@@ -870,14 +870,19 @@ button.full-width {
   text-align: center;
 }
 
-/* A field's label and a trailing option on one line. */
+/* A field's label and its trailing options on one line, each centred on
+   it: the label's own gap to the field is the row's, so nothing in the
+   row is pushed off the line by it. */
 .field-label-row {
   display: flex;
   flex-direction: row;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-start;
   gap: 16px;
+  margin-bottom: 4px;
 }
+
+.form-group .field-label-row > label { margin-bottom: 0; }
 
 .field-label-row .checkbox-row.inline {
   display: inline-flex;
