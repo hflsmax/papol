@@ -501,6 +501,9 @@ export default function PaperJacket({
 
   const foundCandidate = metadataFound?.candidates.find((candidate) => candidate.key === metadataFound.which);
   const foundChanges = foundCandidate ? metadataChanges(editData, foundCandidate.fields) : [];
+  // A reading that matches what is here has nothing to offer, so it shows
+  // nothing; a note (the registries were out of reach) is still said.
+  const foundToShow = Boolean(metadataFound) && (Boolean(metadataFound.note) || metadataFound.candidates.some((candidate) => metadataChanges(editData, candidate.fields).length > 0));
   const chooseCandidate = (key) => {
     const candidate = metadataFound.candidates.find((c) => c.key === key);
     setMetadataFound({ ...metadataFound, which: key, chosen: new Set(metadataChanges(editData, candidate.fields).map((c) => c.field)) });
@@ -834,7 +837,7 @@ export default function PaperJacket({
 
           {/* The panel of what was found takes the button's place until
               the user has answered it. */}
-          {!metadataFound && (
+          {!foundToShow && (
             <div className="form-actions metadata-extract-action">
               <button
                 type="button"
@@ -847,7 +850,7 @@ export default function PaperJacket({
             </div>
           )}
 
-          {metadataFound && (
+          {foundToShow && (
             <div className="metadata-found" role="region" aria-label="Details found in the PDF">
               {metadataFound.note && <p className="metadata-found-note">{metadataFound.note}</p>}
               {metadataFound.candidates.length > 1 && (
@@ -884,8 +887,7 @@ export default function PaperJacket({
                   </div>
                 </>
               ) : (
-                <div className="metadata-found-same">
-                  <span>The details found match what is here.</span>
+                <div className="form-actions">
                   <button type="button" onClick={() => setMetadataFound(null)}>OK</button>
                 </div>
               )}
