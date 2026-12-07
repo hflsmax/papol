@@ -27,6 +27,9 @@ export interface Entry {
   arxiv_id: string | null;
   page: number;
   y: number;
+  // Named by the text of a file that has no reference list, not read off
+  // one (citations.ts): it is printed nowhere.
+  unlisted?: true;
 }
 
 export type Numbering = "bracket" | "number" | "label" | "none";

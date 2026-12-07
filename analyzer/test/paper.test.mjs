@@ -991,3 +991,38 @@ describe("statements", () => {
     assert.ok(bottom(fact) > 800 - 524 && bottom(fact) < 800 - 512, `Definition 4 ends under its list (${bottom(fact)})`);
   });
 });
+
+describe("a file with no reference list", () => {
+  it("reads the works its text cites by author and year, each named once", async () => {
+    const pdf = writtenPdf([
+      [60, 740, "Sharp praises those games that represent and comment on the world (Sharp 2015, 77-97)."],
+      [60, 726, "Others agree (Tavinor 2017, 2009; Robson and Meskin 2016), and so does Suits (2005)."],
+      [60, 712, "The point is older (Dewey [1934] 2005, 3; as quoted in Lopes 2010, 117) than it seems."],
+      [60, 698, "It was made again (Carter, Gibbs, and Harrop 2012, 2-3; Knizia, quoted in Chalkey 2008)."],
+      [60, 684, "Nguyen (2017b, 2017c) and Brady et al. (2017) take it further (see also Sharp 2015)."],
+      // Dates and imprints that are nobody's work.
+      [60, 670, "The game was released in Japan (in 1998), and here later (May 2020)."],
+      [60, 120, "Oxford University Press (2020). All rights reserved.", 8],
+    ]);
+    const { analysis } = await analyzeWithRules(pdf);
+    assert.deepEqual(analysis.references.map((r) => r.raw), [
+      "Sharp 2015", "Tavinor 2017", "Tavinor 2009", "Robson and Meskin 2016", "Dewey 2005", "Lopes 2010",
+      "Carter, Gibbs, and Harrop 2012", "Chalkey 2008", "Suits 2005", "Nguyen 2017b", "Nguyen 2017c", "Brady et al. 2017",
+    ]);
+    // Printed nowhere: no title, no place on a page, and marked so.
+    for (const r of analysis.references) assert.deepEqual([r.title, r.page, r.y, r.unlisted], [null, null, null, true]);
+    assert.deepEqual(analysis.references.find((r) => r.raw.startsWith("Carter")).authors, ["Carter", "Gibbs", "Harrop"]);
+    const sharp = analysis.references[0].key;
+    assert.equal(analysis.citations.filter((c) => c.keys.includes(sharp)).length, 2);
+    assert.ok(analysis.citations.some((c) => c.label === "Dewey [1934] 2005"));
+  });
+
+  it("reads none where the text names fewer than five works: a year after a capital is not a way of citing", async () => {
+    const pdf = writtenPdf([
+      [60, 740, "Windows (1995) and Portal (2007) are named here, and so is one paper (Sharp 2015)."],
+      [60, 726, "Nothing else on the page cites anything by an author and a year."],
+    ]);
+    const { analysis } = await analyzeWithRules(pdf);
+    assert.deepEqual([analysis.references.length, analysis.citations.length], [0, 0]);
+  });
+});

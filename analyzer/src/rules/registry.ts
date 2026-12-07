@@ -852,8 +852,8 @@ export const CITE_AUTHOR_YEAR_GROUP = rule({
   id: "citation.author-year-group", stage: "citation",
   summary: "Authors and years in brackets or parentheses, [Sweet et al. 2023], (Smith and Doe, 2019; Lee 2020a), cite the entries by those first authors in those years.",
   why: "ACM author–year, APA, Chicago and natbib's round and square author–year styles.",
-  pattern: /[[(](?<group>(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)*(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*(?:\s?[´`ˆ˜¨˘ˇ˚˝])?[\p{Lu}][^[\]()]{0,300}?\b(?:1[5-9]\d\d|20\d\d)[a-z]?\b[^[\]()]{0,120})[\])]/u,
-  matches: ["[Sweet et al. 2023]", "[Hirsch and Garg 2022]", "[Annenkov et al. 2019, Section 2.5.3]", "(Smith et al., 2019; Doe 2020)", "(e.g., Lee 2020a, b)", "[see, e.g., Carbone et al. 2014; Lanese et al. 2013]", "[van den Bos and Jongmans 2023]", "[ ˚Agotnes et al., 2013]"],
+  pattern: /[[(](?<group>(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)*(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*(?:\s?[´`ˆ˜¨˘ˇ˚˝])?[\p{Lu}](?:[^[\]()]|\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]|20)\d\d)){0,300}?\b(?:1[5-9]\d\d|20\d\d)[a-z]?\b(?:[^[\]()]|\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]|20)\d\d)){0,120})[\])]/u,
+  matches: ["(Dewey [1934] 2005, 3)", "(Millgram 2004, 167–173; Mill [1859] 1999)", "[Sweet et al. 2023]", "[Hirsch and Garg 2022]", "[Annenkov et al. 2019, Section 2.5.3]", "(Smith et al., 2019; Doe 2020)", "(e.g., Lee 2020a, b)", "[see, e.g., Carbone et al. 2014; Lanese et al. 2013]", "[van den Bos and Jongmans 2023]", "[ ˚Agotnes et al., 2013]"],
   rejects: ["[12]", "(2019)", "(see Section 3)"],
 });
 export const CITE_AUTHOR_YEAR_NARRATIVE = rule({
@@ -874,6 +874,11 @@ export const NOT_A_NAME = new Set([
   "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Spring", "Summer",
   "Fall", "Autumn", "Winter", "Proc", "Proceedings", "Journal", "Conference", "Workshop", "Symposium", "Accessed",
 ]);
+export const CITE_UNLISTED = rule({
+  id: "citation.unlisted", stage: "citation",
+  summary: "Where the file holds no reference list, a marker of authors and a year, (Sharp 2015, 77–97) or Suits (2005), cites the work those people published that year, which is looked up in the list the paper's registry keeps.",
+  why: "A book taken from its publisher chapter by chapter without its References, an excerpt, a chapter of a collection: the citations are in the file and the list is not. Found in Nguyen's Games: Agency as Art from Oxford Scholarship Online, whose 233 pages cite 190 works and list none.",
+});
 export const CITE_LABEL = rule({
   id: "citation.label", stage: "citation",
   summary: "Bracketed labels that name entries of an alpha-labelled bibliography, [Knu84, GHV95], cite them.",

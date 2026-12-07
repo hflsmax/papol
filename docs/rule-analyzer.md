@@ -180,6 +180,23 @@ kind, puts a kind away at a press, and says what is under the pointer.
   scanned list whose numbers OCR misread ("[4]" as "[41", "[6]" as "PI")
   is read by where it is printed, and numbered in print order
   (`entry.scanned`).
+- `citations.ts`, with no list in the file — a book taken from its
+  publisher chapter by chapter without its References, an excerpt, a
+  chapter of a collection: the citations are there and the list is not.
+  Where the rules find no bibliography, a marker of authors and a year,
+  "(Sharp 2015, 77–97)" or "Suits (2005)", is read on its own word
+  (`citation.unlisted`): the names must read as names, with nothing else
+  in the part but a lead-in ("see also", "as quoted in"), and the text must
+  name five different works or more. Each work so named stands in for a
+  reference (`unlisted`, with no title and no place on a page), and the
+  card looks it up in the list the publisher deposited with the paper's DOI
+  (`cloudflare/src/papers/unlisted.ts`): an entry that names the cited
+  people and the year is the work; among entries of that year that name
+  nobody (Oxford deposits a title and a year), each is looked up and the
+  one the cited people wrote is the work. Nothing is shown on the year
+  alone: a work not found says so on its card. A year of first publication
+  before the edition's, "(Dewey [1934] 2005)", is passed over in every
+  paper.
 - `citations.ts` — citation markers: bracketed or parenthesized numbers,
   superscripts, author–year (grouped and narrative), alpha labels. Every way
   is tried, and the paper's way is the one that names the most different

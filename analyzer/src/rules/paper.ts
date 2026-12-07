@@ -85,14 +85,21 @@ function analyzed(layout: Layout) {
     ...findStatementMentions(flow, statements, layout, trace),
   ]);
   links.push(...scanned.links);
-  const citations = findCitations(layout, flows, bibliography, trace);
+  // Where the file has no list, the works its citations name stand in for one.
+  const { citations, works } = findCitations(layout, flows, bibliography, trace);
   const notes = findFootnotes(layout, trace);
   links.push(...findFootnoteMarkers(layout, notes, citations.flatMap((c) => c.boxes), trace));
   const analysis: Analysis = {
-    references: bibliography.entries.map((e) => ({
-      key: e.key, index: e.index, raw: e.raw, title: e.title, authors: e.authors, year: e.year,
-      journal: e.journal, doi: e.doi, arxiv_id: e.arxiv_id, page: e.page, y: e.y,
-    })),
+    references: [
+      ...bibliography.entries.map((e) => ({
+        key: e.key, index: e.index, raw: e.raw, title: e.title, authors: e.authors, year: e.year,
+        journal: e.journal, doi: e.doi, arxiv_id: e.arxiv_id, page: e.page, y: e.y,
+      })),
+      ...works.map((e) => ({
+        key: e.key, index: e.index, raw: e.raw, title: null, authors: e.authors, year: e.year,
+        journal: null, doi: null, arxiv_id: null, page: null, y: null, unlisted: true as const,
+      })),
+    ],
     citations,
     floats: [
       ...floats.values(), ...sections.values(), ...notes.values(), ...statements.values(),

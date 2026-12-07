@@ -173,6 +173,57 @@ describe("the viewer's references", () => {
     expect((await call("POST", `/api/viewer-references/${PDF}/resolve`, { json: { ...attention, authors: "A. Vaswani" } })).status).toBe(422);
   });
 
+  it("find a work the text cites in a file with no reference list, from the list deposited with the paper's DOI", async () => {
+    const ada = await register();
+    await kept(ada);
+    await exec("UPDATE papers SET doi = '10.1093/oso/games' WHERE sha256 = ?", PDF);
+    // Oxford's deposit: titles and years with no author, and here and
+    // there the line as printed.
+    const deposited = [
+      { key: "1", "volume-title": "Achievement.", author: "", year: "2015" },
+      { key: "2", "volume-title": "The Happiness Industry.", author: "", year: "2015" },
+      { key: "3", "volume-title": "Works of Game: On the Aesthetics of Games and Art.", author: "", year: "2015" },
+      { key: "4", unstructured: "Taylor, T. L. (2007), “Pushing the Borders: Player Participation and Game Culture,” in Structures of Participation in Digital Culture." },
+      { key: "5", "volume-title": "Art Rethought: The Social Practices of Art.", author: "", year: "2015" },
+    ];
+    const works: Record<string, [string, string]> = {
+      achievement: ["Achievement", "Bradford"], happiness: ["The Happiness Industry", "Davies"], works: ["Works of Game: On the Aesthetics of Games and Art", "Sharp"], rethought: ["Art Rethought: The Social Practices of Art", "Wolterstorff"],
+    };
+    let lists = 0, down = false;
+    const calls = hosts({
+      "api.crossref.org": (url) => {
+        if (down) return new Response("busy", { status: 503 });
+        if (url.pathname !== "/works") { lists += 1; return jsonResponse({ message: { DOI: "10.1093/oso/games", reference: deposited } }); }
+        const asked = (url.searchParams.get("query.bibliographic") ?? "").toLowerCase();
+        const [title, family] = Object.entries(works).find(([word]) => asked.includes(word))?.[1] ?? [];
+        return crossrefItems(...(title ? [{ DOI: `10.1/${family}`, title: [title], author: [{ given: "A.", family }], issued: { "date-parts": [[2015]] } }] : []));
+      },
+      "api.openalex.org": () => jsonResponse({}, 404),
+    });
+    const cite = (raw: string, authors: string[], year: number) => ok("POST", `/api/viewer-references/${PDF}/resolve`, { json: { key: "c0", index: 0, raw, authors, year, unlisted: true } });
+    // Three entries of 2015 name nobody: the one Sharp wrote is the work.
+    expect(await cite("Sharp 2015", ["Sharp"], 2015)).toMatchObject({ resolved_status: "ok", resolution: { title: "Works of Game: On the Aesthetics of Games and Art", authors: ["A. Sharp"], doi: "10.1/Sharp" } });
+    // An entry deposited as printed names its author, and is the card
+    // itself where no index knows the work.
+    expect(await cite("Taylor 2007", ["Taylor"], 2007)).toMatchObject({ resolved_status: "bibliography", resolution: { title: "Pushing the Borders: Player Participation and Game Culture", year: 2007, source: "bibliography" } });
+    // Nothing is shown on the year alone, and what was found is kept.
+    expect(await cite("Arjonta 2015", ["Arjonta"], 2015)).toMatchObject({ resolved_status: "unlisted", resolution: null });
+    const asked = calls.length;
+    expect(await cite("Sharp 2015", ["Sharp"], 2015)).toMatchObject({ resolved_status: "ok" });
+    expect(await cite("Arjonta 2015", ["Arjonta"], 2015)).toMatchObject({ resolved_status: "unlisted" });
+    expect(calls.length).toBe(asked);
+    expect(lists).toBe(3);
+    // An index that cannot be asked is no answer: the next opening asks again.
+    down = true;
+    expect(await cite("Davies 2015", ["Davies"], 2015)).toMatchObject({ resolved_status: "error" });
+    down = false;
+    expect(await cite("Davies 2015", ["Davies"], 2015)).toMatchObject({ resolved_status: "ok", resolution: { title: "The Happiness Industry" } });
+    // A paper with no DOI has no list to ask for.
+    await kept(ada, OTHER, "Another");
+    expect(await ok("POST", `/api/viewer-references/${OTHER}/resolve`, { json: { key: "c0", index: 0, raw: "Sharp 2015", authors: ["Sharp"], year: 2015, unlisted: true } })).toMatchObject({ resolved_status: "unlisted" });
+    expect((await call("POST", `/api/viewer-references/${PDF}/resolve`, { json: { key: "c0", index: 0, raw: "Sharp 2015", unlisted: "yes" } })).status).toBe(422);
+  });
+
   it("describe the paper being viewed from the indexes, or from what the paper says of itself", async () => {
     const ada = await register();
     await kept(ada);

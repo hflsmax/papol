@@ -9,6 +9,7 @@ import { type Summary } from "./bibliography";
 import { type Paper } from "./detail";
 import { extractArxivId } from "./identifiers";
 import { resolve, type Printed } from "./resolve";
+import { citedOf, findUnlisted } from "./unlisted";
 
 export interface Reference extends Row, Printed {
   uuid: string;
@@ -132,7 +133,22 @@ export function bibliographyCard(reference: Reference) {
 // Look a reference up if it has not been looked up before, and write
 // what was found on the row. Lazy on purpose: a paper cites forty works
 // and a user opens three of them.
-export async function openReference(env: Env, reference: Reference) {
+export async function openReference(env: Env, reference: Reference, unlistedIn: Paper | null = null) {
+  // A work the text names in a file with no reference list is looked for
+  // in the list deposited with the paper's DOI (unlisted.ts). An index
+  // that could not be asked is not remembered as an answer.
+  if (unlistedIn && !reference.resolved_status) {
+    let authors: string[] = [];
+    try { authors = reference.authors ? JSON.parse(reference.authors) : []; } catch { authors = []; }
+    const cited = citedOf(reference.raw ?? "", authors);
+    const found = cited ? await findUnlisted(env, unlistedIn, cited, authors) : { status: "unlisted" as const, summary: null };
+    if (found.status === "error") return { ...referenceOut(reference), resolved_status: "error" };
+    reference.resolved_status = found.status;
+    reference.resolution = found.summary ? JSON.stringify(found.summary) : null;
+    reference.resolved_at = now();
+    await statement(env.DB, "UPDATE paper_references SET resolved_status = ?, resolution = ?, resolved_at = ? WHERE uuid = ?",
+      reference.resolved_status, reference.resolution, reference.resolved_at, reference.uuid).run();
+  }
   if (reference.resolved_status === null || reference.resolved_status === undefined) {
     let outcome;
     try { outcome = await resolve(env, reference); } catch (error) {
@@ -164,6 +180,8 @@ export interface PrintedReference {
   journal: string | null;
   doi: string | null;
   arxiv_id: string | null;
+  // Named by the text of a file with no reference list: `raw` is "Sharp 2015".
+  unlisted?: boolean;
 }
 
 // More rows than any bibliography has: past this, a paper is taking rows
@@ -209,5 +227,5 @@ export async function lookUpPrinted(env: Env, paper: Paper, printed: PrintedRefe
       fields.key, fields.index, fields.title, fields.authors, fields.year, fields.journal, fields.doi, fields.arxiv_id,
       reference.resolved_status, reference.resolution, reference.resolved_at, reference.uuid).run();
   }
-  return openReference(env, reference);
+  return openReference(env, reference, printed.unlisted ? paper : null);
 }

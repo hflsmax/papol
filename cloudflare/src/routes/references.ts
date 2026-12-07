@@ -28,9 +28,11 @@ export function referenceRoutes(router: Router) {
     const arxivId = check.string("arxiv_id", data.arxiv_id, { optional: true, max: limits.text.reference_key });
     const authors = data.authors ?? [];
     if (!Array.isArray(authors) || authors.length > 500 || authors.some((a) => typeof a !== "string" || a.length > limits.text.reference_key)) check.fail("authors must be a list of names");
+    if (data.unlisted !== undefined && typeof data.unlisted !== "boolean") check.fail("unlisted must be true or false");
     check.done();
     return json(await lookUpPrinted(env, paper, {
       key: key.trim(), index, raw: raw.split(/\s+/).filter(Boolean).join(" "), title, authors: authors as string[], year, journal, doi, arxiv_id: arxivId,
+      unlisted: data.unlisted === true,
     }));
   });
 
