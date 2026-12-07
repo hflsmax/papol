@@ -1047,14 +1047,8 @@ button.full-width {
 }
 
 /* The uploader's say over whether anyone else may download the PDF: a
-   checkbox with a line under it saying what it does, on the upload form
-   and in the paper's edit form; and the line everyone else reads there. */
-.no-download-check small {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--fs-sm);
-  color: var(--ink-soft);
-}
+   checkbox on the upload form and in the paper's edit form; and the line
+   everyone else reads there. */
 .pdf-row + .no-download-check,
 .pdf-row + .no-download-note { margin-top: 10px; }
 .no-download-note {

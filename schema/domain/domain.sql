@@ -90,11 +90,11 @@ CREATE TABLE IF NOT EXISTS papers (
   journal TEXT,
   year INTEGER,
   file_path TEXT NOT NULL,
-  -- Whether whoever uploaded the PDF asked that nobody else leave with a
-  -- copy of it (a paper they may show but not hand on). It is read in the
-  -- viewer as any paper is; Papol offers the file to its uploader alone.
-  -- Asked once, it is never taken back.
-  no_download INTEGER NOT NULL DEFAULT 0,
+  -- Whether the PDF may be downloaded: true unless whoever uploaded it
+  -- asked that nobody else leave with a copy (a paper they may show but
+  -- not hand on). Such a paper is read in the viewer as any paper is, and
+  -- Papol offers the file to its uploader alone. Once false, it stays so.
+  can_download INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1,

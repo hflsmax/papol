@@ -60,7 +60,7 @@
         "year",
         "file_path",
         "sha256",
-        "no_download"
+        "can_download"
       ],
       "server_columns": [
         "uploaded_by"

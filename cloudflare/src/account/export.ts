@@ -270,7 +270,7 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
       // anyone but that uploader.
       for (const kept of await all<{ file_path: string; title: string; year: number | null }>(env.DB,
           `SELECT p.file_path, p.title, p.year FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256
-           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept AND (p.no_download = 0 OR p.uploaded_by = c.user_uuid) ORDER BY c.created_at, c.uuid`, user.uuid)) {
+           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept AND (p.can_download = 1 OR p.uploaded_by = c.user_uuid) ORDER BY c.created_at, c.uuid`, user.uuid)) {
         const base = kept.year ? `${slug(kept.title)}-${kept.year}` : slug(kept.title);
         let candidate = `${base}.pdf`;
         for (let n = 2; seen.has(candidate); n++) candidate = `${base}-${n}.pdf`;

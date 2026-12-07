@@ -66,7 +66,7 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
   draft not yet released. The upload form asks, and the uploader, and only
   they, can ask later from the paper's details. **It cannot be taken back**,
   by them or anyone, so that no one who gets hold of the switch can let the
-  file out; ticking it says so and asks me to confirm first. Everyone else
+  file out; ticking "Forbid download" says so and asks me to confirm first. Everyone else
   still reads the paper in the viewer, digs it, and keeps a copy in their
   nook; what they are not offered is the file: no Download on the jacket or
   in the viewer, no copy with Papol's OCR in it, no link to the PDF itself,

@@ -176,7 +176,7 @@ export default function PaperUpload({
         thought: '',
         shelf_uuid: startingShelf(shelfData, shelf),
         is_author: false,
-        no_download: false,
+        can_download: true,
       });
       editedFields.current = new Set();
       setSelectedTags([]);
@@ -266,7 +266,7 @@ export default function PaperUpload({
         is_author: !!formData.is_author,
         // The uploader's request that nobody else download the file. Not
         // theirs to make of a version Papol held before them.
-        no_download: !(known && useKnown) && !!formData.no_download,
+        can_download: (known && useKnown) || formData.can_download !== false,
         tag_uuids: selectedTags.map((tag) => tag.uuid),
       });
 
@@ -476,19 +476,16 @@ export default function PaperUpload({
               <label className="checkbox-row no-download-check">
                 <input
                   type="checkbox"
-                  checked={!!formData.no_download}
+                  checked={formData.can_download === false}
                   onChange={async (e) => {
                     // One-way once saved, so it is said before the box
                     // is ticked; unticking before saving costs nothing.
                     const wanted = e.target.checked;
                     if (wanted && !(await confirmNoDownload())) return;
-                    setFormData((prev) => ({ ...prev, no_download: wanted }));
+                    setFormData((prev) => ({ ...prev, can_download: !wanted }));
                   }}
                 />
-                <span>
-                  Don’t let others download this PDF
-                  <small>For a paper you may show but not hand on, such as one under copyright. Others can still read it in Papol. Once saved, this can’t be undone.</small>
-                </span>
+                <span>Forbid download</span>
               </label>
             </div>
           )}

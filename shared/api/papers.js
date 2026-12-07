@@ -59,21 +59,21 @@ export function savePdfBytes(bytes, paper, naming) {
 
 // Whether Papol offers this reader the paper's file to leave with.
 // Whoever uploaded a PDF may ask that nobody else download it
-// (`no_download`, set on the upload form and on the paper's own page), and
-// then only they are offered it. The service says so of every paper it
-// answers with (`can_download`); a paper read from the Mac's replica
-// carries only the request, since who uploaded a paper never leaves the
-// service, and is withheld until the service has said whose it is
+// (`can_download` false, set on the upload form and on the paper's own
+// page), and then only they are offered it. The service says so of every
+// paper it answers with (`i_can_download`); a paper read from the Mac's
+// replica carries only `can_download`, since who uploaded a paper never
+// leaves the service, and is withheld until the service has said whose it is
 // (`downloadSay`). It decides every place the file itself is handed
 // over: the Download buttons, the copy with Papol's OCR in it, and the
 // PDF's own address as a link.
 export function mayDownloadPdf(paper) {
   if (!paper) return false;
-  return typeof paper.can_download === 'boolean' ? paper.can_download : !paper.no_download;
+  return typeof paper.i_can_download === 'boolean' ? paper.i_can_download : paper.can_download !== false;
 }
 
 // What the service says about leaving with a paper's file, to this
-// reader: `{ no_download, uploaded_by_me, can_download }`, or null when it
+// reader: `{ can_download, uploaded_by_me, i_can_download }`, or null when it
 // cannot be asked.
 export async function downloadSay(sha256) {
   if (inOfflineMode()) return null;
@@ -284,7 +284,7 @@ export async function createPaper(paperData) {
           journal: paperData.journal, year: paperData.year,
           file_path: `${sha256}.pdf`, sha256,
           // Its uploader's request that nobody else download the file.
-          ...(paperData.no_download ? { no_download: true } : {}),
+          ...(paperData.can_download === false ? { can_download: false } : {}),
         },
       },
       {
@@ -345,7 +345,7 @@ export async function getPaper(name) {
       // The replica's own word on the request stands: a paper uploaded
       // here a moment ago may not have reached the service.
       paper.uploaded_by_me = Boolean(say?.uploaded_by_me);
-      paper.can_download = !paper.no_download || paper.uploaded_by_me;
+      paper.i_can_download = paper.can_download || paper.uploaded_by_me;
       // Keyed by the paper's own digest, which is what reads it back.
       setPaperCopyUuid(paper.sha256, paper.copy_uuid);
       return paper;

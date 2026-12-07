@@ -33,8 +33,8 @@ export function whichPdfCopy() {
 // ticked, on the upload form and in the paper's details alike.
 export const NO_DOWNLOAD_QUESTION = Object.freeze({
   title: 'This can’t be undone',
-  message: 'Once this is saved, nobody can turn downloads back on for this PDF, not even you. Others will still be able to read it in Papol, and only you will be able to download it.',
-  confirm: 'Don’t allow downloads',
+  message: 'Once this is saved, nobody can turn downloads back on for this PDF, not even you.',
+  confirm: 'Forbid download',
   cancel: 'Cancel',
 });
 

@@ -256,7 +256,7 @@ export default function PaperJacket({
       year: paper.year || '',
       doi: paper.doi || '',
       is_author: paper.is_author === true,
-      no_download: paper.no_download === true,
+      can_download: paper.can_download !== false,
     });
     setMetadataFound(null);
     setEditMode('metadata');
@@ -462,7 +462,7 @@ export default function PaperJacket({
         ...(hasEntry && editData.is_author !== (paper.is_author === true) ? { is_author: editData.is_author } : {}),
         // Withholding the file is its uploader's to ask, once: sent only
         // by them, and only to turn downloads off.
-        ...(paper.uploaded_by_me && editData.no_download && paper.no_download !== true ? { no_download: true } : {}),
+        ...(paper.uploaded_by_me && editData.can_download === false && paper.can_download !== false ? { can_download: false } : {}),
       });
 
       setEditMode(null);
@@ -1009,27 +1009,24 @@ export default function PaperJacket({
                   with it, once and for good: they are told so before the
                   box is ticked, and after it is saved there is no box.
                   Everyone else is told when they may not download. */}
-              {paper.no_download === true ? (
+              {paper.can_download === false ? (
                 <p className="no-download-note">
                   {paper.uploaded_by_me
-                    ? 'Others can’t download this PDF; only you can. This can’t be changed.'
-                    : 'Whoever uploaded this paper does not allow its PDF to be downloaded.'}
+                    ? 'Download is forbidden for everyone but you. This can’t be changed.'
+                    : 'Whoever uploaded this paper forbids its download.'}
                 </p>
               ) : paper.uploaded_by_me && (
                 <label className="checkbox-row no-download-check">
                   <input
                     type="checkbox"
-                    checked={editData.no_download === true}
+                    checked={editData.can_download === false}
                     onChange={async (e) => {
                       const wanted = e.target.checked;
                       if (wanted && !(await confirmNoDownload())) return;
-                      setEditData((prev) => ({ ...prev, no_download: wanted }));
+                      setEditData((prev) => ({ ...prev, can_download: !wanted }));
                     }}
                   />
-                  <span>
-                    Don’t let others download this PDF
-                    <small>They can still read it in Papol. Once saved, this can’t be undone.</small>
-                  </span>
+                  <span>Forbid download</span>
                 </label>
               )}
             </div>

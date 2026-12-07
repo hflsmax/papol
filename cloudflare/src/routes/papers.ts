@@ -206,7 +206,7 @@ export function paperRoutes(router: Router) {
     const summary = check.string("summary", data.summary, { optional: true });
     const initialComment = check.string("initial_comment", data.initial_comment, { max: limits.text.dig_post, optional: true });
     const discard = check.string("discard_file_path", data.discard_file_path, { pattern: PDF_FILE, optional: true });
-    if (data.no_download !== undefined && data.no_download !== null) check.boolean("no_download", data.no_download);
+    if (data.can_download !== undefined && data.can_download !== null) check.boolean("can_download", data.can_download);
     check.done();
     const digest = filePath.slice(0, 64);
     let paper = await one<Paper>(env.DB, "SELECT * FROM papers WHERE sha256 = ? AND deleted_at IS NULL", digest);
@@ -219,7 +219,7 @@ export function paperRoutes(router: Router) {
       // held these bytes already, and that is its first uploader's.
       Object.assign(paper, metadata);
     } else {
-      paper = { sha256: digest, ...metadata, file_path: filePath, no_download: data.no_download ? 1 : 0, uploaded_by: user.uuid, created_at: at, updated_at: at, revision: 1, deleted_at: null } as Paper;
+      paper = { sha256: digest, ...metadata, file_path: filePath, can_download: data.can_download === false ? 0 : 1, uploaded_by: user.uuid, created_at: at, updated_at: at, revision: 1, deleted_at: null } as Paper;
     }
     const tagUuids = await ownTags(env, user, data.tag_uuids);
     const shelf = await ownShelf(env, user, data.shelf_uuid);
@@ -296,7 +296,7 @@ export function paperRoutes(router: Router) {
   });
 
   // What the paper says about leaving with its file, to whoever asks:
-  // `{ no_download, uploaded_by_me, can_download }`. The paper itself says
+  // `{ can_download, uploaded_by_me, i_can_download }`. The paper itself says
   // the same (paperDetail); this is for a paper read from a replica, which
   // holds the first and cannot know the other two, since who uploaded a
   // paper never leaves the service.
@@ -372,14 +372,14 @@ export function paperRoutes(router: Router) {
     // way only: a file once withheld stays withheld, from its uploader's
     // own second thoughts too, so that nothing anyone gets hold of later
     // (the uploader's session, their account) is a way to let it out.
-    const withheld = "no_download" in data && data.no_download !== null && data.no_download !== undefined;
+    const withheld = "can_download" in data && data.can_download !== null && data.can_download !== undefined;
     if (withheld) {
       const check = validate.checking();
-      check.boolean("no_download", data.no_download);
+      check.boolean("can_download", data.can_download);
       check.done();
       if (!uploadedBy(paper, user)) refuse(403, "Only whoever uploaded this paper can say whether its PDF may be downloaded");
-      if (paper.no_download && !data.no_download) refuse(409, "Downloads of this PDF were turned off, and that cannot be undone");
-      paper.no_download = data.no_download ? 1 : 0;
+      if (!paper.can_download && data.can_download) refuse(409, "Downloads of this PDF were turned off, and that cannot be undone");
+      paper.can_download = data.can_download ? 1 : 0;
     }
     if (Object.keys(metadata).length || withheld) {
       Object.assign(paper, metadata);

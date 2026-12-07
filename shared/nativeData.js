@@ -245,7 +245,7 @@ export async function importNativeSharedPaper(paper) {
     title: paper.title, authors: paper.authors ?? null, journal: paper.journal ?? null,
     year: paper.year ?? null, file_path: paper.file_path ?? null,
     sha256: paper.sha256, created_at: createdAt, updated_at: createdAt, deleted_at: null,
-    no_download: Boolean(paper.no_download),
+    can_download: paper.can_download !== false,
   };
   return invoke('import_shared_paper', { accountUuid, row });
 }
@@ -627,8 +627,9 @@ export function paperView(row) {
     ...row,
     is_public: Boolean(row.is_public),
     is_author: Boolean(row.is_author),
-    // Whether its uploader asked that nobody else download the file.
-    no_download: Boolean(row.no_download),
+    // Whether the file may be downloaded: false once its uploader asked
+    // that nobody else leave with it. A row from before the column says yes.
+    can_download: row.can_download === undefined || row.can_download === null ? true : Boolean(row.can_download),
   };
   for (const field of FIELD_VISIBILITY) if (field in row) paper[field] = Boolean(row[field]);
   // Pinned by its user to the top of their nook.

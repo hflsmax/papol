@@ -26,8 +26,9 @@ export interface Paper extends Row {
   journal: string | null;
   year: number | null;
   file_path: string;
-  // Whether its uploader asked that nobody else leave with the file.
-  no_download: number | boolean;
+  // Whether the file may be downloaded: false once its uploader asked
+  // that nobody else leave with it.
+  can_download: number | boolean;
   uploaded_by: string | null;
   created_at: string;
   revision: number;
@@ -35,15 +36,15 @@ export interface Paper extends Row {
 }
 
 // Whoever uploaded a PDF may ask that nobody else leave with a copy of it
-// (`no_download`). Such a paper is read in the viewer as any other is,
+// (`can_download` false). Such a paper is read in the viewer as any other is,
 // and the viewer has to be given the bytes to draw them, so this is not a
 // lock on the file: it is Papol not offering it. Every place the file
 // itself is handed over asks here first — the Download buttons, the copy
 // with Papol's OCR in it, the PDF's address as a link, a data export —
 // and the answer is yes for an ordinary paper, and for the uploader alone
 // otherwise. Nobody signed in is nobody's uploader.
-export function mayDownload(paper: Pick<Paper, "no_download" | "uploaded_by">, viewer: User | null): boolean {
-  return !paper.no_download || uploadedBy(paper, viewer);
+export function mayDownload(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null): boolean {
+  return Boolean(paper.can_download) || uploadedBy(paper, viewer);
 }
 
 export function uploadedBy(paper: Pick<Paper, "uploaded_by">, viewer: User | null): boolean {
@@ -51,10 +52,12 @@ export function uploadedBy(paper: Pick<Paper, "uploaded_by">, viewer: User | nul
 }
 
 // What a paper says about leaving with its file, to this viewer: whether
-// its uploader withheld it, whether the viewer is that uploader (and so
-// the one who may change it), and whether the file is theirs to take.
-export function downloadSay(paper: Pick<Paper, "no_download" | "uploaded_by">, viewer: User | null) {
-  return { no_download: Boolean(paper.no_download), uploaded_by_me: uploadedBy(paper, viewer), can_download: mayDownload(paper, viewer) };
+// the file may be downloaded at all (`can_download`, the paper's own),
+// whether the viewer is its uploader (and so the one who may withhold
+// it), and whether the file is this viewer's to take (`i_can_download`:
+// the paper's, or theirs as its uploader).
+export function downloadSay(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null) {
+  return { can_download: Boolean(paper.can_download), uploaded_by_me: uploadedBy(paper, viewer), i_can_download: mayDownload(paper, viewer) };
 }
 
 export interface Copy extends Row {
