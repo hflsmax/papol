@@ -4,6 +4,7 @@ import {
 } from '../nativeData.js';
 import { boardSourceDigests } from '../boardPapers.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
+import { backendPath } from '../appUrls.js';
 import { handleResponse, jsonRequest, request } from '../httpClient.js';
 import { storeFile } from './files.js';
 import { JobFailed, awaitJob } from './jobs.js';
@@ -269,7 +270,7 @@ const thumbnailName = (kind, id) => `${kind}-${id || 'video'}.jpg`;
 // the Mac fetched put in as it is.
 async function nativePicture(kind, preview) {
   const sha256 = preview.sha256
-    ? (await ensureNativeBlob(preview.sha256, undefined, { kind: 'board_file' }), preview.sha256)
+    ? (await ensureNativeBlob(preview.sha256), preview.sha256)
     : (await nativeBlobImport(preview.image)).sha256;
   return { sha256, values: { sha256, original_filename: thumbnailName(kind, preview.id), mime_type: 'image/jpeg' } };
 }
@@ -423,14 +424,14 @@ export async function placeStagedBoardItem(uuid, x, y) {
 }
 
 // A card's file as an object URL: from the local replica on the desktop,
-// else from where the card says it is fetched from — the bucket's own
-// address, which no Worker touches, or a local Worker's route.
+// else from where the card says it is fetched from: Papol's route for
+// that card.
 export async function boardFileBlob(item) {
   if (await inReplica('board_items', item.uuid)) {
     if (!item.sha256) throw new Error('Board image is not available in the local replica');
     return nativeBlobUrl(item.sha256, item.mime_type);
   }
-  const response = await runtimeFetch(item.file_url);
+  const response = await runtimeFetch(backendPath(item.file_url));
   if (!response.ok) await handleResponse(response);
   return URL.createObjectURL(await response.blob());
 }

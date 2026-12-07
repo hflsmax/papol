@@ -9,7 +9,7 @@ import { type User } from "../auth";
 import { all, batch, newUuid, now, one, type Row } from "../db";
 import { refuse } from "../http";
 import { userPublic } from "../routes/boards";
-import { uploadUrl } from "../files";
+import { paperFileUrl } from "../files";
 import { writeSynced } from "../sync/write";
 import { displayedCopies } from "./list";
 import { NEW_COPY_VISIBILITY, visibilityOut } from "./visibility";
@@ -27,7 +27,7 @@ export interface Paper extends Row {
   year: number | null;
   file_path: string;
   // Whether the file may be downloaded: false once its uploader asked
-  // that nobody else leave with it.
+  // that nobody leave with it.
   can_download: number | boolean;
   uploaded_by: string | null;
   created_at: string;
@@ -35,16 +35,17 @@ export interface Paper extends Row {
   deleted_at: string | null;
 }
 
-// Whoever uploaded a PDF may ask that nobody else leave with a copy of it
+// Whoever uploaded a PDF may ask that nobody leave with a copy of it
 // (`can_download` false). Such a paper is read in the viewer as any other is,
 // and the viewer has to be given the bytes to draw them, so this is not a
 // lock on the file: it is Papol not offering it. Every place the file
 // itself is handed over asks here first — the Download buttons, the copy
 // with Papol's OCR in it, the PDF's address as a link, a data export —
-// and the answer is yes for an ordinary paper, and for the uploader alone
-// otherwise. Nobody signed in is nobody's uploader.
-export function mayDownload(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null): boolean {
-  return Boolean(paper.can_download) || uploadedBy(paper, viewer);
+// and the answer is the paper's own, the same for everyone: a file
+// withheld is withheld from whoever uploaded it too, who asked for that
+// and has the file they uploaded.
+export function mayDownload(paper: Pick<Paper, "can_download">): boolean {
+  return Boolean(paper.can_download);
 }
 
 export function uploadedBy(paper: Pick<Paper, "uploaded_by">, viewer: User | null): boolean {
@@ -52,12 +53,11 @@ export function uploadedBy(paper: Pick<Paper, "uploaded_by">, viewer: User | nul
 }
 
 // What a paper says about leaving with its file, to this viewer: whether
-// the file may be downloaded at all (`can_download`, the paper's own),
-// whether the viewer is its uploader (and so the one who may withhold
-// it), and whether the file is this viewer's to take (`i_can_download`:
-// the paper's, or theirs as its uploader).
+// the file may be downloaded (`can_download`, the paper's own, the same
+// for everyone), and whether the viewer is its uploader, and so the one
+// who may withhold it.
 export function downloadSay(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null) {
-  return { can_download: Boolean(paper.can_download), uploaded_by_me: uploadedBy(paper, viewer), i_can_download: mayDownload(paper, viewer) };
+  return { can_download: mayDownload(paper), uploaded_by_me: uploadedBy(paper, viewer) };
 }
 
 export interface Copy extends Row {
@@ -170,14 +170,14 @@ export function annotationOut(row: Row) {
 // The canonical paper, merged with the viewer's own copy — summary,
 // display, anchors — when they have one. `file_url` is
 // where the PDF is fetched from, beside the `file_path` that names it:
-// the bucket's own address when it has one, so the viewer reads the
-// bytes from there and never through the Worker.
+// the Worker's route to it, which asks for the reader's token or a share
+// link (src/files.ts).
 export async function paperDetail(env: Env, paper: Paper, viewer: User) {
   const db = env.DB;
   const copy = await copyOf(db, paper.sha256, viewer);
   const detail: Row = {
     doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
-    file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
+    file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
     ...downloadSay(paper, viewer),
     summary: null, thought: null, is_public: null, is_author: null,
     thought_public: null, summary_public: null, tags_public: null,

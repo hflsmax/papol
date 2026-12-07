@@ -46,14 +46,6 @@ impl BlobKind {
             BlobKind::BoardFile => "board_file",
         }
     }
-
-    /// The key the bucket holds these bytes under.
-    pub fn key(self, sha256: &str) -> String {
-        match self {
-            BlobKind::Paper => format!("uploads/{sha256}.pdf"),
-            BlobKind::BoardFile => format!("board_uploads/blobs/{sha256}"),
-        }
-    }
 }
 
 /// A file the account refers to that this replica does not hold.

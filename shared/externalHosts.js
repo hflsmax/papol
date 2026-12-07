@@ -26,9 +26,9 @@ export const EXTERNAL_HOSTS = [
     why: 'a paper or a board file, PUT by native HTTP to the signed bucket address (shared/api/files.js)',
   },
   {
-    host: 'https://files.papol.io',
+    host: 'https://papol.io',
     by: 'page',
-    why: "a paper's PDF and a board's pictures, read from the bucket's own domain",
+    why: "a paper's PDF, its better words and its reading aids, read by the page with the reader's token",
   },
   {
     host: 'https://*.hdslb.com',
@@ -39,11 +39,6 @@ export const EXTERNAL_HOSTS = [
     host: 'https://papol.io',
     by: 'plugin',
     why: 'Papol itself: every request the application makes of the service',
-  },
-  {
-    host: 'https://files.papol.io',
-    by: 'plugin',
-    why: 'a PDF downloaded into the nook, and a file the sync asks for',
   },
 ];
 

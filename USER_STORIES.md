@@ -62,19 +62,30 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
 - **US-2.13** **A paper's jacket is for people with accounts.** It asks for one
   (US-1.4), and the jacket is the paper's, not any reader's. The shelf decides
   nothing here: it governs the copy it holds and nothing else.
-- **US-2.14** **Whoever uploads a PDF may ask that nobody else download it.**
+- **US-2.14** **Whoever uploads a PDF may ask that nobody download it.**
   Some papers may be shown but not handed on: a chapter under copyright, a
   draft not yet released. The upload form asks, and the uploader, and only
   they, can ask later from the paper's details. **It cannot be taken back**,
   by them or anyone, so that no one who gets hold of the switch can let the
-  file out; ticking "Forbid download" says so and asks me to confirm first. Everyone else
-  still reads the paper in the viewer, digs it, and keeps a copy in their
-  nook; what they are not offered is the file: no Download on the jacket or
-  in the viewer, no copy with Papol's OCR in it, no link to the PDF itself,
-  and no PDF of it in their data export. This is the one thing about a paper
+  file out; ticking "Forbid download" says so and asks me to confirm first. Everyone,
+  the uploader too, still reads the paper in the viewer, digs it, and keeps a
+  copy in their nook; what nobody is offered is the file: the Download button on the
+  jacket and the PDF link in the viewer stay in their places, greyed out,
+  and say "Download forbidden by the uploader"; there is no copy with
+  Papol's OCR in it, no link to the PDF itself, and no PDF of it in their
+  data export. This is the one thing about a paper
   that is somebody's (US-2.10), and it is theirs because the file was. It is
   Papol declining to hand the file over, not a lock on it: a viewer has to be
-  given a paper's pages to draw them.
+  given a paper's pages to draw them. Once saved, the option stays in the
+  paper's details for its uploader, ticked and greyed out, beside "I am an
+  author".
+- **US-2.15** **A paper's file is read through Papol, by its readers, and nowhere else.**
+  The PDFs are not on a public address. Papol hands a paper's file to me
+  when I am signed in, and to anyone I gave a share link to, who needs no
+  account to read by it. Nobody else is handed it: the paper's name alone
+  fetches nothing, there is no address of the file to pass along, and a
+  visitor who is not signed in and has no share link is asked to sign in.
+  The same holds for the words and reading aids kept beside the PDF.
 
 ## 2c. Bringing in a folder of papers
 

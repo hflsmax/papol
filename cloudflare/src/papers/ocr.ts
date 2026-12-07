@@ -30,7 +30,7 @@ import { Buffer } from "node:buffer";
 import limits from "../../../config/app_limits.json";
 import type { User } from "../auth";
 import { batch, one, type Row } from "../db";
-import { fileUrl, paperKey, UPLOADS } from "../files";
+import { paperKey, UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 import { answered, meter, ocrCost } from "../usage";
 
@@ -67,10 +67,10 @@ export function ocrKey(sha256: string): string {
 // Every name a paper's words may be kept under, for when it is dropped.
 export const ocrKeys = (sha256: string): string[] => [`${UPLOADS}${sha256}.ocr.json`, `${UPLOADS}${sha256}.ocr2.json`];
 
-// Where the kept words are fetched from: the bucket, or the Worker's own
-// route to the same key.
-export function ocrUrl(env: Env, sha256: string): string {
-  return fileUrl(env, ocrKey(sha256)) ?? `/${ocrKey(sha256)}`;
+// Where the kept words are fetched from: the Worker's route to them,
+// which asks what the PDF's asks (src/files.ts).
+export function ocrUrl(sha256: string): string {
+  return `/${ocrKey(sha256)}`;
 }
 
 export function configured(env: Env): boolean {
@@ -104,7 +104,7 @@ export type Asked = { status: "ready"; url: string } | { status: "pending" | "fa
 // is set going. It is what a reader about to take a copy of the PDF asks,
 // to be offered one with these words in it (shared/ocrPdf.js).
 export async function wordsKept(env: Env, sha256: string): Promise<Asked> {
-  return (await env.FILES.head(ocrKey(sha256))) ? { status: "ready", url: ocrUrl(env, sha256) } : { status: "none" };
+  return (await env.FILES.head(ocrKey(sha256))) ? { status: "ready", url: ocrUrl(sha256) } : { status: "none" };
 }
 
 // A paper's better words, asked for: where they are kept ("ready"), that

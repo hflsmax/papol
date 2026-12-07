@@ -13,9 +13,9 @@ Each directory holds:
   as a formatted email with a plain-text copy.
 
 Its pictures are GIFs of each feature in use (`scripts/feature-letter/record.mjs`),
-kept in the public bucket under `admin/`, apart from what users upload, and
+kept in the bucket under `admin/`, apart from what users upload, and
 named by their content hash (`scripts/feature-letter/publish.sh`). The letter
-links them by their `https://files.papol.io/admin/<sha256>.gif` address, so
+links them by their `https://papol.io/letter-pictures/<sha256>.gif` address, so
 the same Markdown shows them on GitHub and in the email.
 
 Sending is the owner's. How a letter is drafted is in

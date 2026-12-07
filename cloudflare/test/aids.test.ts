@@ -199,10 +199,11 @@ describe("a paper's reading aids", () => {
       // The text is not kept past the writing.
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 
-      // Kept aids are anyone's who can open the paper.
+      // Kept aids are anyone's who can open the paper: where they are is told to all, and the file asks who is asking, as the PDF does.
       const ready = await standing(null, digest);
       expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
-      expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(2);
+      expect((await call("GET", ready.url)).status).toBe(401);
+      expect((await (await call("GET", ready.url, { headers: (await register()).headers })).json<Json>()).cards.length).toBe(2);
       // And are not written twice.
       expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "ready" });
       expect(await env.DB.prepare("SELECT uuid FROM jobs WHERE kind = ?").bind(KIND).all()).toMatchObject({ results: [{}] });

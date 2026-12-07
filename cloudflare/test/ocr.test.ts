@@ -130,7 +130,8 @@ describe("a scanned paper read again", () => {
       // from where the answer says.
       const ready = await ask(null, digest, []);
       expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
-      const fetched = await call("GET", ready.url);
+      expect((await call("GET", ready.url)).status).toBe(401);
+      const fetched = await call("GET", ready.url, { headers: (await register()).headers });
       expect(fetched.status).toBe(200);
       expect((await fetched.json<Json>()).pages.length).toBe(17);
     } finally {

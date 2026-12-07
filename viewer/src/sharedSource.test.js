@@ -285,23 +285,14 @@ test('only a short code names a link', async () => {
   });
 });
 
-test('a paper’s own address opens the paper alone for a visitor, as a lean link', async () => {
+test('a paper’s own address asks a visitor to sign in: only a share link reads without an account', async () => {
   await at(`http://127.0.0.1/viewer/?pdf=${HASH}`, async () => {
     asked.length = 0;
     const source = resolveSource();
-    assert.equal(source.requiresSignIn, false);
-    assert.equal(source.readOnly, true);
-    assert.equal(source.annotationsRequireNook, true);
-    const { doc, anchors } = await source.load();
-    assert.equal(doc.sha256, HASH);
-    assert.equal(doc.shared_kind, 'lean');
-    assert.equal(doc.shared_by, null);
-    assert.deepEqual(anchors, []);
-    assert.deepEqual(pathsAsked(), [`/api/viewer/${HASH}/lean`]);
-    // What it cites and what it is are read without a link to read them by.
-    assert.equal(source.references, undefined);
-    assert.equal(source.info, undefined);
-    assert.equal(await source.loadNookPaper(), null);
+    assert.equal(source.requiresSignIn, true);
+    // No paper-alone reading to fall back to, so the viewer says "Sign in to see this paper."
+    assert.equal(source.leanFallback, undefined);
+    assert.deepEqual(pathsAsked(), []);
   });
 });
 

@@ -101,14 +101,6 @@ describe("boards", () => {
     // A card naming bytes the bucket does not hold is refused.
     expect((await call("POST", `/api/boards/${board.uuid}/files`, { headers: account.headers, json: { sha256: "f".repeat(64), original_filename: "ghost.png", mime_type: "image/png" } })).status).toBe(409);
     expect((await call("POST", `/api/boards/${board.uuid}/files`, { headers: account.headers, json: { original_filename: "ghost.png" } })).status).toBe(422);
-    // With a bucket address, the card names it and the route sends the client there.
-    const hosted = { ...env, FILES_URL: "https://files.test" as string } as Env;
-    const fetched = await (await worker.fetch(new Request(`https://papol.test/api/boards/${board.uuid}`, { headers: account.headers }), hosted)).json() as any;
-    expect(fetched.items.map((i: any) => i.file_url)).toEqual([`https://files.test/board_uploads/blobs/${digest}`, `https://files.test/board_uploads/blobs/${digest}`]);
-    const sent = await worker.fetch(new Request(`https://papol.test/api/board-items/${item.uuid}/file`), hosted);
-    expect(sent.status).toBe(301);
-    expect(sent.headers.get("location")).toBe(`https://files.test/board_uploads/blobs/${digest}`);
-    expect(sent.headers.get("cache-control")).toBe("public, max-age=86400");
   });
 
   it("stages an excerpt and a clip, then places them", async () => {

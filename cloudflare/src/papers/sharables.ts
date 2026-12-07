@@ -29,7 +29,7 @@ import { type User } from "../auth";
 import { all, now, one, type Row } from "../db";
 import { refuse } from "../http";
 import { userPublic } from "../routes/boards";
-import { uploadUrl } from "../files";
+import { paperFileUrl } from "../files";
 import { annotationOut, copyOf, type Paper } from "./detail";
 
 export const RICH = "rich";
@@ -191,22 +191,20 @@ export async function sharedReading(env: Env, sharable: Sharable) {
   return {
     uuid: sharable.uuid, kind: sharable.kind, created_at: sharable.created_at,
     user: maker ? userPublic(maker) : null,
-    paper: sharedPaper(env, paper),
+    paper: await sharedPaper(env, paper),
     annotations: annotations.map(annotationOut),
   };
 }
 
 // The paper a viewer URL names by its digest, as a lean link would open it:
 // the PDF and what is known about it, nobody's annotations, nobody named.
-export function paperReading(env: Env, paper: Paper) {
-  return { uuid: null, kind: LEAN, created_at: null, user: null, paper: sharedPaper(env, paper), annotations: [] };
+export async function paperReading(env: Env, paper: Paper) {
+  return { uuid: null, kind: LEAN, created_at: null, user: null, paper: await sharedPaper(env, paper), annotations: [] };
 }
 
-function sharedPaper(env: Env, paper: Paper) {
-  // A link is opened by anyone, so by nobody its uploader could be told
-  // from: a paper whose file is withheld is withheld from every link.
-  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256,
-    can_download: Boolean(paper.can_download), i_can_download: Boolean(paper.can_download) };
+async function sharedPaper(env: Env, paper: Paper) {
+  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256,
+    can_download: Boolean(paper.can_download) };
 }
 
 // The paper a viewer URL names, for anyone. The digest is a lean link in

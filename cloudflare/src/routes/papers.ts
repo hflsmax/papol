@@ -13,9 +13,9 @@ import * as aids from "../papers/aids";
 import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
-import { keptPaper, paperReading, viewerPaper } from "../papers/sharables";
+import { keptPaper, openSharable, paperReading, viewerPaper } from "../papers/sharables";
 import { FIELD_VISIBILITY, NEW_COPY_VISIBILITY } from "../papers/visibility";
-import { paperKey, UPLOADS, uploadUrl } from "../files";
+import { paperKey, served, UPLOADS } from "../files";
 import { writeDig, writePaper, writeSynced } from "../sync/write";
 import * as validate from "../validate";
 
@@ -128,6 +128,18 @@ async function ownShelf(env: Env, user: User, shelfUuid: unknown): Promise<Row |
 
 const METADATA_FIELDS = ["title", "authors", "journal", "year", "doi"] as const;
 const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", ...FIELD_VISIBILITY] as const;
+
+// The files a paper has in the bucket that a reader is handed: its PDF,
+// its better words (papers/ocr.ts) and its reading aids (papers/aids.ts).
+// What the aids were written from is kept beside them and never served.
+// The token or the share link in the request's headers is what the file
+// asks for, not where the page asking is from: any origin may read with
+// one (the Mac app's pages read it so), and none is sent a cookie's leave.
+const FILE_CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-expose-headers": "Content-Length, Content-Range, Accept-Ranges, ETag, Content-Type",
+};
+const PAPER_FILE = /^[0-9a-f]{64}\.(pdf|ocr\d*\.json|aids\.v\d+\.json)$/;
 
 export function paperRoutes(router: Router) {
   // The indexes asked about the identifier the browser read off a PDF's
@@ -288,17 +300,17 @@ export function paperRoutes(router: Router) {
   // Whether those words are kept, and where, with nothing set going: what
   // the download asks, to offer the PDF with them in it (shared/ocrPdf.js).
   // Asked only to leave with the file, so a paper whose file is withheld
-  // (mayDownload) answers its uploader alone.
-  router.on("GET", "/api/papers/:name/ocr", async ({ request, env, params }) => {
+  // (mayDownload) answers nobody.
+  router.on("GET", "/api/papers/:name/ocr", async ({ env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
-    if (!mayDownload(paper, await optionalUser(request, env))) refuse(403, "Whoever uploaded this paper does not allow its PDF to be downloaded");
+    if (!mayDownload(paper)) refuse(403, "Whoever uploaded this paper does not allow its PDF to be downloaded");
     return json(await ocr.wordsKept(env, paper.sha256));
   });
 
   // What the paper says about leaving with its file, to whoever asks:
-  // `{ can_download, uploaded_by_me, i_can_download }`. The paper itself says
+  // `{ can_download, uploaded_by_me }`. The paper itself says
   // the same (paperDetail); this is for a paper read from a replica, which
-  // holds the first and cannot know the other two, since who uploaded a
+  // holds the first and cannot know the second, since who uploaded a
   // paper never leaves the service.
   router.on("GET", "/api/papers/:name/download", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
@@ -428,32 +440,60 @@ export function paperRoutes(router: Router) {
   // lean link, so it opens the paper alone, as a shared one would.
   // Deliberately unauthenticated, as /api/shared is.
   router.on("GET", "/api/viewer/:digest/lean", async ({ env, params }) => {
-    return json(paperReading(env, await viewerPaper(env.DB, params.digest, null)));
+    return json(await paperReading(env, await viewerPaper(env.DB, params.digest, null)));
   });
 
-  // A stored file by its key: a paper's PDF under its digest, an avatar
-  // under a UUID in its own folder. Both names are minted once and never
-  // reused, so what a URL here answers never changes and may be cached
-  // for good. When the bucket has an address of its own, the answer is
-  // that address: the bytes are the bucket's to serve, and the Worker
-  // never carries them. A day on the redirect, not a year: the bytes
-  // are permanent, the host that serves them need not be.
-  for (const [method, path, folder] of [["GET", "/uploads/:key", ""], ["HEAD", "/uploads/:key", ""], ["GET", "/uploads/avatars/:key", "avatars/"], ["HEAD", "/uploads/avatars/:key", "avatars/"]]) {
-    router.on(method, path, async ({ env, params }) => {
-      if (!/^[A-Za-z0-9._-]+$/.test(params.key)) refuse(404, "File not found");
-      if (env.FILES_URL) {
-        return new Response(null, { status: 301, headers: { location: uploadUrl(env, `${folder}${params.key}`), "cache-control": "public, max-age=86400" } });
+  // A picture a user chose for themselves, under a UUID minted once and
+  // never reused: drawn in any page that names the user, so served to
+  // anyone and cached for good.
+  for (const method of ["GET", "HEAD"]) {
+    router.on(method, "/uploads/avatars/:key", async ({ request, env, params }) => {
+      const found = /^[A-Za-z0-9._-]+$/.test(params.key)
+        ? await served(env, request, `${UPLOADS}avatars/${params.key}`, { "cache-control": "public, max-age=31536000, immutable" }) : null;
+      return found ?? refuse(404, "File not found");
+    });
+  }
+
+  // A paper's file by its key: the PDF under its digest, and the words
+  // and the reading aids kept beside it. The bucket has no address of
+  // its own, so this is the only place the bytes are read from, and it
+  // asks who is asking: a reader signed in, by their session's token, or
+  // a reader holding a live share link to this very paper, which is the
+  // one way in without an account (X-Papol-Share, the link's own code).
+  // The digest alone, which a link to the paper shows, opens nothing.
+  // Kept by the reader's own browser for good, since the bytes under a
+  // digest never change, and offered again only to a request that
+  // carries what this one did.
+  for (const method of ["GET", "HEAD"]) {
+    router.on(method, "/uploads/:key", async ({ request, env, params }) => {
+      if (!PAPER_FILE.test(params.key)) refuse(404, "File not found");
+      if (!(await optionalUser(request, env))) {
+        const shared = await openSharable(env.DB, request.headers.get("x-papol-share"));
+        if (shared?.paper_sha256 !== params.key.slice(0, 64)) refuse(401, "Sign in to read this paper");
       }
-      const object = await env.FILES.get(`${UPLOADS}${folder}${params.key}`);
-      if (!object) refuse(404, "File not found");
-      const headers: Record<string, string> = {
-        "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
-        "content-length": String(object.size),
-        "cache-control": "public, max-age=31536000, immutable",
-        "accept-ranges": "bytes",
-      };
-      if (object.httpEtag) headers.etag = object.httpEtag;
-      return new Response(method === "HEAD" ? null : object.body, { headers });
+      const found = await served(env, request, `${UPLOADS}${params.key}`, {
+        "cache-control": "private, max-age=31536000, immutable", vary: "Authorization, X-Papol-Share",
+        // Shown where it is asked for, never offered as a file to keep.
+        "content-disposition": "inline", "x-robots-tag": "noindex",
+        ...FILE_CORS,
+      });
+      return found ?? refuse(404, "File not found");
+    });
+  }
+  // What a page on another origin asks before it reads a piece of the
+  // file: the Mac app's pages are not papol.io's.
+  router.on("OPTIONS", "/uploads/:key", async () => new Response(null, { status: 204, headers: {
+    ...FILE_CORS, "access-control-allow-methods": "GET, HEAD", "access-control-allow-headers": "Authorization, X-Papol-Share, Range, If-None-Match, If-Modified-Since", "access-control-max-age": "3600",
+  } }));
+
+  // A picture in a letter the admin sends (scripts/feature-letter/
+  // publish.sh puts it under admin/, named by its digest): shown by a
+  // mail app, so served to anyone.
+  for (const method of ["GET", "HEAD"]) {
+    router.on(method, "/letter-pictures/:key", async ({ request, env, params }) => {
+      const found = /^[0-9a-f]{64}\.(gif|png|jpe?g|webp)$/.test(params.key)
+        ? await served(env, request, `admin/${params.key}`, { "cache-control": "public, max-age=31536000, immutable" }) : null;
+      return found ?? refuse(404, "File not found");
     });
   }
 }

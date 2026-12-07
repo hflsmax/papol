@@ -1,15 +1,11 @@
-// A file by its digest, for a desktop build that asks the Worker rather
-// than the bucket: the replica knows a card's or a paper's sha256 and
-// nothing else, so this is the one route that finds the key from it.
-//
-// With FILES_URL set the answer is a 301 to the bucket's own address —
-// a current build never asks, since it builds that address itself from
-// `files_url` in the client requirements. Without, a local Worker serves
-// the object.
+// A file by its digest, for the desktop app: the replica knows a card's
+// or a paper's sha256 and nothing else, so this is the one route that
+// finds the key from it. Asked with the account's credential, and served
+// here: the bucket has no address of its own.
 
 import { currentUser } from "../auth";
 import { one } from "../db";
-import { boardFileKey, fileUrl, paperKey } from "../files";
+import { boardFileKey, paperKey } from "../files";
 import { refuse, type RouteContext } from "../http";
 
 export async function getBlob({ request, env, params }: RouteContext): Promise<Response> {
@@ -28,15 +24,13 @@ export async function getBlob({ request, env, params }: RouteContext): Promise<R
     mime = "application/pdf";
   }
   if (!key) refuse(404, "Blob not found");
-  const address = fileUrl(env, key);
-  if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
   const object = await env.FILES.get(key);
   if (!object) refuse(404, "Blob not found");
   return new Response(object.body, {
     headers: {
       "content-type": mime,
       "content-length": String(object.size),
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "private, max-age=31536000, immutable",
     },
   });
 }

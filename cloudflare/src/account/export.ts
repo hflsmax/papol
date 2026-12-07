@@ -20,7 +20,7 @@
 import { type User } from "../auth";
 import { all, type Row } from "../db";
 import { emailChoices } from "../emails";
-import { boardFileKey, boardFileUrl, UPLOADS, uploadUrl } from "../files";
+import { boardFileKey, boardFileUrl, paperFileUrl, UPLOADS } from "../files";
 
 function authorsOf(paper: Row): unknown[] {
   try { return paper.authors ? JSON.parse(paper.authors as string) : []; } catch { return [paper.authors]; }
@@ -168,8 +168,8 @@ Everything Papol holds about you, as of {date}.
                       it takes here and the URL on Papol it is fetched from.
   board-files/        Files and images attached to your boards.
   pdfs/               The PDF of every paper in your nook, named after the
-                      paper rather than after the upload. A paper somebody
-                      else uploaded and asked not to be downloaded is in
+                      paper rather than after the upload. A paper whose
+                      uploader asked that it not be downloaded is in
                       nook.json without its PDF here.
 {avatar}
 Papol sends the data and files.json; the website's "My data" button
@@ -259,29 +259,29 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
       let avatarLine = "";
       if (user.avatar_path) {
         const suffix = user.avatar_path.slice(user.avatar_path.lastIndexOf("."));
-        const avatar = await locate(env, `${UPLOADS}${user.avatar_path}`, `avatar${suffix}`, uploadUrl(env, user.avatar_path));
+        const avatar = await locate(env, `${UPLOADS}${user.avatar_path}`, `avatar${suffix}`, `/${UPLOADS}${user.avatar_path}`);
         if (avatar) { located.push(avatar); avatarLine = `  avatar${suffix}        Your picture.\n`; }
       }
       // One PDF per paper in the nook, named after the paper. Two papers
       // can slug the same, so the second gets a number.
       const seen = new Set<string>();
       // A paper whose uploader withheld its file (mayDownload) is listed
-      // in nook.json as every paper is, and its PDF is left out for
-      // anyone but that uploader.
+      // in nook.json as every paper is, and its PDF is left out, for its
+      // uploader as for anyone.
       for (const kept of await all<{ file_path: string; title: string; year: number | null }>(env.DB,
           `SELECT p.file_path, p.title, p.year FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256
-           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept AND (p.can_download = 1 OR p.uploaded_by = c.user_uuid) ORDER BY c.created_at, c.uuid`, user.uuid)) {
+           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept AND p.can_download = 1 ORDER BY c.created_at, c.uuid`, user.uuid)) {
         const base = kept.year ? `${slug(kept.title)}-${kept.year}` : slug(kept.title);
         let candidate = `${base}.pdf`;
         for (let n = 2; seen.has(candidate); n++) candidate = `${base}-${n}.pdf`;
-        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, uploadUrl(env, kept.file_path));
+        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, paperFileUrl(kept.file_path));
         if (pdf) { located.push(pdf); seen.add(candidate); }
       }
       for (const board of data.boards) {
         for (const item of board.items) {
           if (!item.file) continue;
           const filename = String(item.original_filename || String(item.file).split("/").pop()).split("/").pop();
-          const file = await locate(env, boardFileKey(String(item.file)), `board-files/${board.uuid}/${item.uuid}-${filename}`, boardFileUrl(env, { uuid: String(item.uuid), file_path: String(item.file) })!);
+          const file = await locate(env, boardFileKey(String(item.file)), `board-files/${board.uuid}/${item.uuid}-${filename}`, boardFileUrl({ uuid: String(item.uuid), file_path: String(item.file) })!);
           if (file) located.push(file);
         }
       }

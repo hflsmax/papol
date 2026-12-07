@@ -11,7 +11,7 @@ const OLDER = String(schemaVersion() - 1);
 async function ask(headers: Record<string, string> = {}) {
   const response = await SELF.fetch("https://papol.test/api/client-requirements", { headers });
   expect(response.status).toBe(200);
-  return response.json<{ verdict: string; schema_version: number; download_url: string; minimum_desktop_version: string; files_url: string | null }>();
+  return response.json<{ verdict: string; schema_version: number; download_url: string; minimum_desktop_version: string }>();
 }
 
 describe("client requirements", () => {
@@ -60,10 +60,8 @@ describe("client requirements", () => {
     expect((await ask({ [SCHEMA_HEADER]: CURRENT, [DESKTOP_VERSION_HEADER]: "0.6.0", "User-Agent": "Papol macOS/0.4.1" })).verdict).toBe("incompatible");
   });
 
-  it("says where the files are: the bucket's own address, or nowhere when this Worker serves them", async () => {
-    expect((await ask()).files_url).toBeNull();
-    const hosted = await worker.fetch(new Request("https://papol.test/api/client-requirements"), { ...env, FILES_URL: "https://files.test/" as string } as Env);
-    expect(((await hosted.json()) as { files_url: string }).files_url).toBe("https://files.test");
+  it("names no address for the files: the bucket has none, and a desktop build asks the Worker for each", async () => {
+    expect(await ask()).not.toHaveProperty("files_url");
   });
 
   it("treats a header nobody can read as another build's", async () => {

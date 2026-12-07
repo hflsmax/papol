@@ -264,7 +264,7 @@ export default function PaperUpload({
         ...savedFile(extractedData, known, useKnown),
         shelf_uuid: shelves.find((shelf) => String(shelf.uuid) === String(formData.shelf_uuid))?.uuid,
         is_author: !!formData.is_author,
-        // The uploader's request that nobody else download the file. Not
+        // The uploader's request that nobody download the file. Not
         // theirs to make of a version Papol held before them.
         can_download: (known && useKnown) || formData.can_download !== false,
         tag_uuids: selectedTags.map((tag) => tag.uuid),
@@ -379,7 +379,7 @@ export default function PaperUpload({
                 />
                 <span>I am an author</span>
               </label>}
-              {/* Whoever uploads a PDF may ask that nobody else leave with
+              {/* Whoever uploads a PDF may ask that nobody leave with
                   a copy of it, once and for good. Not asked of a version
                   Papol holds already, which is its first uploader's to say. */}
               {!(known && useKnown) && <label className="checkbox-row inline no-download-check">

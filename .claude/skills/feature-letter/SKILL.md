@@ -105,9 +105,9 @@ count. Put it where the reader would act on it, such as "Open
 
 The letter is `newsletters/YYYY-MM-DD-<topic>/letter.md` (the README has
 the layout), with the `# ` title as the email's subject. Its pictures
-live in the public bucket, not the repository: publish each GIF with
+live in the bucket, not the repository: publish each GIF with
 `scripts/feature-letter/publish.sh <file.gif>`, which puts it at
-`https://files.papol.io/admin/<sha256>.gif` (the admin-only prefix, apart
+`https://papol.io/letter-pictures/<sha256>.gif` (the admin-only prefix, apart
 from what users upload), and link it by that address beside the paragraph
 it shows. Publishing makes the picture public, so ask the owner first.
 

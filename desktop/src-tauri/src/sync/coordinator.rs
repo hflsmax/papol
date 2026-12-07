@@ -545,22 +545,9 @@ impl Coordinator {
         // and board file referenced by the account before reporting success.
         let missing = store.missing_blob_digests(account_uuid)?;
         meter.begin(SyncPhase::Downloading, Some(missing.len()));
-        let files_url = if missing.is_empty() {
-            None
-        } else {
-            self.files_url(&backend).await
-        };
         for blob in missing {
-            self.download_blob(
-                store,
-                &backend,
-                files_url.as_deref(),
-                token,
-                &blob.sha256,
-                blob.kind,
-                &mut meter,
-            )
-            .await?;
+            self.download_blob(store, &backend, token, &blob.sha256, &mut meter)
+                .await?;
             meter.item_done();
         }
         meter.finish();
@@ -577,7 +564,6 @@ impl Coordinator {
         backend_url: &str,
         token: &str,
         sha256: &str,
-        kind: BlobKind,
         report: &(dyn Fn(SyncProgress) + Send + Sync),
     ) -> Result<(), String> {
         let _guard = self.gate.lock().await;
@@ -587,17 +573,8 @@ impl Coordinator {
         let backend = validated_backend(backend_url)?;
         let mut meter = Meter::new(report);
         meter.begin(SyncPhase::Downloading, Some(1));
-        let files_url = self.files_url(&backend).await;
-        self.download_blob(
-            store,
-            &backend,
-            files_url.as_deref(),
-            token,
-            sha256,
-            kind,
-            &mut meter,
-        )
-        .await?;
+        self.download_blob(store, &backend, token, sha256, &mut meter)
+            .await?;
         meter.item_done();
         meter.finish();
         Ok(())
@@ -640,28 +617,11 @@ impl Coordinator {
         serde_json::from_slice(&body).map_err(SyncFailure::transient)
     }
 
-    /// Where the files are, as the server says in its client requirements:
-    /// the bucket's own address, from which every file is fetched with no
-    /// Worker in the path — or nothing, when the Worker serves them itself
-    /// (a local one), or could not be asked, in which case its routes are
-    /// the way and send us on to the bucket anyway.
-    async fn files_url(&self, backend: &Url) -> Option<String> {
-        let url = backend.join("api/client-requirements").ok()?;
-        let response = self.client.get(url).send().await.ok()?;
-        if !response.status().is_success() {
-            return None;
-        }
-        let body: Value = response.json().await.ok()?;
-        body.get("files_url")?
-            .as_str()
-            .map(|files| files.trim_end_matches('/').to_owned())
-    }
-
     /// GETs a URL and reads the whole body, asking again when the
     /// connection dies mid-transfer. An HTTP status is the server's answer
     /// and is returned as it stands; only the transport gets second chances.
     /// The credential goes only where one is given: to Papol's routes, and
-    /// never to the bucket.
+    /// never to an address the server presigned.
     async fn fetch(
         &self,
         url: &Url,
@@ -700,36 +660,21 @@ impl Coordinator {
         Err(failure.expect("every attempt records its failure"))
     }
 
-    /// One file into the local store: from the bucket's own address when
-    /// there is one, by the key its kind names, with no credential — the
-    /// files are public by key — or from the Worker's route by digest, with
-    /// the credential, when the Worker serves its files itself.
-    #[allow(clippy::too_many_arguments)]
+    /// One file into the local store, from the Worker's route by digest,
+    /// with the credential: the bucket has no address of its own.
     async fn download_blob(
         &self,
         store: &LocalStore,
         backend: &Url,
-        files_url: Option<&str>,
         token: &str,
         sha256: &str,
-        kind: BlobKind,
         meter: &mut Meter<'_>,
     ) -> Result<(), String> {
-        let (url, credential) = match files_url {
-            Some(files) => (
-                Url::parse(&format!("{files}/{}", kind.key(sha256)))
-                    .map_err(|error| error.to_string())?,
-                None,
-            ),
-            None => (
-                backend
-                    .join(&format!("api/sync/blobs/{sha256}"))
-                    .map_err(|error| error.to_string())?,
-                Some(token),
-            ),
-        };
+        let url = backend
+            .join(&format!("api/sync/blobs/{sha256}"))
+            .map_err(|error| error.to_string())?;
         let (mime, bytes) = self
-            .fetch(&url, credential, meter)
+            .fetch(&url, Some(token), meter)
             .await
             .map_err(|failure| failure.message)?;
         store.import_remote_blob(sha256, &bytes, mime)

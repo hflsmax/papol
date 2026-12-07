@@ -891,6 +891,38 @@ button.full-width {
   margin-left: 0;
 }
 
+/* A field's options on a line of their own under it: flush with the
+   field's left edge, a step below it, evenly apart, each box centred on
+   its words. */
+.field-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-top: 8px;
+}
+
+.form-group .field-options-row > label { margin: 0; }
+
+/* The Download button of a paper whose file is withheld: in its place,
+   greyed, answering no press; its title says why. */
+.glyph-action.is-forbidden,
+.glyph-action.is-forbidden:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* A choice made for good: still shown, ticked, and no longer offered. */
+.checkbox-row.is-locked,
+.checkbox-row.is-locked:hover {
+  color: var(--ink-faint);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.checkbox-row.is-locked input[type='checkbox'] { cursor: not-allowed; }
+
 .switch-toggle {
   padding: 2px;
   border-radius: var(--radius-pill);
@@ -1051,10 +1083,9 @@ button.full-width {
   cursor: pointer;
 }
 
-/* The uploader's say over whether anyone else may download the PDF: a
+/* The uploader's say over whether anyone may download the PDF: a
    checkbox on the upload form and in the paper's edit form; and the line
    everyone else reads there. */
-.pdf-row + .no-download-check,
 .pdf-row + .no-download-note { margin-top: 10px; }
 .no-download-note {
   margin-bottom: 0;

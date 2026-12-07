@@ -14,7 +14,7 @@ import { WEBPAGE, publicWebUrl } from "../jobs/capture";
 import { videoLink } from "../videos";
 import { videoPreview } from "../linkPreview";
 import { enqueue, wake } from "../jobs/queue";
-import { blobKey, boardFileKey, boardFileUrl, DIGEST, fileUrl, stored } from "../files";
+import { blobKey, boardFileKey, boardFileUrl, DIGEST, stored } from "../files";
 import { rowSnapshot } from "../sync/rows";
 import { boardReplica, writeSynced } from "../sync/write";
 import * as validate from "../validate";
@@ -68,10 +68,10 @@ export function userPublic(user: Row) {
 }
 
 // A card as the API answers it: its synchronized columns, and where its
-// file is fetched from — the bucket's own address when there is one.
+// file is fetched from: the route for that card, below.
 async function itemOut(env: Env, item: Row) {
   const { revision: _r, updated_at: _u, ...out } = await rowSnapshot(env.DB, "board_items", item);
-  return { ...out, file_url: boardFileUrl(env, { uuid: String(item.uuid), file_path: (item.file_path as string | null) ?? null }) };
+  return { ...out, file_url: boardFileUrl({ uuid: String(item.uuid), file_path: (item.file_path as string | null) ?? null }) };
 }
 
 function groupOut(group: Group, itemUuids: string[]) {
@@ -634,16 +634,11 @@ export function boardRoutes(router: Router) {
 
   // A card's file, by the card. Write-once: edits change card metadata,
   // never the bytes, so what this URL answers may be cached for good.
-  // With a bucket address the answer is a 301 to it — a client that
-  // read the card has `file_url` and never asks; without, a local Worker
-  // serves the object. Public by key, as the bucket is: a card's uuid
-  // and its file's digest are both minted, and asking who is asking
-  // would protect nothing the bucket does not already hand out.
+  // Served to whoever names the card: a picture drawn in a page is asked
+  // for without a credential, and a card's uuid is minted, not guessed.
   router.on("GET", "/api/board-items/:uuid/file", async ({ env, params }) => {
     const item = await one<Item & { file_path: string | null; mime_type: string | null; original_filename: string | null }>(env.DB, "SELECT * FROM board_items WHERE uuid = ?", params.uuid);
     if (!item?.file_path) refuse(404, "Board file not found");
-    const address = fileUrl(env, boardFileKey(item.file_path));
-    if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
     const object = await env.FILES.get(boardFileKey(item.file_path));
     if (!object) refuse(404, "Board file not found");
     const headers: Record<string, string> = {

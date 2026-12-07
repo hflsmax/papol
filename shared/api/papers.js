@@ -4,6 +4,7 @@ import {
   nativeRepository, paperView, shelfView, newUuid,
 } from '../nativeData.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
+import { currentCredential } from '../credentials.js';
 import { jsonRequest, request } from '../httpClient.js';
 import { storeFile } from './files.js';
 import { withAbortTimeout } from '../requestTimeout.js';
@@ -27,12 +28,33 @@ export function paperHref(paper) {
   return appPath(`/paper/${paperName(paper.sha256)}`);
 }
 
-// An uploaded PDF is served from its content-addressed media URL: the
-// address the server gives for it when it gives one (the bucket's own,
-// which the edge caches and no Worker touches), else Papol's own route,
-// which sends the client on to the same place.
+// Where a paper's PDF is fetched from: Papol's own route to the file,
+// which the service names when it answers with the paper (`file_url`)
+// and which is the same for a paper that came without one, read from the
+// Mac's replica. The address alone fetches nothing: the file is handed
+// to a reader who is signed in or who holds a share link to the paper,
+// so every request for it carries `fileHeaders()`.
 export function pdfHref(paper) {
-  return paper.file_url || backendPath(`/uploads/${paper.file_path}`);
+  return backendPath(paper.file_url || `/uploads/${paper.file_path}`);
+}
+
+// The share link this window is reading by, when it is: the one way to a
+// paper's file without an account (the viewer says so when a link opens
+// it: viewer/src/source.js).
+let readingShare = null;
+export function readingByShare(code) {
+  readingShare = code || null;
+}
+
+// What a request for a paper's file — its PDF, its better words, its
+// reading aids — says of who is asking: the reader's session, as every
+// request to the service does, and the share link being read, if any.
+export function fileHeaders() {
+  const token = currentCredential();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(readingShare ? { 'X-Papol-Share': readingShare } : {}),
+  };
 }
 
 // The name a downloaded PDF is saved under: the paper's title, with the
@@ -57,23 +79,20 @@ export function savePdfBytes(bytes, paper, naming) {
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
 
-// Whether Papol offers this reader the paper's file to leave with.
-// Whoever uploaded a PDF may ask that nobody else download it
-// (`can_download` false, set on the upload form and on the paper's own
-// page), and then only they are offered it. The service says so of every
-// paper it answers with (`i_can_download`); a paper read from the Mac's
-// replica carries only `can_download`, since who uploaded a paper never
-// leaves the service, and is withheld until the service has said whose it is
-// (`downloadSay`). It decides every place the file itself is handed
-// over: the Download buttons, the copy with Papol's OCR in it, and the
-// PDF's own address as a link.
+// Whether Papol offers a reader the paper's file to leave with.
+// Whoever uploaded a PDF may ask that nobody download it (`can_download`
+// false, set on the upload form and on the paper's own page), and then
+// nobody is offered it, they included: it is the paper's, the same for
+// every reader, and a paper read from the Mac's replica carries it too.
+// It decides every place the file itself is handed over: the Download
+// buttons, the copy with Papol's OCR in it, and the PDF's own address
+// as a link.
 export function mayDownloadPdf(paper) {
-  if (!paper) return false;
-  return typeof paper.i_can_download === 'boolean' ? paper.i_can_download : paper.can_download !== false;
+  return Boolean(paper) && paper.can_download !== false;
 }
 
 // What the service says about leaving with a paper's file, to this
-// reader: `{ can_download, uploaded_by_me, i_can_download }`, or null when it
+// reader: `{ can_download, uploaded_by_me }`, or null when it
 // cannot be asked.
 export async function downloadSay(sha256) {
   if (inOfflineMode()) return null;
@@ -91,7 +110,7 @@ export async function downloadSay(sha256) {
 export async function keptOcr(sha256) {
   const asked = await withAbortTimeout((signal) => request(`/papers/${paperName(sha256)}/ocr`, { signal }), 8000);
   if (asked?.status !== 'ready') return null;
-  const response = await fetch(asked.url.startsWith('/') ? backendPath(asked.url) : asked.url);
+  const response = await runtimeFetch(backendPath(asked.url), { headers: fileHeaders() });
   if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
   return response.json();
 }
@@ -283,7 +302,7 @@ export async function createPaper(paperData) {
           doi: paperData.doi, title: paperData.title, authors: paperData.authors,
           journal: paperData.journal, year: paperData.year,
           file_path: `${sha256}.pdf`, sha256,
-          // Its uploader's request that nobody else download the file.
+          // Its uploader's request that nobody download the file.
           ...(paperData.can_download === false ? { can_download: false } : {}),
         },
       },
@@ -337,7 +356,7 @@ export async function getPaper(name) {
       // A link out is a state of the paper, but the replica has no sharables
       // to answer with, so it is asked for beside the paper rather than after
       // it: one round trip alongside the local read costs the page nothing.
-      // Whose upload it is, which decides who may leave with its file, is
+      // Whose upload it is, which decides who may withhold its file, is
       // the service's to say too, and is asked the same way.
       const [row, link, say] = await Promise.all([nativeRepository.paper(uuid), liveLinkOn(uuid), downloadSay(uuid)]);
       const paper = paperView(row);
@@ -345,7 +364,6 @@ export async function getPaper(name) {
       // The replica's own word on the request stands: a paper uploaded
       // here a moment ago may not have reached the service.
       paper.uploaded_by_me = Boolean(say?.uploaded_by_me);
-      paper.i_can_download = paper.can_download || paper.uploaded_by_me;
       // Keyed by the paper's own digest, which is what reads it back.
       setPaperCopyUuid(paper.sha256, paper.copy_uuid);
       return paper;
@@ -383,8 +401,8 @@ export async function getPaper(name) {
 async function downloadNativePaperPdf(paper) {
   let response;
   try {
-    // Library PDFs are public. Do not attach the Papol bearer token.
-    response = await runtimeFetch(pdfHref(paper));
+    // The file asks who is asking, as everything of the service's does.
+    response = await runtimeFetch(pdfHref(paper), { headers: fileHeaders() });
   } catch (cause) {
     const failure = new Error(
       'The paper could not be downloaded. Check your connection and try again.',

@@ -11,7 +11,7 @@
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
-import { uploadUrl } from "../files";
+import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -335,15 +335,15 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
       latest_card: latest.get(b.uuid as string) ?? null,
     })),
     digs,
-    papers: entries.map((e) => ({
+    papers: await Promise.all(entries.map(async (e) => ({
       sha256: e.paper_sha256, title: e.title, authors: e.authors, journal: e.journal, year: e.year, doi: e.doi,
-      file_path: e.file_path, file_url: uploadUrl(env, e.file_path as string),
+      file_path: e.file_path, file_url: paperFileUrl(e.file_path as string),
       added_by: userPublic({ ...e, uuid: e.added_by }), added_at: e.added_at,
       is_new: e.added_by !== me.uuid && (e.added_at as string) > (e.read_at as string), news_through: e.added_at,
       in_my_nook: mine.has(e.paper_sha256 as string),
       users: copies.get(e.paper_sha256 as string) ?? [],
       board_uuids: onBoards.get(e.paper_sha256 as string) ?? [],
-    })),
+    }))),
   };
 }
 

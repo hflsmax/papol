@@ -72,7 +72,7 @@ import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
 import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
-import { ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
+import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
@@ -1408,6 +1408,7 @@ export default function App() {
         input = {
           data: await downloadPdf(input.url, {
             signal: downloading.signal,
+            headers: input.headers,
             onProgress: (progress) => { if (!cancelled) setPdfProgress(progress); },
           }),
         };
@@ -5565,14 +5566,19 @@ export default function App() {
                   )}
                   {/* A copy of the file to keep, saved under the paper's
                       title: the bytes the viewer already holds, so nothing
-                      is fetched twice and the Mac app can save it too. Until
-                      they are here the link is the file's own address. A
+                      is fetched twice and the Mac app can save it too: the
+                      file's own address asks who is asking and is no link
+                      to follow, so the link waits for the bytes. A
                       scan whose pages are read here from better words is
                       offered with those words in it (shared/ocrPdf.js).
                       A file opened from disk is its opener's already; a
-                      paper whose uploader asked that nobody else download
-                      it is not offered (mayDownloadPdf). */}
-                  {!source?.openedFile && (doc || !(DESKTOP && MAC)) && mayDownloadPdf(paper) && (
+                      paper whose uploader asked that nobody download
+                      it (mayDownloadPdf) keeps the link in its place,
+                      greyed, saying so. */}
+                  {!source?.openedFile && !mayDownloadPdf(paper) && (
+                    <span className="ref-link is-forbidden" aria-disabled="true" title={DOWNLOAD_FORBIDDEN}>PDF</span>
+                  )}
+                  {!source?.openedFile && doc && mayDownloadPdf(paper) && (
                     <a
                       className="ref-link"
                       href={pdfHref(paper)}
@@ -5581,7 +5587,6 @@ export default function App() {
                       rel="noreferrer"
                       title="Download this PDF"
                       onClick={(event) => {
-                        if (!doc) return;
                         event.preventDefault();
                         const named = { title: paperInfo?.title || paper.title };
                         const words = ocrText?.doc === doc ? [...ocrText.pages.values()] : null;

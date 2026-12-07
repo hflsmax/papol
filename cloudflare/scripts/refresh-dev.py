@@ -27,17 +27,21 @@ What it does, in order:
    where the name is its digest.
 
 Standard library only, as gc-papers.py; the database and bucket are
-reached through `npx wrangler`, from cloudflare/, and files are read from
-the two buckets' public domains.
+reached through `npx wrangler`, from cloudflare/. Neither bucket has a
+public address, so what dev's bucket holds is listed, and production's
+files are read, through Cloudflare's API with the token wrangler uses
+(CLOUDFLARE_API_TOKEN).
 """
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -47,8 +51,10 @@ SOURCE_DATABASE = "papol"
 TARGET = ["--env", "dev"]
 TARGET_DATABASE = "papol-dev"
 TARGET_BUCKET = "papol-files-dev"
-SOURCE_FILES = "https://files.papol.io"
-TARGET_FILES = "https://files-dev.papol.io"
+SOURCE_BUCKET = "papol-files"
+# The account both buckets live in (cloudflare/src/files.ts).
+ACCOUNT = "9315a859bb8887b2a0ca2cc576f57ae2"
+R2_API = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/r2/buckets"
 # The edge refuses Python's own User-Agent.
 AGENT = "Papol-refresh-dev/1.0"
 
@@ -127,13 +133,37 @@ def drop_order(sql):
     return order
 
 
-def fetch(url, method="GET"):
-    request = urllib.request.Request(url, method=method, headers={"User-Agent": AGENT})
+def r2(path):
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    if not token:
+        sys.exit("CLOUDFLARE_API_TOKEN is not set: the buckets are private and are read with it")
+    request = urllib.request.Request(f"{R2_API}/{path}", headers={"User-Agent": AGENT, "Authorization": f"Bearer {token}"})
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
-            return response.status, response.headers.get("content-type"), response.read() if method == "GET" else b""
+            return response.status, response.headers.get("content-type"), response.read()
     except urllib.error.HTTPError as error:
-        return error.code, None, b""
+        return error.code, None, error.read()
+
+
+# Every key a bucket holds.
+def held_in(bucket):
+    keys, cursor = set(), None
+    while True:
+        query = {"per_page": "1000", **({"cursor": cursor} if cursor else {})}
+        status, _, body = r2(f"{bucket}/objects?{urllib.parse.urlencode(query)}")
+        if status != 200:
+            sys.exit(f"listing {bucket} answered {status}: {body[:300]!r}")
+        page = json.loads(body)
+        keys.update(found["key"] for found in page.get("result") or [])
+        info = page.get("result_info") or {}
+        cursor = info.get("cursor")
+        if not (info.get("is_truncated") and cursor):
+            return keys
+
+
+# One object's bytes and what it says it is.
+def read_from(bucket, key):
+    return r2(f"{bucket}/objects/{urllib.parse.quote(key, safe='')}")
 
 
 def main():
@@ -190,15 +220,16 @@ def main():
     say("Copying the files dev lacks")
     copied = present = 0
     problems = []
+    there = held_in(TARGET_BUCKET)
     for row in query_dev(FILES):
         key = row["key"]
         if not KEY.match(key):
             problems.append(f"{key}: not a key this build writes; left alone")
             continue
-        if fetch(f"{TARGET_FILES}/{key}", "HEAD")[0] == 200:
+        if key in there:
             present += 1
             continue
-        status, content_type, body = fetch(f"{SOURCE_FILES}/{key}")
+        status, content_type, body = read_from(SOURCE_BUCKET, key)
         if status != 200:
             problems.append(f"{key}: production answered {status}")
             continue

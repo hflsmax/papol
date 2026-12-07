@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useState, useEffect, useRef } from 'rea
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
-  addToNook, keptOcr, mayDownloadPdf, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
+  addToNook, fileHeaders, keptOcr, mayDownloadPdf, pdfHref, reextractPaperMetadata, savePdfBytes,
 } from '../../../shared/api/papers.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import {
@@ -27,7 +27,7 @@ import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
+import { DOWNLOAD_FORBIDDEN, ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
 import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -160,8 +160,6 @@ export default function PaperJacket({
   // Set while the user is being asked what "stop sharing" should mean for
   // a link that carries their annotations.
   const [stoppingShare, setStoppingShare] = useState(false);
-  const [readMenuOpen, setReadMenuOpen] = useState(false);
-  const readControlRef = useRef(null);
   const shareControlRef = useRef(null);
   const readingUrlRef = useRef(null);
   const menuReadingUrlRef = useRef(null);
@@ -181,7 +179,6 @@ export default function PaperJacket({
   }, [ownPaperOpen, hintsAreKnown]);
   useDismiss(learnVisibility, learnVisibilityRef, () => setLearnVisibility(false));
 
-  useDismiss(readMenuOpen, readControlRef, () => setReadMenuOpen(false));
 
   useDismiss(shareOpen, shareControlRef, () => {
     setPaperLink(null);
@@ -646,8 +643,8 @@ export default function PaperJacket({
   // kept is asked of the service; when it cannot be reached there is
   // nothing to offer, and the original is saved as it always was.
   //
-  // A paper whose uploader asked that nobody else download it
-  // (mayDownloadPdf) has no such way out for anyone else: no Download, and
+  // A paper whose uploader asked that nobody download it
+  // (mayDownloadPdf) has no such way out, for them or anyone: no Download, and
   // no link to the file's own address, which a browser would save.
   const localPdf = nativeDataActive() && hasEntry && Boolean(paper.sha256);
   const canDownload = mayDownloadPdf(paper);
@@ -662,7 +659,7 @@ export default function PaperJacket({
       if (localPdf) {
         bytes = await nativeBlobBytes(paper.sha256);
       } else {
-        const response = await fetch(pdfHref(paper));
+        const response = await fetch(pdfHref(paper), { headers: fileHeaders() });
         if (!response.ok) throw new Error(`error ${response.status}`);
         bytes = await response.arrayBuffer();
       }
@@ -938,15 +935,44 @@ export default function PaperJacket({
               value={editData.authors}
               onChange={handleEditChange}
             />
-            {hasEntry && (
-              <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
-                <input
-                  type="checkbox"
-                  checked={editData.is_author === true}
-                  onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
-                />
-                <span>I am an author</span>
-              </label>
+            {/* What is the reader's to say beside the shared details, on
+                one line under the authors: that they are one of them, and,
+                of a PDF they uploaded, that nobody may leave with it.
+                That is asked once and for good: they are told so before
+                the box is ticked, and once it is saved the box stays,
+                ticked and greyed, to say what they chose and that it
+                is no longer theirs to change. */}
+            {(hasEntry || paper.uploaded_by_me) && (
+              <div className="field-options-row">
+                {hasEntry && (
+                  <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
+                    <input
+                      type="checkbox"
+                      checked={editData.is_author === true}
+                      onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
+                    />
+                    <span>I am an author</span>
+                  </label>
+                )}
+                {paper.uploaded_by_me && (
+                  <label
+                    className={`checkbox-row inline no-download-check${paper.can_download === false ? ' is-locked' : ''}`}
+                    title={paper.can_download === false ? 'Download is forbidden for everyone, you included. This can’t be changed.' : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={paper.can_download === false || editData.can_download === false}
+                      disabled={paper.can_download === false}
+                      onChange={async (e) => {
+                        const wanted = e.target.checked;
+                        if (wanted && !(await confirmNoDownload())) return;
+                        setEditData((prev) => ({ ...prev, can_download: !wanted }));
+                      }}
+                    />
+                    <span>Forbid download</span>
+                  </label>
+                )}
+              </div>
             )}
           </div>
 
@@ -989,45 +1015,15 @@ export default function PaperJacket({
             <div className="form-group">
               <div className="form-label">PDF</div>
               <div className="pdf-row">
-                <a
-                  className="button"
-                  href={pdfHref(paper)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => {
-                    // The file's own address is a way to keep the file: a
-                    // paper that may not be downloaded opens in the viewer.
-                    if (!localPdf && canDownload) return;
-                    event.preventDefault();
-                    openViewer();
-                  }}
-                >
-                  View PDF
-                </a>
+                {/* In the viewer: the file's own address asks who is
+                    asking and is no link to follow. */}
+                <button type="button" className="button" onClick={openViewer}>View PDF</button>
               </div>
-              {/* Whoever uploaded the PDF may ask that nobody else leave
-                  with it, once and for good: they are told so before the
-                  box is ticked, and after it is saved there is no box.
-                  Everyone else is told when they may not download. */}
-              {paper.can_download === false ? (
-                <p className="no-download-note">
-                  {paper.uploaded_by_me
-                    ? 'Download is forbidden for everyone but you. This can’t be changed.'
-                    : 'Whoever uploaded this paper forbids its download.'}
-                </p>
-              ) : paper.uploaded_by_me && (
-                <label className="checkbox-row no-download-check">
-                  <input
-                    type="checkbox"
-                    checked={editData.can_download === false}
-                    onChange={async (e) => {
-                      const wanted = e.target.checked;
-                      if (wanted && !(await confirmNoDownload())) return;
-                      setEditData((prev) => ({ ...prev, can_download: !wanted }));
-                    }}
-                  />
-                  <span>Forbid download</span>
-                </label>
+              {/* Anyone else is told when the file is not theirs to leave
+                  with; the uploader has their own greyed box saying so,
+                  under the authors. */}
+              {paper.can_download === false && !paper.uploaded_by_me && (
+                <p className="no-download-note">{DOWNLOAD_FORBIDDEN}</p>
               )}
             </div>
           )}
@@ -1115,61 +1111,45 @@ export default function PaperJacket({
                   <span className="cap-text">Read</span>
                 </a>
               )}
+              {/* A visitor reads nothing here: a paper's file is handed
+                  to a reader who is signed in, or by a share link, which
+                  opens in the viewer and not on this page. */}
               {!currentUser && (
-                <div className="share-control" ref={readControlRef}>
-                  <button
-                    type="button"
-                    className="primary"
-                    aria-expanded={readMenuOpen}
-                    aria-haspopup="menu"
-                    onClick={() => setReadMenuOpen((open) => !open)}
-                  >
-                    Read <span aria-hidden="true">▾</span>
-                  </button>
-                  {readMenuOpen && (
-                    <div className="share-menu read-menu" role="menu">
-                      {canDownload && <a
-                        role="menuitem"
-                        href={pdfHref(paper)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <strong>Read PDF directly</strong>
-                        <span>Open the original PDF in your browser.</span>
-                      </a>}
-                      <a
-                        role="menuitem"
-                        href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
-                        title="Sign in to use the built-in viewer"
-                      >
-                        <strong>Use built-in viewer</strong>
-                        <span>Sign in required — continue to sign in.</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
+                <a
+                  className="button primary"
+                  href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
+                >
+                  Sign in to read
+                </a>
               )}
               {/* Leaves with a copy of the PDF, saved under the paper's title
                   (Papol macOS puts it in Downloads), wherever the copy is
                   kept: this Mac's store, Papol's own origin, or the bucket.
                   A scan Papol read again is offered with those words in it.
-                  Not offered when its uploader asked that nobody else
-                  download it. */}
+                  When its uploader asked that nobody download it, the
+                  button stays where it is, greyed, and says so. */}
+              {paper.file_path && !canDownload && (
+                <button
+                  type="button"
+                  className="glyph-action is-forbidden"
+                  aria-disabled="true"
+                  aria-label={DOWNLOAD_FORBIDDEN}
+                  title={DOWNLOAD_FORBIDDEN}
+                >
+                  <ActionGlyph name="download" />
+                </button>
+              )}
               {paper.file_path && canDownload && (
-                <a
-                  className="button glyph-action"
-                  href={pdfHref(paper)}
-                  download={pdfFileName(paper)}
+                <button
+                  type="button"
+                  className="glyph-action"
                   aria-label={savingPdf ? 'Downloading…' : 'Download'}
                   title={savingPdf ? 'Downloading…' : 'Download'}
                   aria-busy={savingPdf || undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    savePdf();
-                  }}
+                  onClick={savePdf}
                 >
                   <ActionGlyph name="download" />
-                </a>
+                </button>
               )}
               {hasEntry && (
                 <button className="glyph-action" aria-label="Edit details" title="Edit details" onClick={startMetadataEdit}><ActionGlyph name="edit" /></button>

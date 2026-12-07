@@ -296,8 +296,8 @@ export async function nativeBlobBytes(sha256) {
 // that one content-addressed file directly, instead of making the reader wait
 // for an account-wide synchronization to walk every pending row and blob.
 // A board file — a YouTube picture the Cloudflare Worker put in the
-// bucket — comes the same way, as `kind: 'board_file'`.
-export async function ensureNativeBlob(sha256, onProgress, { kind = 'paper' } = {}) {
+// bucket — comes the same way, by its digest.
+export async function ensureNativeBlob(sha256, onProgress) {
   const token = currentCredential();
   if (!nativeDataActive() || !token) {
     throw new Error('Downloading this PDF requires a signed-in account');
@@ -308,7 +308,7 @@ export async function ensureNativeBlob(sha256, onProgress, { kind = 'paper' } = 
   });
   try {
     await invoke('blob_ensure', {
-      backendUrl: nativeBackendUrl(), token, sha256, kind,
+      backendUrl: nativeBackendUrl(), token, sha256,
     });
   } finally {
     stop();
@@ -628,7 +628,7 @@ export function paperView(row) {
     is_public: Boolean(row.is_public),
     is_author: Boolean(row.is_author),
     // Whether the file may be downloaded: false once its uploader asked
-    // that nobody else leave with it. A row from before the column says yes.
+    // that nobody leave with it. A row from before the column says yes.
     can_download: row.can_download === undefined || row.can_download === null ? true : Boolean(row.can_download),
   };
   for (const field of FIELD_VISIBILITY) if (field in row) paper[field] = Boolean(row[field]);

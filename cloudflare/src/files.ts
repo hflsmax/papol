@@ -1,6 +1,6 @@
 // One file model: every file is named by its content, written to the
-// bucket by the client that has the bytes, read from the bucket's own
-// address, and the Worker only ever records that it is there.
+// bucket by the client that has the bytes, and read through the Worker,
+// which is the only door the bucket has for reading.
 //
 // Two kinds, two keys. A paper's PDF is `uploads/<sha256>.pdf`; a board
 // file — a picture or a document on a card, made in a browser or in the
@@ -19,12 +19,14 @@
 // own door, `PUT /api/files/:kind/:sha256`, which holds the bytes to the
 // same contract; the client cannot tell the two apart.
 //
-// Reading: with FILES_URL set, every file's address is the bucket's
-// domain, cached at the edge with no Worker in the path, and the
-// Worker's own routes answer a 301 to it. Without, the Worker serves the
-// object itself. A key is a content digest or a uuid minted for one
-// write, so whoever holds one holds the file: the bucket is public by
-// key, board files included (docs/cloud-migration.md, phase 5, step 13).
+// Reading: the bucket has no address of its own. The Worker serves every
+// object itself, so each route decides who is handed what. A paper's
+// PDF, and the words and aids kept beside it, are handed to a reader who
+// is signed in (their session's token, as on every API request) or who
+// holds a live share link to that paper, and to nobody else: knowing a
+// paper's digest is not holding its file, and there is no address to
+// pass along. A picture (an avatar, a card's file, a thread's) is served
+// by the route for the thing it belongs to.
 
 import { AwsClient } from "aws4fetch";
 
@@ -72,24 +74,36 @@ export async function stored(env: Env, key: string): Promise<boolean> {
   return (await env.FILES.head(key)) !== null;
 }
 
-// The bucket's own address for a key, or null when the Worker serves its
-// files itself.
-export function fileUrl(env: Env, key: string): string | null {
-  const base = (env.FILES_URL || "").replace(/\/+$/, "");
-  return base ? `${base}/${key}` : null;
+// Where a card's file is fetched from: the Worker's route for that card.
+export function boardFileUrl(item: { uuid: string; file_path: string | null }): string | null {
+  return item.file_path ? `/api/board-items/${item.uuid}/file` : null;
 }
 
-// Where a file in the uploads area — a paper's PDF, a picture — is
-// fetched from: the bucket, or the Worker's route to the same key.
-export function uploadUrl(env: Env, path: string): string {
-  return fileUrl(env, `${UPLOADS}${path}`) ?? `/${UPLOADS}${path}`;
+// --------------------------------------------------------------- reading
+
+// Where a paper's PDF is fetched from, from what its row records: the
+// Worker's own route to the file, which asks who is asking (the route
+// is in routes/papers.ts).
+export function paperFileUrl(filePath: string): string {
+  return `/${UPLOADS}${filePath}`;
 }
 
-// Where a card's file is fetched from: the bucket, or the Worker's route
-// for that card, which serves the object itself.
-export function boardFileUrl(env: Env, item: { uuid: string; file_path: string | null }): string | null {
-  if (!item.file_path) return null;
-  return fileUrl(env, boardFileKey(item.file_path)) ?? `/api/board-items/${item.uuid}/file`;
+// An object handed over as it is asked for: whole, or the bytes a Range
+// names (a PDF is read a piece at a time), or a 304 to a reader who has
+// it. Null when the bucket has no such object.
+export async function served(env: Env, request: Request, key: string, headers: Record<string, string>): Promise<Response | null> {
+  const object = await env.FILES.get(key, { range: request.headers, onlyIf: request.headers });
+  if (!object) return null;
+  const out = new Headers({ "accept-ranges": "bytes", etag: object.httpEtag, ...headers });
+  if (!out.has("content-type")) out.set("content-type", object.httpMetadata?.contentType ?? "application/octet-stream");
+  if (!("body" in object)) return new Response(null, { status: 304, headers: out });
+  const range = object.range as { offset?: number; length?: number; suffix?: number } | undefined;
+  const partial = Boolean(request.headers.get("range")) && range !== undefined;
+  const offset = partial ? (range.suffix !== undefined ? object.size - Math.min(range.suffix, object.size) : range.offset ?? 0) : 0;
+  const length = partial ? (range.suffix !== undefined ? Math.min(range.suffix, object.size) : range.length ?? object.size - offset) : object.size;
+  out.set("content-length", String(length));
+  if (partial) out.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+  return new Response(request.method === "HEAD" ? null : object.body, { status: partial ? 206 : 200, headers: out });
 }
 
 // ------------------------------------------------------------- addresses

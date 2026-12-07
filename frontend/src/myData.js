@@ -64,12 +64,11 @@ export async function downloadMyData(onProgress = () => {}) {
   const stem = named ? named[1].replace(/\.tar$/, '') : `papol-export-${new Date().toISOString().slice(0, 10)}`;
   const tar = new Uint8Array(await response.arrayBuffer());
 
-  // A PDF needs no session, its name being a digest nobody guesses, and
-  // is fetched from wherever the manifest says — the bucket's own address,
-  // as a rule; a board file is private, and its route asks who is asking.
+  // Every file Papol serves itself is asked for with the session, a PDF
+  // among them: its address alone fetches nothing.
   const fetchFile = async ({ url }, onBytes) => {
     const where = /^https?:/.test(url) ? url : backendPath(url);
-    const answer = await runtimeFetch(where, { headers: url.startsWith('/api/') ? authHeaders() : {} });
+    const answer = await runtimeFetch(where, { headers: url.startsWith('/') ? authHeaders() : {} });
     if (!answer.ok) throw new Error(`Error ${answer.status}`);
     return readBody(answer, onBytes);
   };

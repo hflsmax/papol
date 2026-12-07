@@ -8,6 +8,7 @@
 // loaded when the first piece is asked for.
 
 import { pdfjs } from './pdfIdentifier.js';
+import { fileHeaders } from '../../shared/api/papers.js';
 import { pdfFetchCredentials } from './pdfFetch.js';
 
 // Papers opened for their pieces, by where they are fetched from: the last
@@ -27,7 +28,7 @@ function documentAt(href) {
     // Its fonts and character maps are served beside the page, as the
     // viewer's are beside it; a paper that needs one this build does not
     // carry is drawn in the browser's own faces.
-    entry.task = lib.getDocument({ url: href, worker, withCredentials: pdfFetchCredentials(href) === 'include', isEvalSupported: false, verbosity: 0 });
+    entry.task = lib.getDocument({ url: href, httpHeaders: fileHeaders(), worker, withCredentials: pdfFetchCredentials(href) === 'include', isEvalSupported: false, verbosity: 0 });
     return entry.task.promise;
   });
   entry.promise.catch(() => { if (opened.get(href) === entry) opened.delete(href); });
