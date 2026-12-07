@@ -117,6 +117,12 @@ export function showPrivateShelf(uuid, shows) {
   return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_private_shelf: shows });
 }
 
+// A member's own colour for a project: what marks its papers and boards
+// in their nook.
+export function colorProject(uuid, color) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { color });
+}
+
 export function removeMember(uuid, userUuid) {
   return request(`/projects/${uuid}/members/${userUuid}`, { method: 'DELETE' });
 }

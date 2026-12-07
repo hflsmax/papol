@@ -42,11 +42,36 @@ export interface Member extends Row {
   // Whether this project reads what the member wrote on a paper they keep
   // on a private shelf (shownIn).
   shows_private_shelf: number;
+  // The colour this member sees the project in, in their own nook.
+  color: string;
   joined_at: string;
   seen_at: string;
 }
 
 const DIGEST = /^[0-9a-f]{64}$/;
+
+// The colours a member's projects are given as they join them, in turn:
+// apart from one another and from the shelves a nook begins with.
+// Migration 0068 gave the members of its day theirs from the same list.
+export const PROJECT_COLORS = ["#c0623f", "#8463b8", "#2f8f86", "#c24f7a", "#4f7cc0", "#7a8a2e", "#b04a4a", "#5a5fb8"];
+
+// The colour a project joined now is given: the first none of the user's
+// projects wears, and once every one is worn, the next in turn.
+export function freeColor(worn: string[]): string {
+  return PROJECT_COLORS.find((color) => !worn.includes(color)) ?? PROJECT_COLORS[worn.length % PROJECT_COLORS.length];
+}
+
+// The same, said in SQL where the member is written in the statement
+// that joins them: `user` is the placeholder or column naming the user.
+function freeColorSql(user: string): string {
+  const worn = `(SELECT mine.color FROM project_members mine JOIN projects live ON live.uuid = mine.project_uuid AND live.deleted_at IS NULL WHERE mine.user_uuid = ${user})`;
+  const turn = `(SELECT count(*) FROM project_members mine JOIN projects live ON live.uuid = mine.project_uuid AND live.deleted_at IS NULL WHERE mine.user_uuid = ${user}) % ${PROJECT_COLORS.length}`;
+  // D1 allows a compound SELECT only a few terms, so the palette is a
+  // VALUES list, whose columns SQLite names column1 and column2.
+  return `coalesce((SELECT palette.column2 FROM (VALUES ${PROJECT_COLORS.map((color, i) => `(${i}, '${color}')`).join(", ")}) palette
+    WHERE palette.column2 NOT IN ${worn} ORDER BY palette.column1 LIMIT 1),
+    CASE ${turn} ${PROJECT_COLORS.map((color, i) => `WHEN ${i} THEN '${color}'`).join(" ")} END)`;
+}
 
 // One space between words, none around.
 function tidy(name: string): string {
@@ -105,6 +130,8 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User) {
   return {
     uuid: project.uuid, name: project.name, created_at: project.created_at,
     members: members.map((member) => memberOut(member, Boolean(mine), me.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
+    // The reader's own colour for it; none for a project they are not in.
+    color: mine?.color ?? null,
   };
 }
 
@@ -214,9 +241,9 @@ function invitationGone(env: Env, project: Project, userUuid: string): D1Prepare
 // news.
 function joining(env: Env, project: Project, userUuid: string, at: string): D1PreparedStatement[] {
   return [
-    statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at)
-      SELECT ?, ?, ?, 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ? AND user_uuid = ?)`,
-    newUuid(), project.uuid, userUuid, at, at, project.uuid, userUuid),
+    statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at, color)
+      SELECT ?1, ?2, ?3, 0, ?4, ?4, ${freeColorSql("?3")} WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ?2 AND user_uuid = ?3)`,
+    newUuid(), project.uuid, userUuid, at),
     statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, userUuid),
     askGone(env, project, userUuid),
     statement(env.DB, "DELETE FROM project_invitations WHERE project_uuid = ? AND user_uuid = ?", project.uuid, userUuid),
@@ -585,7 +612,8 @@ export function projectRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const at = now();
     const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, joined_at: at, seen_at: at };
+    const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -852,7 +880,8 @@ export function projectRoutes(router: Router) {
   });
 
   // A member's own choices in the project: whether it reads their digs
-  // and ink on papers they keep on a private shelf. Nobody chooses it for
+  // and ink on papers they keep on a private shelf, and the colour they
+  // see it in in their nook. One or both; nobody chooses either for
   // another, the keeper included.
   router.on("PUT", "/api/projects/:uuid/membership", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
@@ -860,10 +889,11 @@ export function projectRoutes(router: Router) {
     const mine = await membership(env, project, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
-    const shows = check.boolean("shows_private_shelf", data.shows_private_shelf);
+    if (data.shows_private_shelf === undefined && data.color === undefined) refuse(422, "shows_private_shelf or color is required");
+    if (data.shows_private_shelf !== undefined) mine.shows_private_shelf = check.boolean("shows_private_shelf", data.shows_private_shelf) ? 1 : 0;
+    if (data.color !== undefined) mine.color = (check.string("color", data.color, { pattern: validate.COLOR }) ?? mine.color).toLowerCase();
     check.done();
-    mine.shows_private_shelf = shows ? 1 : 0;
-    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ? WHERE uuid = ?", mine.shows_private_shelf, mine.uuid)]);
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.color, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 
@@ -1012,6 +1042,26 @@ export function projectRoutes(router: Router) {
     ]);
     return json(await projectOut(env, project, me, member));
   });
+}
+
+// What a member's projects hold, for their own nook: each paper once,
+// with every one of their projects that holds it, and each board with
+// its one project. Theirs alone: a project's contents are for its members.
+export function projectHoldingsStatements(env: Env, userUuid: string): D1PreparedStatement[] {
+  const mine = `JOIN project_members m ON m.project_uuid = pr.uuid AND m.user_uuid = ?`;
+  return [
+    statement(env.DB,
+      `SELECT pp.project_uuid, pp.paper_sha256, pp.added_at, p.title, p.authors, p.journal, p.year
+       FROM project_papers pp JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL ${mine}
+       JOIN papers p ON p.sha256 = pp.paper_sha256 AND p.deleted_at IS NULL
+       ORDER BY pp.added_at DESC, pp.uuid`, userUuid),
+    statement(env.DB,
+      `SELECT b.uuid, b.name, b.updated_at, pb.project_uuid,
+              (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
+       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine}
+       JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
+       ORDER BY b.updated_at DESC, b.uuid DESC`, userUuid),
+  ];
 }
 
 // The projects a user is in, as their nook lists them to anyone.

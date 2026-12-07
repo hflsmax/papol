@@ -721,7 +721,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
   handle is the shelf-coloured bar at the start of a row (`.desk-grip`):
   it thickens and shows the open hand under the pointer, and the rail's
   shelves and projects take the row the same way (`paperDrag.js`,
-  `usePaperDrop.jsx`). Anything the chrome already offers
+  `usePaperDrop.jsx`). The bar is also where a row says what it is in: a
+  kept paper's shelf colour, then one equal length for the member's colour
+  of each of their projects that holds it, a hair of the row between two
+  lengths (`--desk-bar`, `projectBar.js`). A project's paper the member
+  does not keep wears the project's colour alone, names the project under
+  its authors line, and its bar is no handle. Anything the chrome already offers
   leaves the page: the About link, the guest pitch (a signed-out window opens
   on Sign in), the floating Feedback button (now a sidebar row) and in-page
   `.back-btn` links. The unread count is a quiet trailing number, as in Mail,
