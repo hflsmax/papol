@@ -5853,7 +5853,9 @@ export default function App() {
                       ? 'Preparing selected text…'
                       : definableTerm(selectionPaint.text)
                         ? 'Define: choose this term’s definition in the paper'
-                        : 'Select a word or a short phrase to define it',
+                        : selectionPaint.text.length > appLimits.defined_terms.term_length_max
+                          ? 'Select fewer words to define them'
+                          : 'Select words to define them',
                     icon: <ActionGlyph name="define" />,
                     disabled: !definableTerm(selectionPaint.text),
                     onSelect: openDefine,

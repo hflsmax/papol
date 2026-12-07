@@ -11,9 +11,9 @@
 
 import limits from '../../shared/appLimits.js';
 
+// As many words as the reader selects, a sentence too: only what Papol
+// will not keep is no term.
 const { term_length_max: TERM_MAX } = limits.defined_terms;
-// More words than this is a passage, not a term.
-const TERM_WORDS_MAX = 8;
 
 const LETTER = '\\p{L}\\p{N}';
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -24,7 +24,7 @@ export const termKey = (term) => String(term ?? '').normalize('NFKC').toLowerCas
 /**
  * Selected text as a term to define: on one line, without the punctuation
  * a selection picks up at its ends. Null for what is no term: nothing with
- * a letter in it, or a passage.
+ * a letter in it, or more than Papol keeps.
  */
 export function definableTerm(text) {
   let term = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -38,7 +38,6 @@ export function definableTerm(text) {
     if (/[)\]}]$/u.test(term) && count(')]}') > count('([{')) term = term.slice(0, -1);
   }
   if (!term || term.length > TERM_MAX || !new RegExp(`[${LETTER}]`, 'u').test(term)) return null;
-  if (term.split(' ').length > TERM_WORDS_MAX) return null;
   return term;
 }
 
