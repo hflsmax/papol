@@ -125,7 +125,8 @@ kind, puts a kind away at a press, and says what is under the pointer.
   type (`float.prose`), and a float is everything that starts between its
   caption and the first bound on its usual side — running text, a heading,
   another caption, a float already sized — across the columns its caption
-  is set across (`float.band`). A table reaches as far across as the rule
+  is set across (`float.band`). One picture set over two captions level with
+  each other is parted between them at the middle. A table reaches as far across as the rule
   nearest its caption, where that runs past the caption's columns. What a
   page paints is taken no further than the clip in force lets it show, and
   a page of more than 5,000 strokes has its small ones taken together

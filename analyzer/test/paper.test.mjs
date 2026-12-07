@@ -850,6 +850,23 @@ describe("the paper", () => {
     assert.ok(two && two.x > 300 / 600 && two.y > 300 / 800 && two.y < 330 / 800, `Fig. 2 is its mesh, in its column: ${JSON.stringify(two)}`);
   });
 
+  it("parts one picture between two captions set level under it (818f2aef00 page 23)", async () => {
+    // Two plots saved as one picture, "Fig. 1" under its left half and
+    // "Fig. 2" under its right. Taken whole by the first caption, it left
+    // the second with nothing but its caption.
+    const pdf = writtenPdf([
+      ...columns(760, 660),
+      "0.8 g 60 540 480 100 re f 0 g",
+      [60, 522, "Fig. 1  Performance of the interpreter alone", 8], [320, 522, "Fig. 2  Performance with the compiler on", 8],
+      ...columns(490, 100),
+    ]);
+    const floats = (await analyzeWithRules(pdf)).analysis.floats;
+    const one = floats.find((f) => f.kind === "figure" && f.label === "1"), two = floats.find((f) => f.kind === "figure" && f.label === "2");
+    // The picture's top is 800 − 640 = 160 from the page's.
+    assert.ok(one && one.y < 165 / 800 && one.x + one.w < 310 / 600, `Fig. 1 is the picture's left half: ${JSON.stringify(one)}`);
+    assert.ok(two && two.y < 165 / 800 && two.x > 255 / 600 && two.x + two.w > 535 / 600, `Fig. 2 is its right half: ${JSON.stringify(two)}`);
+  });
+
   it("keeps a caption whole past a legend's swatch drawn in its text", async () => {
     // A short line drawn between the caption's lines ("(red line)") is a
     // swatch, not the rule under an algorithm's caption.
