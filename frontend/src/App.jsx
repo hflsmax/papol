@@ -42,7 +42,7 @@ import { useMyDigs } from './components/DigsPlace';
 import { forgetMyDigs } from '../../shared/api/projects.js';
 import { isBrowsing, lastShownListing, listingPath, rememberListing, resolveListing } from './desktopListings';
 import {
-  FEATURE_STATES_TAKEN, MACOS_DOWNLOAD_BANNER_DISMISSED, isFeatureStateSet, setFeatureState,
+  FEATURE_STATES_TAKEN, MACOS_DOWNLOAD_BANNER_DISMISSED, isHintDue, setFeatureState,
 } from '../../shared/featureStates.js';
 import NookManager from './components/NookManager';
 import SyncAttention from './components/SyncAttention';
@@ -78,10 +78,10 @@ import { MAC_DOWNLOAD_URL as MACOS_DOWNLOAD_URL } from '../../shared/macDownload
 // Where a member works inside one project.
 export const PROJECT_PAGES = new Set(['project']);
 
-// Closing this is one of the things a browser remembers about a user, so it
+// Closing this is one of the things Papol remembers about a user, so it
 // is named in shared/featureStates.js rather than here, and Admin can bring
 // the banner back without knowing anything about this file.
-const macosBannerWasDismissed = () => isFeatureStateSet(MACOS_DOWNLOAD_BANNER_DISMISSED);
+const macosBannerIsDue = () => isHintDue(MACOS_DOWNLOAD_BANNER_DISMISSED);
 
 // A path as the address bar spells it: under the base the app is served from.
 const mountedPath = (path) => appPath(path);
@@ -225,11 +225,12 @@ export default function App({ startupUser = null, startupError = null }) {
   const deskDropNoticeTimer = useRef(null);
   const offeredErrorReports = useRef(new Set());
   const [showMacosDownloadBanner, setShowMacosDownloadBanner] = useState(
-    () => !DESKTOP && !macosBannerWasDismissed(),
+    () => !DESKTOP && macosBannerIsDue(),
   );
-  // Closed on another device, heard of after this one opened.
+  // Papol's answer, heard after this window opened: closed on another
+  // device, or never closed and held back until that was known.
   useEffect(() => {
-    const look = () => { if (macosBannerWasDismissed()) setShowMacosDownloadBanner(false); };
+    const look = () => setShowMacosDownloadBanner(!DESKTOP && macosBannerIsDue());
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

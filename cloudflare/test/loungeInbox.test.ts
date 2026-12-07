@@ -73,7 +73,7 @@ describe("what the Lounge marks is not in the inbox too", () => {
     expect(await inbox(alan)).toEqual(["mention"]);
   });
 
-  it("a friend's dig on a paper in my nook, and a post in a dig I am in, are marked in the Lounge alone", async () => {
+  it("a friend's dig is marked nowhere, and a post in a dig I am in is marked in the Lounge alone", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
     await paperWithCopy(ada, digest("a"), "Out in the open", { shelfUuid: await defaultShelf(ada) });
     await befriend(ada, grace);
@@ -81,12 +81,14 @@ describe("what the Lounge marks is not in the inbox too", () => {
     for (const keeper of [grace, alan]) await ok("POST", `/api/papers/${name("a")}/add-to-nook`, { headers: keeper.headers, json: {} });
     await exec("DELETE FROM notifications");
 
-    // Grace has opened the Lounge, Alan never has: the row is marked for both, and neither inbox says it.
+    // Grace has opened the Lounge: the dig is no news to her, there or in the inbox. Alan never has: the
+    // paper Ada added is still news to him, and the dig adds no line to his inbox.
     await opens(grace);
     await opens(ada);
     await tick();
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("a")}`, text: "The bound in section 3 is loose" } });
-    expect(await marked(grace)).toEqual(["paper"]);
+    expect(await marked(grace)).toEqual([]);
+    expect(await dot(grace)).toBe(false);
     expect(await inbox(grace)).toEqual([]);
     expect(await marked(alan)).toContain("paper");
     expect(await inbox(alan)).toEqual([]);

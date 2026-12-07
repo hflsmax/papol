@@ -97,8 +97,10 @@ import {
 import {
   FEATURE_STATES_TAKEN, LINK_CLIP_TIP, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
   isFeatureStateSet,
+  isHintDue,
   setFeatureState,
 } from '../../shared/featureStates';
+import { useHintsKnown } from '../../shared/useHintsKnown.js';
 import { closeAnnotationStorageNotice, showsAnnotationStorageNotice } from './annotationStorageNotice.js';
 import DesktopNav from '../../shared/ui/DesktopNav.jsx';
 import DesktopSyncingStatus from '../../shared/ui/DesktopSyncingStatus.jsx';
@@ -817,8 +819,11 @@ export default function App() {
   const clipTipTold = useRef(false);
   // Who sees what you write with a project on, told beside the project pill
   // the first time a paper opens that way, until the reader dismisses it.
-  const [projectVisibilityTipDismissed, setProjectVisibilityTipDismissed] = useState(
+  // No hint is shown before it is known which this reader has answered.
+  const hintsAreKnown = useHintsKnown();
+  const [projectVisibilityTipAnswered, setProjectVisibilityTipDismissed] = useState(
     () => isFeatureStateSet(PROJECT_VISIBILITY_TIP));
+  const projectVisibilityTipDismissed = projectVisibilityTipAnswered || !hintsAreKnown;
   // Dismiss hides it for this paper; with "Do not show again" ticked it
   // stays hidden on every paper after.
   const [projectVisibilityTipNever, setProjectVisibilityTipNever] = useState(false);
@@ -836,7 +841,7 @@ export default function App() {
     setFeatureState(PROJECT_VIEW_TIP, true);
     setProjectViewTipTold(true);
   };
-  const projectViewTipUp = !projectViewTipTold && !projectView && projectsHolding.length > 0 && !projectMenuOpen;
+  const projectViewTipUp = hintsAreKnown && !projectViewTipTold && !projectView && projectsHolding.length > 0 && !projectMenuOpen;
   const [movingShelf, setMovingShelf] = useState(false);
   // The shelves of the other kind, offered once the reader asks to move:
   // null while not choosing.
@@ -1558,10 +1563,10 @@ export default function App() {
   const [storageNoticeOptOut, setStorageNoticeOptOut] = useState(false);
   const offeredStorageNotice = useRef(false);
   useEffect(() => {
-    if (!firstPageReady || offeredStorageNotice.current) return;
+    if (!firstPageReady || !hintsAreKnown || offeredStorageNotice.current) return;
     offeredStorageNotice.current = true;
     if (showsAnnotationStorageNotice({ signedIn: signedInHere(), neverAnnotatable })) setStorageNotice(true);
-  }, [firstPageReady, neverAnnotatable]);
+  }, [firstPageReady, hintsAreKnown, neverAnnotatable]);
   // Behind any other window the bar hangs, and never put away unseen.
   const storageNoticeShown = storageNotice && nookStep === 'idle' && !nookPromptOpen
     && !paperInfoOpen && !signInOffer;
@@ -2301,7 +2306,7 @@ export default function App() {
     // The first press on a link to a figure or a table does not go there:
     // it says, under the link, that the link can be kept as a clip or
     // pressed again to be followed. Told once; every later press goes.
-    if (pressed && float && fitsFloat(kind) && !isFeatureStateSet(LINK_CLIP_TIP) && !clipTipTold.current) {
+    if (pressed && float && fitsFloat(kind) && isHintDue(LINK_CLIP_TIP) && !clipTipTold.current) {
       const from = scroller.querySelector(`[data-page="${pressed.page}"]`)?.getBoundingClientRect();
       const body = scroller.parentElement?.getBoundingClientRect();
       if (from && body) {
@@ -2475,7 +2480,7 @@ export default function App() {
     // is still useful for this visit. A step through the places a work is
     // cited teaches [ on its own card, and the lesson would sit over the
     // buttons the reader is stepping with.
-    if (teach && !isFeatureStateSet(LINK_NAVIGATION_TIP)) {
+    if (teach && isHintDue(LINK_NAVIGATION_TIP)) {
       setFeatureState(LINK_NAVIGATION_TIP, true);
       setLearnLinkNavigation(true);
     }

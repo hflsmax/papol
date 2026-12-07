@@ -1,6 +1,7 @@
-// Small things a user's devices keep for them: where they left each paper,
-// and the tips they have seen or dismissed. Each device keeps its own copy
-// in its storage, and sends a change here when it can (shared/userState.js);
+// Small things a user's devices keep for them: where they left each paper.
+// (The hints they have seen or dismissed are rows of their own,
+// routes/userHints.ts.) Each device keeps its own copy in its storage,
+// and sends a change here when it can (shared/userState.js);
 // here the change made last wins, by when it was made, not by when it
 // arrived, so a change sent late from a device that was offline does not
 // undo one made since elsewhere. A time ahead of the server's clock is
@@ -43,13 +44,9 @@ export function placeOf(value: unknown): Place | null {
   return { page, x: x as number, y: y as number, scale };
 }
 
-// What each kind may hold. A flag is a short word, or null for unset.
+// What each kind may hold.
 const KINDS: Record<string, { key: RegExp; value: (value: unknown) => unknown | undefined }> = {
   place: { key: DIGEST, value: (value) => placeOf(value) ?? undefined },
-  flag: {
-    key: /^[a-z][a-z0-9_.]{0,63}$/i,
-    value: (value) => (value === null || (typeof value === "string" && value.length > 0 && value.length <= 32) ? value : undefined),
-  },
 };
 
 // A change as a device sent it, or null for one that cannot be true.
@@ -63,7 +60,7 @@ export function changeOf(raw: unknown, at = Date.now()): StateChange | null {
   if (typeof row.at !== "string" || row.at.length > 40) return null;
   const made = Date.parse(row.at);
   if (!Number.isFinite(made) || made < at - limits.user_state.age_days_max * DAY_MS) return null;
-  const key = row.kind === "place" ? row.key.toLowerCase() : row.key;
+  const key = row.key.toLowerCase();
   return { kind: row.kind as string, key, value, at: new Date(Math.min(made, at)).toISOString() };
 }
 
@@ -89,25 +86,12 @@ export function userStateRoutes(router: Router) {
         `SELECT sha256 FROM papers WHERE sha256 IN (${papers.map(() => "?").join(",")})`, ...papers)).map((p) => p.sha256)
       : []);
     const kept = valid.filter((c) => c.kind !== "place" || known.has(c.key));
-    const flags = kept.filter((c) => c.kind === "flag").length;
-    if (flags) {
-      const held = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM user_states WHERE user_uuid = ? AND kind = 'flag'", user.uuid);
-      if ((held?.n ?? 0) + flags > limits.user_state.flags_max) refuse(400, `At most ${limits.user_state.flags_max} flags`);
-    }
     await batch(env.DB, kept.map((c) => statement(env.DB,
       `INSERT INTO user_states (user_uuid, kind, "key", value, at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (user_uuid, kind, "key") DO UPDATE SET value = excluded.value, at = excluded.at
        WHERE excluded.at > user_states.at`,
       user.uuid, c.kind, c.key, c.value == null ? null : JSON.stringify(c.value), c.at)));
     return json({ recorded: kept.length, skipped: data.changes.length - kept.length });
-  });
-
-  // Every flag the user has, as each device asks for them when it opens.
-  router.on("GET", "/api/user-state/flag", async ({ request, env }) => {
-    const user = await currentUser(request, env);
-    const rows = await all<{ key: string; value: string | null; at: string }>(env.DB,
-      `SELECT "key", value, at FROM user_states WHERE user_uuid = ? AND kind = 'flag' ORDER BY "key"`, user.uuid);
-    return json({ states: rows.map(stateOf) });
   });
 
   // Where the user left one paper, as the viewer asks when it opens it.

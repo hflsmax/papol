@@ -1,8 +1,16 @@
-// What Papol has already shown a user, or been told by them, remembered in
-// this browser and shared with the user's other devices through Papol. The viewer lives on the same origin as the app, so it and
-// Admin read the same storage: the viewer sets these as they happen, and
-// Admin can flip them to see a lesson again or bring back what was hidden.
-// A new remembered state belongs here, so Admin lists it without changes.
+// What Papol has already shown a user, or been told by them: its hints.
+//
+// Signed in, they are the account's and are kept in Papol's database and
+// nowhere else (user_hints): a window asks for them as it opens, holds the
+// answer while it is open, and tells Papol of each change as it is made.
+// So a hint dismissed on one device is dismissed on every device, and no
+// hint is shown before Papol has answered. Signed out there is no account
+// to keep them with, and they are this browser's, in its storage under
+// each state's key.
+//
+// Admin can flip them to see a lesson again or bring back what was
+// hidden. A new remembered state belongs here, so Admin lists it without
+// changes.
 //
 // What belongs is a choice or a lesson: something a user said once, that goes
 // on being true until they say otherwise, and that they must be able to take
@@ -23,7 +31,8 @@
 //     `papol_token`, `papol.localAccountUuid`, `papol.syncPreference`,
 //     `papol.clientCompatibility`.
 import { RETIRED_KEY } from './macHandoff.js';
-import { flagsFromPapol, rememberState, sendUserStateNow } from './userState.js';
+import { getUserHints, sendUserHints } from './api/userState.js';
+import { sendUserStateNow, sessionMark } from './userState.js';
 
 export const LINK_NAVIGATION_TIP = {
   key: 'papol_learn_link_navigation',
@@ -158,22 +167,44 @@ export const FEATURE_STATES = [
   MACOS_DOWNLOAD_BANNER_DISMISSED,
 ];
 
-// Storage can be unavailable in a locked-down browser; a state that cannot be
-// read counts as not set, and one that cannot be written reports false.
+// The signed-in user's hints as Papol gave them, and the session they
+// were given in: null until Papol has answered. `changed` is what this
+// window has set since it opened, which Papol's answer does not undo.
+let held = null;
+let heldFor = null;
+let changed = new Map();
+let asking = null;
+let askedAt = 0;
+const ASK_AGAIN_MS = 30_000;
+
+function forSession(session) {
+  if (heldFor !== session) { held = null; changed = new Map(); heldFor = session; askedAt = 0; }
+}
+
+// Whether a state is set. Signed in, as Papol said and this window has
+// changed since; not set while Papol has yet to answer. Signed out, as
+// this browser's storage has it: storage can be unavailable in a
+// locked-down browser, and a state that cannot be read counts as not set.
 export function isFeatureStateSet(state) {
+  const session = sessionMark();
+  if (session) {
+    forSession(session);
+    return changed.get(state.key) ?? held?.get(state.key) ?? false;
+  }
   try { return localStorage.getItem(state.key) === state.value; }
   catch { return false; }
 }
 
-// Set here at once, and shared with the user's other devices: a tip seen
-// on the website is seen in the Mac app too (userState.js).
+// Signed in, held here and told to Papol at once; signed out, written to
+// this browser's storage, and false if it would not take it.
 export function setFeatureState(state, on) {
-  if (!writeFeatureState(state, on)) return false;
-  rememberState('flag', state.key, on ? state.value : null);
-  return true;
-}
-
-function writeFeatureState(state, on) {
+  const session = sessionMark();
+  if (session) {
+    forSession(session);
+    changed.set(state.key, on);
+    void sendUserHints([{ hint: state.key, dismissed: on, at: new Date().toISOString() }]).catch(() => {});
+    return true;
+  }
   try {
     if (on) localStorage.setItem(state.key, state.value);
     else localStorage.removeItem(state.key);
@@ -183,37 +214,56 @@ function writeFeatureState(state, on) {
   }
 }
 
-// Told on `window` when what another device set has been taken here, for a
-// screen already showing a tip to look again.
+// Whether it is known which hints this user has answered. Signed out it
+// always is. Signed in, it is once Papol has answered in this window;
+// until then Papol is asked, and FEATURE_STATES_TAKEN says when the
+// answer is here.
+export function hintsKnown() {
+  const session = sessionMark();
+  if (!session) return true;
+  forSession(session);
+  if (held) return true;
+  if (Date.now() - askedAt > ASK_AGAIN_MS) void takeFeatureStatesFromPapol().catch(() => {});
+  return false;
+}
+
+// Whether a hint is to be shown: not answered, and that is known. The
+// question every tip asks, so that one dismissed on another device is
+// never shown here, and none is shown while Papol cannot be asked.
+export function isHintDue(state) {
+  return hintsKnown() && !isFeatureStateSet(state);
+}
+
+// Told on `window` when Papol's hints have been taken here, for a screen
+// that is holding a tip back, or showing what was since changed, to look
+// again.
 export const FEATURE_STATES_TAKEN = 'papol:feature-states-taken';
 
-// What the user's other devices set, taken here: asked once as Papol
-// opens. A state this device changed and has not yet sent keeps its own.
-// One set here that Papol has never heard of, from before devices shared
-// them, is told to Papol now. Returns whether anything changed here.
-export async function takeFeatureStatesFromPapol() {
-  const flags = await flagsFromPapol();
-  if (!flags) return false;
-  const known = new Set(flags.map((flag) => flag.key));
-  let changed = false;
-  for (const { key, value } of flags) {
-    const state = FEATURE_STATES.find((one) => one.key === key);
-    if (!state) continue;
-    const on = value === state.value;
-    if (on === isFeatureStateSet(state)) continue;
-    changed = writeFeatureState(state, on) || changed;
-  }
-  for (const state of FEATURE_STATES) {
-    if (!known.has(state.key) && isFeatureStateSet(state)) rememberState('flag', state.key, state.value);
-  }
-  if (changed && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+// Papol's hints for the signed-in user, taken into this window: asked as
+// Papol opens, and again whenever a hint is wanted and Papol has not yet
+// answered. Returns whether they were taken.
+export function takeFeatureStatesFromPapol() {
+  asking ??= take().finally(() => { asking = null; });
+  return asking;
+}
+
+async function take() {
+  const session = sessionMark();
+  if (!session) return false;
+  forSession(session);
+  askedAt = Date.now();
+  let answer;
+  try { answer = await getUserHints(); } catch { return false; }
+  if (sessionMark() !== session || !Array.isArray(answer?.hints)) return false;
+  held = new Map(answer.hints.map((one) => [one.hint, one.dismissed === true]));
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new Event(FEATURE_STATES_TAKEN));
   }
-  return changed;
+  return true;
 }
 
 // As any part of Papol opens: send what this device changed while it was
-// closed or offline, and take what the user's other devices set.
+// closed or offline, and take the account's hints.
 export function startSharingUserState() {
   void sendUserStateNow();
   void takeFeatureStatesFromPapol().catch(() => {});

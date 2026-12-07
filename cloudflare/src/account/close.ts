@@ -65,6 +65,7 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["annotations", statement(db, "DELETE FROM annotations WHERE user_uuid = ?", user.uuid)],
     ["activity", statement(db, "DELETE FROM activity WHERE user_uuid = ?", user.uuid)],
     ["user_states", statement(db, "DELETE FROM user_states WHERE user_uuid = ?", user.uuid)],
+    ["user_hints", statement(db, "DELETE FROM user_hints WHERE user_uuid = ?", user.uuid)],
     ["defined_terms", statement(db, "DELETE FROM defined_terms WHERE user_uuid = ?", user.uuid)],
     // What they said in the Lounge: the threads they started, with every
     // reply in them, and their replies in other people's. The emoji set

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { confirmAction } from '../../../shared/confirmAction';
-import { FEATURE_STATES, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
+import { FEATURE_STATES, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
 import {
   adminListTables,
   adminGetTable,
@@ -547,22 +547,22 @@ const readFeatureStates = () => Object.fromEntries(
   FEATURE_STATES.map((state) => [state.key, isFeatureStateSet(state)])
 );
 
-// Lessons Papol has shown and choices the user made, as this browser
-// remembers them (shared/featureStates.js), each on a switch.
+// Lessons Papol has shown and choices the user made, as Papol remembers
+// them for this account (shared/featureStates.js), each on a switch.
 function FeatureStatesPanel() {
   const [states, setStates] = useState(readFeatureStates);
   const [error, setError] = useState(null);
 
-  // The viewer, open in another tab, can change them while this page is up.
+  // Papol's answer comes after the page is up.
   useEffect(() => {
     const refresh = () => setStates(readFeatureStates());
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    window.addEventListener(FEATURE_STATES_TAKEN, refresh);
+    return () => window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
   }, []);
 
   const apply = (changes) => {
     const saved = changes.map(([state, on]) => setFeatureState(state, on)).every(Boolean);
-    setError(saved ? null : 'This browser would not save the change.');
+    setError(saved ? null : 'The change could not be saved.');
     setStates(readFeatureStates());
   };
 
@@ -571,7 +571,7 @@ function FeatureStatesPanel() {
   return (
     <>
       <p className="panel-note">
-        Kept in this browser only; the viewer picks up a change the next time it opens.{' '}
+        Kept with your account; a window already open picks up a change the next time it opens.{' '}
         {anySet && (
           <button
             className="link-button"

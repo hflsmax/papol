@@ -14,6 +14,7 @@ import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
+import { useHintsKnown } from '../../shared/useHintsKnown.js';
 
 /**
  * The paper, drawn to length across the bar.
@@ -758,6 +759,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
   // been told: by dismissing the card, by opening the gear, or by already
   // reading that way. `hint` is the bar's leave to say it, withheld while
   // another card of the bar's is up where this one would stand.
+  const hintsAreKnown = useHintsKnown();
   const [told, setTold] = useState(() => isFeatureStateSet(DARK_PAGES_TIP));
   const tell = () => {
     if (told) return;
@@ -801,7 +803,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
       >
         <Gear />
       </button>
-      {hint && !told && !open && !darkPages && (
+      {hint && hintsAreKnown && !told && !open && !darkPages && (
         <span className="learn-papol dark-pages-tip" role="dialog" aria-labelledby="dark-pages-tip-title">
           <span className="kicker">Tip</span>
           <strong id="dark-pages-tip-title">Turn on Dark Mode here</strong>
