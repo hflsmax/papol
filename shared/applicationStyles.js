@@ -5265,6 +5265,15 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-person:hover .project-person-actions,
 .project-person:focus-within .project-person-actions { opacity: 1; }
 @media (hover: none) { .project-person-actions { opacity: 1; } }
+/* Every word in a person's row stands on one middle line, whatever its
+   size: each is trimmed to its capitals, so the row centers capitals and
+   not the line boxes around them, which differ with the size of the type.
+   A button keeps its height, the room the trim took given back as padding. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .project-person > :is(.project-person-name, .project-person-role, .project-person-online) { text-box: trim-both cap alphabetic; }
+  .project-person .project-person-actions { align-items: center; }
+  .project-people-list .project-person .project-person-actions button { --cap-room: 0px; padding-block: calc(var(--space-2) + 1px); text-box: trim-both cap alphabetic; }
+}
 
 /* Online status belongs to a member's chip, not their identity everywhere.
    The card-coloured keyline keeps the dot legible over any avatar colour. */
@@ -5356,7 +5365,6 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-kept { color: var(--green-ink); font-size: var(--fs-xs); }
 .project-manage .project-person-actions { opacity: 1; }
 .project-manage-invite .project-add { margin-bottom: 0; }
-.project-manage-invite .project-manage-note { margin: 0 0 var(--space-2); }
 .project-asks { margin-bottom: var(--space-5); }
 /* Someone waiting for an answer: when they asked, after who they are. */
 .project-ask-when::before { content: '· '; }
@@ -5385,6 +5393,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
   .project-tabs { gap: 0; }
   .project-tab { padding: 5px var(--space-2); }
   .project-manage .project-person { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
+  /* Trimmed to their capitals, the lines of a row that wraps need room between them. */
+  @supports (text-box: trim-both cap alphabetic) and (height: 1cap) { .project-manage .project-person { row-gap: var(--space-2); } }
   .project-manage .project-person-name, .project-manage .project-person-actions button { white-space: nowrap; }
   /* An ask's two answers, under its name and in line with it: past the
      face (22px) and the row's own gap. */
