@@ -808,8 +808,10 @@ export default function App() {
   const [paperInfo, setPaperInfo] = useState(null);
   const [paperInfoError, setPaperInfoError] = useState(null);
   const [learnLinkNavigation, setLearnLinkNavigation] = useState(false);
-  // The lesson that a link to a figure or a table can be kept as a clip.
-  const [learnLinkClip, setLearnLinkClip] = useState(false);
+  // The lesson that a link to a figure or a table can be kept as a clip:
+  // where in the viewer's body it is shown, under the link pressed.
+  const [learnLinkClip, setLearnLinkClip] = useState(null);
+  const clipTipTold = useRef(false);
   // Who sees what you write with a project on, told beside the project pill
   // the first time a paper opens that way, until the reader dismisses it.
   const [projectVisibilityTipDismissed, setProjectVisibilityTipDismissed] = useState(
@@ -1579,8 +1581,18 @@ export default function App() {
     closeStorageNotice();
   }, { escape: false });
 
-  useDismiss(learnLinkNavigation || learnLinkClip, learnLinkTipRef,
-    () => { setLearnLinkNavigation(false); setLearnLinkClip(false); }, { escape: false });
+  // The lesson stands under the link it is about: once the page moves
+  // from under it, it is put away.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!learnLinkClip || !scroller) return undefined;
+    const away = () => setLearnLinkClip(null);
+    scroller.addEventListener('scroll', away, { passive: true });
+    return () => scroller.removeEventListener('scroll', away);
+  }, [learnLinkClip]);
+
+  useDismiss(learnLinkNavigation || !!learnLinkClip, learnLinkTipRef,
+    () => { setLearnLinkNavigation(false); setLearnLinkClip(null); }, { escape: false });
 
   useEffect(() => {
     setSearchFinder(null);
@@ -1867,7 +1879,7 @@ export default function App() {
       if (e.key === 'Escape' && (learnLinkNavigation || learnLinkClip)) {
         e.preventDefault();
         setLearnLinkNavigation(false);
-        setLearnLinkClip(false);
+        setLearnLinkClip(null);
         return;
       }
       if (e.key === 'Escape' && returnPillNotice) {
@@ -2281,17 +2293,25 @@ export default function App() {
     const scroller = scrollerRef.current;
     const pageEl = scroller?.querySelector(`[data-page="${page}"]`);
     if (!scroller || !pageEl) return;
-    // The first press on a link to a figure or a table goes there, and
-    // says it could have been kept beside the link instead. One lesson at
-    // a time: the one on the way back comes first, so this waits for the
-    // next such press where that one is still to be given.
-    if (pressed && float && fitsFloat(kind) && isFeatureStateSet(LINK_NAVIGATION_TIP) && !isFeatureStateSet(LINK_CLIP_TIP)) {
-      setFeatureState(LINK_CLIP_TIP, true);
-      setLearnLinkNavigation(false);
-      setLearnLinkClip(true);
-    } else {
-      setLearnLinkClip(false);
+    // The first press on a link to a figure or a table does not go there:
+    // it says, under the link, that the link can be kept as a clip or
+    // pressed again to be followed. Told once; every later press goes.
+    if (pressed && float && fitsFloat(kind) && !isFeatureStateSet(LINK_CLIP_TIP) && !clipTipTold.current) {
+      const from = scroller.querySelector(`[data-page="${pressed.page}"]`)?.getBoundingClientRect();
+      const body = scroller.parentElement?.getBoundingClientRect();
+      if (from && body) {
+        // Unremembered, the lesson is still given once this visit.
+        setFeatureState(LINK_CLIP_TIP, true);
+        clipTipTold.current = true;
+        setLearnLinkNavigation(false);
+        setLearnLinkClip({
+          left: Math.max(12, Math.min(from.left - body.left + pressed.x * from.width - 28, body.width - 302)),
+          top: from.top - body.top + pressed.y * from.height + 22,
+        });
+        return;
+      }
     }
+    setLearnLinkClip(null);
     const from = scroller.scrollTop;
     const leaving = currentView();
     const viewBeforeJump = leaving && pressed ? { ...leaving, origin: pressed } : leaving;
@@ -2419,7 +2439,8 @@ export default function App() {
     setTelescope(null);
     // Whoever keeps a clip this way needs no telling that they can.
     if (!isFeatureStateSet(LINK_CLIP_TIP)) setFeatureState(LINK_CLIP_TIP, true);
-    setLearnLinkClip(false);
+    clipTipTold.current = true;
+    setLearnLinkClip(null);
     for (const { source, frame } of telescopeOf(link, page)) createClip({ page, source, frame, floating: false });
   };
   // A telescope dragged off its mention is kept where it is let go: a clip
@@ -2518,7 +2539,7 @@ export default function App() {
     setReturnPillHidden(true);
     setReturnPillNotice(true);
     setLearnLinkNavigation(false);
-    setLearnLinkClip(false);
+    setLearnLinkClip(null);
     // Unremembered, the choice still holds for this visit.
     setFeatureState(RETURN_PILL_HIDDEN, true);
   };
@@ -4754,18 +4775,24 @@ export default function App() {
   const returnView = linkHistory.current.back[linkHistory.current.back.length - 1] || null;
   const onwardView = linkHistory.current.forward[linkHistory.current.forward.length - 1] || null;
 
-  const learnClipTip = learnLinkClip && !learnLinkNavigation && (
-    <span ref={learnLinkTipRef} className="learn-papol" role="dialog" aria-labelledby="learn-clip-title">
+  const learnClipTip = learnLinkClip && (
+    <span
+      ref={learnLinkTipRef}
+      className="learn-papol link-clip-tip"
+      role="dialog"
+      aria-labelledby="learn-clip-title"
+      style={{ left: learnLinkClip.left, top: learnLinkClip.top }}
+    >
       <span className="kicker">Tip</span>
       <strong id="learn-clip-title">See it without leaving your place</strong>
       <span>
-        <kbd>{MAC ? '⌘' : 'Ctrl'}</kbd>-click a link to a figure or a table to clip it under
-        the line you are reading, without leaving the page.
+        <kbd>{MAC ? '⌘' : 'Ctrl'}</kbd>-click this link to clip the figure or table here, under
+        the line you are reading. Click it again to go there.
       </span>
       <button
         type="button"
         className="learn-papol-close"
-        onClick={() => setLearnLinkClip(false)}
+        onClick={() => setLearnLinkClip(null)}
         aria-label="Dismiss this tip"
       >
         Got it
@@ -5569,12 +5596,9 @@ export default function App() {
           onUndo={showReturnPill}
           onDismiss={() => setReturnPillNotice(false)}
         >
-          {learnLinkTip || learnClipTip}
+          {learnLinkTip}
         </ReturnPill>
-        {/* With the pill hidden, the lesson stands where the pill would. */}
-        {returnPillHidden && !returnPillNotice && learnClipTip && (
-          <div className="link-return-notice">{learnClipTip}</div>
-        )}
+        {learnClipTip}
         <div
           className={`pages${withMargin ? ' with-margin' : ''}`}
           style={withMargin ? { paddingLeft: PAGES_PADDING + MARGIN_GAP + MARGIN_WIDTH, paddingRight: PAGES_PADDING + MARGIN_GAP + MARGIN_WIDTH } : undefined}

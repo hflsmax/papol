@@ -8,12 +8,12 @@ import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 // it names kept beside it, and the lesson a first plain press on it gives. PAPOL_FIXTURE_PDF names another paper than the
 // fixture's.
 //
-//   node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | clip ...]
+//   node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | again | clip ...]
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 700)))";
 const wide = { width: 1440, height: 900 };
 const [outDir, pageArg, label, ...asked] = process.argv.slice(2);
 if (!outDir || !label) {
-  console.error('usage: node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | clip ...]');
+  console.error('usage: node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | again | clip ...]');
   process.exit(2);
 }
 const page = Number(pageArg) || 1;
@@ -27,8 +27,10 @@ const hover = `const el = ${link}; const box = el.getBoundingClientRect();
 const SHOTS = {
   ready: { then: 'return true;' },
   hover: { then: hover },
-  // A plain press, the first on a figure or a table: the viewer goes there and says the link could be kept.
+  // A plain press, the first on a figure or a table: the viewer stays and says the link can be kept.
   tip: { then: `${link}.click(); return true;`, wait: 1200 },
+  // The press after that one goes there.
+  again: { then: `${link}.click(); return new Promise((done) => setTimeout(() => { ${link}.click(); done(true); }, 400));`, wait: 1200 },
   clip: { then: `${link}.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true })); return true;`, wait: 900 },
 };
 const names = asked.length ? asked : Object.keys(SHOTS);

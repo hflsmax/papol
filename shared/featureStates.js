@@ -38,7 +38,7 @@ export const LINK_CLIP_TIP = {
   key: 'papol_learn_link_clip',
   value: 'seen',
   name: 'Link clip tip',
-  description: 'The Learn Papol card that says Cmd-click (Ctrl-click off a Mac) keeps a figure or a table beside its link, shown the first time a user follows a link to one in the viewer, once the link navigation tip has been shown.',
+  description: 'The Learn Papol card that says Cmd-click (Ctrl-click off a Mac) keeps a figure or a table beside its link, shown under the link the first time a user presses a link to one in the viewer. That press shows the card and goes nowhere; every later press follows the link.',
   setLabel: 'Shown',
   unsetLabel: 'Not shown',
 };
