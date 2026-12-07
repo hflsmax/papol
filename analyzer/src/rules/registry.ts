@@ -219,7 +219,7 @@ export const FLOAT_FRAME = rule({
 });
 export const FLOAT_BAND = rule({
   id: "float.band", stage: "float",
-  summary: "A float is everything that starts between its caption and the first bound on its side — running text or a heading (bold, or a subsection's number with an italic lead run in to its paragraph) over or under the caption itself (beside it, it is text wrapped around the float), another caption, a float already sized — across the columns the caption is set across (and the caption, where it hangs into the margin), shared halfway with a caption level with it. No distance limits it: a figure can be any height, with any space inside it.",
+  summary: "A float is everything that starts between its caption and the first bound on its side — running text or a heading (bold, or a subsection's number with an italic lead run in to its paragraph) over or under the caption itself (beside it, it is text wrapped around the float), another caption, a float already sized — across the columns the caption is set across (and the caption, where it hangs into the margin), shared halfway with a caption level with it; one picture set over both such captions is parted between them there. No distance limits it: a figure can be any height, with any space inside it.",
   why: "Growing a float by what touches it cut figures short wherever their panels, or the figure and its caption, were set further apart than the limit; what a float is bounded by is the text around it.",
 });
 export const FLOAT_PIECE = rule({
@@ -254,7 +254,7 @@ export const FLOAT_FIGURE_EXTENT = rule({
 });
 export const FLOAT_TABLE_EXTENT = rule({
   id: "float.table-extent", stage: "float",
-  summary: "A table (or algorithm, or listing) is the band under its caption (failing that, what is left over it), out of text and thin rules only, and ends at a picture. Tables are sized before figures, and a figure's band ends at them.",
+  summary: "A table (or algorithm, or listing) is the band under its caption (failing that, what is left over it), out of text and thin rules only, and ends at a picture. It is as wide as its caption's columns, or as the rule nearest its caption where that reaches past them (a short caption over a table ruled across both columns). Tables are sized before figures, and a figure's band ends at them.",
   why: "Tables are captioned above themselves and are text and rules; a picture under a table is the next figure's.",
 });
 export const FLOAT_RULED = rule({

@@ -388,19 +388,22 @@ const gapBetween = (a: Rect, b: Rect) => ({
 
 // Across, a float has the columns its caption is set across, shared
 // halfway with a caption set level with it (float.band).
-function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1: number } {
+function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1: number; shared: number[] } {
   const { type } = ground;
   // The columns the caption is set across — more than a word's width into
   // one — and the caption itself, which may hang out into the margin.
   const over = type.columns.filter((c) => Math.min(c.x1, caption.x1) - Math.max(c.x0, caption.x0) > 2 * type.bodySize);
   let x0 = Math.min(caption.x0, least(over.map((c) => c.x0)));
   let x1 = Math.max(caption.x1, most(over.map((c) => c.x1)));
+  // Where it meets a caption set level with it.
+  const shared: number[] = [];
   for (const other of ground.captions) {
     if (other === own) continue;
     const r = union(other.map(rectOf));
     if (gapBetween(r, caption).ys <= 0 || gapBetween(r, caption).xs > 0) continue;
     const middle = r.x0 >= caption.x1 ? (caption.x1 + r.x0) / 2 : (r.x1 + caption.x0) / 2;
     if (r.x0 >= caption.x1) x1 = Math.min(x1, middle); else x0 = Math.max(x0, middle);
+    shared.push(middle);
   }
   // Text level with the caption, in its column, is text wrapped around the
   // float: the float is on the caption's side of it (a table set in the
@@ -410,7 +413,7 @@ function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1:
   const left = wrapped.filter((l) => l.x1 <= caption.x0 + 1), right = wrapped.filter((l) => l.x0 >= caption.x1 - 1);
   if (left.length) x0 = Math.max(x0, most(left.map((l) => l.x1)) + 1);
   if (right.length) x1 = Math.min(x1, least(right.map((l) => l.x0)) - 1);
-  return { x0, x1 };
+  return { x0, x1, shared };
 }
 
 // A float on one side of its caption (float.band): every piece that starts
@@ -419,14 +422,36 @@ function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1:
 // column. However tall, and however much space inside it. A piece that
 // starts there is the float's whole, even where it runs on past the
 // caption (a caption set beside its drawing).
-function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean): { rect: Rect; pieces: Piece[]; blank?: boolean } {
+function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean): { rect: Rect; pieces: Piece[]; blank?: boolean; parts?: number } {
   const x = acrossOf(caption, own, ground);
+  // A table's rule runs the table's whole width, and its caption may not:
+  // "Table 1  Example VSAs" is short of one column over a table ruled
+  // across both. The rule nearest the caption on the table's side, within
+  // two lines of it and reaching past the caption's columns, is how far
+  // across the table goes (float.table-extent; f33c1cb8ca page 5).
+  let over = caption;
+  if (tableOnly) {
+    const { leading } = ground.type;
+    const gap = (p: Rect) => (side === "below" ? p.y0 - caption.y1 : caption.y0 - p.y1);
+    const rule = ground.pieces.filter((p) => !taken.has(p) && !p.text && p.y1 - p.y0 < 1.5 && gapBetween(p, caption).xs > 0
+      && gap(p) >= -1 && gap(p) <= 2 * leading && (p.x0 < x.x0 - 1 || p.x1 > x.x1 + 1)
+      && p.x0 >= ground.type.text.x0 - leading && p.x1 <= ground.type.text.x1 + leading)
+      .sort((a, b) => gap(a) - gap(b))[0];
+    const between = rule && ground.bounds.some((l) => !own.includes(l) && gapBetween(rectOf(l), rule).xs > 0
+      && (side === "below" ? l.top >= caption.y1 - 1 && l.bottom <= rule.y0 + 1 : l.bottom <= caption.y0 + 1 && l.top >= rule.y1 - 1));
+    if (rule && !between) {
+      explain?.(`  ruled across ${Math.round(rule.x0)}-${Math.round(rule.x1)}`);
+      x.x0 = Math.min(x.x0, rule.x0); x.x1 = Math.max(x.x1, rule.x1);
+      // And what bounds it is whatever runs under any of that width.
+      over = { ...caption, x0: x.x0, x1: x.x1 };
+    }
+  }
   // Mostly in the band: more than half of the piece's own width.
   const inside = (r: Rect) => Math.min(r.x1, x.x1) - Math.max(r.x0, x.x0) > 0.5 * (r.x1 - r.x0) || (r.x0 >= x.x0 - 1 && r.x1 <= x.x1 + 1);
   // Text bounds a float where it runs over or under the caption itself;
   // beside it, it is text wrapped around the float.
   const bounds = [
-    ...ground.bounds.filter((l) => !own.includes(l)).map(rectOf).filter((b) => Math.min(b.x1, caption.x1) - Math.max(b.x0, caption.x0) > 0),
+    ...ground.bounds.filter((l) => !own.includes(l)).map(rectOf).filter((b) => Math.min(b.x1, over.x1) - Math.max(b.x0, over.x0) > 0),
     ...claimed.filter((b) => Math.min(b.x1, x.x1) - Math.max(b.x0, x.x0) > 0),
   ];
   // A table is text and rules: a picture after them is where the next
@@ -451,12 +476,26 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
     ? Math.max(0, most(bounds.filter((b) => b.y1 <= caption.y0 + 1).map((b) => b.y1)))
     : Math.min(ground.page.height, least(bounds.filter((b) => b.y0 >= caption.y1 - 1).map((b) => b.y0)));
   const starts = (r: Rect) => side === "above" ? r.y0 >= limit - 1 && r.y0 < caption.y1 : r.y1 <= limit + 1 && r.y0 > caption.y0;
-  const pieces = ground.pieces.filter((p) => !taken.has(p) && starts(p) && inside(p) && (!tableOnly || p.text || p.thin)
-    && !claimed.some((c) => (gapBetween(c, p).xs > 0 && gapBetween(c, p).ys > 0) || (p.x0 >= c.x0 - 1 && p.x1 <= c.x1 + 1 && p.y0 >= c.y0 - 1 && p.y1 <= c.y1 + 1)));
+  // One picture over two captions set level with each other — two plots
+  // saved as one image, "Fig. 32" under its left half and "Fig. 33" under
+  // its right — is each caption's as far as the middle between them
+  // (float.band; 818f2aef00 page 23). It is taken in part, by both.
+  // (Over both: a neighbour's picture that only reaches past the middle,
+  // short of this caption, is the neighbour's.)
+  const crosses = (p: Piece) => !p.text && !p.thin && gapBetween(p, caption).xs > 2 * ground.type.bodySize
+    && x.shared.some((m) => p.x0 < m - ground.type.leading && p.x1 > m + ground.type.leading);
+  const partOf = (p: Piece): Rect => ({ x0: Math.max(p.x0, most(x.shared.filter((m) => m <= caption.x0 + 1))), y0: p.y0, x1: Math.min(p.x1, least(x.shared.filter((m) => m >= caption.x1 - 1))), y1: p.y1 });
+  const free = (p: Rect) => !claimed.some((c) => (gapBetween(c, p).xs > 0 && gapBetween(c, p).ys > 0) || (p.x0 >= c.x0 - 1 && p.x1 <= c.x1 + 1 && p.y0 >= c.y0 - 1 && p.y1 <= c.y1 + 1));
+  const parts = tableOnly ? [] : ground.pieces.filter((p) => !taken.has(p) && starts(p) && crosses(p)).map(partOf)
+    // (Its neighbour's labels may reach a little over the middle: a part is
+    // another float's only where that float has most of it.)
+    .filter((r) => r.x1 - r.x0 > ground.type.leading && !claimed.some((c) => gapBetween(c, r).ys > 0 && gapBetween(c, r).xs > 0.5 * (r.x1 - r.x0)));
+  const pieces = ground.pieces.filter((p) => !taken.has(p) && starts(p) && inside(p) && !crosses(p) && (!tableOnly || p.text || p.thin) && free(p));
   const bounding = bounds.find((b) => Math.abs((side === "above" ? b.y1 : b.y0) - limit) < 0.5);
   const boundText = bounding && ground.bounds.find((l) => l.top === bounding.y0 && l.x0 === bounding.x0)?.text;
   explain?.(`  ${side}: across ${Math.round(x.x0)}-${Math.round(x.x1)}, bound at ${Math.round(limit)}${bounding ? ` by ${boundText ? JSON.stringify(boundText.slice(0, 40)) : show(bounding)}` : ""}, ${pieces.length} pieces`);
   for (const p of pieces) explain?.(`    ${p.text ? `text "${p.text.text.slice(0, 30)}"` : p.image ? "image" : "drawn"} ${show(p)}`);
+  for (const r of parts) explain?.(`    part ${show(r)}`);
   // A scanned page is one picture with its text laid over it: a drawing's
   // strokes are in the picture, where nothing here sees them, and only its
   // labels are pieces. The float is the whole band (float.scanned).
@@ -475,7 +514,7 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
       return { rect: union([caption, fill]), pieces, blank };
     }
   }
-  return { rect: pieces.length ? union([caption, ...pieces]) : caption, pieces };
+  return { rect: union([caption, ...pieces, ...parts]), pieces, parts: parts.length };
 }
 
 function frameAround(caption: Rect, ground: Ground, kind: string): Rect | null {
@@ -577,10 +616,10 @@ function extentOf(kind: string, paragraph: Line[], ground: Ground, claimed: Rect
     const ruled = ruledUnder(caption, paragraph, ground, claimed);
     if (ruled) return { ...ruled, fixed: true };
   }
-  const { rect, pieces, blank } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure");
+  const { rect, pieces, blank, parts } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure");
   pieces.forEach((p) => taken.add(p));
   const rule = kind === "figure" ? FLOAT_FIGURE_EXTENT.id : FLOAT_TABLE_EXTENT.id;
-  return { rect, rule: pieces.length || blank ? rule : FLOAT_CAPTION_PARAGRAPH.id, fixed: false };
+  return { rect, rule: pieces.length || blank || parts ? rule : FLOAT_CAPTION_PARAGRAPH.id, fixed: false };
 }
 
 // A float, as a box: its caption and what the caption is of, which a link

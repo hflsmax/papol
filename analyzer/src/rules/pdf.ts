@@ -4,7 +4,7 @@
 // (page.ts, readPages).
 
 import { getDocumentProxy, getResolvedPDFJS } from "unpdf";
-import { infoOf, readPage, type PdfDocument, type PdfPage } from "./page";
+import { boundDrawn, infoOf, readPage, type PdfDocument, type PdfPage } from "./page";
 import type { Doc, Page } from "./page";
 
 export type { Doc, Drawn, Page, Run } from "./page";
@@ -24,7 +24,8 @@ export async function readPdf(bytes: Uint8Array, { pages: limit }: { pages?: num
     info = await infoOf(proxy as unknown as PdfDocument);
     for (let number = 1; number <= Math.min(proxy.numPages, limit ?? Infinity); number += 1) {
       const page = await proxy.getPage(number);
-      pages.push(await readPage(page as unknown as PdfPage, number, OPS as unknown as Record<string, number>));
+      // As the browser reads it (readPages): a heavily drawn page bounded.
+      pages.push(boundDrawn(await readPage(page as unknown as PdfPage, number, OPS as unknown as Record<string, number>)));
       page.cleanup();
     }
   } finally {
