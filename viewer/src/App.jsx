@@ -3202,13 +3202,12 @@ export default function App() {
     return entries.map((entry) => ({ uuid: entry.uuid, groupUuid }));
   };
 
-  const paintSelection = async () => { await inkSelection(); };
-
-  // Dig: the selected words are painted, and the paint is picked out with
-  // its dig open beside it, ready to be written.
-  const digSelection = async () => {
+  // Paint: the selected words are painted, and where the reader can dig,
+  // the paint is picked out with its dig open beside it, ready to be
+  // written. Left empty, the box closes and only the paint is kept.
+  const paintSelection = async () => {
     const [first] = await inkSelection();
-    if (first) setSelectedInk({ ...first, dig: true });
+    if (first && pageProject) setSelectedInk({ ...first, dig: true });
   };
 
   // The boards stay from the last send, so the sheet opens with them and
@@ -5839,23 +5838,12 @@ export default function App() {
                     label: 'Paint selected text',
                     title: selectionPaint.text == null
                       ? 'Preparing selected text…'
-                      : 'Paint selected text',
+                      : pageProject ? 'Paint selected text and write about it' : 'Paint selected text',
                     icon: <ToolGlyph id="brush" />,
                     style: { color: inkColor, '--loaded': inkColor },
                     disabled: selectionPaint.text == null,
                     onSelect: paintSelection,
                   },
-                  // Where the reader can dig: paint these words and open
-                  // the paint's dig.
-                  ...(pageProject ? [{
-                    label: 'Dig selected text',
-                    title: selectionPaint.text == null
-                      ? 'Preparing selected text…'
-                      : 'Dig: paint selected text and write about it',
-                    icon: <TalkGlyph outline />,
-                    disabled: selectionPaint.text == null,
-                    onSelect: digSelection,
-                  }] : []),
                   {
                     label: 'Send selected text to a board or the Lounge',
                     title: selectionPaint.text == null

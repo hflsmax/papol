@@ -103,14 +103,64 @@ try {
   now = await seen();
   check('and brings it back on release', now.bar, JSON.stringify(now));
 
-  // Dig: the selected words are painted, and the paint's dig opens beside
-  // it, ready to be written.
-  const inkBefore = await browser.evaluate("return document.querySelectorAll('.ink-grab').length;");
-  const dig = await browser.evaluate(`
-    const button = document.querySelector('.selection-actions button[aria-label="Dig selected text"]');
+  // Paint, left empty: the selected words are painted and the paint's dig
+  // opens beside it; closed with nothing written, the paint stays and no
+  // dig is kept.
+  const paintButton = () => browser.evaluate(`
+    const button = document.querySelector('.selection-actions button[aria-label="Paint selected text"]');
     const box = button?.getBoundingClientRect();
     return box && !button.disabled ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;`);
-  check('the bar offers Dig', !!dig, JSON.stringify(dig));
+  const kept = () => browser.evaluate(`
+    return {
+      ink: document.querySelectorAll('.ink-grab').length,
+      card: !!document.querySelector('.talk-card'),
+      faces: document.querySelectorAll('.dig-margin-face').length,
+    };`);
+  const start = await kept();
+  await browser.waitFor(`(() => { const b = document.querySelector('.selection-actions button[aria-label="Paint selected text"]'); return b && !b.disabled; })()`,
+    { timeout: 10_000, what: 'Paint, ready' });
+  check('the bar has no second button to dig with', await browser.evaluate(`return !document.querySelector('.selection-actions button[aria-label="Dig selected text"]');`));
+  const first = await paintButton();
+  if (shots) await shoot('paint-button', first, 'about to press Paint');
+  await mouse('mouseMoved', first, 0);
+  await mouse('mousePressed', first);
+  await mouse('mouseReleased', first, 0);
+  await browser.waitFor("document.querySelector('.talk-card')", { timeout: 10_000, what: 'the dig of the new paint' }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 400));
+  let then = await kept();
+  check('Paint opens the dig of the new paint', then.card && then.ink > start.ink, JSON.stringify({ start, then }));
+  await shoot('painted', first, 'pressed Paint');
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await new Promise((r) => setTimeout(r, 400));
+  const closed = await kept();
+  check('Escape with nothing written closes the box', !closed.card, JSON.stringify(closed));
+  check('the paint stays', closed.ink === then.ink, JSON.stringify({ then, closed }));
+  check('and no dig is kept for it', closed.faces === start.faces, JSON.stringify({ start, closed }));
+  await shoot('painted-closed', first, 'pressed Escape');
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+
+  // Paint, written: other words, further down the page.
+  await browser.evaluate(`[...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')]
+    .find((s) => s.textContent.includes('dispensing'))?.scrollIntoView({ block: 'center' }); return true;`);
+  await new Promise((r) => setTimeout(r, 400));
+  const lower = await browser.evaluate(`
+    const spans = [...document.querySelectorAll('.pdf-page[data-page="1"] .textLayer span')];
+    const span = spans.find((s) => s.textContent.includes('dispensing'))?.getBoundingClientRect();
+    return span ? { from: { x: span.left + 4, y: span.top + span.height / 2 }, to: { x: span.left + Math.min(span.width - 4, 200), y: span.top + span.height / 2 } } : null;`);
+  check('there are other words to paint', !!lower);
+  await mouse('mouseMoved', lower.from, 0);
+  await mouse('mousePressed', lower.from);
+  for (let step = 1; step <= 6; step += 1) {
+    await mouse('mouseMoved', { x: lower.from.x + (lower.to.x - lower.from.x) * (step / 6), y: lower.from.y });
+  }
+  await mouse('mouseReleased', lower.to, 0);
+  await browser.waitFor(`(() => { const b = document.querySelector('.selection-actions button[aria-label="Paint selected text"]'); return b && !b.disabled; })()`,
+    { timeout: 10_000, what: 'Paint, ready again' });
+  const inkBefore = await browser.evaluate("return document.querySelectorAll('.ink-grab').length;");
+  const dig = await paintButton();
+  check('the bar offers Paint', !!dig, JSON.stringify(dig));
   if (dig) {
     await mouse('mouseMoved', dig, 0);
     await mouse('mousePressed', dig);
@@ -129,7 +179,7 @@ try {
     check('picks the paint out, with its bar', dug.bar, JSON.stringify(dug));
     check('opens its dig, ready to be written', dug.writing, JSON.stringify(dug));
     check('and the selection is put away', !dug.selected && !dug.selectionBar, JSON.stringify(dug));
-    await shoot('dug', dig, 'pressed Dig');
+    await shoot('dug', dig, 'pressed Paint');
 
     // Written, the dig stays where it was written.
     const cardAt = () => browser.evaluate(`
