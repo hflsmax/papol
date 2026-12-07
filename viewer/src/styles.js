@@ -2502,8 +2502,10 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   .cite-occurrence { animation: none; }
 }
 
-/* Back from a followed link: one ripple from the spot the link was pressed
-   at, two rings going out and fading, so the eye finds the line it left. */
+/* Back from a followed link: a ripple run backwards, two wide rings closing
+   in on the spot the link was pressed at, so the eye is led to the line it
+   left. Wide enough to be caught from anywhere on the page, and darkest as
+   it arrives. */
 .link-ripple {
   position: absolute;
   width: 0;
@@ -2515,24 +2517,24 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .link-ripple::after {
   content: '';
   position: absolute;
-  left: -60px;
-  top: -60px;
-  width: 120px;
-  height: 120px;
+  left: -130px;
+  top: -130px;
+  width: 260px;
+  height: 260px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2.5px solid var(--accent);
-  background: rgba(var(--accent-rgb), 0.24);
+  /* Drawn thick, since the line thins as the ring closes. */
+  border: 5px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
   opacity: 0;
-  transform: scale(0.15);
-  animation: link-ripple-ring 2.3s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
+  animation: link-ripple-ring 2.3s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
 }
 .link-ripple::after { animation-delay: 0.65s; }
 @keyframes link-ripple-ring {
-  0% { opacity: 1; transform: scale(0.15); }
-  /* Dark for most of the way out, and gone only at the end. */
-  55% { opacity: 0.75; }
-  100% { opacity: 0; transform: scale(1); }
+  0% { opacity: 0; transform: scale(1); }
+  12% { opacity: 0.8; }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.1); }
 }
 /* The span's own clock: it ends when both rings have, and the page takes
    the ripple away then. */
@@ -2543,7 +2545,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 @media (prefers-reduced-motion: reduce) {
   .link-ripple { animation-duration: 3s !important; }
   .link-ripple::before {
-    transform: scale(0.6);
+    transform: scale(0.28);
     animation: link-ripple-still 3s ease-out 1 both;
     animation-duration: 3s !important;
   }
