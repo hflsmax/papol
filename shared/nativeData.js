@@ -296,8 +296,8 @@ export async function nativeBlobBytes(sha256) {
 // that one content-addressed file directly, instead of making the reader wait
 // for an account-wide synchronization to walk every pending row and blob.
 // A board file — a YouTube picture the Cloudflare Worker put in the
-// bucket — comes the same way, as `kind: 'board_file'`.
-export async function ensureNativeBlob(sha256, onProgress, { kind = 'paper' } = {}) {
+// bucket — comes the same way, by its digest.
+export async function ensureNativeBlob(sha256, onProgress) {
   const token = currentCredential();
   if (!nativeDataActive() || !token) {
     throw new Error('Downloading this PDF requires a signed-in account');
@@ -308,7 +308,7 @@ export async function ensureNativeBlob(sha256, onProgress, { kind = 'paper' } = 
   });
   try {
     await invoke('blob_ensure', {
-      backendUrl: nativeBackendUrl(), token, sha256, kind,
+      backendUrl: nativeBackendUrl(), token, sha256,
     });
   } finally {
     stop();

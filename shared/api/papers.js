@@ -35,9 +35,7 @@ export function paperHref(paper) {
 // to a reader who is signed in or who holds a share link to the paper,
 // so every request for it carries `fileHeaders()`.
 export function pdfHref(paper) {
-  const named = paper.file_url;
-  if (named) return named.startsWith('/') ? backendPath(named) : named;
-  return backendPath(`/uploads/${paper.file_path}`);
+  return backendPath(paper.file_url || `/uploads/${paper.file_path}`);
 }
 
 // The share link this window is reading by, when it is: the one way to a
@@ -94,7 +92,7 @@ export function mayDownloadPdf(paper) {
 }
 
 // What the service says about leaving with a paper's file, to this
-// reader: `{ can_download, uploaded_by_me, file_url }`, or null when it
+// reader: `{ can_download, uploaded_by_me }`, or null when it
 // cannot be asked.
 export async function downloadSay(sha256) {
   if (inOfflineMode()) return null;
@@ -112,7 +110,7 @@ export async function downloadSay(sha256) {
 export async function keptOcr(sha256) {
   const asked = await withAbortTimeout((signal) => request(`/papers/${paperName(sha256)}/ocr`, { signal }), 8000);
   if (asked?.status !== 'ready') return null;
-  const response = await runtimeFetch(asked.url.startsWith('/') ? backendPath(asked.url) : asked.url, { headers: fileHeaders() });
+  const response = await runtimeFetch(backendPath(asked.url), { headers: fileHeaders() });
   if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
   return response.json();
 }
@@ -366,9 +364,6 @@ export async function getPaper(name) {
       // The replica's own word on the request stands: a paper uploaded
       // here a moment ago may not have reached the service.
       paper.uploaded_by_me = Boolean(say?.uploaded_by_me);
-      // Where the file is on the service, when it may be left with, for a
-      // reader who has no copy of it on this Mac.
-      if (say?.file_url) paper.file_url = say.file_url;
       // Keyed by the paper's own digest, which is what reads it back.
       setPaperCopyUuid(paper.sha256, paper.copy_uuid);
       return paper;

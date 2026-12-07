@@ -17,7 +17,7 @@ const queriesNamed = (name) => native.argsOf('data_query').filter(({ queryName }
 // and a replica read asks it alongside.
 // So is whose upload it is, which decides who may leave with its file
 // (`said`: what the service answers, or a function of nothing giving it).
-const ORDINARY = { json: { can_download: true, uploaded_by_me: false, file_url: null } };
+const ORDINARY = { json: { can_download: true, uploaded_by_me: false } };
 const linkOut = (json = null, said = ORDINARY) => {
   native.route(`GET /api/papers/${PAPER.slice(0, 32)}/sharable`, { json });
   native.route(`GET /api/papers/${PAPER.slice(0, 32)}/download`, typeof said === 'function' ? () => said() : said);
@@ -228,11 +228,11 @@ test('a replica paper anyone may download is offered without the service saying 
 });
 
 test('a replica paper whose file was withheld is offered to nobody, its uploader included', async () => {
-  let said = { json: { can_download: false, uploaded_by_me: false, file_url: null } };
+  let said = { json: { can_download: false, uploaded_by_me: false } };
   linkOut(null, () => said);
   native.query('paper', { sha256: PAPER, copy_uuid: COPY, can_download: 0 });
   assert.equal(mayDownloadPdf(await getPaper(PAPER)), false);
-  said = { json: { can_download: false, uploaded_by_me: true, file_url: null } };
+  said = { json: { can_download: false, uploaded_by_me: true } };
   const mine = await getPaper(PAPER);
   assert.deepEqual([mine.can_download, mine.uploaded_by_me, mayDownloadPdf(mine)], [false, true, false]);
   said = UNREACHED;

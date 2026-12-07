@@ -270,7 +270,7 @@ const thumbnailName = (kind, id) => `${kind}-${id || 'video'}.jpg`;
 // the Mac fetched put in as it is.
 async function nativePicture(kind, preview) {
   const sha256 = preview.sha256
-    ? (await ensureNativeBlob(preview.sha256, undefined, { kind: 'board_file' }), preview.sha256)
+    ? (await ensureNativeBlob(preview.sha256), preview.sha256)
     : (await nativeBlobImport(preview.image)).sha256;
   return { sha256, values: { sha256, original_filename: thumbnailName(kind, preview.id), mime_type: 'image/jpeg' } };
 }
@@ -431,7 +431,7 @@ export async function boardFileBlob(item) {
     if (!item.sha256) throw new Error('Board image is not available in the local replica');
     return nativeBlobUrl(item.sha256, item.mime_type);
   }
-  const response = await runtimeFetch(item.file_url.startsWith('/') ? backendPath(item.file_url) : item.file_url);
+  const response = await runtimeFetch(backendPath(item.file_url));
   if (!response.ok) await handleResponse(response);
   return URL.createObjectURL(await response.blob());
 }

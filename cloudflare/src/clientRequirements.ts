@@ -73,15 +73,11 @@ export function verdict(request: Request): string {
   return announced === schemaVersion() ? SUPPORTED : INCOMPATIBLE;
 }
 
-// What the server asks of its clients, as the app is told it. `files_url`
-// is null and stays so: the bucket has no address of its own, and a
-// desktop build that reads the field asks the Worker for each file
-// instead (src/sync/blobs.ts).
-export function requirements(env?: Env) {
-  return {
-    schema_version: schemaVersion(), download_url: DOWNLOAD_URL, minimum_desktop_version: MINIMUM_DESKTOP_VERSION,
-    files_url: null,
-  };
+// What the server asks of its clients, as the app is told it. An older
+// desktop build looks here for the bucket's address, finds none, and asks
+// the Worker for each file instead (src/sync/blobs.ts).
+export function requirements() {
+  return { schema_version: schemaVersion(), download_url: DOWNLOAD_URL, minimum_desktop_version: MINIMUM_DESKTOP_VERSION };
 }
 
 // The body of a 426: what was refused, and where to go.

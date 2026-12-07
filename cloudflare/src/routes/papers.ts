@@ -15,7 +15,7 @@ import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
 import { keptPaper, openSharable, paperReading, viewerPaper } from "../papers/sharables";
 import { FIELD_VISIBILITY, NEW_COPY_VISIBILITY } from "../papers/visibility";
-import { paperFileUrl, paperKey, served, UPLOADS } from "../files";
+import { paperKey, served, UPLOADS } from "../files";
 import { writeDig, writePaper, writeSynced } from "../sync/write";
 import * as validate from "../validate";
 
@@ -308,16 +308,13 @@ export function paperRoutes(router: Router) {
   });
 
   // What the paper says about leaving with its file, to whoever asks:
-  // `{ can_download, uploaded_by_me, file_url }`. The paper itself says
+  // `{ can_download, uploaded_by_me }`. The paper itself says
   // the same (paperDetail); this is for a paper read from a replica, which
   // holds the first and cannot know the second, since who uploaded a
   // paper never leaves the service.
   router.on("GET", "/api/papers/:name/download", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
-    // With where the file is, when it may be left with: a paper read from
-    // a replica came with no address of its own.
-    const say = downloadSay(paper, await optionalUser(request, env));
-    return json({ ...say, file_url: say.can_download ? paperFileUrl(paper.file_path) : null });
+    return json(downloadSay(paper, await optionalUser(request, env)));
   });
 
   // A paper's reading aids: word glosses and context cards, written once

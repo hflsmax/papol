@@ -63,7 +63,7 @@ router.on("GET", "/boards/:uuid", ({ request, env, url }) => env.ASSETS.fetch(ne
 // build that can no longer sign in, and they still need to be told. It
 // also says where the files are, which the desktop reads before it
 // fetches any.
-router.on("GET", "/api/client-requirements", ({ request, env }) => json({ ...requirements(env), verdict: verdict(request) }));
+router.on("GET", "/api/client-requirements", ({ request, env }) => json({ ...requirements(), verdict: verdict(request) }));
 
 authRoutes(router);
 accountRoutes(router);

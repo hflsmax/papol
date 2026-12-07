@@ -11,7 +11,7 @@ const OLDER = String(schemaVersion() - 1);
 async function ask(headers: Record<string, string> = {}) {
   const response = await SELF.fetch("https://papol.test/api/client-requirements", { headers });
   expect(response.status).toBe(200);
-  return response.json<{ verdict: string; schema_version: number; download_url: string; minimum_desktop_version: string; files_url: string | null }>();
+  return response.json<{ verdict: string; schema_version: number; download_url: string; minimum_desktop_version: string }>();
 }
 
 describe("client requirements", () => {
@@ -61,7 +61,7 @@ describe("client requirements", () => {
   });
 
   it("names no address for the files: the bucket has none, and a desktop build asks the Worker for each", async () => {
-    expect((await ask()).files_url).toBeNull();
+    expect(await ask()).not.toHaveProperty("files_url");
   });
 
   it("treats a header nobody can read as another build's", async () => {

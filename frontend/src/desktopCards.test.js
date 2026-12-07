@@ -25,8 +25,7 @@ function youtubeAnswers() {
     asked += 1;
     return { json: { id: 'dQw4w9WgXcQ', title: 'Never Gonna', sha256: JPEG_SHA256 } };
   });
-  native.on('blob_ensure', ({ sha256, kind }) => {
-    assert.equal(kind, 'board_file');
+  native.on('blob_ensure', ({ sha256 }) => {
     assert.equal(native.importBlob(JPEG, 'image/jpeg').sha256, sha256);
     return null;
   });

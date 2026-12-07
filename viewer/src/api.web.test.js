@@ -62,7 +62,6 @@ test('writing an annotation names it the same way', async () => {
 test('the PDF is read from the address the service gives, else from the upload route, and asked for as its reader', async () => {
   const { pdfHref, pdfLoadInput } = await import('./api.js');
   assert.equal(pdfHref({ file_path: `${PAPER}.pdf` }), `/uploads/${PAPER}.pdf`);
-  assert.equal(pdfHref({ file_path: `${PAPER}.pdf`, file_url: `https://files.test/uploads/${PAPER}.pdf` }), `https://files.test/uploads/${PAPER}.pdf`);
   assert.equal(pdfHref({}), null);
   assert.equal(pdfHref({ file_path: `${PAPER}.pdf`, file_url: `/uploads/${PAPER}.pdf` }), `/uploads/${PAPER}.pdf`);
   // The address alone fetches nothing: the request says who is asking. Nobody is signed in here.

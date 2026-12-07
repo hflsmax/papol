@@ -149,9 +149,8 @@ export function getViewerPaperInfo(hash, share) {
 // to a reader who is signed in or reading by a share link, so it is
 // asked for with `fileHeaders()` (shared/api/papers.js).
 export function pdfHref(paper) {
-  if (paper?.file_url) return paper.file_url.startsWith('/') ? backendPath(paper.file_url) : paper.file_url;
-  if (!paper?.file_path) return null;
-  return backendPath(`/uploads/${paper.file_path}`);
+  if (paper?.file_url) return backendPath(paper.file_url);
+  return paper?.file_path ? backendPath(`/uploads/${paper.file_path}`) : null;
 }
 
 // The user's nook paper for these exact bytes, or null. Only the local

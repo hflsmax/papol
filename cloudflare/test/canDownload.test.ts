@@ -39,9 +39,9 @@ describe("a PDF its uploader asked not to be downloaded", () => {
     expect(theirs).toMatchObject({ can_download: false, uploaded_by_me: false });
     expect(await ok("GET", `/api/viewer/${digest}`, { headers: grace.headers })).toMatchObject({ can_download: false });
     expect(await ok("GET", `/api/viewer/${digest}`, { headers: ada.headers })).toMatchObject({ can_download: false, uploaded_by_me: true });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false, file_url: null });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true, file_url: null });
-    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false, file_url: null });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true });
+    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false });
     // A link opens it for anyone, and offers nobody the file.
     expect((await ok("GET", `/api/viewer/${digest}/lean`)).paper).toMatchObject({ can_download: false });
 
