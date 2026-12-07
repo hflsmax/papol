@@ -2530,12 +2530,13 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   border: 5px solid var(--accent);
   background: rgba(var(--accent-rgb), 0.2);
   opacity: 0;
-  animation: link-ripple-ring 1.5s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
+  animation: link-ripple-ring 1.5s cubic-bezier(0.2, 0.55, 0.35, 1) 1 both;
 }
+/* There at its widest from the first frame and already closing: a ring that
+   faded in while it had barely begun to move read as one growing first. */
 @keyframes link-ripple-ring {
-  0% { opacity: 0; transform: scale(1); }
-  12% { opacity: 0.8; }
-  82% { opacity: 1; }
+  0% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; }
   100% { opacity: 0; transform: scale(0.1); }
 }
 /* The span's own clock: it ends when the ring has, and the page takes
