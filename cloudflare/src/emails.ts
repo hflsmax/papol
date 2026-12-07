@@ -41,6 +41,8 @@ const EVERY: readonly Frequency[] = ["now", "daily", "weekly", "never"];
 
 const CHOSEN = {
   friend_request: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new friend requests on Papol` },
+  // A project's keeper invites the reader to join (routes/projects.ts).
+  project_invitation: { choices: EVERY, preset: "now", admins: false, many: (count) => `${count} new project invitations on Papol` },
   // What friends did in the Lounge since the last (jobs/lounge.ts). Made
   // on a schedule, not by something happening: there is no "now".
   lounge_activity: { choices: ["daily", "weekly", "never"], preset: "daily", admins: false },

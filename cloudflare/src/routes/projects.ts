@@ -3,8 +3,9 @@
 // A project holds papers, not copies, and its members, one of whom keeps
 // it. Every signed-in user can see that a project exists, what it is
 // called and who is in it, keepers marked, so they know whom to ask; only
-// members can open it, and joining is by invitation alone. Joining is
-// trust: a member sees every member's copy of the project's papers, on
+// members can open it, and joining is by invitation alone: a keeper
+// invites someone by name, who answers in their inbox, or hands out the
+// project's link. Nobody is put into a project. Joining is trust: a member sees every member's copy of the project's papers, on
 // whatever shelf, with what each copy lets be seen.
 
 import limits from "../../../config/app_limits.json";
@@ -12,6 +13,8 @@ import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { uploadUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
+import { queueEmail, siteUrl } from "../jobs/notifications";
+import { wake } from "../jobs/queue";
 import { annotationOut } from "../papers/detail";
 import { membersCopies } from "../papers/list";
 import { isShareCode, newShareCode } from "../papers/sharables";
@@ -164,6 +167,63 @@ function askGone(env: Env, project: Project, askerUuid: string): D1PreparedState
   return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_ask' AND actor_uuid = ? AND link = ?", askerUuid, `/project/${project.uuid}`);
 }
 
+// Those a keeper invited who have not joined, longest invited first. One
+// who answered Not now is still listed: the keeper is never told.
+async function invitationsOf(env: Env, project: Project) {
+  const rows = await all<Row>(env.DB,
+    `SELECT i.created_at AS invited_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
+     FROM project_invitations i JOIN users u ON u.uuid = i.user_uuid AND u.deleted_at IS NULL
+     WHERE i.project_uuid = ? AND i.withdrawn_at IS NULL ORDER BY i.created_at, i.uuid`, project.uuid);
+  return rows.map((r) => ({ user: userPublic(r), invited_at: r.invited_at }));
+}
+
+// The invitation that waits for this user's answer, if one does, and who
+// sent it.
+async function invitedTo(env: Env, project: Project, user: User) {
+  const row = await one<Row>(env.DB,
+    `SELECT i.created_at AS invited_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
+     FROM project_invitations i JOIN users u ON u.uuid = i.invited_by
+     WHERE i.project_uuid = ? AND i.user_uuid = ? AND i.declined_at IS NULL AND i.withdrawn_at IS NULL`, project.uuid, user.uuid);
+  return row ? { by: userPublic(row), at: row.invited_at } : null;
+}
+
+// The invitations that wait for a user's answer, newest first: what
+// their nook shows them, each with the project as anyone signed in sees it.
+export async function invitationsFor(env: Env, me: User) {
+  const rows = await all<Project & Row>(env.DB,
+    `SELECT p.*, i.created_at AS invited_at, u.uuid AS by_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
+     FROM project_invitations i JOIN projects p ON p.uuid = i.project_uuid AND p.deleted_at IS NULL JOIN users u ON u.uuid = i.invited_by
+     WHERE i.user_uuid = ? AND i.declined_at IS NULL AND i.withdrawn_at IS NULL ORDER BY i.created_at DESC, i.uuid`, me.uuid);
+  const members = await membersOf(env, rows.map((p) => p.uuid));
+  return rows.map((p) => ({
+    project: summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me),
+    invited_by: userPublic({ ...p, uuid: p.by_uuid }), invited_at: p.invited_at,
+  }));
+}
+
+// An invitation's own line in the invited one's inbox, taken out once it
+// no longer waits for them there.
+function invitationGone(env: Env, project: Project, userUuid: string): D1PreparedStatement {
+  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ? AND link = ?", userUuid, `/project/${project.uuid}`);
+}
+
+// Someone becoming a member, however they came: what they asked and what
+// they were asked are both spent, so having left they may ask, or be
+// invited, again. Joining late is seeing the whole history, none of it as
+// news.
+function joining(env: Env, project: Project, userUuid: string, at: string): D1PreparedStatement[] {
+  return [
+    statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at)
+      SELECT ?, ?, ?, 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ? AND user_uuid = ?)`,
+    newUuid(), project.uuid, userUuid, at, at, project.uuid, userUuid),
+    statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, userUuid),
+    askGone(env, project, userUuid),
+    statement(env.DB, "DELETE FROM project_invitations WHERE project_uuid = ? AND user_uuid = ?", project.uuid, userUuid),
+    invitationGone(env, project, userUuid),
+    touched(env, project),
+  ];
+}
+
 // The whole project, as a member sees it.
 // What a board's newest card says, in a line: an excerpt its words, a
 // comment its text, anything else the name it came with.
@@ -238,7 +298,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
-    ...(member.is_keeper ? { asks: await asksOf(env, project) } : {}),
+    ...(member.is_keeper ? { asks: await asksOf(env, project), invitations: await invitationsOf(env, project) } : {}),
     boards: boards.map((b) => ({
       uuid: b.uuid, name: b.name, description: b.description,
       owner: b.owner_uuid ? userPublic({ ...b, uuid: b.owner_uuid }) : null,
@@ -505,12 +565,14 @@ export function projectRoutes(router: Router) {
       : null;
     // The projects I have asked to join: asking is once, so the button says so.
     const asked = new Set((await all<{ project_uuid: string }>(env.DB, "SELECT project_uuid FROM project_asks WHERE user_uuid = ?", me.uuid)).map((r) => r.project_uuid));
+    // And the ones a keeper invited me to, which wait for my answer.
+    const invited = new Set((await all<{ project_uuid: string }>(env.DB, "SELECT project_uuid FROM project_invitations WHERE user_uuid = ? AND declined_at IS NULL AND withdrawn_at IS NULL", me.uuid)).map((r) => r.project_uuid));
     const out = projects.map((project) => {
       const summary = summaryOut(project, members.filter((m) => m.project_uuid === project.uuid), me);
       return {
         ...summary,
         new_count: summary.is_member ? counts.get(project.uuid) ?? 0 : 0,
-        ...(summary.is_member ? {} : { asked: asked.has(project.uuid) }),
+        ...(summary.is_member ? {} : { asked: asked.has(project.uuid), invited: invited.has(project.uuid) }),
         ...(holding && summary.is_member ? { has_paper: holding.has(project.uuid) } : {}),
       };
     });
@@ -536,9 +598,10 @@ export function projectRoutes(router: Router) {
       one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", params.uuid, me.uuid),
     ]);
     if (!member) {
-      // Its door: the summary, and whether I have asked to be let in.
+      // Its door: the summary, whether I have asked to be let in, and
+      // whether its keeper invited me.
       const asked = await one(env.DB, "SELECT 1 FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid);
-      return json({ ...summaryOut(project, await membersOf(env, [project.uuid]), me), asked: Boolean(asked) });
+      return json({ ...summaryOut(project, await membersOf(env, [project.uuid]), me), asked: Boolean(asked), invitation: await invitedTo(env, project, me) });
     }
     return json(await projectOut(env, project, me, member));
   });
@@ -630,17 +693,15 @@ export function projectRoutes(router: Router) {
     if (!project) refuse(404, "This invitation is no longer open");
     let member = await one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid);
     if (!member) {
-      // Joining late is seeing the whole history, none of it as news.
-      const at = now();
-      member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 0, shows_private_shelf: 0, joined_at: at, seen_at: at };
-      await batch(env.DB, [insert(env.DB, "project_members", member), statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid), touched(env, project)]);
+      await batch(env.DB, joining(env, project, me.uuid, now()));
+      member = await membership(env, project, me);
     }
     return json(await projectOut(env, project, me, member));
   });
 
   // -------------------------------------------------------------- members
 
-  // People a keeper can add: anyone in Papol not yet in the project whose
+  // People a keeper can invite: anyone in Papol not yet in the project or invited to it whose
   // name has the words asked for in it, or whose address is the one asked
   // for. An address nobody chose to show is matched whole, never in part.
   router.on("GET", "/api/projects/:uuid/people", async ({ request, env, params, url }) => {
@@ -654,15 +715,20 @@ export function projectRoutes(router: Router) {
       `SELECT u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public FROM users u
        WHERE u.deleted_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = ? AND m.user_uuid = u.uuid)
+         AND NOT EXISTS (SELECT 1 FROM project_invitations i WHERE i.project_uuid = ? AND i.user_uuid = u.uuid AND i.withdrawn_at IS NULL)
          AND (lower(u.display_name) LIKE ? ESCAPE '\\' OR lower(u.email) = ? OR (u.email_public = 1 AND lower(u.email) LIKE ? ESCAPE '\\'))
        ORDER BY lower(u.email) = ? DESC, lower(u.display_name), u.uuid LIMIT 8`,
-      project.uuid, like, asked, like, asked);
+      project.uuid, project.uuid, like, asked, like, asked);
     return json(people.map(userPublic));
   });
 
-  // A keeper adding someone already in Papol: they are a member at once,
-  // as if they had followed the link, and their inbox says who added them.
-  router.on("POST", "/api/projects/:uuid/members", async ({ request, env, params }) => {
+  // A keeper inviting someone already in Papol. Nobody is put into a
+  // project: the invitation is a line in their inbox and an email, as
+  // often as they chose (src/emails.ts), and it is theirs to answer.
+  // Inviting someone who asked to join is letting them in, as Accept is.
+  // Inviting twice says nothing new, nor does inviting again someone who
+  // answered Not now.
+  const invite: Parameters<Router["on"]>[2] = async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
     const mine = await keeping(env, project, me);
@@ -672,23 +738,93 @@ export function projectRoutes(router: Router) {
     check.done();
     const user = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", userUuid);
     if (!user) refuse(404, "User not found");
-    const already = await one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid);
-    if (!already) {
-      const at = now();
+    const [already, ask, invitation] = await Promise.all([
+      one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid),
+      one<Row>(env.DB, "SELECT uuid FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid),
+      one<Row>(env.DB, "SELECT uuid, withdrawn_at FROM project_invitations WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid),
+    ]);
+    const at = now();
+    if (already) {
+      // In already: nothing to ask.
+    } else if (ask) {
       await batch(env.DB, [
-        insert(env.DB, "project_members", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, is_keeper: 0, shows_private_shelf: 0, joined_at: at, seen_at: at }),
-        // An ask that was answered is spent: having left, they may ask again.
-        statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, user.uuid),
-        insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: user.uuid, content: `${me.display_name} added you to ${project.name}.`, read: 0, created_at: at }),
-        touched(env, project),
+        ...joining(env, project, user.uuid, at),
+        insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: user.uuid, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
       ]);
+    } else if (invitation) {
+      if (invitation.withdrawn_at) await statement(env.DB, "UPDATE project_invitations SET withdrawn_at = NULL WHERE uuid = ?", invitation.uuid).run();
+    } else {
+      const site = (await siteUrl(env)).replace(/\/$/, "");
+      const line = newUuid();
+      const mail = queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
+        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to join the project ${project.name} on Papol.`,
+          ...(project.description ? ["", project.description] : []), "",
+          `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
+      await batch(env.DB, [
+        insert(env.DB, "project_invitations", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, invited_by: me.uuid, created_at: at, declined_at: null, withdrawn_at: null }),
+        insert(env.DB, "notifications", { uuid: line, user_uuid: user.uuid, content: `${me.display_name} invites you to join ${project.name}.`, read: 0, created_at: at, kind: "project_invitation", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+        ...(mail ? [mail.statement] : []),
+      ]);
+      if (mail) await wake(env, mail.wake);
     }
     return json(await projectOut(env, project, me, mine));
+  };
+  router.on("POST", "/api/projects/:uuid/invitations", invite);
+  // What adding a member was, for a window opened before invitations: it
+  // invites too.
+  router.on("POST", "/api/projects/:uuid/members", invite);
+
+  // A keeper taking an invitation back. One still waiting is gone, and
+  // its line leaves the invited one's inbox; one answered Not now is kept,
+  // unshown, so that inviting again is not a second invitation.
+  router.on("DELETE", "/api/projects/:uuid/invitations/:user", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const project = await liveProject(env, params.uuid);
+    const mine = await keeping(env, project, me);
+    const invitation = await one<Row>(env.DB, "SELECT uuid, declined_at FROM project_invitations WHERE project_uuid = ? AND user_uuid = ? AND withdrawn_at IS NULL", project.uuid, params.user);
+    if (!invitation) refuse(404, "They are not invited");
+    await batch(env.DB, [
+      invitation!.declined_at
+        ? statement(env.DB, "UPDATE project_invitations SET withdrawn_at = ? WHERE uuid = ?", now(), invitation!.uuid)
+        : statement(env.DB, "DELETE FROM project_invitations WHERE uuid = ?", invitation!.uuid),
+      invitationGone(env, project, params.user),
+    ]);
+    return json(await projectOut(env, project, me, mine));
+  });
+
+  // The invited one's answer. Accept makes them a member at once and the
+  // keeper's inbox says so; having said Not now, they can still accept
+  // while the invitation stands.
+  router.on("POST", "/api/projects/:uuid/invitation/accept", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const project = await liveProject(env, params.uuid);
+    const invitation = await one<Row>(env.DB, "SELECT uuid FROM project_invitations WHERE project_uuid = ? AND user_uuid = ? AND withdrawn_at IS NULL", project.uuid, me.uuid);
+    if (!invitation) refuse(404, "You are not invited to this project");
+    const at = now();
+    const keepers = await all<{ user_uuid: string }>(env.DB, "SELECT user_uuid FROM project_members WHERE project_uuid = ? AND is_keeper = 1", project.uuid);
+    await batch(env.DB, [
+      ...joining(env, project, me.uuid, at),
+      ...keepers.map((k) => insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: k.user_uuid, content: `${me.display_name} joined ${project.name}.`, read: 0, created_at: at, kind: "project_joined", actor_uuid: me.uuid, link: `/project/${project.uuid}` })),
+    ]);
+    return json(await projectOut(env, project, me, await membership(env, project, me)));
+  });
+
+  // Not now. Nothing is said to the keeper, then or ever.
+  router.on("POST", "/api/projects/:uuid/invitation/decline", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const project = await liveProject(env, params.uuid);
+    const invitation = await one<Row>(env.DB, "SELECT uuid FROM project_invitations WHERE project_uuid = ? AND user_uuid = ? AND declined_at IS NULL AND withdrawn_at IS NULL", project.uuid, me.uuid);
+    if (!invitation) refuse(404, "You are not invited to this project");
+    await batch(env.DB, [
+      statement(env.DB, "UPDATE project_invitations SET declined_at = ? WHERE uuid = ?", now(), invitation!.uuid),
+      invitationGone(env, project, me.uuid),
+    ]);
+    return json({ declined: true });
   });
 
   // A keeper answering someone who asked to join. Accept lets them in at
   // once and their inbox says so. Not now is quiet: the asker is never
-  // told, and the keeper can still add them by name.
+  // told, and the keeper can still invite them by name.
   router.on("POST", "/api/projects/:uuid/asks/:user/accept", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
@@ -699,13 +835,8 @@ export function projectRoutes(router: Router) {
     if (!ask) refuse(404, "They have not asked to join");
     const at = now();
     await batch(env.DB, [
-      statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at)
-        SELECT ?, ?, ?, 0, ?, ? WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ? AND user_uuid = ?)`,
-      newUuid(), project.uuid, params.user, at, at, project.uuid, params.user),
-      statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, params.user),
-      askGone(env, project, params.user),
+      ...joining(env, project, params.user, at),
       insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: params.user, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
-      touched(env, project),
     ]);
     return json(await projectOut(env, project, me, mine));
   });

@@ -10,7 +10,7 @@ import { keep, kept } from '../lastMember';
 import { inboxWhen, inboxWhenFull } from '../inboxWhen';
 import { appPath } from '../base';
 import { friendActs, relationTo, useFriends } from '../friendsStore';
-import { acceptAsk, declineAsk } from '../../../shared/api/projects.js';
+import { acceptAsk, acceptProjectInvitation, declineAsk, declineProjectInvitation } from '../../../shared/api/projects.js';
 
 // The project an ask to join is about: its line leads there.
 const askedProject = (n) => n.link.split('/').pop();
@@ -65,6 +65,7 @@ export default function InboxPage({ onUnread }) {
   // An ask to join a project the member keeps is answered here too. The
   // server takes an answered ask's line out; here it says what was done
   // until the list is read again.
+  // An invitation to a project is answered the same way, by the invited.
   const answerAsk = async (n, act, answered) => {
     if (answering) return;
     setAnswering(n.uuid);
@@ -176,6 +177,17 @@ export default function InboxPage({ onUnread }) {
                   </span>
                 ) : <span className="notification-answered" role="status">{n.answered}</span>}
                 <a className="notification-link" href={appPath(`/u/${n.actor.uuid}`)}>Their nook</a>
+                <a className="notification-link" href={appPath(n.link)}>The project</a>
+                {askError?.uuid === n.uuid && <span className="notification-error" role="alert">{askError.message}</span>}
+              </span>
+            ) : n.kind === 'project_invitation' && (n.waiting || n.answered) ? (
+              <span className="notification-acts">
+                {n.waiting ? (
+                  <span className="friend-button">
+                    <button type="button" className="primary friend-accept" disabled={answering === n.uuid} onClick={() => answerAsk(n, acceptProjectInvitation, 'You’re in the project now.')}>Accept</button>
+                    <button type="button" className="friend-not-now" disabled={answering === n.uuid} onClick={() => answerAsk(n, declineProjectInvitation, 'Not joined for now.')}>Not now</button>
+                  </span>
+                ) : <span className="notification-answered" role="status">{n.answered}</span>}
                 <a className="notification-link" href={appPath(n.link)}>The project</a>
                 {askError?.uuid === n.uuid && <span className="notification-error" role="alert">{askError.message}</span>}
               </span>

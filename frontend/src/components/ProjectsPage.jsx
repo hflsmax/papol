@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
-import { createProject, listProjects } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, createProject, listProjects } from '../../../shared/api/projects.js';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import { appPath } from '../base';
 import ProjectMembers from './ProjectMembers';
@@ -72,6 +72,20 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
     try {
       await askToJoinProject(project.uuid);
       setProjects((list) => list.map((p) => (p.uuid === project.uuid ? { ...p, asked: true } : p)));
+    } catch (err) {
+      setError(err.message);
+    } finally { setAsking(null); }
+  };
+
+  // A project its keeper invited me to is joined from its row; saying
+  // Not now is at its door and in my Inbox.
+  const accept = async (project) => {
+    if (asking) return;
+    setAsking(project.uuid);
+    setError(null);
+    try {
+      await acceptProjectInvitation(project.uuid);
+      setProjects(await listProjects());
     } catch (err) {
       setError(err.message);
     } finally { setAsking(null); }
@@ -150,7 +164,13 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
                       <Crowd members={project.members} currentUser={currentUser} />
                       {/* The one thing to do here, at the row's end so every row's lines up. */}
                       <span className="projects-row-act">
-                        {project.asked
+                        {project.invited
+                          ? (
+                            <button type="button" className="projects-ask primary" disabled={asking === project.uuid} aria-busy={asking === project.uuid} onClick={() => accept(project)}>
+                              {asking === project.uuid ? 'Joining…' : 'Accept invitation'}
+                            </button>
+                          )
+                          : project.asked
                           ? <span className="projects-row-note" title={`${keepersOf(project)} will answer`}><ActionGlyph name="seen" />Asked to join</span>
                           : (
                             <button type="button" className="projects-ask" disabled={asking === project.uuid} aria-busy={asking === project.uuid} onClick={() => ask(project)}>

@@ -71,13 +71,30 @@ export function acceptInvitation(code) {
   return request(`/project-invites/${encodeURIComponent(code)}`, { method: 'POST' });
 }
 
-// People in Papol a keeper can add, found by name or whole address.
+// People in Papol a keeper can invite, found by name or whole address.
 export function findPeople(uuid, query) {
   return request(`/projects/${uuid}/people?q=${encodeURIComponent(query)}`);
 }
 
-export function addMember(uuid, userUuid) {
-  return jsonRequest(`/projects/${uuid}/members`, 'POST', { user_uuid: userUuid });
+// A keeper invites someone by name: they are told in their inbox and by
+// email, and are a member once they accept. Taking the invitation back
+// takes its line out of their inbox.
+export function inviteMember(uuid, userUuid) {
+  return jsonRequest(`/projects/${uuid}/invitations`, 'POST', { user_uuid: userUuid });
+}
+
+export function withdrawInvitation(uuid, userUuid) {
+  return request(`/projects/${uuid}/invitations/${userUuid}`, { method: 'DELETE' });
+}
+
+// The invited one's answer to a keeper's invitation. Accept answers with
+// the project, as a member sees it; Not now is quiet.
+export function acceptProjectInvitation(uuid) {
+  return request(`/projects/${uuid}/invitation/accept`, { method: 'POST' });
+}
+
+export function declineProjectInvitation(uuid) {
+  return request(`/projects/${uuid}/invitation/decline`, { method: 'POST' });
 }
 
 // The keeper answers someone who asked to join. Accept lets them in and

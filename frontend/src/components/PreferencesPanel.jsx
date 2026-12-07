@@ -22,6 +22,7 @@ const EMAILS = [
   ['lounge_activity', 'Lounge activity', SCHEDULED],
   ['thread_activity', 'Your threads activity', EVERY],
   ['friend_request', 'Friend requests', EVERY],
+  ['project_invitation', 'Project invitations', EVERY],
   ['feedback_report', 'Feedback reports', EVERY],
 ];
 

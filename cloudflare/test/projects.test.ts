@@ -3,7 +3,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
-import { call, defaultShelf, exec, ok, paperWithCopy, register, row, type Account } from "./helpers";
+import { call, count, defaultShelf, exec, ok, paperWithCopy, register, row, rows, type Account } from "./helpers";
 
 const A_PAPER = "a".repeat(64);
 const B_PAPER = "b".repeat(64);
@@ -168,14 +168,11 @@ describe("a keeper adding someone already in Papol", () => {
     expect((await ok("GET", `${people}?q=${encodeURIComponent(`%${tag}`)}`, { headers: dana.headers }))).toEqual([]);
     expect(await ok("GET", `${people}?q=`, { headers: dana.headers })).toEqual([]);
 
-    const added = await ok("POST", `/api/projects/${project.uuid}/members`, { headers: dana.headers, json: { user_uuid: ana.uuid } });
-    expect(added.members.map((m: any) => [m.user.uuid, m.is_keeper])).toEqual([[dana.uuid, true], [ana.uuid, false]]);
-    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).is_member).toBe(true);
-    const inbox = await ok("GET", "/api/notifications", { headers: ana.headers });
-    expect(inbox.notifications.map((n: any) => n.content)).toContain("Desktop Test added you to Error dynamics.");
-    // Members are not offered again, and adding one twice changes nothing.
+    // Picked, they are invited, not put in; and the invited are not offered again.
+    const invited = await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: dana.headers, json: { user_uuid: ana.uuid } });
+    expect(invited.members.map((m: any) => m.user.uuid)).toEqual([dana.uuid]);
+    expect(invited.invitations.map((i: any) => i.user.uuid)).toEqual([ana.uuid]);
     expect(await ok("GET", `${people}?q=${encodeURIComponent(`quill ${tag}`)}`, { headers: dana.headers })).toEqual([]);
-    expect((await ok("POST", `/api/projects/${project.uuid}/members`, { headers: dana.headers, json: { user_uuid: ana.uuid } })).members).toHaveLength(2);
   });
 
   it("is a keeper's alone", async () => {
@@ -183,8 +180,122 @@ describe("a keeper adding someone already in Papol", () => {
     const project = await start(dana);
     await invite(dana, project, ana);
     expect((await call("GET", `/api/projects/${project.uuid}/people?q=test`, { headers: ana.headers })).status).toBe(403);
-    expect((await call("POST", `/api/projects/${project.uuid}/members`, { headers: ana.headers, json: { user_uuid: ben.uuid } })).status).toBe(403);
-    expect((await call("POST", `/api/projects/${project.uuid}/members`, { headers: dana.headers, json: { user_uuid: crypto.randomUUID() } })).status).toBe(404);
+    expect((await call("POST", `/api/projects/${project.uuid}/invitations`, { headers: ana.headers, json: { user_uuid: ben.uuid } })).status).toBe(403);
+    expect((await call("POST", `/api/projects/${project.uuid}/invitations`, { headers: dana.headers, json: { user_uuid: crypto.randomUUID() } })).status).toBe(404);
+  });
+});
+
+describe("a keeper's invitation", () => {
+  const inbox = async (who: Account) => (await ok("GET", "/api/notifications", { headers: who.headers })).notifications;
+  const mail = async () => (await rows("SELECT payload FROM jobs WHERE kind = 'send_email' ORDER BY created_at, uuid")).map((j: any) => JSON.parse(j.payload));
+  const send = (keeper: Account, project: { uuid: string }, to: Account, path = "invitations") =>
+    ok("POST", `/api/projects/${project.uuid}/${path}`, { headers: keeper.headers, json: { user_uuid: to.uuid } });
+  const nookOf = (who: Account) => ok("GET", `/api/users/${who.uuid}/nook`, { headers: who.headers });
+
+  it("is told in the inbox and by email at once, and makes nobody a member until they accept", async () => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const dana = await register(`dana-${tag}@example.test`, "Dana"), ana = await register(`ana-${tag}@example.test`, "Ana");
+    const project = await start(dana);
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { description: "How errors grow." } });
+    const before = (await mail()).length;
+
+    const invited = await send(dana, project, ana);
+    expect(invited.members).toHaveLength(1);
+    expect(invited.invitations).toMatchObject([{ user: { uuid: ana.uuid } }]);
+    // Not a member: the door, which says who invited them.
+    const door = await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
+    expect(door).toMatchObject({ is_member: false, invitation: { by: { uuid: dana.uuid } } });
+    expect(door).not.toHaveProperty("papers");
+    expect((await ok("GET", "/api/projects", { headers: ana.headers })).find((p: any) => p.uuid === project.uuid).invited).toBe(true);
+    expect((await inbox(ana))[0]).toMatchObject({ content: "Dana invites you to join Error dynamics.", kind: "project_invitation", waiting: true, actor: { uuid: dana.uuid }, link: `/project/${project.uuid}` });
+    const sent = (await mail()).slice(before);
+    expect(sent).toMatchObject([{ to: ana.email, subject: "Dana invites you to Error dynamics on Papol" }]);
+    expect(sent[0].body).toContain("How errors grow.");
+    expect(sent[0].body).toContain("/inbox");
+    // Their nook shows it waiting, to them alone.
+    expect((await nookOf(ana)).project_invitations).toMatchObject([{ project: { uuid: project.uuid, name: "Error dynamics" }, invited_by: { uuid: dana.uuid } }]);
+    expect((await nookOf(ana)).projects).toEqual([]);
+    expect(await ok("GET", `/api/users/${ana.uuid}/nook`, { headers: dana.headers })).not.toHaveProperty("project_invitations");
+
+    // Inviting again says nothing new, by the old route either.
+    await send(dana, project, ana);
+    await send(dana, project, ana, "members");
+    expect((await inbox(ana)).filter((n: any) => n.kind === "project_invitation")).toHaveLength(1);
+    expect((await mail()).length).toBe(before + 1);
+
+    // Accepted: a member at once, the invitation spent, and the keeper told.
+    const joined = await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ana.headers });
+    expect(joined.members.map((m: any) => [m.user.uuid, m.is_keeper])).toEqual([[dana.uuid, true], [ana.uuid, false]]);
+    expect(await count("project_invitations", "project_uuid = ?", project.uuid)).toBe(0);
+    expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
+    expect((await nookOf(ana)).project_invitations).toEqual([]);
+    expect((await inbox(dana))[0]).toMatchObject({ content: "Ana joined Error dynamics.", kind: "project_joined", actor: { uuid: ana.uuid }, link: `/project/${project.uuid}` });
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).invitations).toEqual([]);
+    expect((await call("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ana.headers })).status).toBe(404);
+  });
+
+  it("is emailed as often as the invited one chose", async () => {
+    const dana = await register(undefined, "Dana"), never = await register(), daily = await register();
+    expect((await ok("GET", "/api/auth/me", { headers: never.headers })).emails.project_invitation).toBe("now");
+    await ok("PUT", "/api/auth/profile", { headers: never.headers, json: { emails: { project_invitation: "never" } } });
+    await ok("PUT", "/api/auth/profile", { headers: daily.headers, json: { emails: { project_invitation: "daily" } } });
+    const project = await start(dana);
+    const before = (await mail()).length;
+    await send(dana, project, never);
+    await send(dana, project, daily);
+    expect((await mail()).length).toBe(before);
+    expect((await inbox(never))[0]).toMatchObject({ kind: "project_invitation", waiting: true });
+    expect(await rows("SELECT kind, subject FROM email_held WHERE user_uuid = ?", daily.uuid)).toEqual([{ kind: "project_invitation", subject: "Dana invites you to Error dynamics on Papol" }]);
+    expect(await count("email_held", "user_uuid = ?", never.uuid)).toBe(0);
+  });
+
+  it("is declined quietly, and taken back by the keeper", async () => {
+    const dana = await register(undefined, "Dana"), ana = await register(), ben = await register(), cy = await register();
+    const project = await start(dana);
+    const invitedNow = async () => (await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).invitations.map((i: any) => i.user.uuid);
+    await send(dana, project, ana);
+    await send(dana, project, ben);
+    // Only the invited answer, and only the keeper takes one back.
+    expect((await call("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: cy.headers })).status).toBe(404);
+    expect((await call("POST", `/api/projects/${project.uuid}/invitation/decline`, { headers: cy.headers })).status).toBe(404);
+    expect((await call("DELETE", `/api/projects/${project.uuid}/invitations/${ben.uuid}`, { headers: ana.headers })).status).toBe(403);
+
+    // Not now: the keeper is not told and still reads Invited; the line and the nook's card are gone.
+    const told = (await inbox(dana)).length;
+    await ok("POST", `/api/projects/${project.uuid}/invitation/decline`, { headers: ana.headers });
+    expect((await inbox(dana)).length).toBe(told);
+    expect(await invitedNow()).toEqual([ana.uuid, ben.uuid]);
+    expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
+    expect((await nookOf(ana)).project_invitations).toEqual([]);
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).invitation).toBeNull();
+    expect((await call("POST", `/api/projects/${project.uuid}/invitation/decline`, { headers: ana.headers })).status).toBe(404);
+    // Taken back and sent again, a declined invitation is not a second one.
+    await ok("DELETE", `/api/projects/${project.uuid}/invitations/${ana.uuid}`, { headers: dana.headers });
+    expect(await invitedNow()).toEqual([ben.uuid]);
+    expect((await call("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ana.headers })).status).toBe(404);
+    await send(dana, project, ana);
+    expect(await invitedNow()).toEqual([ana.uuid, ben.uuid]);
+    expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
+    // Having said Not now, they can still accept while it stands.
+    expect((await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ana.headers })).is_member).toBe(true);
+
+    // One still waiting that is taken back is gone, from their inbox too, and can be sent afresh.
+    await ok("DELETE", `/api/projects/${project.uuid}/invitations/${ben.uuid}`, { headers: dana.headers });
+    expect(await invitedNow()).toEqual([]);
+    expect((await inbox(ben)).some((n: any) => n.kind === "project_invitation")).toBe(false);
+    expect((await call("DELETE", `/api/projects/${project.uuid}/invitations/${ben.uuid}`, { headers: dana.headers })).status).toBe(404);
+    await send(dana, project, ben);
+    expect((await inbox(ben))[0]).toMatchObject({ kind: "project_invitation", waiting: true });
+  });
+
+  it("is spent by the link, and the link still lets anyone with it in", async () => {
+    const dana = await register(), ana = await register(), ben = await register();
+    const project = await start(dana);
+    await send(dana, project, ana);
+    await invite(dana, project, ana, ben);
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).members).toHaveLength(3);
+    expect(await count("project_invitations", "project_uuid = ?", project.uuid)).toBe(0);
+    expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
   });
 });
 

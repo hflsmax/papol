@@ -32,7 +32,7 @@ const ben = user(BEN, 'Ben Hall', 'Leiden Observatory');
 const mia = user(MIA, 'Mia Tanaka', 'Subaru Telescope');
 const LEO = 'a1b2c3d4-0000-4000-8000-000000000009';
 const leo = user(LEO, 'Leo Marsh', 'Durham University');
-// People in Papol who are not in the project, for a keeper to add.
+// People in Papol who are not in the project, for a keeper to invite.
 const outsiders = [
   user('a1b2c3d4-0000-4000-8000-000000000005', 'Marta Lindqvist', 'Stockholm University'),
   user('a1b2c3d4-0000-4000-8000-000000000006', 'Mark Osei', null),
@@ -212,6 +212,8 @@ const project = {
   is_member: true, is_keeper: true, invite_code: 'Ab3dE5gH7j',
   // Someone who pressed Ask to join, waiting for the keeper's answer.
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
+  // Someone the keeper invited by name, who has not answered yet.
+  invitations: [{ user: outsiders[1], invited_at: daysAgo(1) }],
   boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
 };
 
@@ -221,6 +223,14 @@ const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading gro
 // One I am not in: its name and who is in it are on show, and its keeper
 // is whom an ask to join goes to.
 const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront sensing', created_at: daysAgo(40), members: [{ user: mia, is_keeper: true, joined_at: daysAgo(40) }, { user: ana, is_keeper: false, joined_at: daysAgo(11) }, { user: leo, is_keeper: false, joined_at: daysAgo(9) }], is_member: false, is_keeper: false, new_count: 0, asked: false };
+// A project its keeper invited the member to, waiting for their answer:
+// in their nook's rail, their inbox, the Projects page and at its door.
+export const INVITED = 'b1b2c3d4-0000-4000-8000-000000000013';
+const invitedTo = { uuid: INVITED, name: 'Telescope scheduling', created_at: daysAgo(8), members: [{ user: leo, is_keeper: true, joined_at: daysAgo(8) }, { user: ben, is_keeper: false, joined_at: daysAgo(6) }], is_member: false, is_keeper: false, new_count: 0, asked: false, invited: true };
+// What the member answered in the pictures: 'accept' or 'decline'.
+let invitationAnswer = null;
+const invitationWaits = () => !invitationAnswer;
+const invitedNow = () => ({ ...invitedTo, invited: invitationWaits(), is_member: invitationAnswer === 'accept', members: invitationAnswer === 'accept' ? [...invitedTo.members, { user: me, is_keeper: false, joined_at: new Date().toISOString() }] : invitedTo.members });
 // The code of the invitation link to it.
 export const INVITE = 'Wf7sN2kQ9x';
 
@@ -509,7 +519,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { deleted = false; closed.asked = false; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -630,7 +640,7 @@ function answer(method, path, search, sent = {}) {
   if (path === '/auth/me' || path === '/auth/profile') {
     const admin = process.env.PAPOL_ADMIN === '1';
     // How often each email comes, as Preferences left it.
-    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', thread_activity: 'now', friend_request: 'now', ...(admin ? { feedback_report: 'now' } : {}) };
+    if (path === '/auth/me') emailsNow = { lounge_activity: 'daily', thread_activity: 'now', friend_request: 'now', project_invitation: 'now', ...(admin ? { feedback_report: 'now' } : {}) };
     else if (method === 'PUT') emailsNow = { ...emailsNow, ...sent.emails };
     return { ...me, is_admin: admin, email: 'dana@example.org', emails: emailsNow };
   }
@@ -642,6 +652,7 @@ function answer(method, path, search, sent = {}) {
     const note = (n, content, h, read, more = {}) => ({ uuid: `fa000000-0000-4000-8000-00000000000${n}`, content, created_at: hoursAgo(h), read: read || inboxSeen.yes, kind: null, link: null, actor: null, ...more });
     return {
       notifications: [
+        ...(invitationWaits() ? [note(0, 'Leo Marsh invites you to join Telescope scheduling.', 0.2, false, { kind: 'project_invitation', link: `/project/${INVITED}`, actor: leo, waiting: true })] : []),
         ...(project.asks.length ? [note(7, 'Leo Marsh asks to join Adaptive optics control.', 1, false, { kind: 'project_ask', link: `/project/${PROJECT}`, actor: leo, waiting: true })] : []),
         // An emoji set on something of the reader's: a line that leads to it.
         note(8, 'Ben Hall reacted 🔥 to your reply in a thread.', 0.3, false, { kind: 'reaction', link: '/thread/e2b2c3d4-0000-4000-8000-000000000078', actor: ben }),
@@ -680,7 +691,32 @@ function answer(method, path, search, sent = {}) {
   if (path === '/projects' && method === 'GET' && search.get('paper')) {
     return [{ ...summary, has_paper: papers.some((p) => p.sha256 === search.get('paper')) }, { ...other, has_paper: false }, closed];
   }
-  if (path === '/projects') return deleted ? [other, closed] : left ? [other, { ...leftSummary(), new_count: 0 }, closed] : [summary, other, closed];
+  if (path === '/projects') {
+    const invited = invitedNow();
+    const mine = invited.is_member ? [invited] : [], theirs = invited.is_member ? [closed] : [invited, closed];
+    return deleted ? [other, ...mine, ...theirs] : left ? [other, ...mine, { ...leftSummary(), new_count: 0 }, ...theirs] : [summary, other, ...mine, ...theirs];
+  }
+  // The project the member is invited to: its door until they accept,
+  // then an empty desk; Not now leaves the door, asking as anyone would.
+  if (path === `/projects/${INVITED}/invitation/accept` && method === 'POST') invitationAnswer = 'accept';
+  if (path === `/projects/${INVITED}/invitation/decline` && method === 'POST') { invitationAnswer = 'decline'; return { declined: true }; }
+  if (path === `/projects/${INVITED}` || path === `/projects/${INVITED}/invitation/accept`) {
+    const now = invitedNow();
+    return now.is_member
+      ? { ...now, description: null, invite_code: null, shows_private_shelf: false, boards: [], digs: [], papers: [], tags: [] }
+      : { ...now, invitation: invitationWaits() ? { by: leo, at: hoursAgo(0.2) } : null };
+  }
+  // The keeper inviting someone by name, and taking an invitation back.
+  if (path === `/projects/${PROJECT}/invitations` && method === 'POST') {
+    const who = outsiders.find((u) => u.uuid === sent.user_uuid);
+    if (who && !project.invitations.some((i) => i.user.uuid === who.uuid)) project.invitations = [...project.invitations, { user: who, invited_at: new Date().toISOString() }];
+    return project;
+  }
+  const takenBack = path.match(new RegExp(`^/projects/${PROJECT}/invitations/([0-9a-f-]+)$`));
+  if (takenBack && method === 'DELETE') {
+    project.invitations = project.invitations.filter((i) => i.user.uuid !== takenBack[1]);
+    return project;
+  }
   // Leaving: the server stops sending what is inside the project.
   if (path === `/projects/${PROJECT}/members/${ME}` && method === 'DELETE') { left = true; return { message: 'Left the project' }; }
   if (path === `/projects/${PROJECT}` && left) return leftSummary();
@@ -716,7 +752,7 @@ function answer(method, path, search, sent = {}) {
   }
   if (path === `/projects/${PROJECT}/people`) {
     const asked = (search?.get('q') ?? '').toLowerCase();
-    return asked ? outsiders.filter((u) => u.display_name.toLowerCase().includes(asked)) : [];
+    return asked ? outsiders.filter((u) => u.display_name.toLowerCase().includes(asked) && !project.invitations.some((i) => i.user.uuid === u.uuid)) : [];
   }
   // A dig written in the pictures: the member's own, kept for the visit.
   if (path === `/projects/${PROJECT}/digs` && method === 'POST') {
@@ -770,7 +806,8 @@ function answer(method, path, search, sent = {}) {
         effort: [{ seconds: 2400, last_at: daysAgo(5) }, { seconds: 900, last_at: daysAgo(18) }, { seconds: 3600, last_at: daysAgo(60) }, { seconds: 600, last_at: daysAgo(200) }][i] ?? null,
       }))),
       boards: NOOK_BOARDS,
-      projects: left ? [other] : [summary, other],
+      projects: [...(left ? [other] : [summary, other]), ...(invitationAnswer === 'accept' ? [invitedNow()] : [])],
+      project_invitations: invitationWaits() ? [{ project: invitedTo, invited_by: leo, invited_at: hoursAgo(0.2) }] : [],
     };
   }
   // Another member's nook, where their face leads: what they keep on

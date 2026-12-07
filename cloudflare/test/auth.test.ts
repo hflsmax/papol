@@ -8,7 +8,7 @@ describe("accounts", () => {
     const me = await ok("GET", "/api/auth/me", { headers: account.headers });
     expect(me).toEqual({
       uuid: account.uuid, email: "reader@example.test", display_name: "Reader",
-      affiliation: null, avatar_path: null, email_public: true, findable: true, emails: { friend_request: "now", lounge_activity: "daily", thread_activity: "now" }, is_admin: false,
+      affiliation: null, avatar_path: null, email_public: true, findable: true, emails: { friend_request: "now", project_invitation: "now", lounge_activity: "daily", thread_activity: "now" }, is_admin: false,
       nav_marks: ["figure", "table", "algorithm", "definition", "theorem"],
     });
     const shelves = await row<{ n: number }>("SELECT count(*) AS n FROM shelves WHERE user_uuid = ?", account.uuid);

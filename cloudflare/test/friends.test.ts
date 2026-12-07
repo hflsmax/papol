@@ -24,7 +24,7 @@ describe("becoming friends", () => {
   it("is emailed as often as the one asked chose in Preferences, and reaches their inbox all the same", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
     const kept = await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { friend_request: "never" } } });
-    expect(kept.emails).toEqual({ friend_request: "never", lounge_activity: "daily", thread_activity: "now" });
+    expect(kept.emails).toEqual({ friend_request: "never", lounge_activity: "daily", project_invitation: "now", thread_activity: "now" });
     await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
     expect((await inbox(grace))[0]).toMatchObject({ kind: "friend_request", actor: { uuid: ada.uuid } });
     expect(await count("jobs", "kind = 'send_email'")).toBe(0);
@@ -42,7 +42,7 @@ describe("becoming friends", () => {
     for (const emails of [{ feedback_report: "never" }, { password_reset: "never" }, { announcement: "never" }, { digest: "never" }, { friend_request: "hourly" }, { friend_request: false }, { friend_suggestions: "weekly" }, { lounge_activity: "now" }, ["friend_request"], null]) {
       expect((await call("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails } })).status, JSON.stringify(emails)).toBe(422);
     }
-    expect((await ok("GET", "/api/auth/me", { headers: grace.headers })).emails).toEqual({ friend_request: "daily", lounge_activity: "daily", thread_activity: "now" });
+    expect((await ok("GET", "/api/auth/me", { headers: grace.headers })).emails).toEqual({ friend_request: "daily", lounge_activity: "daily", project_invitation: "now", thread_activity: "now" });
     // Closing the account takes what was held for it.
     await ok("DELETE", "/api/auth/account", { headers: grace.headers, json: { confirm_email: "grace@example.test" } });
     expect(await count("email_held")).toBe(0);
@@ -560,11 +560,12 @@ describe("the Lounge", () => {
     expect((await room(ada)).rows.find((r: any) => r.kind === "project").project.asked).toBe(true);
     expect((await call("POST", `/api/projects/${project.uuid}/ask`, { headers: grace.headers })).status).toBe(400);
 
-    // Let in, the ask is spent: having left, she may ask again and the keeper hears of it.
+    // Invited by name while her ask stands, she is let in and the ask is spent: having left, she may ask again and the keeper hears of it.
     await ok("POST", `/api/projects/${project.uuid}/members`, { headers: grace.headers, json: { user_uuid: ada.uuid } });
     await ok("DELETE", `/api/projects/${project.uuid}/members/${ada.uuid}`, { headers: ada.headers });
     await ok("POST", `/api/projects/${project.uuid}/ask`, { headers: ada.headers });
-    expect((await inbox(grace)).filter((n: any) => n.kind === "project_ask").length).toBe(2);
+    // The answered ask's line went when she was let in; this is the new one.
+    expect((await inbox(grace)).filter((n: any) => n.kind === "project_ask").map((n: any) => n.waiting)).toEqual([true]);
   });
   it("lets the keeper answer an ask to join, in the inbox or on the project", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
@@ -602,7 +603,7 @@ describe("the Lounge", () => {
     expect(await waiting()).toEqual([]);
     expect((await ok("GET", "/api/projects", { headers: alan.headers })).find((p: any) => p.uuid === project.uuid).asked).toBe(true);
     expect((await call("POST", `/api/projects/${project.uuid}/asks/${alan.uuid}/decline`, { headers: grace.headers })).status).toBe(404);
-    // The keeper can still change their mind and add them by name.
+    // The keeper can still change their mind and invite them by name: having asked, they are in at once.
     const added = await ok("POST", `/api/projects/${project.uuid}/members`, { headers: grace.headers, json: { user_uuid: alan.uuid } });
     expect(added.members.length).toBe(3);
     expect(await count("project_asks")).toBe(0);
