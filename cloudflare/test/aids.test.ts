@@ -32,13 +32,21 @@ const WRITTEN = {
     {
       title: "Cutting in",
       body: ["At a dance a man without a partner could tap a dancing man on the shoulder and take over his partner.", "Girls were judged by how often it happened to them."],
-      places: [
-        { page: 2, phrase: "a dozen men who had meant to cut in fell back" },
-        { page: 1, phrase: "No one had cut in on her all evening" },
-      ],
+      page: 2, phrase: "a dozen men who had meant to cut in fell back",
+    },
+    {
+      title: "Chaperons",
+      body: ["Older women sat at the edge of a dance to watch over the young people."],
+      page: 1, phrase: "she knew what that meant",
+    },
+    // A background a card has explained already: not said a second time.
+    {
+      title: "Cutting  in",
+      body: ["A man could take over another's partner in the middle of a dance."],
+      page: 2, phrase: "the chaperons nodded",
     },
     // Nothing of it is printed: the card is not kept.
-    { title: "Rumble seats", body: ["A folding seat."], places: [{ page: 1, phrase: "the rumble seat" }] },
+    { title: "Rumble seats", body: ["A folding seat."], page: 1, phrase: "the rumble seat" },
   ],
   characters: [
     { name: "Bernice", names: ["Bernice", "Miss Harvey"], who: "Marjorie's cousin, visiting for the summer." },
@@ -138,9 +146,13 @@ describe("a paper's reading aids", () => {
       { id: "marjorie-harvey", name: "Marjorie Harvey", names: ["Marjorie"], who: "Bernice's cousin and hostess." },
     ]);
     expect(glosses.map((g) => [g.page, g.phrase])).toEqual([[1, "stags"], [2, "chaperons"]]);
-    expect(cards.map((c) => c.id)).toEqual(["cutting-in"]);
-    // In reading order, whatever order they were written in.
-    expect(cards[0].places.map((p) => p.page)).toEqual([1, 2]);
+    // In reading order, whatever order they were written in, each
+    // opened from one place, and no title twice.
+    expect(cards.map((c) => [c.id, c.page, c.phrase])).toEqual([
+      ["chaperons", 1, "she knew what that meant"],
+      ["cutting-in", 2, "a dozen men who had meant to cut in fell back"],
+    ]);
+    expect(cards[1].body[0]).toMatch(/^At a dance/);
     // Quotes and spacing aside.
     expect(kept({ glosses: [{ page: 1, phrase: "don’t  you", note: "A note." }] }, [{ page: 1, text: "Why don't you?" }]).glosses.length).toBe(1);
     // The words around a phrase are kept only when the page prints them, the phrase inside.
@@ -168,7 +180,7 @@ describe("a paper's reading aids", () => {
       const sent: Sent[] = [];
       claude(sent);
       await woken(jobs.results[0].uuid);
-      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 1, characters: 2 }) });
+      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 2, characters: 2 }) });
 
       expect(sent.length).toBe(1);
       expect(sent[0].model).toBe("claude-opus-5-5");
@@ -179,7 +191,10 @@ describe("a paper's reading aids", () => {
       const aids = await (await env.FILES.get(aidsKey(digest)))!.json<Json>();
       expect(aids).toMatchObject({ version: VERSION, model: MODEL });
       expect(aids.glosses.length).toBe(2);
-      expect(aids.cards[0]).toMatchObject({ id: "cutting-in", title: "Cutting in" });
+      expect(aids.cards[1]).toEqual({ id: "cutting-in", title: "Cutting in", body: WRITTEN.cards[0].body, page: 2, phrase: "a dozen men who had meant to cut in fell back" });
+      // Claude is told to explain a background once, and has one place to give a card.
+      expect(sent[0].system).toContain("Each background is explained once.");
+      expect(sent[0].body.output_config.format.schema.properties.cards.items.required).toEqual(["title", "body", "page", "phrase"]);
       expect(aids.characters.map((character: Json) => character.name)).toEqual(["Bernice", "Marjorie Harvey"]);
       // The text is not kept past the writing.
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
@@ -187,7 +202,7 @@ describe("a paper's reading aids", () => {
       // Kept aids are anyone's who can open the paper.
       const ready = await standing(null, digest);
       expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
-      expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(1);
+      expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(2);
       // And are not written twice.
       expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "ready" });
       expect(await env.DB.prepare("SELECT uuid FROM jobs WHERE kind = ?").bind(KIND).all()).toMatchObject({ results: [{}] });

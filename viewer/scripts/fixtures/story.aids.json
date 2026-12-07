@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "model": "fixture",
   "glosses": [
     { "page": 1, "phrase": "stags", "note": "Young men who came to a dance without a partner, and stood by to cut in on the couples." },
@@ -14,9 +14,8 @@
         "In an American town of about 1920 the country club held a dance every Saturday of the summer. It was where the town's young people met, and where their mothers watched them do it.",
         "The windows stood open for the heat, so who danced with whom was the whole town's business by Sunday."
       ],
-      "places": [
-        { "page": 1, "phrase": "After dark on Saturday night" }
-      ]
+      "page": 1,
+      "phrase": "After dark on Saturday night"
     },
     {
       "id": "cutting-in",
@@ -25,10 +24,8 @@
         "At an American dance of about 1920 a man without a partner could tap a dancing man on the shoulder and take over his partner. The first man had to give way.",
         "How often it happened to a girl was how her popularity was counted, in full view of the room. A girl nobody cut in on was left with the same partner, and both of them were stuck."
       ],
-      "places": [
-        { "page": 1, "phrase": "had been cut in on four times in a single dance" },
-        { "page": 1, "phrase": "nobody had cut in on her all evening" }
-      ]
+      "page": 1,
+      "phrase": "had been cut in on four times in a single dance"
     }
   ],
   "characters": [

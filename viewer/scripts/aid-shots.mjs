@@ -53,7 +53,9 @@ const SHOTS = {
   card: { press: ['four times', 0], settled: '.aid-card' },
   // The card open, then a click on plain words elsewhere: it is closed.
   'card-click-away': { press: ['four times', 0], settled: '.aid-card', away: ['young men', 0], gone: '.aid-card' },
-  'card-second': { press: ['all evening', 0], settled: '.aid-card' },
+  // A later passage leaning on the same custom: not tinted, and a press
+  // on it opens nothing, since the card was read where it first mattered.
+  'card-once': { press: ['all evening', 0] },
   // Only the characters shown: the page as it was printed, and a name still answers.
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
