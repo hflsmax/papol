@@ -456,9 +456,7 @@ export function MemberList({ project, currentUser, act, onLeave }) {
             <a className="project-person-name" href={appPath(`/u/${member.user.uuid}`)}>
               {member.user.display_name}
             </a>
-            {(me || member.is_keeper) && (
-              <span className="project-person-role">{[me && 'you', member.is_keeper && 'Keeper'].filter(Boolean).join(' · ')}</span>
-            )}
+            {member.is_keeper && <span className="project-person-role">Keeper</span>}
             {me ? (
               <span className="project-person-actions">
                 {/* Not red: leaving takes nothing from the others. */}
