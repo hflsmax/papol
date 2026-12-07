@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useState, useEffect, useRef } from 'rea
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
-  addToNook, keptOcr, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
+  addToNook, keptOcr, mayDownloadPdf, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
 } from '../../../shared/api/papers.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import {
@@ -27,7 +27,7 @@ import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { ORIGINAL, WITH_OCR, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
+import { ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
 import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -256,6 +256,7 @@ export default function PaperJacket({
       year: paper.year || '',
       doi: paper.doi || '',
       is_author: paper.is_author === true,
+      can_download: paper.can_download !== false,
     });
     setMetadataFound(null);
     setEditMode('metadata');
@@ -459,6 +460,9 @@ export default function PaperJacket({
         // Whether I am an author is my copy's, not the paper's: sent only
         // when I keep the paper and changed it.
         ...(hasEntry && editData.is_author !== (paper.is_author === true) ? { is_author: editData.is_author } : {}),
+        // Withholding the file is its uploader's to ask, once: sent only
+        // by them, and only to turn downloads off.
+        ...(paper.uploaded_by_me && editData.can_download === false && paper.can_download !== false ? { can_download: false } : {}),
       });
 
       setEditMode(null);
@@ -641,9 +645,14 @@ export default function PaperJacket({
   // (shared/ocrPdf.js), and the reader is asked which they want. What is
   // kept is asked of the service; when it cannot be reached there is
   // nothing to offer, and the original is saved as it always was.
+  //
+  // A paper whose uploader asked that nobody else download it
+  // (mayDownloadPdf) has no such way out for anyone else: no Download, and
+  // no link to the file's own address, which a browser would save.
   const localPdf = nativeDataActive() && hasEntry && Boolean(paper.sha256);
+  const canDownload = mayDownloadPdf(paper);
   const savePdf = async () => {
-    if (savingPdf) return;
+    if (savingPdf || !canDownload) return;
     setSavingPdf(true);
     try {
       const ocr = await keptOcr(paper.sha256).catch(() => null);
@@ -986,7 +995,9 @@ export default function PaperJacket({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(event) => {
-                    if (!localPdf) return;
+                    // The file's own address is a way to keep the file: a
+                    // paper that may not be downloaded opens in the viewer.
+                    if (!localPdf && canDownload) return;
                     event.preventDefault();
                     openViewer();
                   }}
@@ -994,6 +1005,30 @@ export default function PaperJacket({
                   View PDF
                 </a>
               </div>
+              {/* Whoever uploaded the PDF may ask that nobody else leave
+                  with it, once and for good: they are told so before the
+                  box is ticked, and after it is saved there is no box.
+                  Everyone else is told when they may not download. */}
+              {paper.can_download === false ? (
+                <p className="no-download-note">
+                  {paper.uploaded_by_me
+                    ? 'Download is forbidden for everyone but you. This can’t be changed.'
+                    : 'Whoever uploaded this paper forbids its download.'}
+                </p>
+              ) : paper.uploaded_by_me && (
+                <label className="checkbox-row no-download-check">
+                  <input
+                    type="checkbox"
+                    checked={editData.can_download === false}
+                    onChange={async (e) => {
+                      const wanted = e.target.checked;
+                      if (wanted && !(await confirmNoDownload())) return;
+                      setEditData((prev) => ({ ...prev, can_download: !wanted }));
+                    }}
+                  />
+                  <span>Forbid download</span>
+                </label>
+              )}
             </div>
           )}
 
@@ -1093,7 +1128,7 @@ export default function PaperJacket({
                   </button>
                   {readMenuOpen && (
                     <div className="share-menu read-menu" role="menu">
-                      <a
+                      {canDownload && <a
                         role="menuitem"
                         href={pdfHref(paper)}
                         target="_blank"
@@ -1101,7 +1136,7 @@ export default function PaperJacket({
                       >
                         <strong>Read PDF directly</strong>
                         <span>Open the original PDF in your browser.</span>
-                      </a>
+                      </a>}
                       <a
                         role="menuitem"
                         href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
@@ -1117,8 +1152,10 @@ export default function PaperJacket({
               {/* Leaves with a copy of the PDF, saved under the paper's title
                   (Papol macOS puts it in Downloads), wherever the copy is
                   kept: this Mac's store, Papol's own origin, or the bucket.
-                  A scan Papol read again is offered with those words in it. */}
-              {paper.file_path && (
+                  A scan Papol read again is offered with those words in it.
+                  Not offered when its uploader asked that nobody else
+                  download it. */}
+              {paper.file_path && canDownload && (
                 <a
                   className="button glyph-action"
                   href={pdfHref(paper)}

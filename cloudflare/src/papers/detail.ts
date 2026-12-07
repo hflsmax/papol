@@ -26,9 +26,38 @@ export interface Paper extends Row {
   journal: string | null;
   year: number | null;
   file_path: string;
+  // Whether the file may be downloaded: false once its uploader asked
+  // that nobody else leave with it.
+  can_download: number | boolean;
+  uploaded_by: string | null;
   created_at: string;
   revision: number;
   deleted_at: string | null;
+}
+
+// Whoever uploaded a PDF may ask that nobody else leave with a copy of it
+// (`can_download` false). Such a paper is read in the viewer as any other is,
+// and the viewer has to be given the bytes to draw them, so this is not a
+// lock on the file: it is Papol not offering it. Every place the file
+// itself is handed over asks here first — the Download buttons, the copy
+// with Papol's OCR in it, the PDF's address as a link, a data export —
+// and the answer is yes for an ordinary paper, and for the uploader alone
+// otherwise. Nobody signed in is nobody's uploader.
+export function mayDownload(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null): boolean {
+  return Boolean(paper.can_download) || uploadedBy(paper, viewer);
+}
+
+export function uploadedBy(paper: Pick<Paper, "uploaded_by">, viewer: User | null): boolean {
+  return Boolean(viewer && paper.uploaded_by && paper.uploaded_by === viewer.uuid);
+}
+
+// What a paper says about leaving with its file, to this viewer: whether
+// the file may be downloaded at all (`can_download`, the paper's own),
+// whether the viewer is its uploader (and so the one who may withhold
+// it), and whether the file is this viewer's to take (`i_can_download`:
+// the paper's, or theirs as its uploader).
+export function downloadSay(paper: Pick<Paper, "can_download" | "uploaded_by">, viewer: User | null) {
+  return { can_download: Boolean(paper.can_download), uploaded_by_me: uploadedBy(paper, viewer), i_can_download: mayDownload(paper, viewer) };
 }
 
 export interface Copy extends Row {
@@ -149,6 +178,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
   const detail: Row = {
     doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
     file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
+    ...downloadSay(paper, viewer),
     summary: null, thought: null, is_public: null, is_author: null,
     thought_public: null, summary_public: null, tags_public: null,
     // Whether the viewer pinned their copy to the top of their nook.

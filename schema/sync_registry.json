@@ -1,5 +1,5 @@
 {
-  "schema_version": 8,
+  "schema_version": 9,
   "tables": {
     "boards": {
       "owner": "user_uuid",
@@ -59,7 +59,8 @@
         "journal",
         "year",
         "file_path",
-        "sha256"
+        "sha256",
+        "can_download"
       ],
       "server_columns": [
         "uploaded_by"

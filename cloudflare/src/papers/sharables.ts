@@ -203,7 +203,10 @@ export function paperReading(env: Env, paper: Paper) {
 }
 
 function sharedPaper(env: Env, paper: Paper) {
-  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256 };
+  // A link is opened by anyone, so by nobody its uploader could be told
+  // from: a paper whose file is withheld is withheld from every link.
+  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: uploadUrl(env, paper.file_path), sha256: paper.sha256,
+    can_download: Boolean(paper.can_download), i_can_download: Boolean(paper.can_download) };
 }
 
 // The paper a viewer URL names, for anyone. The digest is a lean link in
