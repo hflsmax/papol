@@ -10,8 +10,7 @@
 // The picture the page names is fetched here and put in the bucket under
 // its digest, as every board file is; the answer is the digest, which the
 // client names on the card: in the card's route on the web, in the nook on
-// the Mac, which takes the bytes from the bucket's own address. No bytes
-// pass through the Worker to a client (files.ts).
+// the Mac, which asks the Worker for the bytes by that digest (files.ts).
 //
 // Bilibili is not read here: it answers Cloudflare's network 412 whatever
 // the User-Agent (checked 2026-09-24 from a Cloudflare Worker, as an unfurler, a
@@ -24,7 +23,7 @@ import { LinkpeekError, preview, validateUrl } from "linkpeek";
 import limits from "../../config/app_limits.json";
 import { all, now, one, statement, type Row } from "./db";
 import { refuse } from "./http";
-import { blobKey, boardFileKey, fileUrl, sha256Hex, stored } from "./files";
+import { blobKey, boardFileKey, sha256Hex, stored } from "./files";
 import { paperByName } from "./papers/detail";
 import { answered as outcome, meter } from "./usage";
 import { videoLink } from "./videos";
@@ -151,8 +150,8 @@ export function shortLinks(words: string): string {
   });
 }
 
-// Where a link's picture is fetched from: the bucket, or the Worker's route.
-const linkPictureUrl = (env: Env, sha256: string) => fileUrl(env, boardFileKey(blobKey(sha256))) ?? `/api/link-pictures/${sha256}`;
+// Where a link's picture is fetched from: the Worker's route for it.
+const linkPictureUrl = (_env: Env, sha256: string) => `/api/link-pictures/${sha256}`;
 
 const shown = (env: Env, row: Row): LinkPreview | null => (row.title ? {
   url: String(row.url), site: String(row.site ?? ""), title: String(row.title), description: row.description ? String(row.description) : null,

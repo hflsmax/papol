@@ -296,8 +296,9 @@ Crossref says (`truth.json`, exported from D1):
 
 To fetch them: `npx wrangler d1 execute papol --remote --json --command
 "SELECT sha256, doi, title, authors, journal, year FROM papers WHERE
-deleted_at IS NULL"` (authors parsed from JSON), each PDF from
-`https://files.papol.io/uploads/<sha256>.pdf`.
+deleted_at IS NULL"` (authors parsed from JSON), each PDF with
+`npx wrangler r2 object get papol-files/uploads/<sha256>.pdf --remote
+--file <sha256>.pdf` (the bucket is private).
 
 On 2026-09-25, over all 48 papers (a field counted where the row has it):
 title 47/48 (GROBID 46), authors 44/47 (45), year 32/33 (32), DOI 37/37

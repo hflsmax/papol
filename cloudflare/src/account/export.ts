@@ -20,7 +20,7 @@
 import { type User } from "../auth";
 import { all, type Row } from "../db";
 import { emailChoices } from "../emails";
-import { boardFileKey, boardFileUrl, UPLOADS, uploadUrl } from "../files";
+import { boardFileKey, boardFileUrl, paperFileUrl, UPLOADS } from "../files";
 
 function authorsOf(paper: Row): unknown[] {
   try { return paper.authors ? JSON.parse(paper.authors as string) : []; } catch { return [paper.authors]; }
@@ -259,7 +259,7 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
       let avatarLine = "";
       if (user.avatar_path) {
         const suffix = user.avatar_path.slice(user.avatar_path.lastIndexOf("."));
-        const avatar = await locate(env, `${UPLOADS}${user.avatar_path}`, `avatar${suffix}`, uploadUrl(env, user.avatar_path));
+        const avatar = await locate(env, `${UPLOADS}${user.avatar_path}`, `avatar${suffix}`, `/${UPLOADS}${user.avatar_path}`);
         if (avatar) { located.push(avatar); avatarLine = `  avatar${suffix}        Your picture.\n`; }
       }
       // One PDF per paper in the nook, named after the paper. Two papers
@@ -274,14 +274,14 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
         const base = kept.year ? `${slug(kept.title)}-${kept.year}` : slug(kept.title);
         let candidate = `${base}.pdf`;
         for (let n = 2; seen.has(candidate); n++) candidate = `${base}-${n}.pdf`;
-        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, uploadUrl(env, kept.file_path));
+        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, await paperFileUrl(env, kept.file_path));
         if (pdf) { located.push(pdf); seen.add(candidate); }
       }
       for (const board of data.boards) {
         for (const item of board.items) {
           if (!item.file) continue;
           const filename = String(item.original_filename || String(item.file).split("/").pop()).split("/").pop();
-          const file = await locate(env, boardFileKey(String(item.file)), `board-files/${board.uuid}/${item.uuid}-${filename}`, boardFileUrl(env, { uuid: String(item.uuid), file_path: String(item.file) })!);
+          const file = await locate(env, boardFileKey(String(item.file)), `board-files/${board.uuid}/${item.uuid}-${filename}`, boardFileUrl({ uuid: String(item.uuid), file_path: String(item.file) })!);
           if (file) located.push(file);
         }
       }

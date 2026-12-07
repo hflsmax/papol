@@ -9,7 +9,6 @@ interface __BaseEnv_Env {
 	ASSETS: Fetcher;
 	PAPOL_URL: "https://dev.papol.io" | "https://papol.io";
 	FILES_BUCKET: "papol-files-dev" | "papol-files";
-	FILES_URL: "https://files-dev.papol.io" | "https://files.papol.io";
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -23,7 +22,6 @@ declare namespace Cloudflare {
 		ASSETS: Fetcher;
 		PAPOL_URL: "https://dev.papol.io";
 		FILES_BUCKET: "papol-files-dev";
-		FILES_URL: "https://files-dev.papol.io";
 	}
 	interface Env extends __BaseEnv_Env {}
 }
@@ -32,7 +30,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PAPOL_URL" | "FILES_BUCKET" | "FILES_URL">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PAPOL_URL" | "FILES_BUCKET">> {}
 }
 
 // Begin runtime types

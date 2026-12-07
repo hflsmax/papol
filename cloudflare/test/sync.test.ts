@@ -144,12 +144,8 @@ describe("blobs", () => {
     expect(downloaded.status).toBe(200);
     expect(new Uint8Array(await downloaded.arrayBuffer())).toEqual(content);
     expect(downloaded.headers.get("content-type")).toBe("image/png");
-    expect(downloaded.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(downloaded.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect((await call("GET", `/api/sync/blobs/${digest}`)).status).toBe(401);
-    // With a bucket address, the answer is that address: the bytes are the bucket's to serve.
-    const hosted = await worker.fetch(new Request(`https://papol.test/api/sync/blobs/${digest}`, { headers: account.headers }), { ...env, FILES_URL: "https://files.test" as string } as Env);
-    expect(hosted.status).toBe(301);
-    expect(hosted.headers.get("location")).toBe(`https://files.test/board_uploads/blobs/${digest}`);
   });
 
   it("refuses a card naming a blob that was never sent", async () => {

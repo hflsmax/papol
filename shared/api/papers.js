@@ -27,12 +27,15 @@ export function paperHref(paper) {
   return appPath(`/paper/${paperName(paper.sha256)}`);
 }
 
-// An uploaded PDF is served from its content-addressed media URL: the
-// address the server gives for it when it gives one (the bucket's own,
-// which the edge caches and no Worker touches), else Papol's own route,
-// which sends the client on to the same place.
+// Where a paper's PDF is fetched from: the address Papol signed for this
+// reader when it answered with the paper (`file_url`), good for some
+// hours. The file has no other address: its name alone (`file_path`) is
+// refused, so a paper that came without one — read from the Mac's
+// replica, with nobody asked — has only its own copy on the Mac.
 export function pdfHref(paper) {
-  return paper.file_url || backendPath(`/uploads/${paper.file_path}`);
+  const signed = paper.file_url;
+  if (signed) return signed.startsWith('/') ? backendPath(signed) : signed;
+  return backendPath(`/uploads/${paper.file_path}`);
 }
 
 // The name a downloaded PDF is saved under: the paper's title, with the
@@ -73,7 +76,7 @@ export function mayDownloadPdf(paper) {
 }
 
 // What the service says about leaving with a paper's file, to this
-// reader: `{ can_download, uploaded_by_me, i_can_download }`, or null when it
+// reader: `{ can_download, uploaded_by_me, i_can_download, file_url }`, or null when it
 // cannot be asked.
 export async function downloadSay(sha256) {
   if (inOfflineMode()) return null;
@@ -346,6 +349,9 @@ export async function getPaper(name) {
       // here a moment ago may not have reached the service.
       paper.uploaded_by_me = Boolean(say?.uploaded_by_me);
       paper.i_can_download = paper.can_download || paper.uploaded_by_me;
+      // Where the file is on the service, for a reader who may leave with
+      // it and has no copy of it on this Mac.
+      if (say?.file_url) paper.file_url = say.file_url;
       // Keyed by the paper's own digest, which is what reads it back.
       setPaperCopyUuid(paper.sha256, paper.copy_uuid);
       return paper;

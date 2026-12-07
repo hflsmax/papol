@@ -61,7 +61,7 @@ function addressEnd(found: string): number {
 }
 
 // Whether an address is one of Papol's own: on the site's host, or a
-// host under it (files.papol.io). The address is parsed as a mail app
+// host under it. The address is parsed as a mail app
 // would, so "https://papol.io@elsewhere.test" is not.
 function ours(address: string, site: string): boolean {
   try {

@@ -44,7 +44,7 @@ import { during } from "./usage";
 // script it would fail without saying why.
 const BUILT = /^\/(viewer\/|boards\/)?assets\//;
 const router = new Router(async ({ request, env, url }) => {
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/")) return json({ detail: "Not Found" }, { status: 404 });
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/") || url.pathname.startsWith("/letter-pictures/")) return json({ detail: "Not Found" }, { status: 404 });
   const response = await env.ASSETS.fetch(request);
   // No build puts a document among its hashed files: one answered from
   // there is the site's document standing in for a missing file.

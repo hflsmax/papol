@@ -423,14 +423,14 @@ export async function placeStagedBoardItem(uuid, x, y) {
 }
 
 // A card's file as an object URL: from the local replica on the desktop,
-// else from where the card says it is fetched from — the bucket's own
-// address, which no Worker touches, or a local Worker's route.
+// else from where the card says it is fetched from: Papol's route for
+// that card.
 export async function boardFileBlob(item) {
   if (await inReplica('board_items', item.uuid)) {
     if (!item.sha256) throw new Error('Board image is not available in the local replica');
     return nativeBlobUrl(item.sha256, item.mime_type);
   }
-  const response = await runtimeFetch(item.file_url);
+  const response = await runtimeFetch(item.file_url.startsWith('/') ? backendPath(item.file_url) : item.file_url);
   if (!response.ok) await handleResponse(response);
   return URL.createObjectURL(await response.blob());
 }

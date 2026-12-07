@@ -1,6 +1,6 @@
 // One file model: every file is named by its content, written to the
-// bucket by the client that has the bytes, read from the bucket's own
-// address, and the Worker only ever records that it is there.
+// bucket by the client that has the bytes, and read through the Worker,
+// which is the only door the bucket has for reading.
 //
 // Two kinds, two keys. A paper's PDF is `uploads/<sha256>.pdf`; a board
 // file — a picture or a document on a card, made in a browser or in the
@@ -19,12 +19,14 @@
 // own door, `PUT /api/files/:kind/:sha256`, which holds the bytes to the
 // same contract; the client cannot tell the two apart.
 //
-// Reading: with FILES_URL set, every file's address is the bucket's
-// domain, cached at the edge with no Worker in the path, and the
-// Worker's own routes answer a 301 to it. Without, the Worker serves the
-// object itself. A key is a content digest or a uuid minted for one
-// write, so whoever holds one holds the file: the bucket is public by
-// key, board files included (docs/cloud-migration.md, phase 5, step 13).
+// Reading: the bucket has no address of its own. The Worker serves every
+// object itself, so each route decides who is handed what. A paper's
+// PDF, and the words and aids kept beside it, are handed over only at an
+// address the Worker signed for a reader it had already let open the
+// paper (`signedUrl`): the address names the key and an hour it stops
+// working, so knowing a paper's digest is not holding its file, and an
+// address passed on goes stale. A picture (an avatar, a card's file, a
+// thread's) is served by the route for the thing it belongs to.
 
 import { AwsClient } from "aws4fetch";
 
@@ -72,24 +74,80 @@ export async function stored(env: Env, key: string): Promise<boolean> {
   return (await env.FILES.head(key)) !== null;
 }
 
-// The bucket's own address for a key, or null when the Worker serves its
-// files itself.
-export function fileUrl(env: Env, key: string): string | null {
-  const base = (env.FILES_URL || "").replace(/\/+$/, "");
-  return base ? `${base}/${key}` : null;
+// Where a card's file is fetched from: the Worker's route for that card.
+export function boardFileUrl(item: { uuid: string; file_path: string | null }): string | null {
+  return item.file_path ? `/api/board-items/${item.uuid}/file` : null;
 }
 
-// Where a file in the uploads area — a paper's PDF, a picture — is
-// fetched from: the bucket, or the Worker's route to the same key.
-export function uploadUrl(env: Env, path: string): string {
-  return fileUrl(env, `${UPLOADS}${path}`) ?? `/${UPLOADS}${path}`;
+// --------------------------------------------------------------- reading
+
+// How long a signed address is good for. An address is cut to the end of
+// the window after this one, so it works for between one window and two,
+// and is the same address for a whole window: a page asked again inside
+// it names the file as it did before, and the browser's cache answers.
+export const SIGNED_WINDOW_S = 12 * 60 * 60;
+
+// What signs: the bucket's own secret where there is one, so nothing new
+// is kept. A local `wrangler dev` and the suite have none, and sign with
+// a fixed word, which guards nothing and has nothing to guard.
+const signers = new Map<string, Promise<CryptoKey>>();
+function signer(env: Env): Promise<CryptoKey> {
+  const secret = env.R2_SECRET_ACCESS_KEY || "papol-local-files";
+  let key = signers.get(secret);
+  if (!key) {
+    key = crypto.subtle.importKey("raw", new TextEncoder().encode(`papol-files:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    signers.set(secret, key);
+  }
+  return key;
 }
 
-// Where a card's file is fetched from: the bucket, or the Worker's route
-// for that card, which serves the object itself.
-export function boardFileUrl(env: Env, item: { uuid: string; file_path: string | null }): string | null {
-  if (!item.file_path) return null;
-  return fileUrl(env, boardFileKey(item.file_path)) ?? `/api/board-items/${item.uuid}/file`;
+async function signature(env: Env, key: string, until: number): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", await signer(env), new TextEncoder().encode(`${key}\n${until}`)));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// The address a reader the Worker has let open a paper fetches one of
+// its files from: the Worker's own route to the key, with when it stops
+// working and the signature that says the Worker wrote it.
+export async function signedUrl(env: Env, key: string, now = Date.now()): Promise<string> {
+  const until = (Math.floor(now / 1000 / SIGNED_WINDOW_S) + 2) * SIGNED_WINDOW_S;
+  return `/${key}?until=${until}&sig=${await signature(env, key, until)}`;
+}
+
+// Where a paper's PDF is fetched from, from what its row records.
+export function paperFileUrl(env: Env, filePath: string): Promise<string> {
+  return signedUrl(env, `${UPLOADS}${filePath}`);
+}
+
+// Whether an address asked for was signed here for this key and still
+// stands: the second it stops working, or null.
+export async function signedUntil(env: Env, key: string, asked: URL, now = Date.now()): Promise<number | null> {
+  const until = Number(asked.searchParams.get("until"));
+  const given = asked.searchParams.get("sig") ?? "";
+  if (!Number.isSafeInteger(until) || until * 1000 <= now) return null;
+  const wanted = await signature(env, key, until);
+  if (given.length !== wanted.length) return null;
+  let differs = 0;
+  for (let i = 0; i < wanted.length; i++) differs |= given.charCodeAt(i) ^ wanted.charCodeAt(i);
+  return differs === 0 ? until : null;
+}
+
+// An object handed over as it is asked for: whole, or the bytes a Range
+// names (a PDF is read a piece at a time), or a 304 to a reader who has
+// it. Null when the bucket has no such object.
+export async function served(env: Env, request: Request, key: string, headers: Record<string, string>): Promise<Response | null> {
+  const object = await env.FILES.get(key, { range: request.headers, onlyIf: request.headers });
+  if (!object) return null;
+  const out = new Headers({ "accept-ranges": "bytes", etag: object.httpEtag, ...headers });
+  if (!out.has("content-type")) out.set("content-type", object.httpMetadata?.contentType ?? "application/octet-stream");
+  if (!("body" in object)) return new Response(null, { status: 304, headers: out });
+  const range = object.range as { offset?: number; length?: number; suffix?: number } | undefined;
+  const partial = Boolean(request.headers.get("range")) && range !== undefined;
+  const offset = partial ? (range.suffix !== undefined ? object.size - Math.min(range.suffix, object.size) : range.offset ?? 0) : 0;
+  const length = partial ? (range.suffix !== undefined ? Math.min(range.suffix, object.size) : range.length ?? object.size - offset) : object.size;
+  out.set("content-length", String(length));
+  if (partial) out.set("content-range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
+  return new Response(request.method === "HEAD" ? null : object.body, { status: partial ? 206 : 200, headers: out });
 }
 
 // ------------------------------------------------------------- addresses

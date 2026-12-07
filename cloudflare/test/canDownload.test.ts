@@ -37,9 +37,9 @@ describe("a PDF its uploader asked not to be downloaded", () => {
     const theirs = await ok("POST", `/api/papers/${name}/add-to-nook`, { headers: grace.headers });
     expect(theirs).toMatchObject({ can_download: false, uploaded_by_me: false, i_can_download: false });
     expect(await ok("GET", `/api/viewer/${digest}`, { headers: grace.headers })).toMatchObject({ i_can_download: false });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true, i_can_download: true });
-    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false, file_url: null });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true, i_can_download: true, file_url: expect.stringMatching(/^\/uploads\/[0-9a-f]{64}\.pdf\?until=\d+&sig=[\w-]{43}$/) });
+    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false, file_url: null });
     // A link opens it for anyone, and offers nobody the file.
     expect((await ok("GET", `/api/viewer/${digest}/lean`)).paper).toMatchObject({ can_download: false, i_can_download: false });
 

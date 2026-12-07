@@ -73,7 +73,15 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
   and no PDF of it in their data export. This is the one thing about a paper
   that is somebody's (US-2.10), and it is theirs because the file was. It is
   Papol declining to hand the file over, not a lock on it: a viewer has to be
-  given a paper's pages to draw them.
+  given a paper's pages to draw them. Once saved, the option stays in the
+  paper's details for its uploader, ticked and greyed out, beside "I am an
+  author".
+- **US-2.15** **A paper's file is read through Papol, and nowhere else.**
+  The PDFs are not on a public address. Whenever Papol shows me a paper it
+  gives my browser an address for its file that works for some hours and
+  then stops; the paper's name alone fetches nothing, and neither does an
+  address somebody passed along last week. The same holds for the words and
+  reading aids kept beside the PDF.
 
 ## 2c. Bringing in a folder of papers
 

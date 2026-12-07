@@ -947,6 +947,17 @@ not index arXiv's DataCite DOIs, so that one still went to the helper
 
 ### Step 13 — landed 2026-09-21: production files come from the bucket
 
+> Undone on 2026-12-07. The bucket is private: it has no domain,
+> `FILES_URL` and `files_url` are gone, every read goes through the
+> Worker, and a paper's PDF is handed over only at an address the Worker
+> signed for a reader (`cloudflare/src/files.ts`). Steps 11, 13, 15 and 17
+> describe the public bucket as it was. Detaching the domains is done by
+> hand, after the deploy: `npx wrangler r2 bucket domain remove
+> papol-files --domain files.papol.io` (and `papol-files-dev`,
+> `files-dev.papol.io`), `npx wrangler r2 bucket dev-url disable
+> papol-files`, then `npx wrangler r2 bucket cors set papol-files --file
+> r2-cors.json`.
+
 Step 11 left production without a domain because `papol-files` also
 holds board files and the desktop's blobs, and a bucket domain exposes
 every key. The owner's decision: **one bucket, public by key, board

@@ -21,7 +21,7 @@ import { when } from './when.js';
  * in them as cards, and the pictures and files they carry.
  */
 
-// Where something attached is fetched from: the bucket's own address, or
+// Where something attached is fetched from: Papol's route for it, or
 // the service's route for it.
 const fetched = (url) => (url.startsWith('/') ? backendPath(url) : url);
 

@@ -3,6 +3,7 @@
 import { createExecutionContext, createMessageBatch, env, getQueueResult } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
+import { signedUrl } from "../src/files";
 import worker from "../src/index";
 import { KIND, MONTHLY_PAGES, ocrKey, pagesAsked, pagesOf, pagesThisMonth } from "../src/papers/ocr";
 import type { Wakeup } from "../src/jobs/run";
@@ -129,7 +130,7 @@ describe("a scanned paper read again", () => {
       // Kept words are anyone's who can open the paper, and are fetched
       // from where the answer says.
       const ready = await ask(null, digest, []);
-      expect(ready).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
+      expect(ready).toEqual({ status: "ready", url: expect.stringMatching(new RegExp(`^/uploads/${digest}\\.ocr\\.json\\?until=\\d+&sig=[\\w-]{43}$`)) });
       const fetched = await call("GET", ready.url);
       expect(fetched.status).toBe(200);
       expect((await fetched.json<Json>()).pages.length).toBe(17);
@@ -145,7 +146,7 @@ describe("a scanned paper read again", () => {
     expect(await (await kept()).json()).toEqual({ status: "none" });
     expect(await rows("SELECT uuid FROM jobs WHERE kind = ?", KIND)).toHaveLength(0);
     await env.FILES.put(ocrKey(digest), JSON.stringify({ version: 1, engine: "google-document-ocr", pages: [] }));
-    expect(await (await kept()).json()).toEqual({ status: "ready", url: `/${ocrKey(digest)}` });
+    expect(await (await kept()).json()).toEqual({ status: "ready", url: await signedUrl(env, ocrKey(digest)) });
     expect((await kept("0".repeat(32))).status).toBe(404);
   });
 
@@ -175,7 +176,7 @@ describe("a scanned paper read again", () => {
       expect(await env.FILES.head(ocrKey(digest))).not.toBeNull();
       // Saved, the paper's words are there on its first opening.
       await paperWithCopy(account, digest, "A scanned paper");
-      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: `/uploads/${digest}.ocr.json` });
+      expect(await ask(null, digest, [])).toEqual({ status: "ready", url: expect.stringMatching(new RegExp(`^/uploads/${digest}\\.ocr\\.json\\?until=\\d+&sig=[\\w-]{43}$`)) });
     } finally {
       Object.assign(env, { GOOGLE_OCR_KEY: undefined, GOOGLE_OCR_PROCESSOR: undefined });
     }

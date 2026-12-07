@@ -145,11 +145,11 @@ export function getViewerPaperInfo(hash, share) {
   return request(`/viewer/${hash}/info${share ? `?share=${share}` : ''}`);
 }
 
-// Where the PDF's bytes are: the address the server gives when it gives
-// one — the bucket's own, so the stream never passes through the Worker,
-// not even for a redirect — else Papol's route, which sends us on.
+// Where the PDF's bytes are: the address Papol signed for this reader
+// when it answered with the paper, good for some hours. The file's name
+// alone is refused (shared/api/papers.js: pdfHref).
 export function pdfHref(paper) {
-  if (paper?.file_url) return paper.file_url;
+  if (paper?.file_url) return paper.file_url.startsWith('/') ? backendPath(paper.file_url) : paper.file_url;
   if (!paper?.file_path) return null;
   return backendPath(`/uploads/${paper.file_path}`);
 }

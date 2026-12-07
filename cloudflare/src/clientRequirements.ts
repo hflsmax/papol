@@ -73,13 +73,14 @@ export function verdict(request: Request): string {
   return announced === schemaVersion() ? SUPPORTED : INCOMPATIBLE;
 }
 
-// What the server asks of its clients, as the app is told it, and where
-// the files are: the bucket's own address, or null when this Worker
-// serves them itself.
+// What the server asks of its clients, as the app is told it. `files_url`
+// is null and stays so: the bucket has no address of its own, and a
+// desktop build that reads the field asks the Worker for each file
+// instead (src/sync/blobs.ts).
 export function requirements(env?: Env) {
   return {
     schema_version: schemaVersion(), download_url: DOWNLOAD_URL, minimum_desktop_version: MINIMUM_DESKTOP_VERSION,
-    files_url: env?.FILES_URL ? env.FILES_URL.replace(/\/+$/, "") : null,
+    files_url: null,
   };
 }
 

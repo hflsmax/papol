@@ -22,17 +22,20 @@ and the day's D1 point-in-time restore behind you.
 Standard library only. The database is reached through `npx wrangler d1
 execute` and the bucket through `npx wrangler r2 object delete`, both run
 from cloudflare/, so the login `wrangler deploy` needs is all it needs;
-sizes are read with a HEAD on the site's own /uploads route, which the
-bucket answers.
+sizes are read from Cloudflare's API with the same token
+(CLOUDFLARE_API_TOKEN), the bucket having no public address, and are left
+unknown without one.
 """
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -94,21 +97,28 @@ def execute_file(env, statements):
     wrangler("d1", "execute", env["database"], "--remote", *env["flags"], "--file", path)
 
 
-class Head(urllib.request.HTTPRedirectHandler):
-    # A redirect to the bucket's own address is followed as a HEAD, not
-    # turned into a GET of the whole PDF, which is what urllib does alone.
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return urllib.request.Request(newurl, headers=req.headers, method="HEAD")
+# The account the buckets live in (cloudflare/src/files.ts).
+ACCOUNT = "9315a859bb8887b2a0ca2cc576f57ae2"
 
 
 def file_size(env, file_path):
-    # Named: the edge answers urllib's own User-Agent with a 403.
-    request = urllib.request.Request(f"{env['site']}/uploads/{file_path}", method="HEAD", headers={"User-Agent": "papol-gc-papers"})
+    # The bucket is private, so the object is asked of Cloudflare's API,
+    # with the token wrangler uses. Without one the size is left unknown.
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    if not token:
+        return None
+    key = f"uploads/{file_path}"
+    query = urllib.parse.urlencode({"prefix": key, "per_page": "2"})
+    request = urllib.request.Request(
+        f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/r2/buckets/{env['bucket']}/objects?{query}",
+        headers={"User-Agent": "papol-gc-papers", "Authorization": f"Bearer {token}"})
     try:
-        with urllib.request.build_opener(Head).open(request, timeout=30) as answer:
-            length = answer.headers.get("content-length")
-            return int(length) if length else None
-    except (urllib.error.URLError, ValueError):
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            for found in json.load(answer).get("result") or []:
+                if found.get("key") == key:
+                    return int(found["size"])
+            return None
+    except (urllib.error.URLError, ValueError, KeyError, TypeError):
         return None
 
 

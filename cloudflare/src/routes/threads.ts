@@ -24,7 +24,7 @@
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
-import { blobKey, boardFileKey, DIGEST, fileUrl, stored } from "../files";
+import { blobKey, boardFileKey, DIGEST, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -46,31 +46,27 @@ export function seesThread(reader: string): string {
   return `(t.user_uuid = ${reader} OR t.user_uuid IN ${friendsOf(reader)})`;
 }
 
-// Where a thread's picture is fetched from: the bucket, or the Worker's
-// route for that thread.
-function pictureUrl(env: Env, thread: Row): string | null {
-  if (!thread.picture_sha256) return null;
-  return fileUrl(env, boardFileKey(blobKey(String(thread.picture_sha256)))) ?? `/api/threads/${thread.thread_uuid}/picture`;
+// Where a thread's picture is fetched from: the Worker's route for that
+// thread.
+function pictureUrl(_env: Env, thread: Row): string | null {
+  return thread.picture_sha256 ? `/api/threads/${thread.thread_uuid}/picture` : null;
 }
 
 // The pictures a browser draws in a page. Anything else is a file to open.
 export const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 
 // Something attached to a thread, or to a post in a dig (digs.ts): its
-// name, what it is, and where it is fetched from (the bucket, or the
-// Worker's route for it).
+// name, what it is, and where it is fetched from (the Worker's route for
+// it).
 export const fileOut = (env: Env, file: Row, route = "thread-files") => ({
   uuid: file.uuid, name: file.name, mime: file.mime ?? null, size: file.size, is_picture: PICTURE.test(String(file.mime ?? "")),
-  url: fileUrl(env, boardFileKey(blobKey(String(file.sha256)))) ?? `/api/${route}/${file.uuid}`,
+  url: `/api/${route}/${file.uuid}`,
 });
 
-// Something attached, handed over where the bucket has no address of its
-// own: a picture shown as what it says it is, anything else as a download.
+// Something attached, handed over: a picture shown as what it says it is, anything else as a download.
 export async function attachedFile(env: Env, file: Row | null): Promise<Response> {
   if (!file) return refuse(404, "File not found");
   const key = boardFileKey(blobKey(String(file.sha256)));
-  const address = fileUrl(env, key);
-  if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
   const object = await env.FILES.get(key);
   if (!object) return refuse(404, "File not found");
   const picture = PICTURE.test(String(file.mime ?? ""));
@@ -402,7 +398,7 @@ export function threadRoutes(router: Router) {
     return json({ previews });
   });
 
-  // A link's picture, where the bucket has no address of its own.
+  // A link's picture.
   router.on("GET", "/api/link-pictures/:sha256", async ({ env, params }) => linkPicture(env, params.sha256));
 
   // Reply in a thread the reader sees.
@@ -512,16 +508,13 @@ export function threadRoutes(router: Router) {
     return attachedFile(env, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM thread_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
   });
 
-  // A thread's picture, where the bucket has no address of its own. As
-  // with a card's file, both names are minted (the thread's uuid and the
-  // picture's digest), so asking who is asking would protect nothing the
-  // bucket does not already hand out.
+  // A thread's picture, by the thread. Served to whoever names the
+  // thread, as a card's file is: a picture drawn in a page is asked for
+  // without a credential.
   router.on("GET", "/api/threads/:uuid/picture", async ({ env, params }) => {
     const thread = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT picture_sha256 FROM threads WHERE uuid = ?", params.uuid.toLowerCase()) : null;
     if (!thread?.picture_sha256) refuse(404, "Picture not found");
     const key = boardFileKey(blobKey(String(thread.picture_sha256)));
-    const address = fileUrl(env, key);
-    if (address) return new Response(null, { status: 301, headers: { location: address, "cache-control": "public, max-age=86400" } });
     const object = await env.FILES.get(key);
     if (!object) refuse(404, "Picture not found");
     return new Response(object.body, { headers: { "content-type": "image/png", "content-length": String(object.size), "cache-control": "public, max-age=31536000, immutable" } });

@@ -4,6 +4,7 @@
 import { createExecutionContext, createMessageBatch, env, getQueueResult } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
+import { signedUrl } from "../src/files";
 import worker from "../src/index";
 import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey, VERSION } from "../src/papers/aids";
 import type { Wakeup } from "../src/jobs/run";
@@ -201,7 +202,7 @@ describe("a paper's reading aids", () => {
 
       // Kept aids are anyone's who can open the paper.
       const ready = await standing(null, digest);
-      expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });
+      expect(ready).toEqual({ status: "ready", url: await signedUrl(env, aidsKey(digest)) });
       expect((await (await call("GET", ready.url)).json<Json>()).cards.length).toBe(2);
       // And are not written twice.
       expect(await (await prepare(account, digest, PAGES)).json()).toMatchObject({ status: "ready" });

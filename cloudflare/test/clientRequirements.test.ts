@@ -60,10 +60,8 @@ describe("client requirements", () => {
     expect((await ask({ [SCHEMA_HEADER]: CURRENT, [DESKTOP_VERSION_HEADER]: "0.6.0", "User-Agent": "Papol macOS/0.4.1" })).verdict).toBe("incompatible");
   });
 
-  it("says where the files are: the bucket's own address, or nowhere when this Worker serves them", async () => {
+  it("names no address for the files: the bucket has none, and a desktop build asks the Worker for each", async () => {
     expect((await ask()).files_url).toBeNull();
-    const hosted = await worker.fetch(new Request("https://papol.test/api/client-requirements"), { ...env, FILES_URL: "https://files.test/" as string } as Env);
-    expect(((await hosted.json()) as { files_url: string }).files_url).toBe("https://files.test");
   });
 
   it("treats a header nobody can read as another build's", async () => {

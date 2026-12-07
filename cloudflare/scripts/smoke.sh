@@ -111,22 +111,16 @@ stroke_uuid=$(printf '%s' "$stroke" | python3 -c 'import sys,json; print(json.lo
 echo "ok  a stroke"
 expect "the stroke is listed" 200 "${auth[@]}" "$base/api/papers/$name/annotations?kind=ink"
 expect "the stroke taken back" 200 "${auth[@]}" -X DELETE "$base/api/annotations/$stroke_uuid"
-# A deployed Papol sends a file on to its bucket's own address (FILES_URL);
-# one without a bucket address serves it itself. Either way the PDF has to
-# arrive, as a PDF.
-served=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{redirect_url}' "$base/uploads/$file_path")
-case "${served%% *}" in
-  200) echo "ok  the PDF is served (200)" ;;
-  301)
-    bucket_url=${served#* }
-    [[ "$bucket_url" == https://*/uploads/"$file_path" ]] || fail "the PDF is sent to the bucket: to '$bucket_url'"
-    echo "ok  the PDF is sent to the bucket (301)"
-    type=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{content_type}' "$bucket_url")
-    [ "$type" = "200 application/pdf" ] || fail "the bucket serves the PDF: expected '200 application/pdf', got '$type'"
-    echo "ok  the bucket serves the PDF (200)"
-    ;;
-  *) fail "the PDF is served: expected 200 or 301, got ${served%% *}" ;;
-esac
+# The bucket is private: the PDF is read through Papol alone, at the
+# address signed for whoever opened the paper, and its bare name opens
+# nothing.
+bare=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$base/uploads/$file_path")
+[ "$bare" = "403" ] || fail "the PDF's bare address is refused: expected 403, got $bare"
+echo "ok  the PDF's bare address is refused (403)"
+file_url=$(printf '%s' "$saved" | python3 -c 'import sys,json; print(json.load(sys.stdin)["file_url"])') || fail "the paper names its PDF: $saved"
+type=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{content_type}' "$base$file_url")
+[ "$type" = "200 application/pdf" ] || fail "the PDF is served at its signed address: expected '200 application/pdf', got '$type'"
+echo "ok  the PDF is served at its signed address (200)"
 expect "the paper let go" 200 "${auth[@]}" -X DELETE "$base/api/papers/$name"
 expect "the account closed behind it" 200 "${auth[@]}" -X DELETE "$base/api/auth/account" -H 'content-type: application/json' -d "{\"confirm_email\":\"$email\"}"
 expect "and the session is over" 401 "${auth[@]}" "$base/api/auth/me"

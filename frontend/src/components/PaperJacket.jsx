@@ -938,15 +938,44 @@ export default function PaperJacket({
               value={editData.authors}
               onChange={handleEditChange}
             />
-            {hasEntry && (
-              <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
-                <input
-                  type="checkbox"
-                  checked={editData.is_author === true}
-                  onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
-                />
-                <span>I am an author</span>
-              </label>
+            {/* What is the reader's to say beside the shared details, on
+                one line under the authors: that they are one of them, and,
+                of a PDF they uploaded, that nobody else may leave with it.
+                That is asked once and for good: they are told so before
+                the box is ticked, and once it is saved the box stays,
+                ticked and greyed, to say what they chose and that it
+                is no longer theirs to change. */}
+            {(hasEntry || paper.uploaded_by_me) && (
+              <div className="field-options-row">
+                {hasEntry && (
+                  <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
+                    <input
+                      type="checkbox"
+                      checked={editData.is_author === true}
+                      onChange={(e) => setEditData((prev) => ({ ...prev, is_author: e.target.checked }))}
+                    />
+                    <span>I am an author</span>
+                  </label>
+                )}
+                {paper.uploaded_by_me && (
+                  <label
+                    className={`checkbox-row inline no-download-check${paper.can_download === false ? ' is-locked' : ''}`}
+                    title={paper.can_download === false ? 'Download is forbidden for everyone but you. This can’t be changed.' : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={paper.can_download === false || editData.can_download === false}
+                      disabled={paper.can_download === false}
+                      onChange={async (e) => {
+                        const wanted = e.target.checked;
+                        if (wanted && !(await confirmNoDownload())) return;
+                        setEditData((prev) => ({ ...prev, can_download: !wanted }));
+                      }}
+                    />
+                    <span>Forbid download</span>
+                  </label>
+                )}
+              </div>
             )}
           </div>
 
@@ -1005,29 +1034,11 @@ export default function PaperJacket({
                   View PDF
                 </a>
               </div>
-              {/* Whoever uploaded the PDF may ask that nobody else leave
-                  with it, once and for good: they are told so before the
-                  box is ticked, and after it is saved there is no box.
-                  Everyone else is told when they may not download. */}
-              {paper.can_download === false ? (
-                <p className="no-download-note">
-                  {paper.uploaded_by_me
-                    ? 'Download is forbidden for everyone but you. This can’t be changed.'
-                    : 'Whoever uploaded this paper forbids its download.'}
-                </p>
-              ) : paper.uploaded_by_me && (
-                <label className="checkbox-row no-download-check">
-                  <input
-                    type="checkbox"
-                    checked={editData.can_download === false}
-                    onChange={async (e) => {
-                      const wanted = e.target.checked;
-                      if (wanted && !(await confirmNoDownload())) return;
-                      setEditData((prev) => ({ ...prev, can_download: !wanted }));
-                    }}
-                  />
-                  <span>Forbid download</span>
-                </label>
+              {/* Anyone else is told when the file is not theirs to leave
+                  with; the uploader has their own greyed box saying so,
+                  under the authors. */}
+              {paper.can_download === false && !paper.uploaded_by_me && (
+                <p className="no-download-note">Whoever uploaded this paper forbids its download.</p>
               )}
             </div>
           )}

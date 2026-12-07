@@ -308,7 +308,7 @@ function EmailPanel() {
           Each recipient gets an email of their own
           {record?.from ? <>, from <code>{record.from}</code></> : null}.
           Write it in Markdown: <code>**bold**</code>, <code>[a link](https://…)</code>,{' '}
-          <code>![a picture](https://files.papol.io/admin/…)</code>. It arrives as a formatted email,
+          <code>![a picture](https://papol.io/letter-pictures/…)</code>. It arrives as a formatted email,
           pictures and all, with a plain-text copy for mail apps that show no formatting.
           Send yourself a test copy first.
         </p>
