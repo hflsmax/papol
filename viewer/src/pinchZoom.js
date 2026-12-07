@@ -1,5 +1,12 @@
 export const PINCH_SETTLE_MS = 220;
 
+// Sent on the pages' scroller each time a zoom has resized its pages, a
+// gesture's every frame included. A gesture keeps its zoom from React
+// until it pauses and stretches the pages with a transform meanwhile, so
+// nothing else tells what is placed beside a spot on a page (the citation
+// card) that the spot has moved.
+export const PAGES_ZOOMED = 'papol-pages-zoomed';
+
 /**
  * Coalesces high-frequency pinch input into one visual update per frame and
  * owns the gesture lifetime. Native WebKit gestures do not settle until the

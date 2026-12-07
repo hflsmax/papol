@@ -3,6 +3,7 @@ import { appPath } from './base';
 import { useDismiss } from '../../shared/useDismiss.js';
 import { paperName } from '../../shared/paperName.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
+import { PAGES_ZOOMED } from './pinchZoom.js';
 
 /**
  * What a citation turns out to be, shown beside the marker that was
@@ -50,7 +51,15 @@ export default function ReferenceCard({
   // On a narrow screen the card is wider than the window, so its width is
   // what the window can spare, set before it is measured; and a window too
   // short for the content still caps the card to the side it sits on.
+  //
+  // A zoom moves the marker, and the card goes with it as it sat: on the
+  // side it opened on, as far across from the marker, at the height it
+  // had, in the frame the pages are resized. Placed afresh at each step of
+  // a zoom it would swap sides as the room either side of the marker came
+  // and went, and left until the zoom settled it would sail off with the
+  // page and jump back.
   const opened = useRef({ reference: null, height: 0 });
+  const sat = useRef(null);
   useLayoutEffect(() => {
     const el = cardRef.current;
     const body = bodyRef.current;
@@ -110,14 +119,36 @@ export default function ReferenceCard({
       const viewportTop = below
         ? box.bottom + MARGIN
         : Math.max(MARGIN, box.top - MARGIN - height);
+      sat.current = {
+        below,
+        across: viewportLeft - (box.left + box.width / 2),
+        gap: below ? MARGIN : box.top - (viewportTop + height),
+      };
 
-      // The card lives in the same scroll container as the PDF. Convert its
-      // viewport placement into that container's content coordinates once;
-      // after that the browser scrolls marker and card in one operation.
       el.style.maxHeight = `${cap}px`;
+      put(scroller, scrollerBox, viewportLeft, viewportTop);
+    };
+
+    // The card lives in the same scroll container as the PDF. Convert its
+    // viewport placement into that container's content coordinates once;
+    // after that the browser scrolls marker and card in one operation.
+    const put = (scroller, scrollerBox, viewportLeft, viewportTop) => {
       el.style.transform = `translate3d(${
         viewportLeft - scrollerBox.left + scroller.scrollLeft
       }px, ${viewportTop - scrollerBox.top + scroller.scrollTop}px, 0)`;
+    };
+
+    // The marker has moved or changed size under a card already placed.
+    const follow = () => {
+      const held = sat.current;
+      const scroller = anchor.isConnected && anchor.closest('.pages');
+      if (!held || !scroller) return;
+      const box = anchor.getBoundingClientRect();
+      const viewportLeft = box.left + box.width / 2 + held.across;
+      heldLeft.current = viewportLeft;
+      put(scroller, scroller.getBoundingClientRect(), viewportLeft, held.below
+        ? box.bottom + held.gap
+        : box.top - held.gap - el.offsetHeight);
     };
 
     let frame = null;
@@ -128,19 +159,25 @@ export default function ReferenceCard({
       });
     };
 
+    sat.current = null;
     place();
-    // Scroll is captured because it does not bubble; this follows the
-    // paper's own scroller as well as the window. ResizeObserver covers a
-    // zoom changing the marker's box without changing the window itself.
+    // A zoom says so on the scroller as it resizes the pages; the marker's
+    // own box changing covers whatever else moves it without the window
+    // changing.
+    const scroller = anchor.closest('.pages');
     window.addEventListener('resize', schedulePlace);
-    const observer = new ResizeObserver(schedulePlace);
-    observer.observe(anchor);
+    scroller?.addEventListener(PAGES_ZOOMED, follow);
+    const moved = new ResizeObserver(follow);
+    moved.observe(anchor);
     // The content can settle after it rendered — a font arriving, a title's
     // mathematics typeset — and the card follows it rather than opening
     // short of it.
+    const observer = new ResizeObserver(schedulePlace);
     if (body) observer.observe(body);
     return () => {
       window.removeEventListener('resize', schedulePlace);
+      scroller?.removeEventListener(PAGES_ZOOMED, follow);
+      moved.disconnect();
       observer.disconnect();
       if (frame != null) cancelAnimationFrame(frame);
     };

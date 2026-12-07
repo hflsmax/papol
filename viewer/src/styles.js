@@ -1113,6 +1113,8 @@ ${fileDropStyles}
   color: var(--accent);
   margin-bottom: 0;
 }
+/* A lesson on something still on trial says so beside its kicker. */
+.learn-papol .learn-papol-head { display: flex; align-items: center; gap: 8px; }
 .learn-papol kbd {
   display: inline-block;
   min-width: 20px;

@@ -54,10 +54,11 @@ import FeedbackDialog from '../../shared/ui/FeedbackDialog.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
 import { ANIMALS } from './animals';
 import ReferenceCard from './ReferenceCard';
+import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { citationProblemReport } from './citationReport.js';
 import { citationOccurrences, placeAmong, readNamedReference, stillToLookUp } from './references';
 import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from './floatView.js';
-import { telescopeFrame } from './telescope.js';
+import { KEPT_FLOAT, telescopeFrame } from './telescope.js';
 import { definableTerm, definitionsIn, termKey, termSpot } from './definedTerms.js';
 import { AidedPage } from './ReadingAids.jsx';
 import { openCard, openNote, paperText } from './readingAids.js';
@@ -92,7 +93,7 @@ import {
   DESKTOP, DOCUMENT_WINDOW, MAC, closeDesktopDocumentWindow, focusDesktopDeskWindow,
 } from '../../shared/desktopShell';
 import {
-  FEATURE_STATES_TAKEN, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
+  FEATURE_STATES_TAKEN, LINK_CLIP_TIP, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
   isFeatureStateSet,
   setFeatureState,
 } from '../../shared/featureStates';
@@ -106,7 +107,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
+import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
 import { plainTitle } from '../../shared/texTitle.js';
@@ -808,6 +809,10 @@ export default function App() {
   const [paperInfo, setPaperInfo] = useState(null);
   const [paperInfoError, setPaperInfoError] = useState(null);
   const [learnLinkNavigation, setLearnLinkNavigation] = useState(false);
+  // The lesson that a link to a figure or a table can be kept as a clip:
+  // where in the viewer's body it is shown, under the link pressed.
+  const [learnLinkClip, setLearnLinkClip] = useState(null);
+  const clipTipTold = useRef(false);
   // Who sees what you write with a project on, told beside the project pill
   // the first time a paper opens that way, until the reader dismisses it.
   const [projectVisibilityTipDismissed, setProjectVisibilityTipDismissed] = useState(
@@ -1577,8 +1582,18 @@ export default function App() {
     closeStorageNotice();
   }, { escape: false });
 
-  useDismiss(learnLinkNavigation, learnLinkTipRef,
-    () => setLearnLinkNavigation(false), { escape: false });
+  // The lesson stands under the link it is about: once the page moves
+  // from under it, it is put away.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!learnLinkClip || !scroller) return undefined;
+    const away = () => setLearnLinkClip(null);
+    scroller.addEventListener('scroll', away, { passive: true });
+    return () => scroller.removeEventListener('scroll', away);
+  }, [learnLinkClip]);
+
+  useDismiss(learnLinkNavigation || !!learnLinkClip, learnLinkTipRef,
+    () => { setLearnLinkNavigation(false); setLearnLinkClip(null); }, { escape: false });
 
   useEffect(() => {
     setSearchFinder(null);
@@ -1862,9 +1877,10 @@ export default function App() {
         setTelescope(null);
         return;
       }
-      if (e.key === 'Escape' && learnLinkNavigation) {
+      if (e.key === 'Escape' && (learnLinkNavigation || learnLinkClip)) {
         e.preventDefault();
         setLearnLinkNavigation(false);
+        setLearnLinkClip(null);
         return;
       }
       if (e.key === 'Escape' && returnPillNotice) {
@@ -2278,6 +2294,25 @@ export default function App() {
     const scroller = scrollerRef.current;
     const pageEl = scroller?.querySelector(`[data-page="${page}"]`);
     if (!scroller || !pageEl) return;
+    // The first press on a link to a figure or a table does not go there:
+    // it says, under the link, that the link can be kept as a clip or
+    // pressed again to be followed. Told once; every later press goes.
+    if (pressed && float && fitsFloat(kind) && !isFeatureStateSet(LINK_CLIP_TIP) && !clipTipTold.current) {
+      const from = scroller.querySelector(`[data-page="${pressed.page}"]`)?.getBoundingClientRect();
+      const body = scroller.parentElement?.getBoundingClientRect();
+      if (from && body) {
+        // Unremembered, the lesson is still given once this visit.
+        setFeatureState(LINK_CLIP_TIP, true);
+        clipTipTold.current = true;
+        setLearnLinkNavigation(false);
+        setLearnLinkClip({
+          left: Math.max(12, Math.min(from.left - body.left + pressed.x * from.width - 28, body.width - 302)),
+          top: from.top - body.top + pressed.y * from.height + 22,
+        });
+        return;
+      }
+    }
+    setLearnLinkClip(null);
     const from = scroller.scrollTop;
     const leaving = currentView();
     const viewBeforeJump = leaving && pressed ? { ...leaving, origin: pressed } : leaving;
@@ -2363,6 +2398,9 @@ export default function App() {
   // clip under the mention's line. Pressed, the clip leads to the rule; the
   // pointer gone, a press anywhere else, or Escape lets it go. Cmd-click on
   // the name keeps that clip: a clip on this page cut from the rule's.
+  // Cmd-click keeps a clip of anything else a link names with a box as
+  // well (a figure, a table, a footnote, a statement), though only a rule
+  // or a term is shown while the pointer rests on its name.
   // A name more than one rule goes by shows them all, in reading order, one
   // under another, each tagged with its page over it (sameNamedRules.js).
   const TELESCOPE_TAG_PX = 26;
@@ -2380,7 +2418,9 @@ export default function App() {
     let under = { ...link, h: link.h + tag };
     const shown = spots.map((spot) => {
       const { box, page: rulePage } = spot;
-      const frame = telescopeFrame(under, box, { mention: sizeOf(page), rule: sizeOf(rulePage) });
+      // A rule, a term's definition or a statement reads at its printed
+      // size; a figure or a table is made to fit beside its mention.
+      const frame = telescopeFrame(under, box, { mention: sizeOf(page), rule: sizeOf(rulePage) }, fitsFloat(spot.kind) ? KEPT_FLOAT : null);
       under = { ...under, y: frame.y, h: frame.h + tag };
       return { spot, tag: tagged ? `p. ${rulePage}` : null, source: { page: rulePage, x: box.x, y: box.y, w: box.w, h: box.h }, frame };
     });
@@ -2398,6 +2438,10 @@ export default function App() {
   const letGoTelescope = () => setTelescope(null);
   const keepTelescope = (link, page) => {
     setTelescope(null);
+    // Whoever keeps a clip this way needs no telling that they can.
+    if (!isFeatureStateSet(LINK_CLIP_TIP)) setFeatureState(LINK_CLIP_TIP, true);
+    clipTipTold.current = true;
+    setLearnLinkClip(null);
     for (const { source, frame } of telescopeOf(link, page)) createClip({ page, source, frame, floating: false });
   };
   // A telescope dragged off its mention is kept where it is let go: a clip
@@ -2496,6 +2540,7 @@ export default function App() {
     setReturnPillHidden(true);
     setReturnPillNotice(true);
     setLearnLinkNavigation(false);
+    setLearnLinkClip(null);
     // Unremembered, the choice still holds for this visit.
     setFeatureState(RETURN_PILL_HIDDEN, true);
   };
@@ -3729,6 +3774,8 @@ export default function App() {
     }
     widestPage.current = widest;
     holdAcross(el, widest);
+    // What sits beside a spot on a page moves with it in this same frame.
+    el.dispatchEvent(new Event(PAGES_ZOOMED));
   };
 
   // Scroll so a spot captured by captureFocus is back under the point it
@@ -4731,6 +4778,33 @@ export default function App() {
   const returnView = linkHistory.current.back[linkHistory.current.back.length - 1] || null;
   const onwardView = linkHistory.current.forward[linkHistory.current.forward.length - 1] || null;
 
+  const learnClipTip = learnLinkClip && (
+    <span
+      ref={learnLinkTipRef}
+      className="learn-papol link-clip-tip"
+      role="dialog"
+      aria-labelledby="learn-clip-title"
+      style={{ left: learnLinkClip.left, top: learnLinkClip.top }}
+    >
+      <span className="learn-papol-head">
+        <span className="kicker">Tip</span>
+        <ExperimentalBadge />
+      </span>
+      <strong id="learn-clip-title">See it without leaving your place</strong>
+      <span>
+        <kbd>{MAC ? '⌘' : 'Ctrl'}</kbd>-click this link to clip the figure or table here, under
+        the line you are reading. Click it again to go there.
+      </span>
+      <button
+        type="button"
+        className="learn-papol-close"
+        onClick={() => setLearnLinkClip(null)}
+        aria-label="Dismiss this tip"
+      >
+        Got it
+      </button>
+    </span>
+  );
   const learnLinkTip = learnLinkNavigation && (
     <span ref={learnLinkTipRef} className="learn-papol" role="dialog" aria-labelledby="learn-link-title">
       <span className="kicker">Tip</span>
@@ -5530,6 +5604,7 @@ export default function App() {
         >
           {learnLinkTip}
         </ReturnPill>
+        {learnClipTip}
         <div
           className={`pages${withMargin ? ' with-margin' : ''}`}
           style={withMargin ? { paddingLeft: PAGES_PADDING + MARGIN_GAP + MARGIN_WIDTH, paddingRight: PAGES_PADDING + MARGIN_GAP + MARGIN_WIDTH } : undefined}

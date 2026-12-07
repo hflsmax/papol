@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { telescopeFrame, telescopeHolds } from './telescope.js';
+import { KEPT_FLOAT, telescopeFrame, telescopeHolds } from './telescope.js';
 
 const mention = { x: 0.3, y: 0.5, w: 0.05, h: 0.012 };
 
@@ -41,4 +41,21 @@ test('the gap between a name and its rule holds the telescope, and nowhere else 
   const low = { ...mention, y: 0.97 };
   const above = telescopeFrame(low, { x: 0, y: 0, w: 0.3, h: 0.04 });
   assert.ok(telescopeHolds(low, [above], 0.32, (above.y + above.h + low.y) / 2));
+});
+
+test('a figure kept at its mention is made smaller whole, and stays on the page', () => {
+  const figure = { x: 0.1, y: 0.1, w: 0.8, h: 0.6 };
+  const frame = telescopeFrame(mention, figure, {}, KEPT_FLOAT);
+  assert.ok(Math.abs(frame.h - KEPT_FLOAT) < 1e-9);
+  assert.ok(Math.abs(frame.w / frame.h - figure.w / figure.h) < 1e-9);
+  assert.ok(frame.y > mention.y + mention.h && frame.y + frame.h <= 1);
+  // Low on the page it goes above the line, and is still whole.
+  const low = telescopeFrame({ ...mention, y: 0.8 }, figure, {}, KEPT_FLOAT);
+  assert.ok(low.y >= 0 && low.y + low.h < 0.8);
+  // A small table keeps its printed size; a very wide one keeps its shape.
+  const small = telescopeFrame(mention, { x: 0.2, y: 0.2, w: 0.4, h: 0.1 }, {}, KEPT_FLOAT);
+  assert.equal(small.w, 0.4);
+  assert.equal(small.h, 0.1);
+  const wide = telescopeFrame(mention, { x: 0, y: 0, w: 1, h: 0.2 }, {}, KEPT_FLOAT);
+  assert.ok(wide.w <= 0.96 + 1e-9 && Math.abs(wide.w / wide.h - 5) < 1e-9);
 });
