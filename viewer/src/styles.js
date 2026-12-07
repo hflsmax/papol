@@ -2504,53 +2504,54 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   .cite-occurrence { animation: none; }
 }
 
-/* Back from a followed link: one ripple from the spot the link was pressed
-   at, two rings going out and fading, so the eye finds the line it left. */
+/* Back from a followed link: a ripple run backwards, one wide ring closing
+   in on the spot the link was pressed at, so the eye is led to the line it
+   left. Wide enough to be caught from anywhere on the page, and darkest as
+   it arrives. */
 .link-ripple {
   position: absolute;
   width: 0;
   height: 0;
   pointer-events: none;
-  animation: link-ripple-life 1.3s linear 1 both;
+  animation: link-ripple-life 1.5s linear 1 both;
 }
-.link-ripple::before,
-.link-ripple::after {
+.link-ripple::before {
   content: '';
   position: absolute;
-  left: -28px;
-  top: -28px;
-  width: 56px;
-  height: 56px;
+  left: -130px;
+  top: -130px;
+  width: 260px;
+  height: 260px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid rgba(var(--accent-rgb), 0.7);
-  background: rgba(var(--accent-rgb), 0.12);
+  /* Drawn thick, since the line thins as the ring closes. */
+  border: 5px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.2);
   opacity: 0;
-  transform: scale(0.15);
-  animation: link-ripple-ring 1s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
+  animation: link-ripple-ring 1.5s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
 }
-.link-ripple::after { animation-delay: 0.28s; }
 @keyframes link-ripple-ring {
-  0% { opacity: 0.9; transform: scale(0.15); }
-  100% { opacity: 0; transform: scale(1); }
+  0% { opacity: 0; transform: scale(1); }
+  12% { opacity: 0.8; }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.1); }
 }
-/* The span's own clock: it ends when both rings have, and the page takes
+/* The span's own clock: it ends when the ring has, and the page takes
    the ripple away then. */
 @keyframes link-ripple-life { from { visibility: visible; } to { visibility: visible; } }
 /* Nothing travels for a reader who asked for less motion: one still ring
    that fades where it stands. A fade is not a movement, so it keeps its
    time against the rule that cuts every animation short (commonStyles.js). */
 @media (prefers-reduced-motion: reduce) {
-  .link-ripple { animation-duration: 1.3s !important; }
+  .link-ripple { animation-duration: 1.5s !important; }
   .link-ripple::before {
-    transform: scale(0.6);
-    animation: link-ripple-still 1.3s ease-out 1 both;
-    animation-duration: 1.3s !important;
+    transform: scale(0.28);
+    animation: link-ripple-still 1.5s ease-out 1 both;
+    animation-duration: 1.5s !important;
   }
-  .link-ripple::after { display: none; }
 }
 @keyframes link-ripple-still {
-  0%, 35% { opacity: 0.8; }
+  0%, 35% { opacity: 1; }
   100% { opacity: 0; }
 }
 
