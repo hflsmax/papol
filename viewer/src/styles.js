@@ -2509,7 +2509,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   width: 0;
   height: 0;
   pointer-events: none;
-  animation: link-ripple-life 2.1s linear 1 both;
+  animation: link-ripple-life 3s linear 1 both;
 }
 .link-ripple::before,
 .link-ripple::after {
@@ -2521,15 +2521,17 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   height: 120px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid rgba(var(--accent-rgb), 0.7);
-  background: rgba(var(--accent-rgb), 0.12);
+  border: 2.5px solid var(--accent);
+  background: rgba(var(--accent-rgb), 0.24);
   opacity: 0;
   transform: scale(0.15);
-  animation: link-ripple-ring 1.6s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
+  animation: link-ripple-ring 2.3s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
 }
-.link-ripple::after { animation-delay: 0.45s; }
+.link-ripple::after { animation-delay: 0.65s; }
 @keyframes link-ripple-ring {
-  0% { opacity: 0.9; transform: scale(0.15); }
+  0% { opacity: 1; transform: scale(0.15); }
+  /* Dark for most of the way out, and gone only at the end. */
+  55% { opacity: 0.75; }
   100% { opacity: 0; transform: scale(1); }
 }
 /* The span's own clock: it ends when both rings have, and the page takes
@@ -2539,16 +2541,16 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
    that fades where it stands. A fade is not a movement, so it keeps its
    time against the rule that cuts every animation short (commonStyles.js). */
 @media (prefers-reduced-motion: reduce) {
-  .link-ripple { animation-duration: 2.1s !important; }
+  .link-ripple { animation-duration: 3s !important; }
   .link-ripple::before {
     transform: scale(0.6);
-    animation: link-ripple-still 2.1s ease-out 1 both;
-    animation-duration: 2.1s !important;
+    animation: link-ripple-still 3s ease-out 1 both;
+    animation-duration: 3s !important;
   }
   .link-ripple::after { display: none; }
 }
 @keyframes link-ripple-still {
-  0%, 35% { opacity: 0.8; }
+  0%, 35% { opacity: 1; }
   100% { opacity: 0; }
 }
 
