@@ -12,6 +12,7 @@ import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
+import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 
 /**
@@ -866,7 +867,10 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
           )}
           {aids && (
             <div className="navigator-section navigator-aids" role="group" aria-labelledby="navigator-section-aids">
-              <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
+              <span className="navigator-section-head">
+                <span className="navigator-section-name" id="navigator-section-aids">Aids</span>
+                <ExperimentalBadge />
+              </span>
               {aids.status === 'off' && (
                 <>
                   <p className="navigator-aids-note">Reading aids are a feature under test and have not been released yet.</p>
@@ -891,7 +895,6 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               {aids.status === 'ready' && (
                 <p className="navigator-aids-note">
                   {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper.
-                  {aids.data.characters?.length > 0 && aidsShown?.characters && ' Press a character’s name to see who they are.'}
                 </p>
               )}
               {aids.status === 'pending' && (
