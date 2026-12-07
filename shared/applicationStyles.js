@@ -5472,7 +5472,13 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-paper-tag-remove svg { display: block; width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-soft); }
 .paper-brief-tags button.project-paper-tag.is-removable:hover .project-paper-tag-remove, .paper-brief-tags button.project-paper-tag.is-removable:focus-visible .project-paper-tag-remove { background: var(--red-soft); }
-button.project-paper-tag.is-removable { gap: 4px; box-shadow: none; }
+button.project-paper-tag.is-removable { gap: 0; box-shadow: none; }
+/* A tag is its name alone; its × comes when the pointer is over it or the
+   keyboard is on it. Where nothing hovers, on a touch screen, it stays. */
+button.project-paper-tag.is-removable .project-paper-tag-remove { margin-left: 4px; }
+@media (hover: hover) {
+  button.project-paper-tag.is-removable:not(:hover):not(:focus-visible) .project-paper-tag-remove { display: none; }
+}
 .project-paper-tag-label, .project-paper-tag-remove { display: inline-block; line-height: inherit; }
 button.project-paper-tag.is-removable .project-paper-tag-remove { color: var(--ink-faint); }
 button.project-paper-tag.is-removable:hover:not(:disabled), button.project-paper-tag.is-removable:focus-visible { border-color: var(--red); background: var(--red-soft); color: var(--red); }
@@ -5618,7 +5624,7 @@ ${talkStyles}
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
 .project-row.is-selected, .project-row.is-selected:hover { background: var(--card); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
-.project-papers-panel { position: sticky; top: var(--space-4); padding: var(--space-5) var(--space-5) 0; border-radius: var(--radius-lg); background: var(--card); }
+.project-papers-panel { position: sticky; top: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }

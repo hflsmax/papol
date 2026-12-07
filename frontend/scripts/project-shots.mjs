@@ -127,6 +127,8 @@ const SHOTS = {
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
   // A project's shared vocabulary, with one paper's tag editor open.
+  // A tag in the open paper's brief with the pointer over it: its × shows only then.
+  'desk-paper-tag-hover': { ...desk('papers', '.project-paper'), pointer: [['move', '.paper-brief-tags .project-paper-tag.is-removable']], size: wide },
   'desk-paper-tags': { ...desk('papers', '.project-tag-picker', "document.querySelector('.project-tag-edit').click(); return true;"), size: wide },
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
