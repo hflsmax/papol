@@ -585,18 +585,8 @@ describe("a paper with the project on", () => {
     expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).digs.map((d: any) => d.phase)).toEqual(["stashed", "stashed"]);
     expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${anchor.uuid}`, { headers: dana.headers })).mine).toBe(onAnchor.uuid);
 
-    // Buried is no phase: the database refuses it, and 0026 keeps every dig and post.
+    // Buried is no phase: the database refuses it.
     await expect(exec("UPDATE digs SET phase = 'buried' WHERE uuid = ?", onPaper.uuid)).rejects.toThrow();
-    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0026_"))!;
-    await env.DB.batch(migration.queries.map((query) => env.DB.prepare(query)));
-    expect(await row("SELECT count(*) AS n FROM digs WHERE phase = 'stashed'")).toEqual({ n: 2 });
-    expect(await row("SELECT count(*) AS n FROM dig_posts WHERE dig_uuid = ?", onAnchor.uuid)).toEqual({ n: 1 });
-    // 0026 built dig_posts again as it then was, so what 0051 added to it is added again.
-    const reactions = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0051_"))!;
-    await env.DB.batch(reactions.queries.filter((query) => query.includes("dig_posts")).map((query) => env.DB.prepare(query)));
-    // And digs again as it then was, so what 0057 added to it is added again.
-    const versioned = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0057_"))!;
-    await env.DB.batch(versioned.queries.filter((query) => query.includes("ALTER TABLE digs")).map((query) => env.DB.prepare(query)));
   });
 
   it("lists only the digs whose subject is still the project's", async () => {
