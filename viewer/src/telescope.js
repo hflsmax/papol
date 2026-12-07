@@ -8,11 +8,20 @@
 const GAP = 0.006;
 const EDGE = 0.02;
 
-export function telescopeFrame(mention, rule, sizes = {}) {
+// A figure or a table kept at its mention (`most`) is made smaller, whole,
+// until it is no taller than that much of the page: at its printed size it
+// would cover the page it was brought to, and reach past its foot.
+export const KEPT_FLOAT = 0.4;
+
+export function telescopeFrame(mention, rule, sizes = {}, most = null) {
   const across = sizes.rule?.width && sizes.mention?.width ? sizes.rule.width / sizes.mention.width : 1;
   const down = sizes.rule?.height && sizes.mention?.height ? sizes.rule.height / sizes.mention.height : 1;
-  const w = Math.min(1 - 2 * EDGE, rule.w * across);
-  const h = rule.h * down;
+  const wide = rule.w * across;
+  const tall = rule.h * down;
+  // Too wide for the page, it is made smaller whole too, never cut or squeezed.
+  const fit = Math.min(1, (1 - 2 * EDGE) / wide, most ? most / tall : 1);
+  const w = most ? wide * fit : Math.min(1 - 2 * EDGE, wide);
+  const h = most ? tall * fit : tall;
   const x = Math.max(EDGE, Math.min(mention.x, 1 - EDGE - w));
   let y = mention.y + mention.h + GAP;
   if (y + h > 1 - EDGE / 2) y = mention.y - GAP - h;

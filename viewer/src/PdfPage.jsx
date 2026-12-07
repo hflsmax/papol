@@ -160,7 +160,14 @@ const linkTitle = (link) => {
 // clip rather than gone to.
 // A term the reader defined is telescoped as a rule is: its definition shown at the term.
 const telescopes = (link) => link?.spot?.kind === 'rule' || link?.spot?.kind === 'term';
-const keepsTelescope = (link, event) => telescopes(link) && (event.metaKey || event.ctrlKey);
+// Anything a link names with a box is kept the same way: a figure, a table,
+// an algorithm, a footnote, a statement. A section is only its heading, and
+// a bare place in the paper has no box: those are gone to, as ever.
+const clipsHere = (link) => !!link?.spot?.box && link.spot.kind !== 'section';
+const keepsTelescope = (link, event) => clipsHere(link) && (event.metaKey || event.ctrlKey);
+const KEEP_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌘-click' : 'Ctrl-click';
+// What the pointer is told over a link: where it leads, and that it can be kept here.
+const linkTip = (link) => (clipsHere(link) ? `${linkTitle(link)} · ${KEEP_KEY} to clip it here` : linkTitle(link));
 
 // A box stored as fractions of the page, as CSS.
 // The middle of a link, for a press that has no point of its own: the
@@ -2316,7 +2323,7 @@ function PdfPage({
       data-render-scale={renderScale}
       // The link boxes let the pointer through, so their tooltip is the
       // page's. A rule's name shows the rule itself and gets none.
-      title={hoveredLink >= 0 && links[hoveredLink] && !telescopes(links[hoveredLink]) ? linkTitle(links[hoveredLink]) : undefined}
+      title={hoveredLink >= 0 && links[hoveredLink] && !telescopes(links[hoveredLink]) ? linkTip(links[hoveredLink]) : undefined}
     >
       {/* Drawn at renderScale and stretched to the scale being looked at:
           during a pinch this is a compositor transform, and the sharp

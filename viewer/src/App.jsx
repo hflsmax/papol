@@ -57,7 +57,7 @@ import ReferenceCard from './ReferenceCard';
 import { citationProblemReport } from './citationReport.js';
 import { citationOccurrences, placeAmong, readNamedReference, stillToLookUp } from './references';
 import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from './floatView.js';
-import { telescopeFrame } from './telescope.js';
+import { KEPT_FLOAT, telescopeFrame } from './telescope.js';
 import { definableTerm, definitionsIn, termKey, termSpot } from './definedTerms.js';
 import { AidedPage } from './ReadingAids.jsx';
 import { openCard, openNote, paperText } from './readingAids.js';
@@ -2363,6 +2363,9 @@ export default function App() {
   // clip under the mention's line. Pressed, the clip leads to the rule; the
   // pointer gone, a press anywhere else, or Escape lets it go. Cmd-click on
   // the name keeps that clip: a clip on this page cut from the rule's.
+  // Cmd-click keeps a clip of anything else a link names with a box as
+  // well (a figure, a table, a footnote, a statement), though only a rule
+  // or a term is shown while the pointer rests on its name.
   // A name more than one rule goes by shows them all, in reading order, one
   // under another, each tagged with its page over it (sameNamedRules.js).
   const TELESCOPE_TAG_PX = 26;
@@ -2380,7 +2383,9 @@ export default function App() {
     let under = { ...link, h: link.h + tag };
     const shown = spots.map((spot) => {
       const { box, page: rulePage } = spot;
-      const frame = telescopeFrame(under, box, { mention: sizeOf(page), rule: sizeOf(rulePage) });
+      // A rule, a term's definition or a statement reads at its printed
+      // size; a figure or a table is made to fit beside its mention.
+      const frame = telescopeFrame(under, box, { mention: sizeOf(page), rule: sizeOf(rulePage) }, fitsFloat(spot.kind) ? KEPT_FLOAT : null);
       under = { ...under, y: frame.y, h: frame.h + tag };
       return { spot, tag: tagged ? `p. ${rulePage}` : null, source: { page: rulePage, x: box.x, y: box.y, w: box.w, h: box.h }, frame };
     });
