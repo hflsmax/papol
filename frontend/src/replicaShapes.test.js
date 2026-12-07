@@ -17,7 +17,7 @@ const queriesNamed = (name) => native.argsOf('data_query').filter(({ queryName }
 // and a replica read asks it alongside.
 // So is whose upload it is, which decides who may leave with its file
 // (`said`: what the service answers, or a function of nothing giving it).
-const ORDINARY = { json: { can_download: true, uploaded_by_me: false, i_can_download: true } };
+const ORDINARY = { json: { can_download: true, uploaded_by_me: false, file_url: null } };
 const linkOut = (json = null, said = ORDINARY) => {
   native.route(`GET /api/papers/${PAPER.slice(0, 32)}/sharable`, { json });
   native.route(`GET /api/papers/${PAPER.slice(0, 32)}/download`, typeof said === 'function' ? () => said() : said);
@@ -213,35 +213,35 @@ test('native board rows are shaped for the existing board UI without ID remappin
   assert.equal(row.groups[0].auto_arrange, false);
 });
 
-// Who uploaded a paper never leaves the service, so a paper read from the
-// replica knows only that its file was withheld: who may leave with it is
-// asked of the service alongside, as its link out is.
+// Whether a file may be downloaded is the paper's own and travels with it,
+// so a paper read from the replica says so with the service out of reach.
+// Who uploaded it never leaves the service, and is asked alongside, as the
+// paper's link out is: it decides who may withhold the file, nothing more.
 const UNREACHED = { status: 502, body: 'Bad gateway' };
 
 test('a replica paper anyone may download is offered without the service saying so', async () => {
   linkOut(null, UNREACHED);
   native.query('paper', { sha256: PAPER, copy_uuid: COPY, can_download: 1 });
   const paper = await getPaper(PAPER);
-  assert.deepEqual([paper.can_download, paper.uploaded_by_me, paper.i_can_download], [true, false, true]);
+  assert.deepEqual([paper.can_download, paper.uploaded_by_me], [true, false]);
   assert.equal(mayDownloadPdf(paper), true);
 });
 
-test('a replica paper whose file was withheld is offered to its uploader alone', async () => {
-  let said = { json: { can_download: false, uploaded_by_me: false, i_can_download: false } };
+test('a replica paper whose file was withheld is offered to nobody, its uploader included', async () => {
+  let said = { json: { can_download: false, uploaded_by_me: false, file_url: null } };
   linkOut(null, () => said);
   native.query('paper', { sha256: PAPER, copy_uuid: COPY, can_download: 0 });
   assert.equal(mayDownloadPdf(await getPaper(PAPER)), false);
-  said = { json: { can_download: false, uploaded_by_me: true, i_can_download: true } };
+  said = { json: { can_download: false, uploaded_by_me: true, file_url: null } };
   const mine = await getPaper(PAPER);
-  assert.deepEqual([mine.can_download, mine.uploaded_by_me, mayDownloadPdf(mine)], [false, true, true]);
-  // The service out of reach: withheld, until it can say whose the paper is.
+  assert.deepEqual([mine.can_download, mine.uploaded_by_me, mayDownloadPdf(mine)], [false, true, false]);
   said = UNREACHED;
   assert.equal(mayDownloadPdf(await getPaper(PAPER)), false);
 });
 
-test('a paper says for itself whether its file may be taken, and a withheld one with no word is not', () => {
-  assert.equal(mayDownloadPdf({ can_download: false, i_can_download: true }), true);
-  assert.equal(mayDownloadPdf({ can_download: true, i_can_download: true }), true);
+test('a paper says for itself whether its file may be taken', () => {
+  assert.equal(mayDownloadPdf({ can_download: false, uploaded_by_me: true }), false);
+  assert.equal(mayDownloadPdf({ can_download: true }), true);
   assert.equal(mayDownloadPdf({ can_download: false }), false);
   assert.equal(mayDownloadPdf({}), true);
   assert.equal(mayDownloadPdf(null), false);

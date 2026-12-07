@@ -27,13 +27,13 @@ export function whichPdfCopy() {
   ]);
 }
 
-// Turning downloads off for a PDF is one-way: nobody, its uploader
-// included, can turn them back on, so that nobody who gets at the switch
-// can let the file out. Whoever ticks the box is told so before it is
+// Turning downloads off for a PDF is for everyone, its uploader
+// included, and one-way: nobody can turn them back on, so that nobody who
+// gets at the switch can let the file out. Whoever ticks the box is told so before it is
 // ticked, on the upload form and in the paper's details alike.
 export const NO_DOWNLOAD_QUESTION = Object.freeze({
   title: 'This can’t be undone',
-  message: 'Once this is saved, nobody can turn downloads back on for this PDF, not even you.',
+  message: 'Once this is saved, nobody can download this PDF or turn downloads back on, not even you.',
   confirm: 'Forbid download',
   cancel: 'Cancel',
 });

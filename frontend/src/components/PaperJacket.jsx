@@ -646,8 +646,8 @@ export default function PaperJacket({
   // kept is asked of the service; when it cannot be reached there is
   // nothing to offer, and the original is saved as it always was.
   //
-  // A paper whose uploader asked that nobody else download it
-  // (mayDownloadPdf) has no such way out for anyone else: no Download, and
+  // A paper whose uploader asked that nobody download it
+  // (mayDownloadPdf) has no such way out, for them or anyone: no Download, and
   // no link to the file's own address, which a browser would save.
   const localPdf = nativeDataActive() && hasEntry && Boolean(paper.sha256);
   const canDownload = mayDownloadPdf(paper);
@@ -940,7 +940,7 @@ export default function PaperJacket({
             />
             {/* What is the reader's to say beside the shared details, on
                 one line under the authors: that they are one of them, and,
-                of a PDF they uploaded, that nobody else may leave with it.
+                of a PDF they uploaded, that nobody may leave with it.
                 That is asked once and for good: they are told so before
                 the box is ticked, and once it is saved the box stays,
                 ticked and greyed, to say what they chose and that it
@@ -960,7 +960,7 @@ export default function PaperJacket({
                 {paper.uploaded_by_me && (
                   <label
                     className={`checkbox-row inline no-download-check${paper.can_download === false ? ' is-locked' : ''}`}
-                    title={paper.can_download === false ? 'Download is forbidden for everyone but you. This can’t be changed.' : undefined}
+                    title={paper.can_download === false ? 'Download is forbidden for everyone, you included. This can’t be changed.' : undefined}
                   >
                     <input
                       type="checkbox"
@@ -1164,7 +1164,7 @@ export default function PaperJacket({
                   (Papol macOS puts it in Downloads), wherever the copy is
                   kept: this Mac's store, Papol's own origin, or the bucket.
                   A scan Papol read again is offered with those words in it.
-                  Not offered when its uploader asked that nobody else
+                  Not offered when its uploader asked that nobody
                   download it. */}
               {paper.file_path && canDownload && (
                 <a

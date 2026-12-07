@@ -24,38 +24,40 @@ async function exportedFiles(account: Account): Promise<string[]> {
 }
 
 describe("a PDF its uploader asked not to be downloaded", () => {
-  it("is the uploader's to download and nobody else's, and stays withheld", async () => {
+  it("is nobody's to download, its uploader's included, and stays withheld", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     const digest = await stored("%PDF-1.4 a chapter under copyright");
     const name = digest.slice(0, 32);
 
     const mine = await saved(ada, digest, { can_download: false });
-    expect(mine).toMatchObject({ can_download: false, uploaded_by_me: true, i_can_download: true });
+    expect(mine).toMatchObject({ can_download: false, uploaded_by_me: true });
+    expect(mine).not.toHaveProperty("i_can_download");
     expect(await row("SELECT can_download, uploaded_by FROM papers WHERE sha256 = ?", digest)).toEqual({ can_download: 0, uploaded_by: ada.uuid });
 
     // Anyone may open it and take it into their nook; none of them may leave with the file.
     const theirs = await ok("POST", `/api/papers/${name}/add-to-nook`, { headers: grace.headers });
-    expect(theirs).toMatchObject({ can_download: false, uploaded_by_me: false, i_can_download: false });
-    expect(await ok("GET", `/api/viewer/${digest}`, { headers: grace.headers })).toMatchObject({ i_can_download: false });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false, file_url: null });
-    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true, i_can_download: true, file_url: expect.stringMatching(/^\/uploads\/[0-9a-f]{64}\.pdf\?until=\d+&sig=[\w-]{43}$/) });
-    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false, i_can_download: false, file_url: null });
+    expect(theirs).toMatchObject({ can_download: false, uploaded_by_me: false });
+    expect(await ok("GET", `/api/viewer/${digest}`, { headers: grace.headers })).toMatchObject({ can_download: false });
+    expect(await ok("GET", `/api/viewer/${digest}`, { headers: ada.headers })).toMatchObject({ can_download: false, uploaded_by_me: true });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: grace.headers })).toEqual({ can_download: false, uploaded_by_me: false, file_url: null });
+    expect(await ok("GET", `/api/papers/${name}/download`, { headers: ada.headers })).toEqual({ can_download: false, uploaded_by_me: true, file_url: null });
+    expect(await ok("GET", `/api/papers/${name}/download`)).toEqual({ can_download: false, uploaded_by_me: false, file_url: null });
     // A link opens it for anyone, and offers nobody the file.
-    expect((await ok("GET", `/api/viewer/${digest}/lean`)).paper).toMatchObject({ can_download: false, i_can_download: false });
+    expect((await ok("GET", `/api/viewer/${digest}/lean`)).paper).toMatchObject({ can_download: false });
 
     // The copy with Papol's OCR in it is a download too.
     expect((await call("GET", `/api/papers/${name}/ocr`, { headers: grace.headers })).status).toBe(403);
     expect((await call("GET", `/api/papers/${name}/ocr`)).status).toBe(403);
-    expect((await call("GET", `/api/papers/${name}/ocr`, { headers: ada.headers })).status).toBe(200);
+    expect((await call("GET", `/api/papers/${name}/ocr`, { headers: ada.headers })).status).toBe(403);
 
     // Anyone corrects a paper's details, and that is no way to the file.
     expect((await call("PUT", `/api/papers/${name}`, { headers: grace.headers, json: { can_download: true } })).status).toBe(403);
     expect((await call("PUT", `/api/papers/${name}`, { headers: grace.headers, json: { journal: "Nature", can_download: true } })).status).toBe(403);
-    expect(await ok("PUT", `/api/papers/${name}`, { headers: grace.headers, json: { journal: "Nature" } })).toMatchObject({ journal: "Nature", can_download: false, i_can_download: false });
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: grace.headers, json: { journal: "Nature" } })).toMatchObject({ journal: "Nature", can_download: false });
     expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { can_download: "no" } })).status).toBe(422);
 
-    // A data export carries the uploader's file and leaves it out of anyone else's.
-    expect(await exportedFiles(ada)).toEqual(["pdfs/shown-not-handed-on.pdf"]);
+    // A data export leaves the file out, of the uploader's as of anyone's.
+    expect(await exportedFiles(ada)).toEqual([]);
     expect(await exportedFiles(grace)).toEqual([]);
 
     // Asked once, it is never taken back: not by the uploader either.
@@ -63,7 +65,7 @@ describe("a PDF its uploader asked not to be downloaded", () => {
     expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { title: "Retitled", can_download: true } })).status).toBe(409);
     expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { title: "Retitled", can_download: false } })).toMatchObject({ title: "Retitled", can_download: false });
     expect(await row("SELECT can_download FROM papers WHERE sha256 = ?", digest)).toEqual({ can_download: 0 });
-    expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ can_download: false, i_can_download: false });
+    expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ can_download: false });
   });
 
   it("may be asked by the uploader after the upload, and by nobody else", async () => {
@@ -76,8 +78,8 @@ describe("a PDF its uploader asked not to be downloaded", () => {
     expect((await call("PUT", `/api/papers/${name}`, { headers: grace.headers, json: { can_download: false } })).status).toBe(403);
     // Saying no to what was never asked changes nothing.
     expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { can_download: true } })).toMatchObject({ can_download: true });
-    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { can_download: false } })).toMatchObject({ can_download: false, i_can_download: true });
-    expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ can_download: false, i_can_download: false });
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { can_download: false } })).toMatchObject({ can_download: false });
+    expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ can_download: false });
     expect(await exportedFiles(grace)).toEqual([]);
     expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { can_download: true } })).status).toBe(409);
   });
@@ -85,9 +87,9 @@ describe("a PDF its uploader asked not to be downloaded", () => {
   it("is an ordinary paper unless asked, and a later upload of the same bytes cannot withhold it", async () => {
     const ada = await register(), grace = await register();
     const digest = await stored("%PDF-1.4 a preprint anyone may have");
-    expect(await saved(ada, digest)).toMatchObject({ can_download: true, uploaded_by_me: true, i_can_download: true });
+    expect(await saved(ada, digest)).toMatchObject({ can_download: true, uploaded_by_me: true });
     // Papol held these bytes already: whether they may be downloaded is their first uploader's.
-    expect(await saved(grace, digest, { can_download: false })).toMatchObject({ can_download: true, uploaded_by_me: false, i_can_download: true });
+    expect(await saved(grace, digest, { can_download: false })).toMatchObject({ can_download: true, uploaded_by_me: false });
     expect((await call("POST", "/api/papers", { headers: (await register()).headers, json: { title: "Malformed", file_path: `${digest}.pdf`, can_download: "yes" } })).status).toBe(422);
   });
 
@@ -107,6 +109,6 @@ describe("a PDF its uploader asked not to be downloaded", () => {
     expect(await row("SELECT can_download, uploaded_by FROM papers WHERE sha256 = ?", digest)).toEqual({ can_download: 0, uploaded_by: ada.uuid });
     const snapshot = await ok("GET", "/api/sync/snapshot", { headers: grace.headers });
     expect(snapshot.rows.find((r: Json) => r.table === "papers")).toMatchObject({ sha256: digest, can_download: false });
-    expect(await ok("GET", `/api/papers/${digest.slice(0, 32)}`, { headers: grace.headers })).toMatchObject({ i_can_download: false });
+    expect(await ok("GET", `/api/papers/${digest.slice(0, 32)}`, { headers: grace.headers })).toMatchObject({ can_download: false });
   });
 });

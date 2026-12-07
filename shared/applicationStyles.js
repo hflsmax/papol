@@ -1073,7 +1073,7 @@ button.full-width {
   cursor: pointer;
 }
 
-/* The uploader's say over whether anyone else may download the PDF: a
+/* The uploader's say over whether anyone may download the PDF: a
    checkbox on the upload form and in the paper's edit form; and the line
    everyone else reads there. */
 .pdf-row + .no-download-note { margin-top: 10px; }

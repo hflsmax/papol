@@ -300,24 +300,24 @@ export function paperRoutes(router: Router) {
   // Whether those words are kept, and where, with nothing set going: what
   // the download asks, to offer the PDF with them in it (shared/ocrPdf.js).
   // Asked only to leave with the file, so a paper whose file is withheld
-  // (mayDownload) answers its uploader alone.
-  router.on("GET", "/api/papers/:name/ocr", async ({ request, env, params }) => {
+  // (mayDownload) answers nobody.
+  router.on("GET", "/api/papers/:name/ocr", async ({ env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
-    if (!mayDownload(paper, await optionalUser(request, env))) refuse(403, "Whoever uploaded this paper does not allow its PDF to be downloaded");
+    if (!mayDownload(paper)) refuse(403, "Whoever uploaded this paper does not allow its PDF to be downloaded");
     return json(await ocr.wordsKept(env, paper.sha256));
   });
 
   // What the paper says about leaving with its file, to whoever asks:
-  // `{ can_download, uploaded_by_me, i_can_download }`. The paper itself says
+  // `{ can_download, uploaded_by_me, file_url }`. The paper itself says
   // the same (paperDetail); this is for a paper read from a replica, which
-  // holds the first and cannot know the other two, since who uploaded a
+  // holds the first and cannot know the second, since who uploaded a
   // paper never leaves the service.
   router.on("GET", "/api/papers/:name/download", async ({ request, env, params }) => {
     const paper = await paperOr404(env.DB, params.name);
-    // With where the file is, for a reader who may leave with it: a paper
-    // read from a replica came with no address of its own.
+    // With where the file is, when it may be left with: a paper read from
+    // a replica came with no address of its own.
     const say = downloadSay(paper, await optionalUser(request, env));
-    return json({ ...say, file_url: say.i_can_download ? await paperFileUrl(env, paper.file_path) : null });
+    return json({ ...say, file_url: say.can_download ? await paperFileUrl(env, paper.file_path) : null });
   });
 
   // A paper's reading aids: word glosses and context cards, written once

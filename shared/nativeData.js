@@ -628,7 +628,7 @@ export function paperView(row) {
     is_public: Boolean(row.is_public),
     is_author: Boolean(row.is_author),
     // Whether the file may be downloaded: false once its uploader asked
-    // that nobody else leave with it. A row from before the column says yes.
+    // that nobody leave with it. A row from before the column says yes.
     can_download: row.can_download === undefined || row.can_download === null ? true : Boolean(row.can_download),
   };
   for (const field of FIELD_VISIBILITY) if (field in row) paper[field] = Boolean(row[field]);

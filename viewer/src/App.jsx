@@ -5565,7 +5565,7 @@ export default function App() {
                       scan whose pages are read here from better words is
                       offered with those words in it (shared/ocrPdf.js).
                       A file opened from disk is its opener's already; a
-                      paper whose uploader asked that nobody else download
+                      paper whose uploader asked that nobody download
                       it is not offered (mayDownloadPdf). */}
                   {!source?.openedFile && (doc || !(DESKTOP && MAC)) && mayDownloadPdf(paper) && (
                     <a
