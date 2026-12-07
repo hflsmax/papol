@@ -651,6 +651,38 @@ export const BIB_EDITORIAL = rule({
   matches: ["Received 2025-03-26; accepted 2025-08-12", "Received 17 October 2012; revised", "Received March 3, 2020"],
   rejects: ["Received wisdom holds that", "Mako Bates. 2025. Received types"],
 });
+export const BIB_FINDERS = rule({
+  id: "bibliography.finders", stage: "bibliography",
+  summary: "A line under an entry that is only the name of a place to look the work up (Google Scholar, Google Preview, WorldCat, COPAC, Crossref, PubMed, Web of Science, Search ADS, Europe PMC, OpenURL Placeholder Text) is a link the publisher's web page sets there, and no word of any entry.",
+  why: "Oxford Academic prints a chapter of a book as its web page, and under each reference its row of links: in Nguyen's Games: Agency as Art the rows ran on into the entry after them (\"Google Scholar WorldCat Andreou, Chrisoula. 2009.\"), so its author was Google and 56 entries of 212 were lost.",
+  pattern: /^\s*(?:(?:Google Scholar|Google Preview|WorldCat|COPAC|Cross[Rr]ef|PubMed|Web of Science|Search ADS|NASA ADS|Europe PMC|OpenURL Placeholder Text)\s*)+$/,
+  matches: ["Google Scholar", "Google Preview", "WorldCat", "COPAC", "Google Scholar WorldCat", "Crossref", "OpenURL Placeholder Text"],
+  rejects: ["Google Scholar. 2019. About Google Scholar.", "WorldCat Identities Project. 2012.", "Crossref. 2020. Annual report."],
+});
+export const BIB_CHAPTER_HEAD = rule({
+  id: "bibliography.chapter-head", stage: "bibliography",
+  summary: "A line under the heading that opens with what a publisher's web page says of the chapter (Published:, Subject:, Collection:, Series:, Online ISBN:, Print ISBN:) is the page's, and no entry.",
+  why: "Oxford Academic heads each chapter of a book, the References among them, with when it was published, its subject and its collection: they were read as the list's first two entries, by April and by Collection.",
+  pattern: /^\s*(?:Published|Subject|Collection|Series|(?:Online |Print )?ISBN):\s/,
+  matches: ["Published: 23 April 2020", "Subject: Aesthetics and Philosophy of Art", "Collection: Oxford Scholarship Online"],
+  rejects: ["Published by Oxford University Press.", "Collection of essays, 2012.", "Subject and Object. 1969."],
+});
+export const BIB_PRINT_PAGE = rule({
+  id: "bibliography.print-page", stage: "bibliography",
+  summary: "\"p. 228\" alone on a line, set in the margin of a list, marks where a page of the printed book began, and is no word of any entry.",
+  why: "Oxford Academic marks each printed page's start in the margin of the web page: in Nguyen's Games: Agency as Art the marks ran two entries into one (\"…Oxford University Press. p. 228 Browne, Pierson. 2017.\"), and Browne, Hurka 2000 and Pettigrove were cited to nothing.",
+  pattern: /^\s*p\.\s?\d{1,4}\s*$/,
+  matches: ["p. 228", "p. 9"],
+  rejects: ["p. 228 Browne, Pierson. 2017.", "pp. 228", "Press, p. 22."],
+});
+export const BIB_WEB_HEAD = rule({
+  id: "bibliography.web-head", stage: "bibliography",
+  summary: "\"Search in this book\", or FRONT MATTER or END MATTER alone on a line, is the head a publisher's web page gives a chapter: the next chapter has begun, the list has ended, and what that page set over the head (the book's author, its DOI) is none of the list's.",
+  why: "Oxford Academic opens each chapter of a book on a page of its own under the book's author, DOI and ISBN: after the References of Nguyen's Games: Agency as Art those lines ran on into the last entry, down to the Index's own heading.",
+  pattern: /^\s*(?:Search in this book|(?:FRONT|END|BACK) MATTER)\s*$/,
+  matches: ["Search in this book", "END MATTER", "FRONT MATTER"],
+  rejects: ["Search in this book for more.", "The end matter of a book", "Matter, 2019."],
+});
 export const BIB_BIOS = rule({
   id: "bibliography.bios", stage: "bibliography",
   summary: "An author's name set bold and running on into a sentence about them (\"Michael Genesereth is an associate professor …\") begins the authors' biographies, which end the bibliography.",
@@ -850,18 +882,18 @@ export const CITE_SUPERSCRIPT = rule({
 });
 export const CITE_AUTHOR_YEAR_GROUP = rule({
   id: "citation.author-year-group", stage: "citation",
-  summary: "Authors and years in brackets or parentheses, [Sweet et al. 2023], (Smith and Doe, 2019; Lee 2020a), cite the entries by those first authors in those years.",
+  summary: "Authors and years in brackets or parentheses, [Sweet et al. 2023], (Smith and Doe, 2019; Lee 2020a), cite the entries by those first authors in those years; a year of first publication bracketed before the edition's, (Dewey [1934] 2005), is passed over.",
   why: "ACM author–year, APA, Chicago and natbib's round and square author–year styles.",
-  pattern: /[[(](?<group>(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)*(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*(?:\s?[´`ˆ˜¨˘ˇ˚˝])?[\p{Lu}][^[\]()]{0,300}?\b(?:1[5-9]\d\d|20\d\d)[a-z]?\b[^[\]()]{0,120})[\])]/u,
-  matches: ["[Sweet et al. 2023]", "[Hirsch and Garg 2022]", "[Annenkov et al. 2019, Section 2.5.3]", "(Smith et al., 2019; Doe 2020)", "(e.g., Lee 2020a, b)", "[see, e.g., Carbone et al. 2014; Lanese et al. 2013]", "[van den Bos and Jongmans 2023]", "[ ˚Agotnes et al., 2013]"],
+  pattern: /[[(](?<group>(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)*(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*(?:\s?[´`ˆ˜¨˘ˇ˚˝])?[\p{Lu}](?:[^[\]()]|\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]|20)\d\d)){0,300}?\b(?:1[5-9]\d\d|20\d\d)[a-z]?\b(?:[^[\]()]|\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]|20)\d\d)){0,120})[\])]/u,
+  matches: ["(Dewey [1934] 2005, 3)", "(Millgram 2004, 167–173; Mill [1859] 1999)", "[Sweet et al. 2023]", "[Hirsch and Garg 2022]", "[Annenkov et al. 2019, Section 2.5.3]", "(Smith et al., 2019; Doe 2020)", "(e.g., Lee 2020a, b)", "[see, e.g., Carbone et al. 2014; Lanese et al. 2013]", "[van den Bos and Jongmans 2023]", "[ ˚Agotnes et al., 2013]"],
   rejects: ["[12]", "(2019)", "(see Section 3)"],
 });
 export const CITE_AUTHOR_YEAR_NARRATIVE = rule({
   id: "citation.author-year-narrative", stage: "citation",
-  summary: "A name followed by years in brackets or parentheses, Sweet et al. [2023] or Smith (2019a, b), cites that author's entries of those years; so do a possessive and one word between (McCarthy's (1956), Toffoli suggests (1981)) and a remark after the years (Bennett (1973; see also below)).",
+  summary: "A name followed by years in brackets or parentheses, Sweet et al. [2023] or Smith (2019a, b), cites that author's entries of those years; so do a possessive and one word between (McCarthy's (1956), Toffoli suggests (1981)) and a remark or pages after the years (Bennett (1973; see also below), Lopes (2018, 53–87)).",
   why: "The narrative form of every author–year style.",
-  pattern: /(?<names>\b[\p{Lu}][\p{L}'’-]+(?:\s(?:et\sal\.|and\s[\p{Lu}][\p{L}'’-]+|&\s[\p{Lu}][\p{L}'’-]+))?)(?<between>\s\p{Ll}+)?\s[[(](?<years>(?:1[5-9]\d\d|20\d\d)[a-z]?(?:\s*[,;]\s*(?:(?:1[5-9]\d\d|20\d\d)[a-z]?|[a-z]\b))*)(?:;\s[^()[\]]{1,40})?[\])]/u,
-  matches: ["Sweet et al. [2023]", "Smith (2019a, b)", "Hirsch and Garg [2022]", "McCarthy's (1956)", "Toffoli suggests (1981)", "Bennett (1973; see also below)", "Bennett's procedure (1973; Figure 11B]"],
+  pattern: /(?<names>\b[\p{Lu}][\p{L}'’-]+(?:\s(?:et\sal\.|and\s[\p{Lu}][\p{L}'’-]+|&\s[\p{Lu}][\p{L}'’-]+))?)(?<between>\s\p{Ll}+)?\s[[(](?<years>(?:1[5-9]\d\d|20\d\d)[a-z]?(?:\s*[,;]\s*(?:(?:1[5-9]\d\d|20\d\d)[a-z]?|[a-z]\b))*)(?:[,;]\s[^()[\]]{1,40})?[\])]/u,
+  matches: ["Lopes (2018, 53–87)", "Nussbaum (1986, esp. 51–82 and 290–317)", "Sweet et al. [2023]", "Smith (2019a, b)", "Hirsch and Garg [2022]", "McCarthy's (1956)", "Toffoli suggests (1981)", "Bennett (1973; see also below)", "Bennett's procedure (1973; Figure 11B]"],
   rejects: ["in (2019)", "and [2023]"],
 });
 

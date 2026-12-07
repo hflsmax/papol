@@ -300,6 +300,23 @@ function viewerFixture(server) {
       res.end(JSON.stringify({ recorded, skipped: changes.length - recorded }));
     });
   });
+  // What looking a reference up answers (PAPOL_FIXTURE_WORKS names a JSON
+  // of the works found, by the reference as printed): a work it holds is
+  // found, and any other is answered as the Worker answers a reference no
+  // index knows, with what is printed (cited-shots.mjs).
+  if (process.env.PAPOL_FIXTURE_WORKS) {
+    const works = JSON.parse(readFileSync(process.env.PAPOL_FIXTURE_WORKS, 'utf8'));
+    server.middlewares.use(`/api/viewer-references/${PAPER}/resolve`, (req, res) => {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk; });
+      req.on('end', () => {
+        const { key, index, raw } = JSON.parse(body || '{}');
+        const work = works[raw] ?? null;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ uuid: `fixture-${key}`, key, index, raw, title: null, year: null, resolved_status: work ? 'ok' : 'bibliography', resolution: work ?? { title: raw, authors: [], year: null, venue: null, url: null, source: 'bibliography' }, papol_paper_sha256: null }));
+      });
+    });
+  }
   // The terms the reader defined in the paper, as Papol keeps them: one a
   // term, defined again to point it elsewhere, removed one at a time.
   const terms = [];

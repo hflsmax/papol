@@ -180,6 +180,15 @@ kind, puts a kind away at a press, and says what is under the pointer.
   scanned list whose numbers OCR misread ("[4]" as "[41", "[6]" as "PI")
   is read by where it is printed, and numbered in print order
   (`entry.scanned`).
+  A list printed from a publisher's web page (Oxford Academic's chapters
+  of a book) carries what the page sets among the entries, and none of it
+  is an entry's: an icon after the heading, the chapter's details under it
+  (`bibliography.chapter-head`), a row of links under each entry
+  (`bibliography.finders`), the mark of where a printed page began
+  (`bibliography.print-page`), and the next chapter's head, which ends the
+  list (`bibliography.web-head`). The rows of links cut the page into
+  regions, so a line set straight under another from the same edge is in
+  its column whatever region each fell in.
 - `citations.ts` — citation markers: bracketed or parenthesized numbers,
   superscripts, author–year (grouped and narrative), alpha labels. Every way
   is tried, and the paper's way is the one that names the most different
