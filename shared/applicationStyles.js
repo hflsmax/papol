@@ -5244,11 +5244,6 @@ button.project-quiet.project-danger { color: var(--red); }
 button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red-soft); color: var(--red); }
 
 /* Members panel: flat, between two hairlines. */
-.project-people { position: absolute; z-index: 300; top: calc(100% + var(--space-1)); right: 0; width: min(380px, calc(100vw - 2 * var(--space-4))); padding: var(--space-3) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-md); font: var(--fs-sm) var(--font-ui); text-align: left; cursor: auto; }
-.desktop-toolbar .project-people { top: calc(100% + var(--space-2)); }
-/* On a phone the seats start at the left edge, and so does their card. */
-@media (max-width: 640px) { .project-people { left: 0; right: auto; } }
-.project-people button:not(.project-quiet) { padding: calc(var(--space-1) + var(--cap-room, 0px)) var(--space-3); font-size: var(--fs-xs); }
 .project-invite { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .project-invite-note { color: var(--ink-faint); font-size: var(--fs-xs); }
 .project-invite:last-child { margin-bottom: 0; }
@@ -5267,7 +5262,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-person-role { color: var(--ink-faint); font-size: var(--fs-xs); }
 .project-person-online { color: var(--green-ink); font-size: var(--fs-xs); font-weight: 600; }
 .project-person-actions { display: flex; gap: var(--space-1); margin-left: auto; opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
-.project-people .project-person-name { font-weight: 500; }
 .project-person:hover .project-person-actions,
 .project-person:focus-within .project-person-actions { opacity: 1; }
 @media (hover: none) { .project-person-actions { opacity: 1; } }
@@ -5332,12 +5326,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-seat-more .action-glyph { width: 18px; height: 18px; }
 .project-seat-more .action-glyph-fill { fill: currentColor; stroke: none; }
 /* Quiet at rest: the header's only emphasis is what is new. */
-.project-invite-open, .project-board-start { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-color: transparent; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
-.project-invite-open { align-self: center; }
+.project-board-start { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-3); border-color: transparent; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
 .project-board-start { margin-left: auto; }
-.project-invite-open:hover:not(:disabled), .project-board-start:hover:not(:disabled), .project-invite-open:focus-visible, .project-board-start:focus-visible { background: var(--accent-soft); color: var(--accent); }
-.project-invite-open .action-glyph, .project-board-start .action-glyph, .project-board-add .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.is-desk .project-people { max-width: 36rem; margin: 0 0 var(--space-6); padding: var(--space-2) var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); }
+.project-board-start:hover:not(:disabled), .project-board-start:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.project-board-start .action-glyph, .project-board-add .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 .project-desk { min-width: 0; margin-top: var(--space-4); }
 .project-tab.project-tab-manage { margin-left: var(--space-2); }
@@ -5364,6 +5356,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-kept { color: var(--green-ink); font-size: var(--fs-xs); }
 .project-manage .project-person-actions { opacity: 1; }
 .project-manage-invite .project-add { margin-bottom: 0; }
+.project-manage-invite .project-manage-note { margin: 0 0 var(--space-2); }
 .project-asks { margin-bottom: var(--space-5); }
 /* Someone waiting for an answer: when they asked, after who they are. */
 .project-ask-when::before { content: '· '; }
@@ -5727,7 +5720,6 @@ ${talkStyles}
 .desktop-toolbar .project-seat:first-child { margin-left: 0; }
 .desktop-toolbar .project-seat .mini-avatar { width: 24px; height: 24px; box-shadow: 0 0 0 2px var(--paper); }
 .desktop-toolbar .project-seat small { display: none; }
-.desktop-toolbar .project-invite-open { padding: 2px var(--space-2); }
 
 .project-invitation {
   display: flex;
@@ -5768,6 +5760,9 @@ ${talkStyles}
 .project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
 .project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .project-invitation-card .error { margin-top: var(--space-4); }
+/* An invitation answered at the door: Accept takes the width, Not now beside it. */
+.project-door-answer { display: flex; gap: var(--space-2); }
+.project-door-answer .project-door-ask { flex: 1; padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 .project-invitation-card button.full-width { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 a.project-door-way { display: block; font-family: var(--font-ui); text-align: center; }
 /* Asked: a quiet green notice where the button was. */
@@ -5912,6 +5907,17 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-project.is-on { background: var(--accent-soft); }
 .desk-project-name { font: 600 var(--fs-sm) var(--font-serif); line-height: 1.3; }
 .desk-project-foot { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+/* An invitation to a project, waiting for the member's answer: a card at
+   the head of Projects, outlined as nothing else in the rail is, with
+   who asked and the two answers. */
+.desk-invitations { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+.desk-invitation { display: grid; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--gold-line); border-radius: var(--radius); background: var(--gold-soft); }
+.desk-invitation-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.desk-invitation .desk-project-name { min-width: 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.desk-invitation .desk-project-name:hover, .desk-invitation .desk-project-name:focus-visible { color: var(--accent); }
+.desk-invitation-by { color: var(--ink-soft); font: 400 var(--fs-xs)/1.4 var(--font-ui); }
+.desk-invitation .friend-button { margin-top: var(--space-1); }
+.desk-invitation-error { color: var(--red); font: 400 var(--fs-xs)/1.4 var(--font-ui); }
 .desk-faces { display: inline-flex; align-items: center; padding-left: 4px; }
 .desk-face { width: 20px; height: 20px; margin-left: -4px; border: 1.5px solid var(--card); font-size: var(--fs-2xs); }
 .desk-more { margin-left: var(--space-1); color: var(--ink-faint); font-size: var(--fs-2xs); }

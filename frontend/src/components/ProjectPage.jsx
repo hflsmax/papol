@@ -6,9 +6,9 @@ import { PHASES, PhaseGlyph, DigThread, phaseRank, when } from '../../../shared/
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import {
-  acceptAsk, addMember, addProjectPaperTag, annotationViewerPath, createProjectBoard, createProjectTag,
-  declineAsk, deleteProject, findPeople, getProject, invitationPath, openInvitation, removeMember, removeProjectPaperTag,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showPrivateShelf,
+  acceptAsk, acceptProjectInvitation, addProjectPaperTag, annotationViewerPath, createProjectBoard, createProjectTag,
+  declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember, removeProjectPaperTag,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -77,7 +77,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   const [readStatus, setReadStatus] = useState('');
   const [markingAll, setMarkingAll] = useState(false);
   const acknowledging = useRef(new Set());
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const [chosenView, chooseView] = useView(projectUuid);
   // A board's jacket opens in the Boards tab; another tab leaves it for
   // the project's own address.
@@ -220,7 +219,8 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   }
   if (!project) return <div className="loading"><Working label="Loading project…" /></div>;
   // Someone not in it sees its door, not its desk.
-  if (!project.is_member) return <ProjectOutside project={project} currentUser={currentUser} onAsked={() => setProject((p) => ({ ...p, asked: true }))} />;
+  if (!project.is_member) return <ProjectOutside project={project} currentUser={currentUser} onAsked={() => setProject((p) => ({ ...p, asked: true }))}
+    onAnswered={(joined) => { setProject((p) => joined ?? { ...p, invitation: null }); onChanged?.(); }} />;
 
   // How a dig card or a brief tells the page it changed something.
   const reload = () => getProject(project.uuid).then((next) => setProject(show(next)));
@@ -252,11 +252,8 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     }
   };
   const hasNews = (about) => (project.digs ?? []).some((d) => d.is_new && about(d.subject));
-  // Folded until asked for, even for a keeper alone in the project:
-  // entering a project shows its work. Each face leads to its person's
-  // nook; the button after them opens who is in it, and Invite opens the
-  // invitation link; each is its own card.
-  const open = peopleOpen;
+  // Entering a project shows its work. Each face leads to its person's
+  // nook; who is in it, and inviting someone, are in Manage.
   const people = project.members.map((m) => m.user);
   const count = plural(people.length, 'member', 'members');
 
@@ -322,7 +319,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   );
   const seats = project.is_member ? (
     <div className="project-seats">
-      {open && <People project={project} showing={open} currentUser={currentUser} act={act} onLeft={onLeft} onClose={() => setPeopleOpen(false)} />}
       <div className="project-seat-row" aria-label={`${count}: ${people.map((u) => u.display_name).join(', ')}`}>
         {people.slice(0, 5).map((user) => (
           <a className="project-seat" key={user.uuid} href={appPath(`/u/${user.uuid}`)}
@@ -340,14 +336,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
           </button>
         )}
       </div>
-      {project.is_keeper && (
-        <button
-          type="button" className="project-invite-open" aria-expanded={open === 'invite'} aria-controls="project-people"
-          onClick={() => setPeopleOpen(open === 'invite' ? false : 'invite')}
-        >
-          <ActionGlyph name="plus" /><span className="cap-text">Invite</span>
-        </button>
-      )}
     </div>
   ) : (
     <p className="project-crowd"><Faces users={people} /><span>{count}</span></p>
@@ -445,28 +433,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   );
 }
 
-// A card under the seats, so the desk stays where the eye was: a keeper's
-// Invite, to add someone or hand out the link. Who is in the project, and
-// leaving it, are in Manage.
-function People({ project, showing, currentUser, act, onLeft, onClose }) {
-  const self = useRef(null);
-  useEffect(() => {
-    const away = (e) => { if (!self.current?.contains(e.target) && !e.target.closest('.project-invite-open')) onClose(); };
-    const escape = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape); };
-  }, [onClose]);
-  return (
-    <section id="project-people" className="project-people" aria-label={showing === 'invite' ? 'Invite' : 'Members'} ref={self}>
-      {showing === 'invite' && project.is_keeper && <>
-        <AddPerson project={project} act={act} />
-        <Invitation project={project} act={act} />
-      </>}
-    </section>
-  );
-}
-
 // Who is in the project, each with what can be done about them: you can
 // leave, and the keeper hands keeping to someone else or removes them. A
 // project has one keeper, so making someone keeper is handing it on,
@@ -519,9 +485,19 @@ export function MemberList({ project, currentUser, act, onLeave }) {
 
 // The project to someone not in it: its door, and asking to be let in.
 // Asking is once; after it the card says who has the ask and where the
-// answer will come.
-function ProjectOutside({ project, currentUser, onAsked }) {
+// answer will come. Someone the keeper invited answers the invitation here
+// instead, as in their inbox.
+function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
   const [asking, setAsking] = useState(false);
+  const answer = async (call) => {
+    setAsking(true);
+    setError(null);
+    try {
+      const answered = await call(project.uuid);
+      // Accepted, the answer is the project as a member sees it.
+      onAnswered(answered.is_member ? answered : null);
+    } catch (err) { setError(err.message); } finally { setAsking(false); }
+  };
   const [error, setError] = useState(null);
   const keepers = project.members.filter((m) => m.is_keeper).length;
   const ask = async () => {
@@ -535,7 +511,19 @@ function ProjectOutside({ project, currentUser, onAsked }) {
   return (
     <ProjectDoor kicker="Project" project={project} currentUser={currentUser}>
       {error && <div className="error" role="alert">{error}</div>}
-      {project.asked ? (
+      {project.invitation ? (
+        <>
+          <p className="project-door-note">
+            {project.invitation.by.display_name} invited you. Members read its papers, boards and digs together, and see each other&rsquo;s notes on them.
+          </p>
+          <div className="project-door-answer">
+            <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
+              {asking ? 'Joining…' : 'Accept'}
+            </button>
+            <button type="button" onClick={() => answer(declineProjectInvitation)} disabled={asking}>Not now</button>
+          </div>
+        </>
+      ) : project.asked ? (
         <div className="project-door-asked" role="status">
           <ActionGlyph name="seen" />
           <p>
@@ -559,7 +547,7 @@ function ProjectOutside({ project, currentUser, onAsked }) {
 
 // Those who asked to join and wait for the keeper's answer, over the
 // members they would join. Accept lets one in at once; Not now is quiet,
-// and the keeper can still add them by name.
+// and the keeper can still invite them by name.
 function Asks({ project, act }) {
   const [answering, setAnswering] = useState(null);
   const answer = async (user, call) => {
@@ -587,6 +575,30 @@ function Asks({ project, act }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+// Those the keeper invited who have not joined yet, each with the way to
+// take the invitation back. One who answered Not now still reads
+// Invited: the keeper is never told.
+function Invited({ project, act }) {
+  return (
+    <>
+      <h4 id="project-manage-invited">Invited <span className="project-manage-count">{project.invitations.length}</span></h4>
+      <ul className="project-people-list project-invited" aria-labelledby="project-manage-invited">
+        {project.invitations.map(({ user, invited_at }) => (
+          <li key={user.uuid} className="project-person">
+            <Face user={user} />
+            <a className="project-person-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+            {user.affiliation && <span className="project-person-role">{user.affiliation}</span>}
+            <time className="project-person-role project-ask-when" dateTime={invited_at} title={when(invited_at, { time: true })}>invited {when(invited_at)}</time>
+            <span className="project-person-actions">
+              <button type="button" className="project-quiet" onClick={() => act(() => withdrawInvitation(project.uuid, user.uuid))}>Take back</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -624,13 +636,13 @@ function PresenceAvatar({ user }) {
   );
 }
 
-// Someone already in Papol, found by name or by their whole address, is a
-// member the moment a keeper picks them.
-function AddPerson({ project, act, focus = true }) {
+// Someone already in Papol, found by name or by their whole address, is
+// invited the moment a keeper picks them: told in their inbox and by
+// email, and a member once they accept.
+function InvitePerson({ project, act }) {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState([]);
   const input = useRef(null);
-  useEffect(() => { if (focus) input.current?.focus(); }, []);
   useEffect(() => {
     const asked = query.trim();
     if (!asked) { setFound([]); return undefined; }
@@ -639,9 +651,9 @@ function AddPerson({ project, act, focus = true }) {
       findPeople(project.uuid, asked).then((people) => { if (live) setFound(people); }).catch(() => { if (live) setFound([]); });
     }, 150);
     return () => { live = false; clearTimeout(timer); };
-  }, [project.uuid, project.members.length, query]);
+  }, [project.uuid, project.members.length, project.invitations?.length, query]);
   const add = async (user) => {
-    if (await act(() => addMember(project.uuid, user.uuid))) {
+    if (await act(() => inviteMember(project.uuid, user.uuid))) {
       setQuery('');
       input.current?.focus();
     }
@@ -662,7 +674,7 @@ function AddPerson({ project, act, focus = true }) {
               <span className="project-person-name">{user.display_name}</span>
               {user.affiliation && <span className="project-person-role">{user.affiliation}</span>}
               <span className="project-person-actions">
-                <button type="button" onClick={() => add(user)}>Add</button>
+                <button type="button" onClick={() => add(user)}>Invite</button>
               </span>
             </li>
           ))}
@@ -747,8 +759,10 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
         <MemberList project={project} currentUser={currentUser} act={act} onLeave={() => leaveProject({ project, currentUser, act, onLeft })} />
         {keeper && (
           <div className="project-manage-invite">
-            <h4>Add someone</h4>
-            <AddPerson project={project} act={act} focus={false} />
+            <h4>Invite someone</h4>
+            <p className="project-manage-note">They get the invitation in their Inbox and by email, and join when they accept.</p>
+            <InvitePerson project={project} act={act} />
+            {project.invitations?.length > 0 && <Invited project={project} act={act} />}
             <h4>Invitation link</h4>
             {/* Outlined here: Manage keeps its filled button for Accept. */}
             <Invitation project={project} act={act} plain />
