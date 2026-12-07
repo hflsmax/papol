@@ -135,7 +135,7 @@ papers in, and I decide where they go.
 
 ## 5d. Presence in a project
 
-- **US-5d.1** As a project member, I can see which other members are online from their user chips, so I know who may be available to work with now. Online members carry a green dot on the project's compact chips and an explicit **Online** label in its people panel; the chip's accessible name says the same thing. A visible Papol window renews presence, and silence for two minutes becomes offline without depending on a browser closing cleanly. Presence is shown only to members of the same project—never on a public project summary or a user's profile.
+- **US-5d.1** As a project member, I can see which other members are online from their user chips, so I know who may be available to work with now. Online members carry a green dot on their face, on the project's compact chips and in its people list; the chip's accessible name says the same thing. A visible Papol window renews presence, and silence for two minutes becomes offline without depending on a browser closing cleanly. Presence is shown only to members of the same project—never on a public project summary or a user's profile.
 
 ## 6. Feedback
 

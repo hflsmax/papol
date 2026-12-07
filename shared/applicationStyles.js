@@ -5260,7 +5260,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-person-name { color: var(--ink); text-decoration: none; }
 .project-person-name:hover { color: var(--accent); }
 .project-person-role { color: var(--ink-faint); font-size: var(--fs-xs); }
-.project-person-online { color: var(--green-ink); font-size: var(--fs-xs); font-weight: 600; }
 .project-person-actions { display: flex; gap: var(--space-1); margin-left: auto; opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
 .project-person:hover .project-person-actions,
 .project-person:focus-within .project-person-actions { opacity: 1; }
@@ -5270,7 +5269,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
    not the line boxes around them, which differ with the size of the type.
    A button keeps its height, the room the trim took given back as padding. */
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
-  .project-person > :is(.project-person-name, .project-person-role, .project-person-online) { text-box: trim-both cap alphabetic; }
+  .project-person > :is(.project-person-name, .project-person-role) { text-box: trim-both cap alphabetic; }
   .project-person .project-person-actions { align-items: center; }
   .project-people-list .project-person .project-person-actions button { --cap-room: 0px; padding-block: calc(var(--space-2) + 1px); text-box: trim-both cap alphabetic; }
 }
