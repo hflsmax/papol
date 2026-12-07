@@ -178,7 +178,7 @@ jobs:
 
       # Node and MACOSX_DEPLOYMENT_TARGET from mise.toml; Rust as the test
       # job installs it, from rust-toolchain.toml.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
@@ -240,7 +240,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: node
           cache_save: false
@@ -304,7 +304,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: node
           cache_save: ${{ github.ref == 'refs/heads/main' }}
