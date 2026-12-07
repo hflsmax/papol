@@ -565,8 +565,6 @@ button:disabled {
 :where(
   .chip, .nook-chip, .tag-chip, .user-filter, .author-tag, .friend-tag, .badge,
   .chip-pop-tag, .nook-effort,
-  .project-paper-tag, .project-tag-edit,
-  .project-tag-filters > button, .project-tag-filter > button,
   .project-tab, .project-tab-new, .nook-projects-chip, .desk-tag,
   .board-toolbar-project, .board-selection-menu button,
   .board-group-arrange button, .board-notice button,

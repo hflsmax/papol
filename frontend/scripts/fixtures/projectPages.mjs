@@ -47,16 +47,13 @@ export const P_VIBES = digest(0xa5);
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 const daysAgo = (d) => hoursAgo(d * 24);
-const TAG_METHODS = { uuid: 'ab200000-0000-4000-8000-000000000001', name: 'methods' };
-const TAG_BENCH = { uuid: 'ab200000-0000-4000-8000-000000000002', name: 'bench' };
-const TAG_BACKGROUND = { uuid: 'ab200000-0000-4000-8000-000000000003', name: 'background' };
 
 const papers = [
   {
     sha256: P_LEARN, title: 'Learning wavefront control from few examples', authors: "[\"R. Gomez\", \"T. Lindqvist\", \"P. Ferreira\"]",
     journal: 'Nature Photonics', year: 2025, doi: null, added_by: ben, added_at: hoursAgo(5), is_new: true, in_my_nook: false,
     users: [{ user: ben, thought: 'Worth trying on the bench this month.' }],
-    board_uuids: [BOARD_PLAN], tags: [TAG_METHODS, TAG_BENCH],
+    board_uuids: [BOARD_PLAN],
   },
   {
     sha256: P_ERROR, title: 'Error dynamics in adaptive optics loops', authors: "[\"L. Chen\", \"M. Patel\"]",
@@ -66,25 +63,25 @@ const papers = [
       { user: me, thought: 'The clearest account of why the loop lags.' },
       { user: ben, thought: null },
     ],
-    board_uuids: [BOARD_PLAN, BOARD_MAP], tags: [TAG_METHODS],
+    board_uuids: [BOARD_PLAN, BOARD_MAP],
   },
   {
     sha256: P_SURVEY, title: 'A survey of predictive control for telescopes', authors: "[\"S. Olsen\"]",
     journal: 'Annual Review of Astronomy and Astrophysics', year: 2023, doi: '10.1146/annurev-astro-052622-031943', added_by: ana, added_at: daysAgo(6), is_new: false, in_my_nook: true,
     users: [{ user: ana, thought: 'Skim §4 and §7; the rest is history.' }, { user: me, thought: null }],
-    board_uuids: [BOARD_MAP], tags: [TAG_BACKGROUND],
+    board_uuids: [BOARD_MAP],
   },
   {
     sha256: P_PYRAMID, title: 'Pyramid wavefront sensing under strong scintillation', authors: "[\"K. Nakamura\", \"J. Vidal\", \"A. Rossi\", \"H. Berger\"]",
     journal: 'Journal of Astronomical Telescopes, Instruments, and Systems', year: 2022, doi: null, added_by: ana, added_at: daysAgo(9), is_new: false, in_my_nook: false,
     users: [{ user: ana, thought: null }],
-    board_uuids: [], tags: [TAG_BENCH],
+    board_uuids: [],
   },
   {
     sha256: P_VIBES, title: 'Vibration rejection with learned disturbance models', authors: "[\"F. Moreau\", \"D. Okafor\"]",
     journal: null, year: 2026, doi: null, added_by: mia, added_at: hoursAgo(26), is_new: true, in_my_nook: true,
     users: [{ user: mia, thought: 'Our own preprint, for the record.' }, { user: me, thought: null }],
-    board_uuids: [], tags: [],
+    board_uuids: [],
   },
 ];
 
@@ -217,7 +214,7 @@ const project = {
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
   // Someone the keeper invited by name, who has not answered yet.
   invitations: [{ user: outsiders[1], invited_at: daysAgo(1) }],
-  boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })), tags: [TAG_BACKGROUND, TAG_BENCH, TAG_METHODS],
+  boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
 };
 
 const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3 };
@@ -734,7 +731,7 @@ function answer(method, path, search, sent = {}) {
   // the visit, as the server has it.
   if (path === `/projects/${PROJECT}` && method === 'DELETE') { deleted = true; return { message: 'Project deleted' }; }
   if (path === `/projects/${PROJECT}` && method === 'GET' && holdsDropped.yes) {
-    return { ...project, papers: [...papers, { ...papers[0], ...DROPPED, sha256: DROPPED_BYTES_SHA, added_by: me, added_at: daysAgo(2), is_new: false, in_my_nook: false, board_uuids: [], tags: [] }] };
+    return { ...project, papers: [...papers, { ...papers[0], ...DROPPED, sha256: DROPPED_BYTES_SHA, added_by: me, added_at: daysAgo(2), is_new: false, in_my_nook: false, board_uuids: [] }] };
   }
   if (path === `/projects/${PROJECT}`) return project;
   // A paper added from the nook or dropped on the page: the project with it
@@ -743,7 +740,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${PROJECT}/papers` && method === 'POST') {
     const found = [...NOOK_ONLY, DROPPED].find((p) => p.sha256 === sent.paper_sha256);
     if (!found || papers.some((p) => p.sha256 === found.sha256)) return project;
-    return { ...project, papers: [{ ...found, added_by: me, added_at: new Date().toISOString(), is_new: false, in_my_nook: true, board_uuids: [], tags: [] }, ...papers] };
+    return { ...project, papers: [{ ...found, added_by: me, added_at: new Date().toISOString(), is_new: false, in_my_nook: true, board_uuids: [] }, ...papers] };
   }
   // The keeper answering an ask to join: let in, or quietly not now.
   const answered = path.match(new RegExp(`^/projects/${PROJECT}/asks/([0-9a-f-]+)/(accept|decline)$`));
