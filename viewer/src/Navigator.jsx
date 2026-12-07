@@ -868,7 +868,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
           {aids && (
             <div className="navigator-section navigator-aids" role="group" aria-labelledby="navigator-section-aids">
               <span className="navigator-section-head">
-                <span className="navigator-section-name" id="navigator-section-aids">Reading aids</span>
+                <span className="navigator-section-name" id="navigator-section-aids">Aids</span>
                 <ExperimentalBadge />
               </span>
               {aids.status === 'off' && (
