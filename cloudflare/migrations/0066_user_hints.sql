@@ -8,11 +8,10 @@
 -- The browser's storage was what decided; the row was a copy passed
 -- between devices.
 --
--- `user_hints` is what decides for a signed-in user (routes/userHints.ts):
--- one row for each hint they have answered, dismissed or brought back, and
--- when. No row, the hint has not been shown. A device still keeps a copy,
--- to work offline and to answer before Papol has; it is the account's
--- copy, taken whole when the account is first seen there.
+-- `user_hints` is where a signed-in user's hints are kept, and the only
+-- place (routes/userHints.ts): one row for each hint they have answered,
+-- dismissed or brought back, and when. No row, the hint has not been
+-- shown. A window asks for them as it opens and keeps no copy.
 CREATE TABLE user_hints (
 	user_uuid VARCHAR(36) NOT NULL,
 	hint VARCHAR(64) NOT NULL,

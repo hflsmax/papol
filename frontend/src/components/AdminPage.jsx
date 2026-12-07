@@ -553,21 +553,16 @@ function FeatureStatesPanel() {
   const [states, setStates] = useState(readFeatureStates);
   const [error, setError] = useState(null);
 
-  // The viewer, open in another tab, can change them while this page is
-  // up, and so can another device, heard of once Papol has answered.
+  // Papol's answer comes after the page is up.
   useEffect(() => {
     const refresh = () => setStates(readFeatureStates());
-    window.addEventListener('storage', refresh);
     window.addEventListener(FEATURE_STATES_TAKEN, refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
-    };
+    return () => window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
   }, []);
 
   const apply = (changes) => {
     const saved = changes.map(([state, on]) => setFeatureState(state, on)).every(Boolean);
-    setError(saved ? null : 'This browser would not save the change.');
+    setError(saved ? null : 'The change could not be saved.');
     setStates(readFeatureStates());
   };
 
@@ -576,7 +571,7 @@ function FeatureStatesPanel() {
   return (
     <>
       <p className="panel-note">
-        Kept with your account, so a change here reaches every device you are signed in on.{' '}
+        Kept with your account; a window already open picks up a change the next time it opens.{' '}
         {anySet && (
           <button
             className="link-button"

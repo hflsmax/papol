@@ -6,8 +6,7 @@ export function sendUserState(changes) {
   return jsonRequest('/user-state', 'POST', { changes });
 }
 
-// Every hint the user has answered, and whose they are:
-// { user_uuid, hints: [{ hint, dismissed, at }] }.
+// Every hint the user has answered: { user_uuid, hints: [{ hint, dismissed, at }] }.
 export function getUserHints() {
   return request('/user-hints');
 }

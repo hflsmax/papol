@@ -142,6 +142,8 @@ export class Stage {
 // What a returning reader has already dismissed (shared/featureStates.js):
 // the first-link tip, the Mac app's offers. Set before the scene's page
 // loads, so none of them covers what the scene is about.
+// Signed in they are kept by Papol, so Papol is told; the browser's
+// storage is set as well, for a scene watched signed out.
 const QUIET = {
   papol_learn_link_navigation: 'seen',
   papol_learn_link_clip: 'seen',
@@ -153,7 +155,15 @@ const QUIET = {
 async function recordScene(browser, name, scene, outDir) {
   await browser.navigate(scene.url);
   await browser.evaluate(`const quiet = ${JSON.stringify(QUIET)};
-    for (const [key, value] of Object.entries(quiet)) localStorage.setItem(key, value); return true;`);
+    for (const [key, value] of Object.entries(quiet)) localStorage.setItem(key, value);
+    const token = localStorage.getItem('papol_token');
+    if (!token) return true;
+    const at = new Date().toISOString();
+    return fetch('/api/user-hints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ changes: Object.keys(quiet).map((hint) => ({ hint, dismissed: true, at })) }),
+    }).then(() => true, () => true);`);
   await browser.navigate(scene.url);
   if (scene.prepare) await scene.prepare(new Stage(browser));
 

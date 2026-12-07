@@ -1,14 +1,12 @@
 // What Papol has told a user once, or been told by them: the Learn Papol
 // cards they have seen, the return pill hidden, "Don't show again" on a
-// notice (shared/featureStates.js names them all). These rows are what
-// decides whether a signed-in user is shown a hint, on whichever device
-// they are; a device asks for them as it opens and shows no hint before
-// it has the answer.
+// notice (shared/featureStates.js names them all). These rows are where a
+// signed-in user's hints are kept, and the only place: a window asks for
+// them as it opens, shows no hint before it has the answer, and says of
+// each hint dismissed or brought back as it happens.
 //
-// A device says a hint was dismissed, or brought back, as it happens, and
-// what it could not send is sent later; so the change made last wins, by
-// when it was made, not by when it arrived. A time ahead of the server's
-// clock is taken as now, so a fast clock cannot pin an answer.
+// The change made last wins, by when it was made. A time ahead of the
+// server's clock is taken as now, so a fast clock cannot pin an answer.
 
 import limits from "../../../config/app_limits.json";
 import { currentUser } from "../auth";
@@ -37,8 +35,7 @@ export function hintChangeOf(raw: unknown, at = Date.now()): HintChange | null {
 }
 
 export function userHintRoutes(router: Router) {
-  // Every hint the user has answered, and whose they are: a device that
-  // last held another account's takes these whole.
+  // Every hint the user has answered.
   router.on("GET", "/api/user-hints", async ({ request, env }) => {
     const user = await currentUser(request, env);
     const rows = await all<{ hint: string; dismissed: number; at: string }>(env.DB,
@@ -50,8 +47,7 @@ export function userHintRoutes(router: Router) {
   });
 
   // Changes, each kept only if it was made after the one already held.
-  // What cannot be true is let go and counted, so an outbox can empty
-  // itself of it.
+  // What cannot be true is let go and counted.
   router.on("POST", "/api/user-hints", async ({ request, env }) => {
     const user = await currentUser(request, env);
     const data = await readJson<Row>(request);
