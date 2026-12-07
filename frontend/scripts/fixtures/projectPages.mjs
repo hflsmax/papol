@@ -114,7 +114,7 @@ const boards = [
   },
 ];
 
-// Two lines of page 5 painted in one sweep, as "Paint selected text" paints them.
+// Two lines of page 5 painted in one sweep, as "Dig selected text" paints them.
 const INK_SHOWS = {
   page: 5, x: 0.176, y: 0.649, w: 0.648, h: 0.031,
   ink: [
