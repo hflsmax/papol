@@ -2509,25 +2509,25 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   width: 0;
   height: 0;
   pointer-events: none;
-  animation: link-ripple-life 1.3s linear 1 both;
+  animation: link-ripple-life 2.1s linear 1 both;
 }
 .link-ripple::before,
 .link-ripple::after {
   content: '';
   position: absolute;
-  left: -28px;
-  top: -28px;
-  width: 56px;
-  height: 56px;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
   box-sizing: border-box;
   border-radius: 50%;
   border: 2px solid rgba(var(--accent-rgb), 0.7);
   background: rgba(var(--accent-rgb), 0.12);
   opacity: 0;
   transform: scale(0.15);
-  animation: link-ripple-ring 1s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
+  animation: link-ripple-ring 1.6s cubic-bezier(0.2, 0.6, 0.35, 1) 1 both;
 }
-.link-ripple::after { animation-delay: 0.28s; }
+.link-ripple::after { animation-delay: 0.45s; }
 @keyframes link-ripple-ring {
   0% { opacity: 0.9; transform: scale(0.15); }
   100% { opacity: 0; transform: scale(1); }
@@ -2539,11 +2539,11 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
    that fades where it stands. A fade is not a movement, so it keeps its
    time against the rule that cuts every animation short (commonStyles.js). */
 @media (prefers-reduced-motion: reduce) {
-  .link-ripple { animation-duration: 1.3s !important; }
+  .link-ripple { animation-duration: 2.1s !important; }
   .link-ripple::before {
     transform: scale(0.6);
-    animation: link-ripple-still 1.3s ease-out 1 both;
-    animation-duration: 1.3s !important;
+    animation: link-ripple-still 2.1s ease-out 1 both;
+    animation-duration: 2.1s !important;
   }
   .link-ripple::after { display: none; }
 }
