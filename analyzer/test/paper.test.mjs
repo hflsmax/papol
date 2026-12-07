@@ -991,3 +991,43 @@ describe("statements", () => {
     assert.ok(bottom(fact) > 800 - 524 && bottom(fact) < 800 - 512, `Definition 4 ends under its list (${bottom(fact)})`);
   });
 });
+
+describe("a reference list printed from a publisher's web page", () => {
+  it("reads the entries and none of what the page sets among them", async () => {
+    const pdf = writtenPdfPages([[
+      [60, 760, "Sharp praises such games (Sharp 2015, 77-97), as Dewey did (Dewey [1934] 2005, 3)."],
+      [60, 746, "Lopes (2018, 53-87) agrees, and so does a designer (Knizia, quoted in Chalkey 2008)."],
+      [60, 732, "Scheffler (2011) is cited too, and Browne (2017) after a page's mark."],
+      [60, 700, "References", 15],
+      [60, 684, "Published: 23 April 2020"],
+      [70, 670, "Subject: Aesthetics and Philosophy of Art"],
+      [70, 656, "Collection: Oxford Scholarship Online"],
+      [60, 630, "Chalkey, Dave. 2008. Reiner Knizia: Creation of a Successful Game. Critical Hits, July 3."],
+      [60, 604, "Dewey, John. [1934] 2005. Art As Experience. New York: Perigee Books."],
+      [60, 591, "Google Scholar"], [135, 591, "Google Preview"], [212, 591, "WorldCat"], [266, 591, "COPAC"],
+      [60, 565, "Lopes, Dominic McIver. 2018. Being for Beauty: Aesthetic Agency and Value. Oxford: Oxford"],
+      [60, 552, "University Press."],
+      [60, 539, "Google Scholar"], [135, 539, "Google Preview"], [212, 539, "WorldCat"], [266, 539, "COPAC"],
+      [8, 513, "p. 228", 8],
+      [60, 513, "Browne, Pierson. 2017. Engineering Luck. Cardboard Journal, May 2."],
+      // The font's ff maps to no letter: the name is printed with a hole.
+      [60, 487, "Sche ler, Samuel. 2011. Valuing. In Reasons and Recognition, 23-42. New York: Oxford University Press."],
+      [60, 474, "Google Scholar"], [135, 474, "WorldCat"],
+      [60, 448, "Sharp, John. 2015. Works of Game: On the Aesthetics of Games and Art. Cambridge, MA: MIT Press."],
+      [60, 435, "Google Scholar"], [135, 435, "Google Preview"], [212, 435, "WorldCat"], [266, 435, "COPAC"],
+    ], [
+      // The next chapter's head, on a page of its own.
+      [130, 760, "C. Thi Nguyen", 9],
+      [130, 746, "https://doi.org/10.1093/oso/9780190052089.001.0001", 9],
+      [60, 720, "Search in this book", 9],
+      [60, 700, "Index", 15],
+      [60, 680, "abilities 1, 12, 15"],
+    ]]);
+    const { analysis } = await analyzeWithRules(pdf);
+    assert.deepEqual(analysis.references.map((r) => r.raw.split(".")[0]), ["Chalkey, Dave", "Dewey, John", "Lopes, Dominic McIver", "Browne, Pierson", "Sche ler, Samuel", "Sharp, John"]);
+    assert.ok(analysis.references.every((r) => !/Google|WorldCat|COPAC|p\. 228|Nguyen|Published/.test(r.raw)), JSON.stringify(analysis.references.map((r) => r.raw)));
+    assert.match(analysis.references[2].raw, /Oxford University Press\.$/);
+    const cited = (label) => analysis.references.find((r) => r.key === analysis.citations.find((c) => c.label.startsWith(label))?.keys[0])?.raw.split(",")[0];
+    assert.deepEqual(["Sharp 2015", "Dewey [1934] 2005", "Lopes (2018", "Chalkey 2008", "Scheffler (2011)", "Browne (2017)"].map(cited), ["Sharp", "Dewey", "Lopes", "Chalkey", "Sche ler", "Browne"]);
+  });
+});

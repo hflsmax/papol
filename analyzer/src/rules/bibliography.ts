@@ -4,7 +4,7 @@
 import { extractArxivId } from "../../../cloudflare/src/papers/identifiers";
 import { flowOf, scannedPage, type Layout, type Line } from "./layout";
 import {
-  BIB_BIOS, BIB_EDITORIAL, BIB_HEADING, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE, ENTRY_SCANNED,
+  BIB_BIOS, BIB_CHAPTER_HEAD, BIB_EDITORIAL, BIB_FINDERS, BIB_HEADING, BIB_PRINT_PAGE, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, BIB_WEB_HEAD, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE, ENTRY_SCANNED,
   FIELD_AUTHORS_INVERTED, FIELD_AUTHORS_YEAR_FIRST, FIELD_DOI, FIELD_TITLE_QUOTED, FIELD_YEAR_AFTER_AUTHORS,
   FIELD_NUMBER_NOT_YEAR, FIELD_YEAR_ANY, FIELD_YEAR_MONTH, FIELD_YEAR_PAREN, type Rule,
 } from "./registry";
@@ -73,7 +73,10 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
   let previous: Line | null = null;
   for (const line of lines) {
     const text = unspaced(line.text);
-    if (BIB_HEADING.pattern!.test(text) && text.length < 40) {
+    // An icon set after the heading from a font of the page's own
+    // ("References " and a link glyph, on a publisher's web page printed
+    // to PDF) is no letter of it.
+    if (BIB_HEADING.pattern!.test(text.replace(/[\u{E000}-\u{F8FF}]/gu, "")) && text.length < 40) {
       if (current) out.push(current);
       current = { lines: [], heading: line };
       trace.add(BIB_HEADING.id, line.page, line.text, []);
@@ -94,6 +97,15 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
       || (line.bold && line.size >= layout.bodySize * 0.95 && line.text.length < 80 && /^(?:[A-Z]|\d+)(?:\.\d+)*\.?\s+\p{Lu}/u.test(line.text))
       // or numbered and in capitals throughout, bold or not.
       || (line.text.length < 80 && /^(?:[A-Z]|\d+)(?:\.\d+)*\.?\s+[A-Z][A-Z-]+(?:\s+[A-Z-]+)+\s*$/.test(line.text));
+    // The head a publisher's web page gives the next chapter ends it too,
+    // and what that page set over the head was never the list's.
+    if (BIB_WEB_HEAD.pattern!.test(text)) {
+      trace.add(BIB_WEB_HEAD.id, line.page, line.text, []);
+      while (current.lines.at(-1)?.page === line.page) current.lines.pop();
+      out.push(current);
+      current = null;
+      continue;
+    }
     const editorial = BIB_EDITORIAL.pattern!.test(text);
     // The authors' biographies, each led by its author's name in bold.
     const lead = line.runs.find((r) => /\p{L}/u.test(r.text));
@@ -102,6 +114,14 @@ function blocks(layout: Layout, trace: Trace): { lines: Line[]; heading: Line | 
       trace.add(editorial ? BIB_EDITORIAL.id : bios ? BIB_BIOS.id : BIB_STOP.id, line.page, line.text, []);
       out.push(current);
       current = null;
+      continue;
+    }
+    // What a publisher's web page sets among the entries (a row of links
+    // under each, the chapter's details under the heading, where a printed
+    // page began) is no entry's.
+    const pages = [BIB_FINDERS, BIB_CHAPTER_HEAD, BIB_PRINT_PAGE].find((rule) => rule.pattern!.test(text));
+    if (pages) {
+      trace.add(pages.id, line.page, line.text, []);
       continue;
     }
     current.lines.push(line);
@@ -193,7 +213,11 @@ function layoutStarts(lines: Line[]): Start[] {
       return;
     }
     const prev = lines[at - 1];
-    const sameColumn = prev && prev.page === line.page && prev.column === line.column;
+    // One column, or one set straight under the other from the same edge:
+    // rows of links under each entry (bibliography.finders) cut a page
+    // into regions that are no columns of the list's.
+    const under = prev && prev.page === line.page && Math.abs(prev.x0 - line.x0) <= 1.5 && line.top >= prev.bottom - 1;
+    const sameColumn = prev && prev.page === line.page && (prev.column === line.column || under);
     const gap = sameColumn ? line.top - prev.bottom : 0;
     const spacing = line.size * 0.35;
     if (at === 0 || (sameColumn && gap > spacing + line.size * 0.3) || spread?.has(at)

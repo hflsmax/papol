@@ -204,7 +204,12 @@ function lookup(entries: Entry[], names: string, years: string[]): Entry[] {
   if (!first || NOT_A_NAME.has(firstWords[0] ?? "")) return [];
   // "van den Bos" is cited whole and listed under "Bos": one name ending
   // the other counts.
-  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.endsWith(b) || b.endsWith(a)));
+  // A list set in a font whose ligatures map to no letter loses them:
+  // "Sche ler" for Scheffler, "Wolterstor " for Wolterstorff. The entry's
+  // name is then the cited one with its ff, fi, fl, ffi or ffl gone.
+  const unligatured = (name: string) => name.replace(/ffi|ffl|ff|fi|fl/g, "");
+  const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 3 && (a.endsWith(b) || b.endsWith(a)))
+    || (a.length >= 4 && b !== a && unligatured(b) === a);
   const byAuthor = entries.filter((e) => e.surnames[0] && same(e.surnames[0], first));
   // Where none of those is of the year, a scan's misread letter ("Toffofi",
   // "Landuer") or two authors cited in the other order ("Landauer and
@@ -256,7 +261,14 @@ function authorYearHits(flows: Flow[], entries: Entry[], size: (p: number) => [n
       for (const part of inner.split(";")) {
         const partStart = innerStart + offset;
         offset += part.length + 1;
-        const text = part.replace(/^\s*(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)+/, (s) => " ".repeat(s.length));
+        // A year of first publication set before the edition cited,
+        // Chicago's "(Dewey [1934] 2005, 3)": the edition's year is the
+        // entry's, so the first is blanked, and every offset stays put.
+        const text = part.replace(/\[(?:1[5-9]\d\d|20\d\d)\](?=\s*(?:1[5-9]\d\d|20\d\d))/g, (s) => " ".repeat(s.length))
+          .replace(/^\s*(?:(?:see|See|e\.g\.|cf\.|i\.e\.|and|also)[,]?\s+)+/, (s) => " ".repeat(s.length))
+          // "(Knizia, quoted in Chalkey 2008)", "(as quoted in Lopes 2010,
+          // 117)": the work cited is the one quoted from.
+          .replace(/^\s*(?:\p{Lu}[\p{L}'’-]+,\s)?(?:as\s)?(?:quoted|cited)\s(?:in|by)\s/u, (s) => " ".repeat(s.length));
         const parsed = /^(?<lead>\s*)(?<names>(?:(?:van|von|de|der|den|du|la|le|da|di|del|dos|ten|ter)\s+)*[´`ˆ˜¨˘ˇ˚˝]?[\p{Lu}][^0-9]*?)?[,]?\s*(?<years>(?:(?:1[5-9]\d\d|20\d\d)[a-z]?)(?:\s*,\s*(?:(?:1[5-9]\d\d|20\d\d)[a-z]?|[a-z]\b))*)/u.exec(text);
         if (!parsed?.groups?.years) continue;
         if (parsed.groups.names) names = parsed.groups.names.trim();
