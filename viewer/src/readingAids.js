@@ -7,8 +7,10 @@
 // the pointer on it, or tapping it, shows a plain note of what it means.
 // A context card explains a custom a sentence leans on: the phrase is
 // tinted and underlined, and pressing it opens the card under its
-// paragraph, the rest of the page moving down to make room
-// (ReadingAids.jsx).
+// line, the rest of the page moving down to make room
+// (ReadingAids.jsx). A card is opened from one place, the first passage
+// that leans on it: a background is explained once, so every tint is
+// something the reader has not read yet.
 //
 // A character is someone the text follows. Nothing marks a character's
 // name on the page: wherever the text prints one, a press on it shows who
@@ -97,10 +99,9 @@ export function subscribeAidKinds(listener) {
 // The one note showing: { page, key, pinned } or null. Pinned by a tap or
 // the keyboard, it stays until something else is pressed.
 export const openNote = createValueStore(null);
-// The one card open: { cardId, page, place, cut } or null. `place` is the
-// index among the card's places; `cut` is how far down its page the
-// card opens, a fraction, filled in by that page once it has read its
-// own text.
+// The one card open: { cardId, page, cut } or null. `cut` is how far down
+// its page the card opens, a fraction, filled in by that page once it has
+// read its own text.
 export const openCard = createValueStore(null);
 
 // --------------------------------------------------------- finding words
@@ -285,23 +286,21 @@ export async function paperText(doc) {
 }
 
 /**
- * The aids printed on a page: each gloss and each place of a card, with
- * a box for every line its phrase covers. A context also carries `cut`,
+ * The aids printed on a page: each gloss and each card opened from it,
+ * with a box for every line its phrase covers. A context also carries `cut`,
  * how far down the page its card opens: right under the line the phrase
  * ends on. And
  * every printing of a character's name, outside those.
  *   { glosses: [{ key, phrase, note, boxes }],
- *     contexts: [{ key, cardId, place, phrase, boxes, cut }],
+ *     contexts: [{ key, cardId, phrase, boxes, cut }],
  *     people: [{ key, characterId, name, who, first, boxes }] }
  * `first` marks a character's first printing on the page.
  */
 export async function pageAids(doc, pageNumber, aids) {
   const glosses = (aids?.glosses || []).filter((gloss) => gloss.page === pageNumber);
-  const places = (aids?.cards || []).flatMap((card) => card.places
-    .map((place, index) => ({ card, place, index }))
-    .filter(({ place }) => place.page === pageNumber));
+  const cards = (aids?.cards || []).filter((card) => card.page === pageNumber);
   const characters = aids?.characters || [];
-  if (!glosses.length && !places.length && !characters.length) return { glosses: [], contexts: [], people: [] };
+  if (!glosses.length && !cards.length && !characters.length) return { glosses: [], contexts: [], people: [] };
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
   const items = (await page.getTextContent()).items || [];
@@ -318,8 +317,8 @@ export async function pageAids(doc, pageNumber, aids) {
   // A card's phrase first: a gloss never lies inside one.
   const taken = [];
   const contexts = [];
-  for (const { card, place, index } of places) {
-    const found = findPhrase(fold, place.phrase, taken);
+  for (const card of cards) {
+    const found = findPhrase(fold, card.phrase, taken);
     const boxes = found ? boxesAt(found) : [];
     if (!boxes.length) continue;
     taken.push(found);
@@ -331,7 +330,7 @@ export async function pageAids(doc, pageNumber, aids) {
     const next = at < 0 ? null : lines[at + 1];
     const bottom = line.y + line.h;
     const cut = Math.min(1, next && next.y > bottom ? (bottom + next.y) / 2 : bottom + line.h * 0.25);
-    contexts.push({ key: `c:${card.id}:${index}`, cardId: card.id, place: index, phrase: place.phrase, boxes, cut });
+    contexts.push({ key: `c:${card.id}`, cardId: card.id, phrase: card.phrase, boxes, cut });
   }
   const found = [];
   glosses.forEach((gloss, index) => {
@@ -351,17 +350,6 @@ export async function pageAids(doc, pageNumber, aids) {
     met.add(character.id);
   });
   return { glosses: found, contexts, people };
-}
-
-/** Where one place of a card is printed: { page, y, kind, box } for the viewer to go to, or null. */
-export async function placeSpot(doc, aids, cardId, place) {
-  const card = (aids?.cards || []).find((one) => one.id === cardId);
-  const page = card?.places[place]?.page;
-  if (!page) return null;
-  const context = (await pageAids(doc, page, aids)).contexts.find((one) => one.cardId === cardId && one.place === place);
-  if (!context) return null;
-  const box = context.boxes[0];
-  return { page, y: box.y, kind: 'aid', box, key: context.key };
 }
 
 /** Whether a mark's boxes hold a point (fractions of the page), with a little room round each. */

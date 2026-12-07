@@ -34,7 +34,7 @@ const markStyle = (box) => ({ ...boxStyle(box), height: `${box.h * 114}%` });
 
 const cardOf = (aids, id) => aids.data.cards.find((card) => card.id === id) ?? null;
 
-const sameCard = (card, page, context) => card && card.cardId === context.cardId && card.page === page && card.place === context.place;
+const sameCard = (card, page, context) => card && card.cardId === context.cardId && card.page === page;
 
 export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice = null, onFollowLink }) {
   const kinds = useSyncExternalStore(subscribeAidKinds, aidKinds, () => NO_KINDS);
@@ -59,8 +59,8 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 
   // What is shown of them, each kind where the reader has it shown: a
   // gloss (a word underlined, its note under the pointer); a context (a
-  // phrase tinted, a press opening its card where the reader is), every
-  // place the text leans on it alike; and a character's name, with
+  // phrase tinted, a press opening its card where the reader is), at the
+  // one place it is opened from; and a character's name, with
   // nothing drawn and nothing under the pointer, where a press says who
   // it is.
   const marks = useMemo(() => {
@@ -73,20 +73,20 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     return [...contexts, ...glosses, ...people].filter(part).sort((a, b) => a.boxes[0].y - b.boxes[0].y || a.boxes[0].x - b.boxes[0].x);
   }, [found, kinds, slice, aids]);
 
-  // A card opened by its place alone does not say how far down the page
+  // A card opened by its name alone does not say how far down the page
   // it opens: this page says.
   useEffect(() => {
     if (!card || card.page !== pageNumber || slice?.part === 'tail') return;
     if (!kinds.cards) { openCard.set(null); return; }
     if (card.cut != null || foundFor.current?.aids !== aids) return;
-    const context = found.contexts.find((one) => one.cardId === card.cardId && one.place === card.place);
+    const context = found.contexts.find((one) => one.cardId === card.cardId);
     openCard.set(context ? { ...card, cut: context.cut } : null);
   }, [card, found, kinds, pageNumber, aids, slice]);
 
   const toggleCard = (context) => {
     openNote.set(null);
     if (sameCard(openCard.get(), pageNumber, context)) { openCard.set(null); return; }
-    openCard.set({ cardId: context.cardId, page: pageNumber, place: context.place, cut: context.cut });
+    openCard.set({ cardId: context.cardId, page: pageNumber, cut: context.cut });
   };
 
   const marksRef = useRef(marks);
@@ -280,7 +280,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
  */
 export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const card = cardOf(aids, slice.cardId);
-  const place = card?.places[slice.place];
   const ref = useRef(null);
 
   // The half below moves down by as much as the card is tall.
@@ -297,12 +296,12 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
   }, []);
 
   const collapse = (focusBack = false) => {
-    const key = `c:${slice.cardId}:${slice.place}`;
+    const key = `c:${slice.cardId}`;
     openCard.set(null);
     if (focusBack) window.requestAnimationFrame(() => document.querySelector(`[data-aid-key="${key}"]`)?.focus());
   };
 
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [slice.cardId, slice.place]);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [slice.cardId]);
 
   // A click anywhere else closes it, unless that click is selecting
   // words or was answered by a phrase (its own, which closes it, or
@@ -318,7 +317,7 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
     return () => document.removeEventListener('click', click, true);
   }, []);
 
-  if (!card || !place) return null;
+  if (!card) return null;
   const titleId = `aid-card-${card.id}`;
 
   return (
@@ -359,9 +358,9 @@ export function AidedPage({ Page, ...props }) {
   const card = useSyncExternalStore(openCard.subscribe, openCard.get, () => null);
   const kinds = useSyncExternalStore(subscribeAidKinds, aidKinds, () => NO_KINDS);
   const mine = props.aids && kinds.cards && card?.page === props.pageNumber && card.cut != null ? card : null;
-  const cardId = mine?.cardId, place = mine?.place, cut = mine?.cut;
-  const head = useMemo(() => (cardId ? { part: 'head', cardId, place, cut } : null), [cardId, place, cut]);
-  const tail = useMemo(() => (cardId ? { part: 'tail', cardId, place, cut } : null), [cardId, place, cut]);
+  const cardId = mine?.cardId, cut = mine?.cut;
+  const head = useMemo(() => (cardId ? { part: 'head', cardId, cut } : null), [cardId, cut]);
+  const tail = useMemo(() => (cardId ? { part: 'tail', cardId, cut } : null), [cardId, cut]);
   return (
     <>
       <Page key="page" {...props} slice={head} />

@@ -620,7 +620,7 @@ function PdfPage({
   terms = EMPTY_TERMS,
   // The paper's reading aids, { sha, data, resolve } (readingAids.js), and,
   // while a context card is open on this page, which half of the page
-  // this is: { part: 'head' | 'tail', cardId, place, cut } (AidedPage).
+  // this is: { part: 'head' | 'tail', cardId, cut } (AidedPage).
   aids = null,
   slice = null,
   onSelectAnchor,

@@ -5,8 +5,10 @@
 //
 // A gloss is a word or short phrase and a plain note of what it means. A
 // context card explains a custom or a piece of history a sentence leans
-// on: a title, two or three paragraphs, and, for each place the story
-// leans on it, a line on what it changes about that sentence. A character
+// on: a title, two or three paragraphs, and the one place it is opened
+// from, the first passage that leans on it. A background is explained
+// once: no second card says it again, and no later passage is tinted
+// for it. A character
 // is someone the text follows: the names the text calls them by, and a
 // few plain sentences on who they are. The viewer finds every printing
 // of those names itself and marks none of them: a press on one says who.
@@ -41,7 +43,7 @@ export const KIND = "reading_aids";
 // The shape and the asking of the aids. Aids written by an earlier
 // version are not shown: they are kept under another name, and the paper
 // can have its aids prepared again.
-export const VERSION = 6;
+export const VERSION = 7;
 // The model that writes the aids. Its thinking adapts to the text; the
 // effort is said outright, since the model's own default is lower.
 export const MODEL = "claude-opus-5-5";
@@ -152,8 +154,9 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
 // `within`: the words around the phrase, when the page prints the phrase
 // more than once and the first is not the one meant.
 export interface Gloss { page: number; phrase: string; note: string; within?: string }
-export interface Place { page: number; phrase: string }
-export interface Card { id: string; title: string; body: string[]; places: Place[] }
+// `page` and `phrase` are the one place the card is opened from: the
+// first passage that leans on what it explains.
+export interface Card { id: string; title: string; body: string[]; page: number; phrase: string }
 // `name` is what the character is best known by; `names` is every form
 // the text prints for them and for nobody else, `name` among them when
 // the text prints it.
@@ -173,7 +176,8 @@ Gloss a word where the text first uses it in that sense, and again only if it re
 2. Context cards. A card is for a custom, institution, social rule, belief, event or piece of history that the reader must understand to see what is going on in a passage, and that a dictionary note cannot carry. A text has few of these: a short story may have three to eight, and a text that leans on nothing unfamiliar has none. Each card has:
 - a title: the name of the custom or background, a few words, such as "Cutting in".
 - a body: two or three short paragraphs of plain explanation, written for someone who has never heard of it. Facts only, as a careful historian would give them; say less if you are not sure.
-- places: the places in the text where the reader cannot follow what is happening without this background, in reading order. Every place is tinted on the page, so choose them sparingly: the first passage that depends on it, and later only a passage that would again be misread without it. Most cards have one to four places, and never two in the same paragraph. For each, quote from the page the few words (about three to twelve) that carry the dependence, not the whole sentence.
+- page and phrase: the one place the card is opened from, which is the first passage in the text that the reader cannot follow without this background. Quote from that page the few words (about three to twelve) that carry the dependence, not the whole sentence. Those words are tinted on the page, and pressing them opens the card.
+Each background is explained once. A later passage that leans on a background already explained gets no second card; a gloss can carry whatever is new there. Give each card a subject of its own, using your judgement about where one background ends and the next begins, and whether two that touch are better told as one card.
 
 3. Characters. A reader who puts a text down and takes it up again, or who meets many unfamiliar names at once, loses track of who is who. For every person the text follows (in a story, each character who is named and comes back or matters; in a memoir or a history, the people the telling returns to), say who they are. A text that follows no people, such as a scientific paper or an essay of argument, has no characters: authors, people cited and people mentioned in passing are not characters. Each character has:
 - name: the name the reader would best know them by, such as "Bernice" or "Mrs. Harvey".
@@ -183,7 +187,7 @@ A character's name is not also glossed.
 
 Rules for every phrase you mark, gloss or place:
 - It is copied character for character from one page of the text, with the same spelling, punctuation and capitals, and it lies wholly on the page you name. If a sentence runs over a page break, mark only the part on one page.
-- A card's place is found once on that page: lengthen it by a word or two if it would not be. A gloss is never lengthened for that: its "within" says which use is meant.
+- A card's phrase is found once on its page: lengthen it by a word or two if it would not be. A gloss is never lengthened for that: its "within" says which use is meant.
 - A gloss phrase and a card phrase never overlap.
 
 Explain a culture's attitudes as they were, plainly and without either excusing or lecturing. Write in plain, modern English. Do not summarise the text and do not give away what happens later than the place being explained.`;
@@ -216,19 +220,12 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "body", "places"],
+        required: ["title", "body", "page", "phrase"],
         properties: {
           title: { type: "string" },
           body: { type: "array", items: { type: "string" } },
-          places: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["page", "phrase"],
-              properties: { page: { type: "integer" }, phrase: { type: "string" } },
-            },
-          },
+          page: { type: "integer" },
+          phrase: { type: "string" },
         },
       },
     },
@@ -243,7 +240,7 @@ const userTurn = (pages: PageText[]): string => [
 
 interface Written {
   glosses?: { page?: unknown; phrase?: unknown; within?: unknown; note?: unknown }[];
-  cards?: { title?: unknown; body?: unknown; places?: { page?: unknown; phrase?: unknown }[] }[];
+  cards?: { title?: unknown; body?: unknown; page?: unknown; phrase?: unknown }[];
   characters?: { name?: unknown; names?: unknown; who?: unknown }[];
 }
 
@@ -303,9 +300,11 @@ const line = (value: unknown, max: number): string => (typeof value === "string"
 
 const slug = (title: string): string => title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "card";
 
-// What is kept of what was written: every gloss and place whose phrase
-// its page prints, with its words held to length. A card with no place
-// left, or nothing to say, is not kept. Nor is a character none of whose
+// What is kept of what was written: every gloss and card whose phrase
+// its page prints, with its words held to length. A card with nothing to
+// say is not kept, nor is one under a title a card before it has: a
+// background is explained once. Cards are kept in reading order. Nor is
+// a character none of whose
 // names the text prints as a word of its own; a name is one character's,
 // the first to claim it.
 export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: Card[]; characters: Character[] } {
@@ -328,20 +327,21 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
   }
   const cards: Card[] = [];
   const ids = new Set<string>();
-  for (const card of Array.isArray(written.cards) ? written.cards : []) {
-    const title = line(card?.title, 80);
-    const body = (Array.isArray(card?.body) ? card.body : []).map((paragraph) => line(paragraph, 900)).filter(Boolean).slice(0, 4);
-    const places: Place[] = [];
-    for (const place of Array.isArray(card?.places) ? card.places : []) {
-      const phrase = line(place?.phrase, 600);
-      if (prints(place?.page, phrase)) places.push({ page: place.page, phrase });
-    }
-    if (!title || !body.length || !places.length) continue;
-    places.sort((a, b) => a.page - b.page);
+  const titled = new Set<string>();
+  const writtenCards = (Array.isArray(written.cards) ? written.cards : [])
+    .filter((card) => typeof card?.page === "number")
+    .map((card, at) => ({ card, at }))
+    .sort((a, b) => (a.card.page as number) - (b.card.page as number) || a.at - b.at);
+  for (const { card } of writtenCards) {
+    const title = line(card.title, 80);
+    const body = (Array.isArray(card.body) ? card.body : []).map((paragraph) => line(paragraph, 900)).filter(Boolean).slice(0, 4);
+    const phrase = line(card.phrase, 600);
+    if (!title || !body.length || !prints(card.page, phrase) || titled.has(plain(title))) continue;
+    titled.add(plain(title));
     let id = slug(title);
     for (let n = 2; ids.has(id); n += 1) id = `${slug(title)}-${n}`;
     ids.add(id);
-    cards.push({ id, title, body, places });
+    cards.push({ id, title, body, page: card.page, phrase });
   }
   const whole = [...printed.values()].join(" \n ");
   // Printed as a word or words of its own: "Tom", not the start of "Tomorrow".
