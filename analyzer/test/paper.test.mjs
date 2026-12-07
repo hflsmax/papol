@@ -791,6 +791,65 @@ describe("the paper", () => {
     }
   });
 
+  // A page of two columns, each line set full to its column's width.
+  const LEFT = "of the moves the players make and what each of", RIGHT = "them sees of the others, in turn, as the game is";
+  const columns = (from, to) => Array.from({ length: Math.floor((from - to) / 12) + 1 }, (_, i) => [[60, from - 12 * i, LEFT], [320, from - 12 * i, RIGHT]]).flat();
+
+  it("takes a table as wide as the rule under its caption, where the caption is short of it (f33c1cb8ca page 5)", async () => {
+    // Springer's tables: "Table 1  Example VSAs" over the left column, the
+    // table ruled across both. The band under the caption's own column was
+    // the table's left half, its rules and right-hand columns left out.
+    const rule = (y) => `0.5 w 60 ${y} m 540 ${y} l S`;
+    const pdf = writtenPdf([
+      [60, 760, "Table 1  Example VSAs", 8],
+      rule(748), [60, 736, "Space"], [180, 736, "Smolensky"], [330, 736, "Kanerva"], [460, 736, "Gayler"],
+      rule(730), [60, 718, "Bundle"], [180, 718, "Elementwise sum"], [330, 718, "Thresholded sum"], [460, 718, "Limited sum"],
+      [60, 706, "Bind"], [180, 706, "Tensor product"], [330, 706, "Elementwise XOR"], [460, 706, "Product"],
+      rule(700),
+      ...columns(670, 100),
+    ]);
+    const table = (await analyzeWithRules(pdf)).analysis.floats.find((f) => f.kind === "table" && f.label === "1");
+    assert.ok(table && table.x < 62 / 600 && table.x + table.w > 538 / 600, `Table 1 runs across both columns: ${JSON.stringify(table)}`);
+    assert.ok(table.y + table.h > 98 / 800 && table.y + table.h < 125 / 800, `and down to its last rule, not into the text: ${JSON.stringify(table)}`);
+  });
+
+  it("takes of a drawing only what its clip lets through (f33c1cb8ca page 2)", async () => {
+    // A plot placed in a window, painted on a white ground wider and taller
+    // than the window: the ground beyond the clip is not on the page, and
+    // the figure is the window, not the margin and the text over it.
+    const pdf = writtenPdf([
+      ...columns(760, 520),
+      "q 330 380 200 100 re W n 1 g 380 340 300 200 re f 0 g 1 w 340 390 m 520 470 l S Q",
+      [320, 360, "Fig. 1  Example visualization of the areas", 8],
+      ...Array.from({ length: 30 }, (_, i) => [60, 500 - 12 * i, LEFT]),
+    ]);
+    const figure = (await analyzeWithRules(pdf)).analysis.floats.find((f) => f.kind === "figure" && f.label === "1");
+    assert.ok(figure && figure.x + figure.w < 545 / 600, `Fig. 1 ends where its window does: ${JSON.stringify(figure)}`);
+    // The window's top is 800 − 480 = 320 from the page's; the ground's, 260.
+    assert.ok(figure.y > 310 / 800 && figure.y < 325 / 800, `and starts at the window's top: ${JSON.stringify(figure)}`);
+  });
+
+  it("keeps two figures apart on a page one of them draws in thousands of strokes (f33c1cb8ca page 2)", async () => {
+    // A mesh of 6,000 small fills. Past 5,000 strokes a page's were once
+    // taken as the one box they all cover: a box over both figures and the
+    // text between, which neither caption could take, and each figure was
+    // left as its caption alone.
+    const mesh = Array.from({ length: 6000 }, (_, i) => `${(340 + (i % 100) * 1.8).toFixed(1)} ${(390 + Math.floor(i / 100) * 1.4).toFixed(1)} 1 1 re f`).join("\n");
+    const pdf = writtenPdf([
+      "1 w 70 700 m 280 700 l 280 760 l 70 760 l h S",
+      [60, 680, "Fig. 1  Capacity of dense and sparse spaces", 8],
+      ...Array.from({ length: 45 }, (_, i) => [60, 650 - 12 * i, LEFT]),
+      ...Array.from({ length: 22 }, (_, i) => [320, 760 - 12 * i, RIGHT]),
+      mesh,
+      [320, 370, "Fig. 2  Example visualization of the areas", 8],
+      ...Array.from({ length: 20 }, (_, i) => [320, 340 - 12 * i, RIGHT]),
+    ]);
+    const floats = (await analyzeWithRules(pdf)).analysis.floats;
+    const one = floats.find((f) => f.kind === "figure" && f.label === "1"), two = floats.find((f) => f.kind === "figure" && f.label === "2");
+    assert.ok(one && one.y < 45 / 800 && one.x + one.w < 300 / 600, `Fig. 1 is its frame, in its column: ${JSON.stringify(one)}`);
+    assert.ok(two && two.x > 300 / 600 && two.y > 300 / 800 && two.y < 330 / 800, `Fig. 2 is its mesh, in its column: ${JSON.stringify(two)}`);
+  });
+
   it("keeps a caption whole past a legend's swatch drawn in its text", async () => {
     // A short line drawn between the caption's lines ("(red line)") is a
     // swatch, not the rule under an algorithm's caption.

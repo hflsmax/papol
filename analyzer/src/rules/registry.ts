@@ -254,7 +254,7 @@ export const FLOAT_FIGURE_EXTENT = rule({
 });
 export const FLOAT_TABLE_EXTENT = rule({
   id: "float.table-extent", stage: "float",
-  summary: "A table (or algorithm, or listing) is the band under its caption (failing that, what is left over it), out of text and thin rules only, and ends at a picture. Tables are sized before figures, and a figure's band ends at them.",
+  summary: "A table (or algorithm, or listing) is the band under its caption (failing that, what is left over it), out of text and thin rules only, and ends at a picture. It is as wide as its caption's columns, or as the rule nearest its caption where that reaches past them (a short caption over a table ruled across both columns). Tables are sized before figures, and a figure's band ends at them.",
   why: "Tables are captioned above themselves and are text and rules; a picture under a table is the next figure's.",
 });
 export const FLOAT_RULED = rule({

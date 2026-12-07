@@ -138,35 +138,69 @@ const apply = (m: Matrix, x: number, y: number): [number, number] => [m[0] * x +
 // What a page paints that is not text, walked through its operator list:
 // every path that is filled or stroked (a clip is declared, not painted)
 // and every image, each as the box it covers once the transforms in force
-// are applied. How much of it is a figure is decided by the rules
-// (floats.ts), not here.
+// are applied — and no more of it than the clip in force lets through: a
+// plot placed in a window is often painted on a ground wider than the
+// window, and the ground beyond it is not on the page (f33c1cb8ca page 2,
+// a white fill 160 points wider than the panel it is clipped to). A clip
+// is taken as the box around its path. How much of it is a figure is
+// decided by the rules (floats.ts), not here.
 function drawnOn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>, view: number[]): Drawn[] {
   const [left, , , top] = view;
   const painted = new Set([OPS.fill, OPS.eoFill, OPS.stroke, OPS.closeStroke, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke]);
   const images = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintSolidColorImageMask]);
   const out: Drawn[] = [];
+  type Box = [number, number, number, number];
   let ctm: Matrix = [1, 0, 0, 1, 0, 0];
-  const stack: Matrix[] = [];
-  const add = (x0: number, y0: number, x1: number, y1: number, image: boolean) => {
+  let clip: Box | null = null;
+  const stack: { ctm: Matrix; clip: Box | null }[] = [];
+  const push = () => stack.push({ ctm, clip });
+  const pop = () => { const was = stack.pop(); if (was) ({ ctm, clip } = was); };
+  // The box around four corners, in the page's own space (y up).
+  const boxOf = (x0: number, y0: number, x1: number, y1: number): Box => {
     const corners = [apply(ctm, x0, y0), apply(ctm, x1, y0), apply(ctm, x0, y1), apply(ctm, x1, y1)];
-    const xs = corners.map((c) => c[0] - left), ys = corners.map((c) => top - c[1]);
-    const box = { x: least(xs), y: least(ys), w: most(xs) - least(xs), h: most(ys) - least(ys), image };
-    if ([box.x, box.y, box.w, box.h].every(Number.isFinite)) out.push(box);
+    const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+    return [least(xs), least(ys), most(xs), most(ys)];
   };
+  const narrow = (to: Box) => {
+    if (!to.every(Number.isFinite)) return;
+    clip = clip ? [Math.max(clip[0], to[0]), Math.max(clip[1], to[1]), Math.min(clip[2], to[2]), Math.min(clip[3], to[3])] : to;
+  };
+  const add = (x0: number, y0: number, x1: number, y1: number, image: boolean) => {
+    let [bx0, by0, bx1, by1] = boxOf(x0, y0, x1, y1);
+    if (![bx0, by0, bx1, by1].every(Number.isFinite)) return;
+    if (clip) {
+      // Wholly outside the clip, it is not painted at all. (A hairline has
+      // no height of its own: on the clip's edge it still shows.)
+      if (bx0 > clip[2] || bx1 < clip[0] || by0 > clip[3] || by1 < clip[1]) return;
+      bx0 = Math.max(bx0, clip[0]); by0 = Math.max(by0, clip[1]); bx1 = Math.min(bx1, clip[2]); by1 = Math.min(by1, clip[3]);
+    }
+    out.push({ x: bx0 - left, y: top - by1, w: bx1 - bx0, h: by1 - by0, image });
+  };
+  // pdf.js lists a clip before the path it is made of.
+  let clipping = false;
   ops.fnArray.forEach((fn, i) => {
     const args = ops.argsArray[i] as unknown[];
-    if (fn === OPS.save) stack.push(ctm);
-    else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
+    if (fn === OPS.save) push();
+    else if (fn === OPS.restore) pop();
     else if (fn === OPS.transform) ctm = multiply(ctm, args as unknown as Matrix);
+    else if (fn === OPS.clip || fn === OPS.eoClip) clipping = true;
     else if (fn === OPS.paintFormXObjectBegin) {
-      stack.push(ctm);
+      push();
       const matrix = args?.[0] as Matrix | null;
       if (matrix && matrix.length === 6) ctm = multiply(ctm, Array.from(matrix) as Matrix);
-    } else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() ?? ctm;
+      // A form paints inside its own box.
+      const bbox = args?.[1] as ArrayLike<number> | null;
+      if (bbox && bbox.length === 4) narrow(boxOf(bbox[0], bbox[1], bbox[2], bbox[3]));
+    } else if (fn === OPS.paintFormXObjectEnd) pop();
     else if (fn === OPS.constructPath) {
       const op = args?.[0] as number;
       const minMax = args?.[2] as Record<number, number> | null;
-      if (painted.has(op) && minMax && Number.isFinite(minMax[0])) add(minMax[0], minMax[1], minMax[2], minMax[3], false);
+      const sized = minMax && Number.isFinite(minMax[0]);
+      // A path painted and made the clip in one is painted under the clip
+      // before it, and clips what follows.
+      if (painted.has(op) && sized) add(minMax[0], minMax[1], minMax[2], minMax[3], false);
+      if (clipping && sized) narrow(boxOf(minMax[0], minMax[1], minMax[2], minMax[3]));
+      clipping = false;
     } else if (images.has(fn)) add(0, 0, 1, 1, true);
   });
   return out;
@@ -507,19 +541,34 @@ export async function readPages(
   return cancelled() ? null : pages;
 }
 
-// A page drawn in hundreds of thousands of strokes (a plot exported point by
-// point) is one picture to the float rules, which walk every stroke against
-// every other and took a minute and a half over one such paper. Its strokes
-// are taken as the one box they cover. (It also keeps what a reader posts
-// to a worker small.)
+// A page drawn in tens of thousands of strokes (a plot exported point by
+// point, a sphere drawn as a mesh) is more than the float rules need and
+// more than a reader should post to a worker. Its small strokes are taken
+// together, square by square of the page: each square's strokes as the one
+// box they cover. A figure keeps its own place and shape that way, and the
+// page's other figures theirs — taken as the one box the whole page's
+// strokes cover, as they once were, two figures on a page were one piece
+// no caption could take, and each was left as its caption alone
+// (f33c1cb8ca page 2: a plot, and a sphere of 21,000 fills). What is
+// longer than a square — a rule, a frame, an axis — and every image is
+// kept as it is, once.
 const MOST_DRAWN = 5000;
-function boundDrawn(page: Page): Page {
+const SQUARE = 4;
+export function boundDrawn(page: Page): Page {
   if (page.drawn.length <= MOST_DRAWN) return page;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const squares = new Map<number, Drawn>(), kept = new Map<string, Drawn>();
   for (const d of page.drawn) {
-    x0 = Math.min(x0, d.x); y0 = Math.min(y0, d.y); x1 = Math.max(x1, d.x + d.w); y1 = Math.max(y1, d.y + d.h);
+    if (d.image || d.w > SQUARE || d.h > SQUARE) {
+      kept.set(`${Math.round(d.x * 2)} ${Math.round(d.y * 2)} ${Math.round(d.w * 2)} ${Math.round(d.h * 2)} ${d.image}`, d);
+      continue;
+    }
+    const key = Math.floor((d.x + d.w / 2) / SQUARE) * 100003 + Math.floor((d.y + d.h / 2) / SQUARE);
+    const box = squares.get(key);
+    if (!box) { squares.set(key, { ...d }); continue; }
+    const x1 = Math.max(box.x + box.w, d.x + d.w), y1 = Math.max(box.y + box.h, d.y + d.h);
+    box.x = Math.min(box.x, d.x); box.y = Math.min(box.y, d.y); box.w = x1 - box.x; box.h = y1 - box.y;
   }
-  return { ...page, drawn: [{ x: x0, y: y0, w: x1 - x0, h: y1 - y0, image: false }] };
+  return { ...page, drawn: [...kept.values(), ...squares.values()] };
 }
 
 /** The PDF's own Info dictionary, where its maker filled it in. */
