@@ -51,7 +51,7 @@ describe("defined terms", () => {
     for (const bad of [
       { term: "", label: "Definition 1", page: 2, box },
       { term: "—", label: "Definition 1", page: 2, box },
-      { term: "x".repeat(121), label: "Definition 1", page: 2, box },
+      { term: "x".repeat(1001), label: "Definition 1", page: 2, box },
       { term: "redex", label: "", page: 2, box },
       { term: "redex", label: "Definition 1", page: 0, box },
       { term: "redex", label: "Definition 1", page: 2, box: { ...box, w: 0 } },
