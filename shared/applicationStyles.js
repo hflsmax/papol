@@ -5265,6 +5265,15 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-person:hover .project-person-actions,
 .project-person:focus-within .project-person-actions { opacity: 1; }
 @media (hover: none) { .project-person-actions { opacity: 1; } }
+/* Every word in a person's row stands on one middle line, whatever its
+   size: each is trimmed to its capitals, so the row centers capitals and
+   not the line boxes around them, which differ with the size of the type.
+   A button keeps its height, the room the trim took given back as padding. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .project-person > :is(.project-person-name, .project-person-role, .project-person-online) { text-box: trim-both cap alphabetic; }
+  .project-person .project-person-actions { align-items: center; }
+  .project-people-list .project-person .project-person-actions button { --cap-room: 0px; padding-block: calc(var(--space-2) + 1px); text-box: trim-both cap alphabetic; }
+}
 
 /* Online status belongs to a member's chip, not their identity everywhere.
    The card-coloured keyline keeps the dot legible over any avatar colour. */
@@ -5356,7 +5365,6 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-kept { color: var(--green-ink); font-size: var(--fs-xs); }
 .project-manage .project-person-actions { opacity: 1; }
 .project-manage-invite .project-add { margin-bottom: 0; }
-.project-manage-invite .project-manage-note { margin: 0 0 var(--space-2); }
 .project-asks { margin-bottom: var(--space-5); }
 /* Someone waiting for an answer: when they asked, after who they are. */
 .project-ask-when::before { content: '· '; }
@@ -5385,6 +5393,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
   .project-tabs { gap: 0; }
   .project-tab { padding: 5px var(--space-2); }
   .project-manage .project-person { flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; padding: var(--space-1) 0; }
+  /* Trimmed to their capitals, the lines of a row that wraps need room between them. */
+  @supports (text-box: trim-both cap alphabetic) and (height: 1cap) { .project-manage .project-person { row-gap: var(--space-2); } }
   .project-manage .project-person-name, .project-manage .project-person-actions button { white-space: nowrap; }
   /* An ask's two answers, under its name and in line with it: past the
      face (22px) and the row's own gap. */
@@ -5514,17 +5524,6 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Wide: the list stays put and the dig opens beside it. */
 .project-talk.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); column-gap: var(--space-6); align-items: start; }
-/* Bands by phase, parted by space: digging first and unheaded, then a
-   quiet heading with its count for each of the others. */
-.project-talk-bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.project-talk-band-head { display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 0; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-xs)/1.6 var(--font-ui); letter-spacing: 0; text-align: left; text-transform: none; }
-.project-talk-band-head:hover:not(:disabled) { border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--ink); }
-.project-talk-band-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.project-talk-band-count { margin-left: 2px; color: var(--ink-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
-.project-talk-band-fold { flex: none; width: 10px; height: 10px; margin-left: -2px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-faint); transform: rotate(90deg); transition: transform var(--motion-fast) var(--ease-out); }
-.project-talk-band-head[aria-expanded="false"] .project-talk-band-fold { transform: none; }
-.project-talk-band-head + .project-talk-list { margin-top: 2px; }
-.project-talk-band.is-stashed .project-talk-item:not(.is-selected) .project-talk-label { color: var(--ink-soft); }
 .project-talk .project-talk-item:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled) { background: var(--card); }
 .project-talk .project-talk-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -5657,7 +5656,6 @@ ${talkStyles}
   :is(.paper-brief-dig, .project-talk-panel) .talk-post-head { gap: 6px; }
   /* The row's dots keep as much after them as the closer row leaves before. */
   :is(.paper-brief-dig, .project-talk-panel) .talk-post-head .friend-dig-focus::before { margin-right: 2px; }
-  :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-post-head .dig-phase-word::before { margin-right: 0; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }

@@ -102,7 +102,7 @@ function LinkCards({ links }) {
 // `lead` is what a thread started from, drawn under its starter's name.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
-// after the date (a dig's phase), `actionsLabel` names its buttons, and
+// after the date (what a dig is on), `actionsLabel` names its buttons, and
 // `limit` is how long its words can be made. With `tagged` the words are a
 // dig's own, read by their writer: a "#word" in them is their tag, tinted,
 // leading to their digs that carry it, and offered while they reword.

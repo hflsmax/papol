@@ -254,7 +254,6 @@ describe("what a friend sees", () => {
     expect(posted.posts).toMatchObject([{ body: "Tight for d = 2 though", is_mine: true }]);
     expect((await call("PUT", `/api/digs/${onPaper.uuid}`, { headers: grace.headers, json: { text: "mine" } })).status).toBe(403);
     expect((await call("DELETE", `/api/digs/${onPaper.uuid}`, { headers: grace.headers })).status).toBe(403);
-    expect((await call("PUT", `/api/digs/${onPaper.uuid}/phase`, { headers: grace.headers, json: { phase: "gold" } })).status).toBe(403);
     expect((await call("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: alan.headers, json: { body: "?" } })).status).toBe(404);
 
     // Ada hears of it in her Lounge, never opened or not, and not in her inbox too; she can answer now that somebody has posted.

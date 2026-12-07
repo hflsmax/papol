@@ -2126,7 +2126,7 @@ export default function App() {
       if (!view) return view;
       const paperKey = key.startsWith('paper:');
       const was = paperKey ? view.paperDigs : view.digs[key.slice('annotation:'.length)];
-      const fresh = discussion && { owner: discussion.owner, phase: discussion.phase, excerpt: plainExcerpt(discussion.text) };
+      const fresh = discussion && { owner: discussion.owner, excerpt: plainExcerpt(discussion.text) };
       const keep = was?.lead?.owner && discussion && was.lead.owner.uuid !== discussion.owner?.uuid && !discussion.is_mine;
       const summary = next && (next.post_count || next.dig_count || next.uuid) ? {
         ...next,

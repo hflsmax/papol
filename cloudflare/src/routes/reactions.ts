@@ -2,7 +2,7 @@
 // one: a thread, a reply in a thread, a dig, and a post in a dig.
 //
 // A reaction is a row of its own, kept by what holds it as mentions and
-// files are (migration 0061): `thread_reactions` names the thread and,
+// files are (migration 0062): `thread_reactions` names the thread and,
 // if it is on one, the reply; `dig_reactions` the dig and the post. One
 // rule holds for both: whoever sees the thread or the dig sees every
 // reaction in it, with who set each, and can set their own (seesThread,

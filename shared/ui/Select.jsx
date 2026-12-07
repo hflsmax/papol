@@ -20,7 +20,7 @@ import { useDismiss } from '../useDismiss';
     `options` are `{ value, label, disabled? }`; `onChange` is given the
     chosen value itself, not an event. `renderOption(option)` draws a line
     (and the field's value) where it is more than its words. A place whose
-    field is not a form field (a dig's phase is a pill) names its own dress
+    field is not a form field (a pill, say) names its own dress
     in `buttonClassName`; the list and the keys stay the same. */
 export function Select({
   id, value, options, onChange, disabled = false, className = '',

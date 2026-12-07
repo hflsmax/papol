@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
-import { DigThread, phaseRank } from '../../../shared/ui/Talk.jsx';
+import { DigThread } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
 import DigShown from './DigShown.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
@@ -25,8 +25,7 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // tab beside the list (or under its row on a narrow window). Where the
 // Library's jacket says what the paper is, the brief says what this group
 // makes of it: its digs, one per member who wrote about it, each on its
-// own, with yours, or the line to write it, first. A stashed dig is out of
-// the way and shows only in the Digs tab.
+// own, with yours, or the line to write it, first.
 export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, onChanged, onRead }) {
   const [notice, setNotice] = useState(null);
   const [digs, setDigs] = useState(null);
@@ -58,7 +57,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   // The digs made inside the paper, on its anchors, ink and clips, in
   // reading order: page by page, top to bottom.
   const inside = (project.digs ?? [])
-    .filter((d) => d.subject?.kind === 'annotation' && d.subject.paper_sha256 === paper.sha256 && d.phase !== 'stashed')
+    .filter((d) => d.subject?.kind === 'annotation' && d.subject.paper_sha256 === paper.sha256)
     .sort((a, b) => (a.subject.page ?? 0) - (b.subject.page ?? 0) || (a.subject.down ?? 0) - (b.subject.down ?? 0));
   // A link into the paper opens it here, as Read does.
   const open = (href) => (e) => {
@@ -73,7 +72,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
     loadDigs();
     onChanged().catch(() => {});
   };
-  const mine = digs?.find((d) => d.is_mine && d.phase !== 'stashed');
+  const mine = digs?.find((d) => d.is_mine);
   const takeOut = async () => {
     const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
     if (ok) await act(() => removePaperFromProject(project.uuid, paper.sha256));
@@ -107,10 +106,10 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
 
       {digs && (
         <section className="paper-brief-digs" aria-label="Digs">
-          {/* Yours first, or the line to write it, then the others' by
-              phase, as the Digs tab lists them. Yours is one card from the
+          {/* Yours first, or the line to write it, then the others', as
+              the Digs tab lists them. Yours is one card from the
               line to the dig it becomes, so sending it moves nothing. */}
-          {currentUser && !digs.some((d) => d.is_mine && d.phase === 'stashed') && (
+          {currentUser && (
             <div className={`paper-brief-dig${mine ? '' : ' is-yours'}`} key="yours">
               <DigThread
                 unread={mine ? unread[mine.uuid] ?? 0 : 0} seekUnread={() => false} dig={mine?.uuid ?? 'mine'}
@@ -120,7 +119,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
               />
             </div>
           )}
-          {digs.filter((d) => !d.is_mine && d.phase !== 'stashed').sort((a, b) => phaseRank(a.phase) - phaseRank(b.phase)).map((d) => (
+          {digs.filter((d) => !d.is_mine).map((d) => (
             <div className="paper-brief-dig" key={d.uuid}>
               <DigThread
                 unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}

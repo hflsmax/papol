@@ -136,7 +136,7 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      SELECT m.project_uuid, count(DISTINCT d.uuid) AS n FROM project_members m
      JOIN digs d ON (d.project_uuid = m.project_uuid OR (d.project_uuid IS NULL AND d.paper_sha256 IN (SELECT xp.paper_sha256 FROM project_papers xp WHERE xp.project_uuid = m.project_uuid)))
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE m.user_uuid = ? AND d.phase = 'digging' AND ${inProject("m.project_uuid")} AND ((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
+     WHERE m.user_uuid = ? AND ${inProject("m.project_uuid")} AND ((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
        OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))
      GROUP BY m.project_uuid
      UNION ALL
@@ -333,7 +333,7 @@ function digsStatement(env: Env, projectUuid: string, me: User, member: Member, 
     `SELECT d.*, ${SUBJECT_COLUMNS},
             (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
             max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS news_through,
-            (d.phase = 'digging') * ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
+            ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
             (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
      FROM digs d ${SUBJECT_JOINS}
      LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
@@ -363,7 +363,7 @@ export async function digsFrom(env: Env, rows: Row[], me: User) {
     return {
       uuid: d.uuid, project_uuid: d.project_uuid, created_at: d.created_at, updated_at: d.updated_at,
       owner: people.get(String(d.user_uuid)) ?? null, is_mine: d.user_uuid === me.uuid,
-      text: d.text, excerpt: excerpt(String(d.text)), phase: d.phase,
+      text: d.text, excerpt: excerpt(String(d.text)),
       subject: subjectOut(d),
       post_count: d.post_count, unread: Number(d.unread), is_new: Number(d.unread) > 0, news_through: d.news_through,
       voices: String(d.voices ?? "").split(",").filter(Boolean).map((uuid) => people.get(uuid)).filter(Boolean),

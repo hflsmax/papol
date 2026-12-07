@@ -15,7 +15,7 @@
 // A kind with `admins` is one only an admin gets, and only an admin is
 // shown its choice.
 //
-// What a user chose is kept in `email_preferences` (migration 0063): a
+// What a user chose is kept in `email_preferences` (migration 0064): a
 // row for each kind they moved from where it starts. A kind added here
 // is at its preset for everyone.
 //

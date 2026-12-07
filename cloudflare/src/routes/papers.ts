@@ -236,7 +236,7 @@ export function paperRoutes(router: Router) {
     // still there from an earlier time in their nook.
     if (initialComment?.trim() && !(await one(env.DB, "SELECT 1 FROM digs WHERE user_uuid = ? AND project_uuid IS NULL AND subject = ?", user.uuid, `paper:${paper.sha256}`))) {
       statements.push(...await writeDig(env.DB, { uuid: newUuid(), user_uuid: user.uuid, project_uuid: null, subject: `paper:${paper.sha256}`,
-        paper_sha256: paper.sha256, board_item_uuid: null, annotation_uuid: null, text: initialComment.trim(), phase: "digging",
+        paper_sha256: paper.sha256, board_item_uuid: null, annotation_uuid: null, text: initialComment.trim(),
         edited_at: null, created_at: at, updated_at: at, revision: 0, deleted_at: null }, true));
     }
     await batch(env.DB, statements);

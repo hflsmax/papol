@@ -166,7 +166,7 @@ async function write(db: D1Database, scope: Scope, who?: () => Promise<string | 
     else for (const name of NUMBERS) sum[name] += entry[name];
   }
   // One row a day for a user and what was asked, and one for nobody
-  // (a null user): each kept single by its own index (migration 0064).
+  // (a null user): each kept single by its own index (migration 0065).
   const kept = (user: string | null) => (user
     ? "ON CONFLICT (user_uuid, day, service, operation) WHERE user_uuid IS NOT NULL"
     : "ON CONFLICT (day, service, operation) WHERE user_uuid IS NULL");

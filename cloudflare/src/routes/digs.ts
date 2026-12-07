@@ -17,7 +17,7 @@
 // in it, while the writer's writing on the paper is shown there (shownIn:
 // on a public shelf, or not in their nook at all, or on a private shelf
 // they chose to show that project) and the project holds it (inProject). Otherwise it is theirs alone, with no posts and
-// no phase to move. Nobody needs a paper in their nook to dig it. A dig on a card belongs to its project.
+// Nobody needs a paper in their nook to dig it. A dig on a card belongs to its project.
 // What someone writes at a place on a page, or about a paper, is always a
 // dig.
 //
@@ -45,11 +45,6 @@ import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectL
 
 const DIGEST = /^[0-9a-f]{64}$/;
 
-// Where a dig stands: still being dug, stashed out of the way, or gold
-// worth keeping. Anyone in the project moves it; nothing else does.
-export const PHASES = ["digging", "stashed", "gold"] as const;
-type Phase = typeof PHASES[number];
-
 export interface Dig extends Row {
   uuid: string;
   user_uuid: string;
@@ -59,7 +54,6 @@ export interface Dig extends Row {
   board_item_uuid: string | null;
   annotation_uuid: string | null;
   text: string;
-  phase: Phase;
   edited_at: string | null;
   created_at: string;
   updated_at: string;
@@ -323,7 +317,7 @@ async function digOut(env: Env, dig: Dig, project: Project | null, me: User, mem
     project: project && { uuid: project.uuid, name: project.name },
     subject: subjectOut(await subjectRow(env, dig.project_uuid, dig)),
     owner: ownerOut, is_mine: dig.user_uuid === me.uuid,
-    text: dig.text, phase: dig.phase, edited_at: dig.edited_at, reactions: reacted?.get("") ?? [],
+    text: dig.text, edited_at: dig.edited_at, reactions: reacted?.get("") ?? [],
     // Whether the reader may post here: always in a project; outside one,
     // a friend may, and its writer once somebody has.
     can_post: open || posts.length > 0,
@@ -340,21 +334,21 @@ function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid())
 // Every dig on each of the given subjects, folded into what one pin on it
 // shows: how many digs and posts, whether any of it is new to this
 // member, who wrote, and the dig the pin opens (their own, or else the
-// latest). A stashed dig is out of the way: no pin shows it. With no
+// latest). With no
 // project, the reader's own digs outside any.
 export async function pinsOf(env: Env, projectUuid: string | null, me: User, member: Member, subjects?: string[]) {
   const rows = await all<Row>(env.DB,
-    `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.phase, d.created_at,
+    `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at,
             (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
-            (d.phase = 'digging') * ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
+            ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
             (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
-     FROM digs d WHERE ${projectUuid ? `${inProject(projectLiteral(projectUuid))} AND d.phase != 'stashed'` : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${subjects.map(() => "?").join(",")})` : ""}
+     FROM digs d WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${subjects.map(() => "?").join(",")})` : ""}
      ORDER BY d.updated_at DESC, d.uuid`,
     member.seen_at, me.uuid, member.seen_at, me.uuid, ...(projectUuid ? [] : [me.uuid]), ...(subjects ?? []));
   const people = await usersByUuid(env, rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]));
   // The dig a pin opens on, the reader's own else the latest, in a line:
-  // whose it is, where it stands and how it begins.
-  const lead = (d: Row) => ({ owner: people.get(String(d.user_uuid)) ?? null, phase: d.phase, excerpt: excerpt(String(d.text)) });
+  // whose it is and how it begins.
+  const lead = (d: Row) => ({ owner: people.get(String(d.user_uuid)) ?? null, excerpt: excerpt(String(d.text)) });
   // Each dig on the thing, oldest first: whose it is and whether it holds
   // news, for the viewer's margin to show one face per dig.
   type Each = { uuid: string; owner: unknown; created_at: string; is_new: boolean };
@@ -426,7 +420,7 @@ export function digRoutes(router: Router) {
     // paper is shown. A paper not in their nook is held for them, not
     // kept, which shows it; one they took out stays out, and shows it too.
     if (subject.paper_sha256 && !(await copyOf(env.DB, subject.paper_sha256, me))) await holdPaper(env.DB, me, subject.paper_sha256);
-    const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: subject.board_item_uuid ? project.uuid : null, ...subject, text, phase: "digging", edited_at: null, created_at: at, updated_at: at };
+    const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: subject.board_item_uuid ? project.uuid : null, ...subject, text, edited_at: null, created_at: at, updated_at: at };
     await batch(env.DB, await writeDig(env.DB, made, true));
     return json(await digOut(env, made, project, me, member));
   });
@@ -470,7 +464,7 @@ export function digRoutes(router: Router) {
     const text = postBody(data.text, "text");
     const at = now();
     if (subject.paper_sha256) await holdPaper(env.DB, me, subject.paper_sha256);
-    const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: null, ...subject, text, phase: "digging", edited_at: null, created_at: at, updated_at: at };
+    const made: Dig = { uuid: newUuid(), user_uuid: me.uuid, project_uuid: null, ...subject, text, edited_at: null, created_at: at, updated_at: at };
     await batch(env.DB, await writeDig(env.DB, made, true));
     return json(await digOut(env, made, null, me, OWN));
   });
@@ -543,18 +537,6 @@ export function digRoutes(router: Router) {
     const reworded = { ...dig, text, edited_at: at };
     await batch(env.DB, await writeDig(env.DB, reworded, false));
     return json(await digOut(env, reworded, project, me, member, open));
-  });
-
-  // Anyone in the project moves a dig from one phase to another.
-  router.on("PUT", "/api/digs/:uuid/phase", async ({ request, env, params }) => {
-    const me = await currentUser(request, env);
-    const { dig, project, member } = await openDig(env, params.uuid, me);
-    if (!project) refuse(403, "A dig of your own has no phase to move");
-    const phase = (await readJson<Row>(request)).phase;
-    if (!PHASES.includes(phase as Phase)) refuse(422, "That is not a phase");
-    const moved = { ...dig, phase: phase as Phase };
-    await batch(env.DB, await writeDig(env.DB, moved, false));
-    return json(await digOut(env, moved, project, me, member));
   });
 
   // Only its owner removes a dig and everything posted in it.

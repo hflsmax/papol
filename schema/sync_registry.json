@@ -139,7 +139,6 @@
         "deleted_at"
       ],
       "server_owned": [
-        "phase",
         "edited_at"
       ],
       "server_columns": [

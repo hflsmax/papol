@@ -568,7 +568,7 @@ button:disabled {
   .project-tab, .project-tab-new, .nook-projects-chip, .desk-tag,
   .board-toolbar-project, .board-selection-menu button,
   .board-group-arrange button, .board-notice button,
-  .dig-phase-word, .talk-card-owners button,
+  .talk-card-owners button,
   .project-pill, .thing-face
 ) {
   display: inline-flex;
