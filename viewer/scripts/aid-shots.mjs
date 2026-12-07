@@ -47,12 +47,12 @@ const SHOTS = {
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
   // The pointer over a name: nothing says it can be pressed.
   hover: { hover: ['Bernice', 1] },
-  // A context pressed: its card opens in the page, at the end of its
-  // paragraph or three lines under the phrase, whichever is nearer.
-  // A phrase on the first of five lines: the card opens three lines under it.
+  // A context pressed: its card opens in the page, right under the line the phrase ends on.
   'card-long': { press: ['Saturday night', 0], settled: '.aid-card' },
   'card-long-phone': { press: ['Saturday night', 0], settled: '.aid-card', size: phone },
   card: { press: ['four times', 0], settled: '.aid-card' },
+  // The card open, then a click on plain words elsewhere: it is closed.
+  'card-click-away': { press: ['four times', 0], settled: '.aid-card', away: ['young men', 0], gone: '.aid-card' },
   'card-second': { press: ['all evening', 0], settled: '.aid-card' },
   // Only the characters shown: the page as it was printed, and a name still answers.
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
@@ -98,6 +98,16 @@ try {
         await browser.send('Input.dispatchMouseEvent', { type: each, x: at.x, y: at.y, button: each === 'mouseMoved' ? 'none' : 'left', clickCount: each === 'mouseMoved' ? 0 : 1 });
       }
     }
+    if (shot.away) {
+      await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to open` });
+      await browser.evaluate(`return ${settled};`);
+      const at = await browser.evaluate(where(...shot.away));
+      if (!at) throw new Error(`${name}: the page does not print "${shot.away[0]}"`);
+      for (const each of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+        await browser.send('Input.dispatchMouseEvent', { type: each, x: at.x, y: at.y, button: each === 'mouseMoved' ? 'none' : 'left', clickCount: each === 'mouseMoved' ? 0 : 1 });
+      }
+      if (process.env.AID_SHOTS_BEFORE !== '1') await browser.waitFor(`!document.querySelector('${shot.gone}')`, { what: `${name} to close` });
+    } else
     // AID_SHOTS_BEFORE=1: pictures of a viewer that does not answer a
     // name, for the "before" of a pull request.
     if (shot.settled && !(process.env.AID_SHOTS_BEFORE === '1' && shot.settled === '.aid-note')) {

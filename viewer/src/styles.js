@@ -909,8 +909,8 @@ ${fileDropStyles}
 
 /* A page cut in two (AidedPage): with a context card open, the page is
    there twice, each the whole page and each showing one side of the line
-   the card opens under, the end of its paragraph or three lines after its
-   phrase, whichever is nearer (--cut, a fraction down the page). The
+   the card opens under, the one its phrase ends on (--cut, a fraction down
+   the page). The
    first is cut off below the line and gives back the room under it; the
    second is cut off above it and drawn up to meet the first, less the
    card's height (--card-h), which is what moves the rest of the page down.
@@ -932,8 +932,8 @@ ${fileDropStyles}
 .pages.zooming .pdf-page[data-slice='tail'] { transition: none; }
 @media (prefers-reduced-motion: reduce) { .pdf-page[data-slice='tail'] { transition: none; } }
 
-/* The card: a band of the sheet itself, between two lines a little
-   under its phrase. Its foot stands on the cut. */
+/* The card: a band of the sheet itself, between the line its phrase
+   ends on and the next. Its foot stands on the cut. */
 .aid-card {
   position: absolute;
   left: 0;
