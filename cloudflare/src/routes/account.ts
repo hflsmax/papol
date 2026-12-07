@@ -6,8 +6,8 @@ import navMarks from "../../../config/nav_marks.json";
 import { closeAccount } from "../account/close";
 import { exportArchive } from "../account/export";
 import { currentUser, hashPassword, userPrivate, verifyPassword, type User } from "../auth";
-import { newUuid, one, statement } from "../db";
-import { emailFrequencyAfter } from "../emails";
+import { batch, newUuid, one, statement } from "../db";
+import { emailChoicesChanged } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
 import { UPLOADS } from "../files";
 import * as validate from "../validate";
@@ -21,7 +21,7 @@ async function saveAvatar(env: Env, user: User, avatarPath: string | null) {
   await statement(env.DB, "UPDATE users SET avatar_path = ? WHERE uuid = ?", avatarPath, user.uuid).run();
   // Only once the row no longer points at it.
   if (previous && /^avatars\/[A-Za-z0-9._-]+$/.test(previous)) await env.FILES.delete(`${UPLOADS}${previous}`);
-  return json(userPrivate(user));
+  return json(await userPrivate(env.DB, user));
 }
 
 export function accountRoutes(router: Router) {
@@ -55,10 +55,13 @@ export function accountRoutes(router: Router) {
     if (normalizedEmail !== undefined) user.email = normalizedEmail;
     if (emailPublic !== null) user.email_public = emailPublic ? 1 : 0;
     if (findable !== null) user.findable = findable ? 1 : 0;
-    if (data.emails !== undefined) user.email_frequency = emailFrequencyAfter(user, data.emails);
+    const emails = data.emails !== undefined ? emailChoicesChanged(env.DB, user, data.emails) : [];
     if (marks !== undefined) user.nav_marks = JSON.stringify(navMarks.kinds.filter((kind) => (marks as string[]).includes(kind)));
-    await statement(env.DB, "UPDATE users SET email = ?, display_name = ?, affiliation = ?, email_public = ?, findable = ?, email_frequency = ?, nav_marks = ? WHERE uuid = ?", user.email, user.display_name, user.affiliation, user.email_public, user.findable ?? 1, user.email_frequency ?? "{}", user.nav_marks, user.uuid).run();
-    return json(userPrivate(user));
+    await batch(env.DB, [
+      statement(env.DB, "UPDATE users SET email = ?, display_name = ?, affiliation = ?, email_public = ?, findable = ?, nav_marks = ? WHERE uuid = ?", user.email, user.display_name, user.affiliation, user.email_public, user.findable ?? 1, user.nav_marks, user.uuid),
+      ...emails,
+    ]);
+    return json(await userPrivate(env.DB, user));
   });
 
   // A picture, stored under a name minted for this one upload so the URL

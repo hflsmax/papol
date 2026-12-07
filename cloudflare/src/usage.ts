@@ -165,10 +165,15 @@ async function write(db: D1Database, scope: Scope, who?: () => Promise<string | 
     if (!sum) sums.set(key, { ...entry, user });
     else for (const name of NUMBERS) sum[name] += entry[name];
   }
+  // One row a day for a user and what was asked, and one for nobody
+  // (a null user): each kept single by its own index (migration 0064).
+  const kept = (user: string | null) => (user
+    ? "ON CONFLICT (user_uuid, day, service, operation) WHERE user_uuid IS NOT NULL"
+    : "ON CONFLICT (day, service, operation) WHERE user_uuid IS NULL");
   await db.batch([...sums.values()].map((sum) => db.prepare(
     `INSERT INTO api_usage (day, user_uuid, service, operation, ${NUMBERS.join(", ")}) VALUES (?, ?, ?, ?, ${NUMBERS.map(() => "?").join(", ")})
-     ON CONFLICT (day, user_uuid, service, operation) DO UPDATE SET ${NUMBERS.map((name) => `${name} = ${name} + excluded.${name}`).join(", ")}`,
-  ).bind(day, sum.user ?? "", sum.service, sum.operation, ...NUMBERS.map((name) => sum[name]))));
+     ${kept(sum.user || null)} DO UPDATE SET ${NUMBERS.map((name) => `${name} = ${name} + excluded.${name}`).join(", ")}`,
+  ).bind(day, sum.user || null, sum.service, sum.operation, ...NUMBERS.map((name) => sum[name]))));
 }
 
 // Run a piece of work, a request or a job, counting what it asks of the

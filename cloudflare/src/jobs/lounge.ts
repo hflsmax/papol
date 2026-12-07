@@ -25,7 +25,7 @@
 
 import type { User } from "../auth";
 import { all, now, statement, type Row } from "../db";
-import { frequencyOf, frequencySql, type Frequency } from "../emails";
+import { frequencySql, type Frequency } from "../emails";
 import { shortLinks } from "../linkPreview";
 import { excerpt } from "../routes/projects";
 import { latest } from "../routes/room";
@@ -230,8 +230,8 @@ export async function loungeNewsJob(env: Env, payload: Row): Promise<Row> {
   const after = String(payload.after ?? "");
   const weekly = Boolean(payload.weekly);
   const often = frequencySql("lounge_activity");
-  const users = await all<User & { often: Frequency }>(env.DB,
-    `SELECT users.*, ${often} AS often FROM users
+  const users = await all<User & { often: Frequency; talk: Frequency }>(env.DB,
+    `SELECT users.*, ${often} AS often, ${frequencySql("thread_activity")} AS talk FROM users
      WHERE deleted_at IS NULL AND ${often} = ? AND uuid > ?
        AND EXISTS (SELECT 1 FROM friendships f WHERE f.state = 'friends' AND (f.asker_uuid = users.uuid OR f.asked_uuid = users.uuid))
      ORDER BY uuid LIMIT ?`, weekly ? "weekly" : "daily", after, CHUNK);
@@ -242,7 +242,7 @@ export async function loungeNewsJob(env: Env, payload: Row): Promise<Row> {
   for (const user of users) {
     const since = newsSince(user, user.often, Date.parse(at));
     const items = itemsOf((await latest(env, user, since)).rows, user.uuid, since,
-      { thread_activity: SOON.includes(frequencyOf(user, "thread_activity")) });
+      { thread_activity: SOON.includes(user.talk) });
     if (items.length) mails.push(loungeMail(user, items, site, user.often));
   }
   if (mails.length) await sendEmails(env, mails);

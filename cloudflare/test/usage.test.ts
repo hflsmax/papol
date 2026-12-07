@@ -58,7 +58,7 @@ describe("usage", () => {
     expect(await used()).toEqual([
       { user_uuid: reader.uuid, service: "crossref", operation: "search", calls: 3, failures: 1, throttled: 0, units: 0, input_tokens: 0, output_tokens: 0, cost_micros: 0, day: dayOf() },
       { user_uuid: reader.uuid, service: "openalex", operation: "lookup", calls: 1, failures: 1, throttled: 1, units: 0, input_tokens: 0, output_tokens: 0, cost_micros: 0, day: dayOf() },
-      { user_uuid: "", service: "resend", operation: "email", calls: 0, failures: 0, throttled: 0, units: 1, input_tokens: 0, output_tokens: 0, cost_micros: 0, day: dayOf() },
+      { user_uuid: null, service: "resend", operation: "email", calls: 0, failures: 0, throttled: 0, units: 1, input_tokens: 0, output_tokens: 0, cost_micros: 0, day: dayOf() },
     ]);
   });
 
@@ -71,7 +71,7 @@ describe("usage", () => {
     await ok("GET", `/api/viewer/${digest}/info`, { headers: reader.headers });
     await ok("GET", `/api/viewer/${digest}/info`);
     const searches = await used("service = 'crossref'");
-    expect(searches.map((u) => [u.user_uuid, u.operation, u.calls, u.failures])).toEqual([["", "search", 1, 0], [reader.uuid, "search", 1, 0]]);
+    expect(searches.map((u) => [u.user_uuid, u.operation, u.calls, u.failures])).toEqual([[null, "search", 1, 0], [reader.uuid, "search", 1, 0]]);
   });
 
   it("of a job is the user's it was queued for: Claude's tokens and what they cost", async () => {
@@ -107,9 +107,9 @@ describe("usage", () => {
     status = 429;
     await ran(SEND_EMAIL, { to: "reader@example.test", subject: "Hello", body: "Hello" }, null, mail);
     expect((await used("service = 'resend'")).map((u) => [u.user_uuid, u.operation, u.calls, u.failures, u.throttled, u.units])).toEqual([
-      ["", "email", 0, 0, 0, 1],
+      [null, "email", 0, 0, 0, 1],
       [reader.uuid, "email", 0, 0, 0, 1],
-      ["", "send", 3, 1, 1, 0],
+      [null, "send", 3, 1, 1, 0],
     ]);
   });
 });

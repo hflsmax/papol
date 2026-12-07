@@ -151,7 +151,7 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
       const inInbox = news && them && (await inLounge(env, dig, them)) ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
-      const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
+      const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${excerpt(words)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
@@ -617,7 +617,7 @@ export function digRoutes(router: Router) {
         const inInbox = them && (await inLounge(env, dig, them)) ? undefined : newUuid();
         if (inInbox) told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));
         // And by email, as often as they chose for talk they are in (emails.ts).
-        const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
+        const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
           [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
       }

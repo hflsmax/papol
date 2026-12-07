@@ -192,7 +192,7 @@ export function inboxRoutes(router: Router) {
     const fb = { uuid: newUuid(), user_uuid: user?.uuid ?? null, content: content!.trim(), page: page || null, context, contact: contact?.trim() || null, resolved: 0, created_at: at };
     const reporter = user ? `${user.display_name} <${user.email}>` : fb.contact ? `a visitor <${fb.contact}>` : "an anonymous visitor";
     const where = fb.page ? ` (from ${fb.page})` : "";
-    const admins = await all<{ uuid: string; email: string; email_frequency: string }>(env.DB, "SELECT uuid, email, email_frequency FROM users WHERE is_admin = 1 AND deleted_at IS NULL");
+    const admins = await all<{ uuid: string; email: string }>(env.DB, "SELECT uuid, email FROM users WHERE is_admin = 1 AND deleted_at IS NULL");
     const headline = fb.content.split(/\r?\n/)[0].slice(0, limits.text.notification_email_headline);
     const body = [`New feedback from ${reporter}`, ...(fb.context ? [] : fb.page ? [`Page: ${fb.page}`] : []), "", fb.content, "",
       ...(fb.context ? [...feedbackContextLines(fb.context), ""] : []),
@@ -202,7 +202,7 @@ export function inboxRoutes(router: Router) {
     for (const admin of admins) {
       const line = newUuid();
       statements.push(insert(env.DB, "notifications", { uuid: line, user_uuid: admin.uuid, content: `Feedback from ${reporter}${where}:\n\n${fb.content}`, read: 0, created_at: at }));
-      const mail = queueEmail(env.DB, "feedback_report", admin, `Papol feedback: ${headline}`, body, line);
+      const mail = await queueEmail(env.DB, "feedback_report", admin, `Papol feedback: ${headline}`, body, line);
       if (!mail) continue;
       statements.push(mail.statement);
       wakeups.push(...mail.wake);

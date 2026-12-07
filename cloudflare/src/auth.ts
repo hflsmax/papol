@@ -36,7 +36,6 @@ export interface User extends Row {
   avatar_path: string | null;
   email_public: number;
   findable: number;
-  email_frequency: string;
   is_admin: number;
   nav_marks: string | null;
   password_hash: string;
@@ -145,7 +144,7 @@ export async function currentUser(request: Request, env: Env): Promise<User> {
 // What a user sees of themselves. `email_public`, `findable` and `is_admin` are stored
 // as 0/1 and spoken as booleans; `emails` is each kind of email they may
 // choose the frequency of, and how often that is (src/emails.ts).
-export function userPrivate(user: User) {
+export async function userPrivate(db: D1Database, user: User) {
   return {
     uuid: user.uuid,
     email: user.email,
@@ -154,7 +153,7 @@ export function userPrivate(user: User) {
     avatar_path: user.avatar_path,
     email_public: Boolean(user.email_public),
     findable: Boolean(user.findable ?? 1),
-    emails: emailChoices(user),
+    emails: await emailChoices(db, user),
     is_admin: Boolean(user.is_admin),
     nav_marks: navMarksOf(user),
   };

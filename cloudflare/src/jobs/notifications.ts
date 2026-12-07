@@ -7,7 +7,7 @@
 // (digests.ts), or nothing at all.
 
 import { insert, newUuid, now, type Row } from "../db";
-import { frequencyOf, type ChosenEmailKind, type EmailKind, type Mailed, type SureEmailKind } from "../emails";
+import { frequencyFor, type ChosenEmailKind, type EmailKind, type Mailed, type SureEmailKind } from "../emails";
 import { letterHtml, letterText } from "./letter";
 import { mailConfigured, sendEmail, sendEmails, siteUrl } from "./mail";
 
@@ -29,10 +29,10 @@ export interface Queued {
 // not sent once the line was read (digests.ts). With none, the Lounge
 // marks the thing instead, and a held email is not sent once the Lounge
 // was opened.
-export function queueEmail(db: D1Database, kind: SureEmailKind, to: { email: string }, subject: string, body: string): Queued;
-export function queueEmail(db: D1Database, kind: ChosenEmailKind, to: Mailed, subject: string, body: string, noticeUuid?: string): Queued | null;
-export function queueEmail(db: D1Database, kind: EmailKind, to: { email: string } | Mailed, subject: string, body: string, noticeUuid?: string): Queued | null {
-  const often = kind === "password_reset" || kind === "announcement" ? "now" : frequencyOf(to as Mailed, kind);
+export function queueEmail(db: D1Database, kind: SureEmailKind, to: { email: string }, subject: string, body: string): Promise<Queued>;
+export function queueEmail(db: D1Database, kind: ChosenEmailKind, to: Mailed, subject: string, body: string, noticeUuid?: string): Promise<Queued | null>;
+export async function queueEmail(db: D1Database, kind: EmailKind, to: { email: string } | Mailed, subject: string, body: string, noticeUuid?: string): Promise<Queued | null> {
+  const often = kind === "password_reset" || kind === "announcement" ? "now" : await frequencyFor(db, to as Mailed, kind);
   if (often === "never") return null;
   if (often === "now") {
     const job = enqueue(db, SEND_EMAIL, { to: to.email, subject, body });

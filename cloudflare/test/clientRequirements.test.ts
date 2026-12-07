@@ -80,7 +80,7 @@ describe("client requirements", () => {
     expect(results.map((row) => row.name)).toEqual([
       "_server_change_log", "_server_clients", "activity", "admin_message_deliveries", "admin_messages",
       "annotations", "api_usage", "applied_mutations", "auth_tokens", "board_groups", "board_items", "boards",
-      "copies", "copy_news", "copy_tags", "defined_terms", "dig_mentions", "dig_post_files", "dig_posts", "dig_reactions", "digs", "email_held", "error_logs", "feedback", "friend_suggestions", "friendships",
+      "copies", "copy_news", "copy_tags", "defined_terms", "dig_mentions", "dig_post_files", "dig_posts", "dig_reactions", "digs", "email_held", "email_preferences", "error_logs", "feedback", "friend_suggestions", "friendships",
       "jobs", "link_previews", "notifications", "paper_references", "papers", "password_resets",
       "project_asks", "project_boards", "project_invitations", "project_member_reads", "project_members", "project_papers", "projects",
       "settings", "sharables", "shelves", "tags", "thread_files", "thread_mentions", "thread_reactions", "thread_replies", "threads", "user_presence", "user_states", "users",

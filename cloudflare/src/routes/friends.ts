@@ -198,7 +198,7 @@ export function friendRoutes(router: Router) {
     } else if (!existing || existing.state === "dropped") {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
-      const mail = queueEmail(env.DB, "friend_request", them, `${me.display_name} wants to be friends on Papol`,
+      const mail = await queueEmail(env.DB, "friend_request", them, `${me.display_name} wants to be friends on Papol`,
         [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} sent you a friend request on Papol.`, "",
           `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [

@@ -757,7 +757,7 @@ export function projectRoutes(router: Router) {
     } else {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
-      const mail = queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
+      const mail = await queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
         [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to join the project ${project.name} on Papol.`,
           ...(project.description ? ["", project.description] : []), "",
           `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
