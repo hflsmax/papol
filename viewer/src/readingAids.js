@@ -270,23 +270,6 @@ export function paragraphEnd(lines, from, aspect = 1) {
 
 // ------------------------------------------------------- aids on a page
 
-/**
- * How many lines over its phrase a context's card opens: the reader has
- * the background first, and a line to come back into the passage by.
- */
-export const CARD_LINES_OVER = 1;
-
-/**
- * The line a card opens over, for a phrase that begins on line `at`:
- * CARD_LINES_OVER lines before it, and never a line of the paragraph
- * before.
- */
-export function cardLine(lines, at, aspect = 1) {
-  let line = Math.max(0, at);
-  for (let back = 0; back < CARD_LINES_OVER && line > 0 && paragraphEnd(lines, line - 1, aspect) !== line - 1; back += 1) line -= 1;
-  return line;
-}
-
 /** A page's running text, as the aids are written from it and found in it. */
 export async function pageText(doc, pageNumber) {
   const page = await doc.getPage(pageNumber);
@@ -304,8 +287,8 @@ export async function paperText(doc) {
 /**
  * The aids printed on a page: each gloss and each place of a card, with
  * a box for every line its phrase covers. A context also carries `cut`,
- * how far down the page its card opens: CARD_LINES_OVER lines over the
- * phrase, or over the phrase itself where it begins its paragraph. And
+ * how far down the page its card opens: right under the line the phrase
+ * ends on. And
  * every printing of a character's name, outside those.
  *   { glosses: [{ key, phrase, note, boxes }],
  *     contexts: [{ key, cardId, place, phrase, boxes, cut }],
@@ -340,13 +323,14 @@ export async function pageAids(doc, pageNumber, aids) {
     const boxes = found ? boxesAt(found) : [];
     if (!boxes.length) continue;
     taken.push(found);
-    const first = boxes[0];
-    const middle = first.y + first.h / 2;
+    // Under the line the phrase ends on: between it and the next, clear of both.
+    const last = boxes[boxes.length - 1];
+    const middle = last.y + last.h / 2;
     const at = lines.findIndex((line) => middle >= line.y && middle <= line.y + line.h);
-    const over = cardLine(lines, at, aspect);
-    const line = at < 0 ? first : lines[over];
-    const before = at < 0 ? null : lines[over - 1];
-    const cut = Math.max(0, before ? (before.y + before.h + line.y) / 2 : line.y - line.h * 0.5);
+    const line = lines[at] ?? last;
+    const next = at < 0 ? null : lines[at + 1];
+    const bottom = line.y + line.h;
+    const cut = Math.min(1, next && next.y > bottom ? (bottom + next.y) / 2 : bottom + line.h * 0.25);
     contexts.push({ key: `c:${card.id}:${index}`, cardId: card.id, place: index, phrase: place.phrase, boxes, cut });
   }
   const found = [];

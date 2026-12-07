@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import {
   KINDS_KEY, aidKinds, anyAidKind, findNames, findPhrase, foldAidText, keptAidKinds, linesOf,
-  cardLine, paragraphEnd, plainAidText, showAidKind, subscribeAidKinds,
+  paragraphEnd, plainAidText, showAidKind, subscribeAidKinds,
 } from './readingAids.js';
 
 const withStorage = (t) => {
@@ -131,18 +131,4 @@ test('a character is found wherever the text prints one of their names, as a wor
   const taken = [{ index: 0, length: 12 }];
   assert.equal(findNames(fold, [bernice], taken).length, 1);
   assert.deepEqual(findNames(fold, []), []);
-});
-
-test('a card opens one line over its phrase, and never in the paragraph before', () => {
-  const line = (y, x = 0.1, w = 0.8) => ({ x, y, w, h: 0.02 });
-  // Eight lines, then a paragraph begun with an indent.
-  const long = [...Array.from({ length: 8 }, (_, i) => line(0.1 + i * 0.03)), line(0.34, 0.14, 0.76), line(0.37)];
-  assert.equal(cardLine(long, 5), 4);
-  assert.equal(cardLine(long, 1), 0);
-  assert.equal(cardLine(long, 0), 0);
-  // A phrase that begins its paragraph: over that line.
-  assert.equal(cardLine(long, 8), 8);
-  assert.equal(cardLine(long, 9), 8);
-  // A phrase whose line was not found.
-  assert.equal(cardLine(long, -1), 0);
 });

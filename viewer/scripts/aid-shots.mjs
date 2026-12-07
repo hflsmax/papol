@@ -47,8 +47,7 @@ const SHOTS = {
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
   // The pointer over a name: nothing says it can be pressed.
   hover: { hover: ['Bernice', 1] },
-  // A context pressed: its card opens in the page, one line over the
-  // phrase, or over the phrase itself where it begins its paragraph.
+  // A context pressed: its card opens in the page, right under the line the phrase ends on.
   'card-long': { press: ['Saturday night', 0], settled: '.aid-card' },
   'card-long-phone': { press: ['Saturday night', 0], settled: '.aid-card', size: phone },
   card: { press: ['four times', 0], settled: '.aid-card' },

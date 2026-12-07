@@ -271,50 +271,29 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 }
 
 /**
- * A context card, open a line over its phrase. It lives in the lower half
- * of a page cut in two (AidedPage): its foot sits on the cut, and the
- * half below, its phrase with it, is moved down by its height, so nothing
- * of the page is covered. Always the same shape: a title and the
- * explanation. It is closed as it was opened, by a press on its phrase,
- * by a press anywhere else outside it, or with Escape.
+ * A context card, open right under the line its phrase ends on. It lives
+ * in the lower half of a page cut in two (AidedPage): its foot sits on the
+ * cut, and the half below is moved down by its height, so nothing covers
+ * the passage above. Always the same shape: a title and the explanation.
+ * It is closed as it was opened, by a press on its phrase, by a press
+ * anywhere else outside it, or with Escape.
  */
 export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const card = cardOf(aids, slice.cardId);
   const place = card?.places[slice.place];
   const ref = useRef(null);
 
-  // The half below moves down by as much as the card is tall, and the
-  // window goes down the page with it: the phrase stays where it was
-  // pressed, and what is over the card moves up to make its room. Where
-  // that would put the card's head out of sight, the window stops short.
+  // The half below moves down by as much as the card is tall.
   useLayoutEffect(() => {
     // The page's own element: its ref is not set yet when this first runs.
     const element = ref.current;
     const holder = element?.closest('.pdf-page');
     if (!holder) return undefined;
-    const scroller = holder.closest('.pages');
-    let held = 0;
-    // Only what is under the card moves; a card under the window moves nothing in it.
-    const inWindow = () => scroller && element.getBoundingClientRect().bottom < scroller.getBoundingClientRect().bottom;
-    const tell = () => {
-      const height = element.offsetHeight;
-      const first = held === 0;
-      holder.style.setProperty('--card-h', `${height}px`);
-      if (height !== held && inWindow()) scroller.scrollTop += height - held;
-      held = height;
-      if (first && scroller) {
-        const over = scroller.getBoundingClientRect().top + 12 - element.getBoundingClientRect().top;
-        if (over > 0) scroller.scrollTop -= over;
-      }
-    };
+    const tell = () => holder.style.setProperty('--card-h', `${element.offsetHeight}px`);
     tell();
     const observer = new ResizeObserver(tell);
     observer.observe(element);
-    return () => {
-      observer.disconnect();
-      if (held && inWindow()) scroller.scrollTop -= held;
-      holder.style.removeProperty('--card-h');
-    };
+    return () => { observer.disconnect(); holder.style.removeProperty('--card-h'); };
   }, []);
 
   const collapse = (focusBack = false) => {
@@ -370,8 +349,8 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
 
 /**
  * A page, and the context card open on it. With one open, the page is
- * shown as two halves of itself: the first down to the line over the
- * card's phrase, the second from there on, moved down by the card's height.
+ * shown as two halves of itself: the first down to the line the card's
+ * phrase ends on, the second from there on, moved down by the card's height.
  * Each half is the whole page, cut off at the line (styles.js, "A page cut
  * in two"), so everything on it, its words, ink and anchors, is where it
  * always is on its own half and works as it always does.
