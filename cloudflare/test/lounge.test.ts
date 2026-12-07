@@ -151,17 +151,21 @@ describe("the email of the Lounge", () => {
   it("leaves out talk the reader is emailed about on its own, unless they chose weekly or never", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
-    // Grace keeps the paper: Ada's dig on it has no email of its own, so the Lounge's says it.
+    // Grace keeps the paper: Ada's dig on it is no news, in an email of its own or the Lounge's.
     // Grace's post in it, and her reply in Ada's thread, are Ada's "your threads activity" email.
     await paperWithCopy(grace, DIGEST, "Attention at depth", { shelfUuid: await defaultShelf(grace) });
     await exec("UPDATE copies SET created_at = '2026-01-01T00:00:00.000Z' WHERE user_uuid = ?", grace.uuid);
+    // Ada has long kept it on a public shelf too, so her dig on it is in the Lounge.
+    await exec("INSERT INTO copies (uuid, paper_sha256, user_uuid, shelf_uuid, is_author, created_at, updated_at, revision) VALUES (?, ?, ?, ?, 0, ?, ?, 0)", crypto.randomUUID(), DIGEST, ada.uuid, await defaultShelf(ada), "2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z");
     const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${DIGEST}`, text: "The bound is loose" } });
     await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "Tight for d = 2" } });
     const thread = await start(ada, { words: "Reading group on Friday" });
     await reply(grace, thread, "I am in");
     emailApi();
     await day();
-    expect(to(grace).text).toContain("Ada dug");
+    expect(to(grace).text).toContain("Ada started it");
+    expect(to(grace).text).not.toContain("dug");
+    expect(to(grace).text).not.toContain("Attention at depth");
     expect(to(ada)).toBeUndefined();
 
     // Chosen never or weekly, the Lounge email says it instead: nobody waits a week for what the Lounge would say today.

@@ -3,7 +3,7 @@
 //
 // Nothing is kept for it. The room is read off what is already there: a
 // copy put on a public shelf, its thought (and when it last
-// changed, copy_news), a dig and the posts in it, a board, a project
+// changed, copy_news), a dig on such a paper and the posts in it, a board, a project
 // joined, a friendship made. So nothing private can make news, and taking
 // something private again takes its line out: every line is asked of the
 // same shelf and the same field that shows it anywhere else.
@@ -53,6 +53,18 @@ async function hasNews(env: Env, me: User): Promise<{ news: boolean }> {
   return { news: (await latest(env, me)).rows.some((row) => row.is_new) };
 }
 
+// Whether a line of a paper's row is news to its reader, said by the dot
+// and by the Lounge's email (jobs/lounge.ts): a paper a friend added, or
+// what they thought of it. A dig is not: it is in the room for whoever
+// comes to read it, and brings nobody there. A post in a dig is news only
+// to someone in that dig (its writer, or whoever posted or set an emoji
+// in it), to whom it is a reply.
+export function isNews(line: { did: string; dig?: { involved?: boolean } }): boolean {
+  if (line.did === "dug") return false;
+  if (line.did === "posted") return Boolean(line.dig?.involved);
+  return true;
+}
+
 // The room's rows, newest first. A row is new when a friend did something
 // in it after `seen`: the reader's last visit (all of it, to one who has
 // never opened the room), or whatever time the caller counts news from
@@ -65,6 +77,10 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   const people = own ? `(SELECT ${mine} UNION SELECT * FROM ${friends})` : friends;
   const theirs = (user: unknown) => (user as { uuid: string }).uuid !== me.uuid;
   const since = new Date(Date.now() - DAYS * DAY).toISOString();
+  // A dig is in the room only while its paper is on a public shelf of its
+  // writer's. One on a paper they do not keep is read on the paper by a
+  // friend who opens it (friendSees), and is not put before anyone here.
+  const shelved = onPublicShelf("d.user_uuid", "d.paper_sha256");
   const digOn = "d.uuid AS dig_uuid, d.user_uuid AS owner_uuid, d.paper_sha256, d.created_at AS dug_at, d.text, an.page AS on_page, an.kind AS on_kind";
 
   const [added, changed, dug, posted, boards, joined] = (await env.DB.batch<Row>([
@@ -80,14 +96,14 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     statement(env.DB,
       `SELECT ${digOn}, (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count, ${PERSON}
        FROM digs d LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = d.user_uuid
-       WHERE d.created_at > ? AND (${friendSees(mine)}${own ? ` OR ${friendsSeeOf(mine)}` : ""})`, since),
+       WHERE d.created_at > ? AND ${shelved} AND (${friendSees(mine)}${own ? ` OR ${friendsSeeOf(mine)}` : ""})`, since),
     // A post in a dig the reader can see, a friend's or their own.
     statement(env.DB,
       `SELECT ${digOn}, dp.body, dp.created_at AS posted_at,
               (d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine})
                 OR EXISTS (SELECT 1 FROM dig_reactions x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine})) AS involved, ${PERSON}
        FROM dig_posts dp JOIN digs d ON d.uuid = dp.dig_uuid LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
+       WHERE dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND ${shelved} AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
        ORDER BY dp.created_at`, since),
     // A board put on a public shelf.
     statement(env.DB,
@@ -170,7 +186,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   for (const [digest, said] of lines) {
     if (!paperOf.has(digest)) continue;
     said.sort((a, b) => b.at.localeCompare(a.at));
-    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), lines: said });
+    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen && isNews(line)), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), lines: said });
   }
   for (const b of boards) {
     rows.push({
