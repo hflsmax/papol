@@ -20,9 +20,9 @@ const path = `/viewer/?pdf=${PAPER}&page=${page}`;
 // Every animation held at one moment, so the picture is the same each time.
 const hold = (ms) => `for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${ms}; } return true;`;
 const SHOTS = {
-  light: { at: 720 },
-  dark: { at: 720, dark: true },
-  'reduced-motion': { at: 460, still: true },
+  light: { at: 540 },
+  dark: { at: 540, dark: true },
+  'reduced-motion': { at: 345, still: true },
 };
 if (!outDir) {
   console.error(`usage: node scripts/link-ripple-shots.mjs <out dir> [page] [${Object.keys(SHOTS).join(' | ')} ...]`);
