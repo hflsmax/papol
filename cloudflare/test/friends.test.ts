@@ -199,8 +199,9 @@ describe("what a friend sees", () => {
     expect(await seen(ada)).toEqual([onPaper.uuid, onAnchor.uuid]);
     expect(JSON.stringify(await room(ada))).not.toContain(onPaper.uuid);
     await ok("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: ada.headers, json: { body: "It does, for d > 2" } });
-    // The Lounge does not mark the post for Grace, so her inbox says it.
-    expect(await toldOf(grace, ["dig_post"])).toHaveLength(1);
+    // A reply in her own dig is in Grace's Lounge, marked, wherever the paper is kept; her inbox does not say it too.
+    expect(await marked(grace)).toEqual(["Ada posted"]);
+    expect(await toldOf(grace, ["dig_post"])).toEqual([]);
     expect(await seen(alan)).toEqual([]);
     expect((await call("GET", `/api/digs/${onPaper.uuid}`, { headers: alan.headers })).status).toBe(404);
 
@@ -300,9 +301,8 @@ describe("what a friend sees", () => {
     const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: grace.headers, json: { body: "@Alan @Kay tight for d = 2 though", mentions: [alan.uuid, kay.uuid] } });
     expect(posted.posts[0].mentions).toEqual([{ uuid: alan.uuid, name: "Alan" }]);
     expect(await mentions(kay)).toEqual([]);
-    // The post is a line of Alan's Lounge, marked there, so his inbox does not say it too; the email does.
-    expect(await mentions(alan)).toEqual([]);
-    expect(await marked(alan)).toContain("Grace Hopper posted");
+    // Alan is not in the dig, so the Lounge does not mark the post for him: his inbox says he was named, and the email does.
+    expect((await mentions(alan)).map((n: any) => n.content)).toEqual(["Grace Hopper mentioned you in a dig on Out in the open."]);
     const mailed = async (to: string) => (await rows("SELECT payload FROM jobs WHERE kind = 'send_email' ORDER BY created_at, uuid")).map((j) => JSON.parse(j.payload as string)).filter((m) => m.to === to).map((m) => m.subject);
     expect(await mailed("alan@example.test")).toContain("Grace Hopper mentioned you on Papol");
     // Ada, whose dig it is, is told it was posted in; named in a post, she is told that instead, once.
@@ -496,7 +496,7 @@ describe("the Lounge", () => {
     expect(await papers()).toEqual([]);
   });
 
-  it("gives a thought written days after the adding its own line and its own dot", async () => {
+  it("gives a thought written days after the adding its own line, and no dot", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     await paperWithCopy(grace, digest("a"), "Added last week", { shelfUuid: await defaultShelf(grace) });
@@ -506,10 +506,10 @@ describe("the Lounge", () => {
 
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought: "Worth it after all" } });
     const [row] = (await room(ada)).rows.filter((r: any) => r.kind === "paper");
-    expect(row.is_new).toBe(true);
+    expect(row.is_new).toBe(false);
     expect(row.lines.map((l: any) => [l.did, l.words ?? null])).toEqual([["thought", "Worth it after all"], ["added", null]]);
-    // The bar's dot is lit by the same rows.
-    expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(true);
+    // "Why it matters" is read in the Lounge and is not news: the bar's dot stays dark.
+    expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
   });
 
   it("gives each paper of a folder brought in at once its own row", async () => {

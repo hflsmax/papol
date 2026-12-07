@@ -1,9 +1,9 @@
 // The email of the Lounge: to each user, as often as they chose in
 // Preferences (every day to begin with, or every week, or never; the
 // `lounge_activity` kind of src/emails.ts), what their friends did in the
-// Lounge since the last: the papers friends added and thought about,
+// Lounge since the last: the papers friends added,
 // their boards and projects, and the threads they started and replied
-// in. A friend's dig is not in it (routes/room.ts isNews): it is read in
+// in. A friend's dig, or a thought written after the adding, is not in it (routes/room.ts isNews): it is read in
 // the Lounge by whoever goes there. A run with nothing new sends nothing.
 //
 // Nothing is kept for it but a time. The email is made from the room's
@@ -106,7 +106,7 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
     if (!row.is_new) continue;
     if (row.kind === "paper") {
       const paper = row.paper as Row;
-      const said = (row.lines as Row[]).filter((line) => String(line.at) > since && isNews(line as { did: string })).reverse()
+      const said = (row.lines as Row[]).filter((line) => String(line.news_at ?? line.at) > since && isNews(line as { did: string })).reverse()
         .filter((line) => !(told.thread_activity && line.did === "posted" && (line.dig as { involved?: boolean } | undefined)?.involved));
       put({
         kind: "", title: String(paper.title || "Untitled paper"), path: paperPath(paper.sha256),
