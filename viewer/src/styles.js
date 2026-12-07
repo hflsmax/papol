@@ -510,6 +510,16 @@ ${fileDropStyles}
   text-overflow: ellipsis;
 }
 
+/* Safari, and so the Mac app, hangs a system tooltip with the whole text
+   on anything cut short with an ellipsis: a third label under a strip that
+   already says the name. It asks the block the pointer's text sits in, so
+   an empty block after the text puts the text a block further down, where
+   it does not look. Nothing is drawn by it. */
+.navigator-name::after {
+  content: '';
+  display: block;
+}
+
 /* Every section is named, down to the width where what is left of the name
    is not a letter but the edge of one — a stray stroke in a sliver, which
    reads as a fault in the strip rather than as a word cut short. */

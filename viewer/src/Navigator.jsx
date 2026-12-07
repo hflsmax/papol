@@ -471,13 +471,17 @@ export default function Navigator({
   // element like the marker is. It is asked of the point rather than the
   // event, because a held press captures the pointer and every move would
   // otherwise report the strip as a whole.
+  //
+  // The name is kept under the bar's own attribute, not `data-tip`: that
+  // one is answered by the page's hint (shared/tip.js), which would hang a
+  // second label beside this one.
   const tell = (event) => {
     const tip = tipRef.current;
     const root = rootRef.current;
     if (!tip || !root) return;
     const under = document.elementFromPoint(event.clientX, event.clientY);
     // A paper with no sections is named by its pages instead.
-    const text = (root.contains(under) ? under?.closest('[data-tip]')?.dataset.tip : null)
+    const text = (root.contains(under) ? under?.closest('[data-nav-tip]')?.dataset.navTip : null)
       || (!segments.length && root.contains(under)
         ? `Page ${Math.min(pages, Math.floor(pressedAt(event)) + 1)}`
         : null);
@@ -592,7 +596,7 @@ export default function Navigator({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(reading * 100)}
-              data-tip="Reading this paper for its sections, references and links"
+              data-nav-tip="Reading this paper for its sections, references and links"
             >
               <span className="navigator-reading-fill" style={{ width: `${reading * 100}%` }} />
               <span className="navigator-reading-name">Initializing…</span>
@@ -631,7 +635,7 @@ export default function Navigator({
                 }}
                 data-level={segment.level ?? 0}
                 tabIndex={index === 0 ? 0 : -1}
-                data-tip={segment.front ? 'The start of the paper'
+                data-nav-tip={segment.front ? 'The start of the paper'
                   : segment.end ? `The end of the paper — page ${segment.page}`
                     : `${name} — page ${segment.page}`}
                 aria-label={segment.front ? 'The start of the paper'
@@ -671,7 +675,7 @@ export default function Navigator({
                 data-kind={over.kind}
                 style={{ left: over.left }}
                 tabIndex={index === 0 ? 0 : -1}
-                data-tip={`${over.name} — page ${over.page}`}
+                data-nav-tip={`${over.name} — page ${over.page}`}
                 aria-label={`${over.name}, page ${over.page}`}
                 // The same journey a press on the strip makes: the place
                 // comes to the middle of the window, so the marker ends up
@@ -702,7 +706,7 @@ export default function Navigator({
               className={`navigator-anchor${mark.who ? ' worn' : ''}`}
               style={{ left: percent(mark.at), ...(mark.who ? { '--who': mark.who } : {}) }}
               tabIndex={index === 0 ? 0 : -1}
-              data-tip={`${mark.label} — page ${mark.page}`}
+              data-nav-tip={`${mark.label} — page ${mark.page}`}
               aria-label={`${mark.label}, page ${mark.page}`}
               onClick={() => onAnchor(mark)}
             >
