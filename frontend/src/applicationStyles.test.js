@@ -13,7 +13,7 @@ test('shared application styles can be evaluated outside the app module', () => 
 
 test('textual chip families share one vertical-centering rule', () => {
   const rule = applicationStyles.match(/\.text-chip,[\s\S]*?line-height: 1 !important;\n}/)?.[0] ?? '';
-  for (const family of ['.tag-chip', '.badge', '.project-paper-tag', '.project-tag-edit', '.desk-tag', '.chip-pop-tag']) {
+  for (const family of ['.tag-chip', '.badge', '.desk-tag', '.chip-pop-tag']) {
     assert.match(rule, new RegExp(family.replace('.', '\\.')), `${family} is outside the shared chip rule`);
   }
   assert.match(rule, /align-items: center !important/);

@@ -6,8 +6,8 @@ import { PHASES, PhaseGlyph, DigThread, phaseRank, when } from '../../../shared/
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import {
-  acceptAsk, addMember, addProjectPaperTag, annotationViewerPath, createProjectBoard, createProjectTag,
-  declineAsk, deleteProject, findPeople, getProject, invitationPath, openInvitation, removeMember, removeProjectPaperTag,
+  acceptAsk, addMember, annotationViewerPath, createProjectBoard,
+  declineAsk, deleteProject, findPeople, getProject, invitationPath, openInvitation, removeMember,
   describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showPrivateShelf,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
@@ -892,98 +892,6 @@ function DeskTabs({ view, onView, counts, fresh }) {
   );
 }
 
-// A project's shared tags on one paper: each chip can be removed in place,
-// and a small picker adds an existing name or creates one. It closes when
-// the choice is made or focus leaves it, so editing has no separate mode to
-// finish. The mutation lives online with the project.
-function ProjectPaperTags({ project, paper, onChanged }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const assigned = new Set((paper.tags ?? []).map((tag) => tag.uuid));
-  const query = draft.trim().toLocaleLowerCase('en');
-  const available = (project.tags ?? []).filter((tag) => !assigned.has(tag.uuid)
-    && (!query || tag.name.toLocaleLowerCase('en').includes(query)));
-  const exact = (project.tags ?? []).find((tag) => tag.name.toLocaleLowerCase('en') === query);
-  const closePicker = () => { setEditing(false); setDraft(''); };
-  const act = async (work, close = false) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-      setDraft('');
-      if (close) setEditing(false);
-      onChanged();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const add = (tag) => act(() => addProjectPaperTag(project.uuid, paper.sha256, tag.uuid), true);
-  const create = () => act(async () => {
-    const tag = await createProjectTag(project.uuid, draft.trim());
-    await addProjectPaperTag(project.uuid, paper.sha256, tag.uuid);
-  }, true);
-  return (
-    <div className={`project-paper-tags${editing ? ' is-editing' : ''}`} onClick={(event) => event.stopPropagation()}>
-      <span className="project-paper-tag-list">
-        {(paper.tags ?? []).map((tag) => (
-          <button
-            type="button" className="project-paper-tag is-removable" key={tag.uuid} disabled={busy}
-            aria-label={`Remove ${tag.name} from this paper`}
-            onClick={() => act(() => removeProjectPaperTag(project.uuid, paper.sha256, tag.uuid))}
-          ><span className="project-paper-tag-label">#{tag.name}</span><span className="project-paper-tag-remove" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg></span></button>
-        ))}
-      </span>
-      {!editing && (
-        <button type="button" className="project-tag-edit" onClick={() => setEditing(true)}>
-          + Tag
-        </button>
-      )}
-      {editing && (
-        <div
-          className="project-tag-picker"
-          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) closePicker(); }}
-        >
-            <span className="hint-field">
-              <input
-                autoFocus className="project-tag-input" value={draft} maxLength={appLimits.text.tag_name}
-                placeholder="Add a tag…" aria-label={`Add a project tag to ${paper.title}`}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') closePicker();
-                  if (event.key !== 'Enter' || !query) return;
-                  event.preventDefault();
-                  if (exact && !assigned.has(exact.uuid)) add(exact);
-                  else if (!exact) create();
-                }}
-              />
-              <span className="hint-field-hint cap-text" aria-hidden="true">Add a tag…</span>
-            </span>
-            {(available.length > 0 || (query && !exact)) && (
-              <div className="project-tag-options">
-                {available.map((tag) => (
-                  <button type="button" key={tag.uuid} disabled={busy} onClick={() => add(tag)}>
-                    <span>#{tag.name}</span><span>Add</span>
-                  </button>
-                ))}
-                {query && !exact && (
-                  <button type="button" className="project-tag-create" disabled={busy} onClick={create}>
-                    <span>Create “{draft.trim()}”</span><span>New</span>
-                  </button>
-                )}
-              </div>
-            )}
-        </div>
-      )}
-      {error && <span className="project-tag-error" role="alert">{error}</span>}
-    </div>
-  );
-}
-
 // Each paper is a row of a list, the way a bibliography reads: its title
 // and authors, where it appeared, who brought it in, and
 // what is unread about it. Picking a row shows the paper's brief: beside
@@ -992,11 +900,7 @@ function ProjectPaperTags({ project, paper, onChanged }) {
 function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
-  const [tag, setTag] = useState(null);
-  const usedTagUuids = new Set(project.papers.flatMap((paper) => (paper.tags ?? []).map((item) => item.uuid)));
-  const usedTags = (project.tags ?? []).filter((item) => usedTagUuids.has(item.uuid));
-  const selectedTag = usedTagUuids.has(tag) ? tag : null;
-  const papers = selectedTag ? project.papers.filter((paper) => paper.tags?.some((item) => item.uuid === selectedTag)) : project.papers;
+  const papers = project.papers;
   // Beside the list there is always a brief: the one picked, else the first
   // new paper, else the top one. Under a row it is only the one picked.
   const chosen = papers.find((p) => p.sha256 === picked)
@@ -1007,7 +911,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       <section className="project-section project-papers-empty" aria-label="Papers">
         <div className="project-papers-list">
           {adder}
-          <p className="project-tags-none">No papers yet. Add one from your nook, or drop PDFs on this page; everyone in the project reads them here.</p>
+          <p className="project-papers-none">No papers yet. Add one from your nook, or drop PDFs on this page; everyone in the project reads them here.</p>
         </div>
       </section>
     );
@@ -1020,7 +924,6 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     <PaperBrief
       key={paper.sha256} project={project} paper={paper} currentUser={currentUser} underRow={!wide}
       unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
-      tags={<ProjectPaperTags project={project} paper={paper} onChanged={onChanged} />}
     />
   );
   const move = (e) => {
@@ -1034,20 +937,8 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   };
   return (
     <section className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
-      {usedTags.length > 0 && (
-        <div className="project-tag-filters" aria-label="Filter papers by project tag">
-          <button type="button" className={!selectedTag ? 'is-on' : ''} aria-pressed={!selectedTag} onClick={() => setTag(null)}>All</button>
-          {usedTags.map((item) => (
-            <button
-              type="button" key={item.uuid} className={selectedTag === item.uuid ? 'is-on' : ''} aria-pressed={selectedTag === item.uuid}
-              onClick={() => setTag(selectedTag === item.uuid ? null : item.uuid)}
-            >#{item.name}</button>
-          ))}
-        </div>
-      )}
       <div className="project-papers-list">
         {adder}
-        {papers.length === 0 && <p className="project-tags-none">No papers have this tag.</p>}
         <ul className="project-papers project-rows" onKeyDown={wide ? move : undefined}>
         {papers.map((paper) => {
           const where = [paper.journal, paper.year].filter(Boolean).join(' · ');
@@ -1072,15 +963,6 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                     </button>
                   </h4>
                   <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
-                  {(paper.tags ?? []).length > 0 && (
-                    <span className="project-paper-tag-list" aria-label="Project tags">
-                      {paper.tags.map((item) => (
-                        <span className="project-paper-tag" key={item.uuid}>
-                          <span className="project-paper-tag-label">#{item.name}</span>
-                        </span>
-                      ))}
-                    </span>
-                  )}
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
