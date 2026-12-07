@@ -359,6 +359,10 @@ DMG to a GitHub release. No version is committed: the tags say which release
 came last, and the versions in `package.json` and `src-tauri/tauri.conf.json`
 only name what a local build calls itself.
 
+One release needs no hand: when `schema_version` moves, the production deploy
+asks for a patch release itself and waits for it before it goes on
+(`docs/client-compatibility-gate.md`, "A build to be sent to").
+
 The workflow needs these GitHub Actions secrets; `./deploy.sh macos
 credentials` prints them from the local credential file and certificate, and
 with `--set` also sets them on the repository:
