@@ -560,7 +560,7 @@ describe("the Lounge", () => {
     expect((await call("POST", `/api/projects/${project.uuid}/ask`, { headers: grace.headers })).status).toBe(400);
 
     // Invited by name while her ask stands, she is let in and the ask is spent: having left, she may ask again and the keeper hears of it.
-    await ok("POST", `/api/projects/${project.uuid}/members`, { headers: grace.headers, json: { user_uuid: ada.uuid } });
+    await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: grace.headers, json: { user_uuid: ada.uuid } });
     await ok("DELETE", `/api/projects/${project.uuid}/members/${ada.uuid}`, { headers: ada.headers });
     await ok("POST", `/api/projects/${project.uuid}/ask`, { headers: ada.headers });
     // The answered ask's line went when she was let in; this is the new one.
@@ -603,7 +603,7 @@ describe("the Lounge", () => {
     expect((await ok("GET", "/api/projects", { headers: alan.headers })).find((p: any) => p.uuid === project.uuid).asked).toBe(true);
     expect((await call("POST", `/api/projects/${project.uuid}/asks/${alan.uuid}/decline`, { headers: grace.headers })).status).toBe(404);
     // The keeper can still change their mind and invite them by name: having asked, they are in at once.
-    const added = await ok("POST", `/api/projects/${project.uuid}/members`, { headers: grace.headers, json: { user_uuid: alan.uuid } });
+    const added = await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: grace.headers, json: { user_uuid: alan.uuid } });
     expect(added.members.length).toBe(3);
     expect(await count("project_asks")).toBe(0);
   });

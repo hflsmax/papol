@@ -21,8 +21,8 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
  * itself has neither), everything said, and a box to
  * reply in. Free talk: no votes, nothing counted for approval.
  *
- * Whoever sees the thread sets an emoji on it, or on a reply: a reply of
- * a special sort, drawn as a chip under what it is on.
+ * Whoever sees the thread sets an emoji on it, or on a reply: drawn as a
+ * chip under what it is on.
  *
  * What was said is reworded in place by whoever said it: the starter's
  * own words and each reply, with the pencil a dig's post has. What was

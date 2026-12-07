@@ -217,9 +217,11 @@ describe("a keeper's invitation", () => {
     expect((await nookOf(ana)).projects).toEqual([]);
     expect(await ok("GET", `/api/users/${ana.uuid}/nook`, { headers: dana.headers })).not.toHaveProperty("project_invitations");
 
-    // Inviting again says nothing new, by the old route either.
+    // Inviting again says nothing new, and the route that once added a member is gone.
     await send(dana, project, ana);
-    await send(dana, project, ana, "members");
+    expect((await call("POST", `/api/projects/${project.uuid}/members`, { headers: dana.headers, json: { user_uuid: ana.uuid } })).status).toBe(404);
+    // The line names its project, not only where it leads.
+    expect(await row("SELECT project_uuid FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ?", ana.uuid)).toEqual({ project_uuid: project.uuid });
     expect((await inbox(ana)).filter((n: any) => n.kind === "project_invitation")).toHaveLength(1);
     expect((await mail()).length).toBe(before + 1);
 

@@ -72,7 +72,7 @@ export function authRoutes(router: Router) {
       sessionInsert(env.DB, token, user.uuid, loginPlatform(request)),
     ]);
     await starterPaper(env, user as unknown as User);
-    return json({ token, user: userPrivate(user as unknown as User) });
+    return json({ token, user: await userPrivate(env.DB, user as unknown as User) });
   });
 
   router.on("POST", "/api/auth/login", async ({ request, env }) => {
@@ -92,7 +92,7 @@ export function authRoutes(router: Router) {
       statements.push(statement(env.DB, "UPDATE users SET password_hash = ? WHERE uuid = ?", await hashPassword(String(data.password)), user.uuid));
     }
     await batch(env.DB, statements);
-    return json({ token, user: userPrivate(user) });
+    return json({ token, user: await userPrivate(env.DB, user) });
   });
 
   router.on("POST", "/api/auth/forgot-password", async ({ request, env }) => {
@@ -106,7 +106,7 @@ export function authRoutes(router: Router) {
       const at = now();
       const expires = new Date(Date.now() + RESET_LIFETIME_MS).toISOString();
       const resetUrl = `${(await siteUrl(env)).replace(/\/$/, "")}/reset-password/${encodeURIComponent(token)}`;
-      const mail = queueEmail(
+      const mail = await queueEmail(
         env.DB, "password_reset", user, "Reset your Papol password",
         `Hi ${user.display_name},\n\nSomeone asked to reset the password for your Papol account. If that was you, choose a new one here:\n\n${resetUrl}\n\nThe link works once and expires in an hour. If it wasn’t you, you can ignore this email and your password will stay the same.\n\n— Papol`,
       );
@@ -158,6 +158,6 @@ export function authRoutes(router: Router) {
   });
 
   router.on("GET", "/api/auth/me", async ({ request, env }) => {
-    return json(userPrivate(await currentUser(request, env)));
+    return json(await userPrivate(env.DB, await currentUser(request, env)));
   });
 }

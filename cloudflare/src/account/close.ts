@@ -60,23 +60,24 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["dig_mentions", statement(db, `DELETE FROM dig_mentions WHERE user_uuid = ? OR dig_uuid IN (${inDigs})`, user.uuid, ...goneDigs)],
     ["dig_posts", statement(db, `DELETE FROM dig_posts WHERE dig_uuid IN (${inDigs})`, ...goneDigs)],
     // The emoji they set in other people's digs. What they posted there stays.
-    ["dig_reactions", statement(db, "DELETE FROM dig_posts WHERE user_uuid = ? AND emoji IS NOT NULL", user.uuid)],
+    ["dig_reactions", statement(db, "DELETE FROM dig_reactions WHERE user_uuid = ?", user.uuid)],
     ["digs", statement(db, `DELETE FROM digs WHERE uuid IN (${inDigs})`, ...goneDigs)],
     ["annotations", statement(db, "DELETE FROM annotations WHERE user_uuid = ?", user.uuid)],
     ["activity", statement(db, "DELETE FROM activity WHERE user_uuid = ?", user.uuid)],
     ["user_states", statement(db, "DELETE FROM user_states WHERE user_uuid = ?", user.uuid)],
     ["defined_terms", statement(db, "DELETE FROM defined_terms WHERE user_uuid = ?", user.uuid)],
     // What they said in the Lounge: the threads they started, with every
-    // reply in them, and their replies in other people's, with the emoji
-    // set on those (a reaction is a reply, so theirs go as replies do).
+    // reply in them, and their replies in other people's. The emoji set
+    // on any of those go with them (thread_reactions cascades), and the
+    // emoji they set anywhere go here.
     // What their replies carried and whom anything of theirs named go
     // first, while the replies are there to say whose they were; and
     // where others named them, the words stay and lead nowhere.
     ["thread_reply_files", statement(db, "DELETE FROM thread_files WHERE reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?)", user.uuid)],
     ["thread_mentions", statement(db, `DELETE FROM thread_mentions WHERE user_uuid = ?1 OR thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?1)
        OR reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)`, user.uuid)],
-    ["thread_replies", statement(db, `DELETE FROM thread_replies WHERE user_uuid = ?1 OR thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?1)
-       OR on_reply_uuid IN (SELECT uuid FROM thread_replies WHERE user_uuid = ?1)`, user.uuid)],
+    ["thread_reactions", statement(db, "DELETE FROM thread_reactions WHERE user_uuid = ?", user.uuid)],
+    ["thread_replies", statement(db, "DELETE FROM thread_replies WHERE user_uuid = ?1 OR thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?1)", user.uuid)],
     ["thread_files", statement(db, "DELETE FROM thread_files WHERE thread_uuid IN (SELECT uuid FROM threads WHERE user_uuid = ?)", user.uuid)],
     ["threads", statement(db, "DELETE FROM threads WHERE user_uuid = ?", user.uuid)],
     ["copy_tags", statement(db, "DELETE FROM copy_tags WHERE user_uuid = ?", user.uuid)],
@@ -109,7 +110,7 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
   // The email has to stay unique and must not be an address anyone could
   // reach or re-register into; .invalid is reserved for exactly this.
   const scrub = statement(db,
-    "UPDATE users SET email = ?, display_name = ?, affiliation = NULL, avatar_path = NULL, email_public = 0, is_admin = 0, email_frequency = '{}', password_hash = ?, deleted_at = ? WHERE uuid = ?",
+    "UPDATE users SET email = ?, display_name = ?, affiliation = NULL, avatar_path = NULL, email_public = 0, is_admin = 0, password_hash = ?, deleted_at = ? WHERE uuid = ?",
     `deleted-${user.uuid}@papol.invalid`, FORMER_USER, UNUSABLE_PASSWORD, now(), user.uuid);
   // Email held for them is never sent.
   const held = statement(db, "DELETE FROM email_held WHERE user_uuid = ?", user.uuid);

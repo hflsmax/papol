@@ -1,24 +1,22 @@
 // Reactions: an emoji a user sets on something said. Four things take
 // one: a thread, a reply in a thread, a dig, and a post in a dig.
 //
-// A reaction is a reply of a special sort, drawn differently (decided
-// 2026-11-28): in a thread it is a row of thread_replies, in a dig a row
-// of dig_posts, with its emoji named. It is on the thread or the dig
-// itself, or on one reply or post, which it then names (on_reply_uuid,
-// on_post_uuid). So one rule holds without being written twice: whoever
-// sees the thread or the dig sees every reaction in it, with who set
-// each, and can set their own (seesThread, openDig); whoever does not is
-// told the thing is not there; and a reaction goes when what holds it
-// goes. A user sets each emoji once on a thing and takes back only their
-// own.
+// A reaction is a row of its own, kept by what holds it as mentions and
+// files are (migration 0062): `thread_reactions` names the thread and,
+// if it is on one, the reply; `dig_reactions` the dig and the post. One
+// rule holds for both: whoever sees the thread or the dig sees every
+// reaction in it, with who set each, and can set their own (seesThread,
+// openDig); whoever does not is told the thing is not there; and a
+// reaction goes when what it is on goes (the schema's cascade). A user
+// sets each emoji once on a thing and takes back only their own.
 //
-// A reaction is nothing said: every reader of replies and posts leaves
-// these rows out (emoji IS NULL), so it is no news, raises no dot and no
-// email, counts as no reply and no post, and moves nothing in the Lounge.
-// It is told one way only: a line in the inbox of whoever wrote the thing
-// (told, below), there while the emoji stands unread. Whoever set one is
-// in the thread or the dig, though, and is told of what is said there
-// next as whoever replied is (threads.ts tellThread, the posts of digs.ts).
+// A reaction is nothing said: it is no reply and no post, so it is no
+// news, raises no dot and no email, and moves nothing in the Lounge. It
+// is told one way only: a line in the inbox of whoever wrote the thing
+// (told, below), there while the emoji stands unread; the reaction names
+// its line (`notification_uuid`). Whoever set one is in the thread or
+// the dig, though, and is told of what is said there next as whoever
+// replied is (threads.ts tellThread, the posts of digs.ts).
 
 import { currentUser, type User } from "../auth";
 import { all, batch, newUuid, now, one, statement, type Row } from "../db";
@@ -40,8 +38,8 @@ export interface Reaction { emoji: string; count: number; mine: boolean; who: st
 // the table, the column naming the holder, and the one naming the reply
 // or post a reaction is on.
 const KEPT = {
-  thread: { table: "thread_replies", holder: "thread_uuid", on: "on_reply_uuid" },
-  dig: { table: "dig_posts", holder: "dig_uuid", on: "on_post_uuid" },
+  thread: { table: "thread_reactions", holder: "thread_uuid", on: "reply_uuid" },
+  dig: { table: "dig_reactions", holder: "dig_uuid", on: "post_uuid" },
 } as const;
 type Holder = keyof typeof KEPT;
 
@@ -75,7 +73,7 @@ export async function reactionsIn(env: Env, kind: Holder, holders: string[], me:
     const part = unique.slice(at, at + 90);
     const rows = await all<Row>(env.DB,
       `SELECT x.${holder} AS holder, coalesce(x.${on}, '') AS subject, x.emoji, x.user_uuid, u.display_name FROM ${table} x JOIN users u ON u.uuid = x.user_uuid
-       WHERE x.emoji IS NOT NULL AND x.${holder} IN (${part.map(() => "?").join(",")}) ORDER BY x.created_at, x.uuid`, ...part);
+       WHERE x.${holder} IN (${part.map(() => "?").join(",")}) ORDER BY x.created_at, x.uuid`, ...part);
     for (const row of rows) {
       const within = found.get(String(row.holder)) ?? found.set(String(row.holder), new Map()).get(String(row.holder))!;
       const list = within.get(String(row.subject)) ?? within.set(String(row.subject), []).get(String(row.subject))!;
@@ -89,7 +87,6 @@ export async function reactionsIn(env: Env, kind: Holder, holders: string[], me:
 }
 
 // The thing a request names, if the reader sees it; else it is not there.
-// A reaction is not itself something to react to.
 async function seen(env: Env, kind: string, given: string, me: User): Promise<Subject> {
   if (!UUID.test(given)) return refuse(404, "Nothing here to react to");
   const uuid = given.toLowerCase();
@@ -103,7 +100,7 @@ async function seen(env: Env, kind: string, given: string, me: User): Promise<Su
     // A replier no longer the starter's friend does not see the thread.
     const reply = await one<{ thread_uuid: string; user_uuid: string; shown: number }>(env.DB,
       `SELECT r.thread_uuid, r.user_uuid, ${seesThread("r.user_uuid")} AS shown FROM thread_replies r JOIN threads t ON t.uuid = r.thread_uuid
-       WHERE r.uuid = ? AND r.emoji IS NULL AND ${seesThread(reader)}`, uuid);
+       WHERE r.uuid = ? AND ${seesThread(reader)}`, uuid);
     if (!reply) return refuse(404, "Reply not found");
     return { in: "thread", holder: reply.thread_uuid, on: uuid, writer: reply.user_uuid, named: "your reply in a thread", link: `/thread/${reply.thread_uuid}`, shown: Boolean(reply.shown) };
   }
@@ -112,7 +109,7 @@ async function seen(env: Env, kind: string, given: string, me: User): Promise<Su
     return { in: "dig", holder: uuid, on: null, writer: dig.user_uuid, named: `your dig${where}`, link, shown: true };
   }
   if (kind === "post") {
-    const post = await one<{ dig_uuid: string; user_uuid: string }>(env.DB, "SELECT dig_uuid, user_uuid FROM dig_posts WHERE uuid = ? AND emoji IS NULL", uuid);
+    const post = await one<{ dig_uuid: string; user_uuid: string }>(env.DB, "SELECT dig_uuid, user_uuid FROM dig_posts WHERE uuid = ?", uuid);
     if (!post) return refuse(404, "Post not found");
     const { dig, project, where, link } = await digTold(env, post.dig_uuid, me);
     // Whoever posted still sees the dig as its writer, as a member of the
@@ -129,15 +126,18 @@ async function answer(env: Env, subject: Subject, me: User) {
   return json({ reactions: (await reactionsIn(env, subject.in, [subject.holder], me)).get(subject.holder)?.get(subject.on ?? "") ?? [] });
 }
 
-// The line an emoji puts in the inbox of whoever wrote the thing, and the
-// statement that takes that line out while it is unread: an emoji taken
-// back, or set again, leaves no stale line and never two.
-function told(env: Env, subject: Subject, me: User, emoji: string) {
-  const content = `${me.display_name} reacted ${emoji} to ${subject.named}.`;
-  return {
-    line: () => notice(env, subject.writer, content, REACTED, me, subject.link ?? "/inbox"),
-    gone: statement(env.DB, "DELETE FROM notifications WHERE user_uuid = ? AND actor_uuid = ? AND kind = ? AND content = ? AND read = 0", subject.writer, me.uuid, REACTED, content),
-  };
+// The line an emoji puts in the inbox of whoever wrote the thing, if
+// that is someone else who still sees it.
+function told(env: Env, subject: Subject, me: User, emoji: string, uuid: string): D1PreparedStatement | null {
+  if (subject.writer === me.uuid || !subject.shown) return null;
+  return notice(env, subject.writer, `${me.display_name} reacted ${emoji} to ${subject.named}.`, REACTED, me, subject.link ?? "/inbox", now(), uuid);
+}
+
+// The reader's own emoji on the thing, if they set it.
+function mine(env: Env, subject: Subject, me: User, emoji: string) {
+  const { table, holder, on } = KEPT[subject.in];
+  return one<{ uuid: string; notification_uuid: string | null }>(env.DB,
+    `SELECT uuid, notification_uuid FROM ${table} WHERE ${holder} = ? AND ${on} IS ? AND user_uuid = ? AND emoji = ?`, subject.holder, subject.on, me.uuid, emoji);
 }
 
 function emojiOf(value: unknown): string {
@@ -152,14 +152,17 @@ export function reactionRoutes(router: Router) {
     const subject = await seen(env, params.kind, params.uuid, me);
     const emoji = emojiOf((await readJson<Row>(request)).emoji);
     const { table, holder, on } = KEPT[subject.in];
-    // Only an emoji newly set is told, to its writer if that is someone
-    // else who still sees the thing.
-    const fresh = !(await one(env.DB, `SELECT 1 FROM ${table} WHERE ${holder} = ? AND coalesce(${on}, '') = ? AND user_uuid = ? AND emoji = ?`, subject.holder, subject.on ?? "", me.uuid, emoji));
-    const tell = fresh && subject.writer !== me.uuid && subject.shown ? told(env, subject, me, emoji) : null;
-    await batch(env.DB, [statement(env.DB,
-      `INSERT OR IGNORE INTO ${table} (uuid, ${holder}, user_uuid, body, emoji, ${on}, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      newUuid(), subject.holder, me.uuid, emoji, emoji, subject.on, now()),
-      ...(tell ? [tell.gone, tell.line()] : [])]);
+    // Only an emoji newly set is told. The line is written first, for the
+    // reaction to name.
+    if (!(await mine(env, subject, me, emoji))) {
+      const line = newUuid();
+      const tell = told(env, subject, me, emoji, line);
+      await batch(env.DB, [...(tell ? [tell] : []), statement(env.DB,
+        `INSERT OR IGNORE INTO ${table} (uuid, ${holder}, ${on}, user_uuid, emoji, notification_uuid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        newUuid(), subject.holder, subject.on, me.uuid, emoji, tell ? line : null, now()),
+        // Set twice at once, one reaction stands: the other's line goes.
+        ...(tell ? [statement(env.DB, `DELETE FROM notifications WHERE uuid = ?1 AND NOT EXISTS (SELECT 1 FROM ${table} WHERE notification_uuid = ?1)`, line)] : [])]);
+    }
     return answer(env, subject, me);
   });
 
@@ -168,10 +171,12 @@ export function reactionRoutes(router: Router) {
     const me = await currentUser(request, env);
     const subject = await seen(env, params.kind, params.uuid, me);
     const emoji = emojiOf(url.searchParams.get("emoji"));
-    const { table, holder, on } = KEPT[subject.in];
-    await batch(env.DB, [statement(env.DB,
-      `DELETE FROM ${table} WHERE ${holder} = ? AND coalesce(${on}, '') = ? AND user_uuid = ? AND emoji = ?`, subject.holder, subject.on ?? "", me.uuid, emoji),
-      told(env, subject, me, emoji).gone]);
+    const set = await mine(env, subject, me, emoji);
+    // Its line goes with it while unread; one read stays, as what was said.
+    if (set) await batch(env.DB, [
+      ...(set.notification_uuid ? [statement(env.DB, "DELETE FROM notifications WHERE uuid = ? AND read = 0", set.notification_uuid)] : []),
+      statement(env.DB, `DELETE FROM ${KEPT[subject.in].table} WHERE uuid = ?`, set.uuid),
+    ]);
     return answer(env, subject, me);
   });
 }

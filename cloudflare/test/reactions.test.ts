@@ -12,7 +12,7 @@ const reply = async (account: Account, thread: string, body: string) => ok("POST
 const react = (account: Account, kind: string, on: string, emoji: unknown = "👍") => call("PUT", `/api/reactions/${kind}/${on}`, { headers: account.headers, json: { emoji } });
 const unreact = (account: Account, kind: string, on: string, emoji = "👍") => call("DELETE", `/api/reactions/${kind}/${on}?emoji=${encodeURIComponent(emoji)}`, { headers: account.headers });
 // How many reactions are kept, in threads and in digs.
-const kept = async () => (await count("thread_replies", "emoji IS NOT NULL")) + (await count("dig_posts", "emoji IS NOT NULL"));
+const kept = async () => (await count("thread_reactions")) + (await count("dig_reactions"));
 const reacted = async (response: Response) => { expect(response.status).toBe(200); return (await response.json() as { reactions: unknown[] }).reactions; };
 
 async function befriend(a: Account, b: Account) {
@@ -103,8 +103,8 @@ describe("reactions", () => {
     expect((await ok("GET", `/api/papers/${DIGEST.slice(0, 32)}/friend-digs`, { headers: grace.headers })).digs).toMatchObject([{ uuid: dig.uuid, post_count: 0, voices: [{ uuid: ada.uuid }] }]);
 
     // A reaction is not reworded or taken back as a reply or a post is, nor reacted to.
-    const inThread = (await rows<{ uuid: string }>("SELECT uuid FROM thread_replies WHERE emoji IS NOT NULL"))[0].uuid;
-    const inDig = (await rows<{ uuid: string }>("SELECT uuid FROM dig_posts WHERE emoji IS NOT NULL AND user_uuid = ?", grace.uuid))[0].uuid;
+    const inThread = (await rows<{ uuid: string }>("SELECT uuid FROM thread_reactions"))[0].uuid;
+    const inDig = (await rows<{ uuid: string }>("SELECT uuid FROM dig_reactions WHERE user_uuid = ?", grace.uuid))[0].uuid;
     expect((await call("PUT", `/api/thread-replies/${inThread}`, { headers: grace.headers, json: { body: "words" } })).status).toBe(404);
     expect((await call("DELETE", `/api/thread-replies/${inThread}`, { headers: grace.headers })).status).toBe(404);
     expect((await call("PUT", `/api/dig-posts/${inDig}`, { headers: grace.headers, json: { body: "words" } })).status).toBe(404);

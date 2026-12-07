@@ -18,6 +18,7 @@ import { wake } from "../jobs/queue";
 import { annotationOut } from "../papers/detail";
 import { membersCopies } from "../papers/list";
 import { isShareCode, newShareCode } from "../papers/sharables";
+import { notice } from "./friends";
 import * as validate from "../validate";
 import { boardOut, userPublic } from "./boards";
 import { pinsOf } from "./digs";
@@ -136,7 +137,7 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      JOIN digs d ON (d.project_uuid = m.project_uuid OR (d.project_uuid IS NULL AND d.paper_sha256 IN (SELECT xp.paper_sha256 FROM project_papers xp WHERE xp.project_uuid = m.project_uuid)))
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
      WHERE m.user_uuid = ? AND ${inProject("m.project_uuid")} AND ((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
-       OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))
+       OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))
      GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT b.uuid) AS n FROM project_members m
@@ -164,7 +165,7 @@ async function asksOf(env: Env, project: Project) {
 
 // An ask's own line in a keeper's inbox, taken out once it is answered.
 function askGone(env: Env, project: Project, askerUuid: string): D1PreparedStatement {
-  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_ask' AND actor_uuid = ? AND link = ?", askerUuid, `/project/${project.uuid}`);
+  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_ask' AND actor_uuid = ? AND project_uuid = ?", askerUuid, project.uuid);
 }
 
 // Those a keeper invited who have not joined, longest invited first. One
@@ -204,7 +205,7 @@ export async function invitationsFor(env: Env, me: User) {
 // An invitation's own line in the invited one's inbox, taken out once it
 // no longer waits for them there.
 function invitationGone(env: Env, project: Project, userUuid: string): D1PreparedStatement {
-  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ? AND link = ?", userUuid, `/project/${project.uuid}`);
+  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ? AND project_uuid = ?", userUuid, project.uuid);
 }
 
 // Someone becoming a member, however they came: what they asked and what
@@ -330,10 +331,10 @@ export async function digsOf(env: Env, projectUuid: string, me: User, member: Me
 function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string) {
   return statement(env.DB,
     `SELECT d.*, ${SUBJECT_COLUMNS},
-            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count,
-            max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL), d.created_at)) AS news_through,
-            ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
-            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL)) AS voices
+            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
+            max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS news_through,
+            ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
+            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
      FROM digs d ${SUBJECT_JOINS}
      LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
      WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ORDER BY d.updated_at DESC, d.uuid`,
@@ -348,8 +349,8 @@ export async function digsFrom(env: Env, rows: Row[], me: User) {
     statement(env.DB,
       `SELECT dp.dig_uuid, dp.body, dp.created_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
        FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.dig_uuid IN (${rows.map(() => "?").join(",")}) AND dp.emoji IS NULL
-       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid AND x.emoji IS NULL)`,
+       WHERE dp.dig_uuid IN (${rows.map(() => "?").join(",")})
+       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid)`,
       ...rows.map((r) => r.uuid)),
     statement(env.DB,
       `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${peopleUuids.map(() => "?").join(",")})`,
@@ -622,7 +623,7 @@ export function projectRoutes(router: Router) {
       : kind === 'board'
         ? await one(env.DB, `SELECT b.uuid, max(bi.created_at) AS latest FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
             LEFT JOIN board_items bi ON bi.board_uuid = b.uuid AND bi.deleted_at IS NULL AND NOT bi.staged WHERE pb.project_uuid = ? AND b.uuid = ?`, project.uuid, item)
-        : await one(env.DB, `SELECT d.uuid, max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL), d.created_at)) AS latest
+        : await one(env.DB, `SELECT d.uuid, max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS latest
             FROM digs d WHERE ${inProject(projectLiteral(project.uuid))} AND d.uuid = ?`, item);
     if (!belongs || (kind !== 'paper' && !belongs.uuid)) refuse(404, "Project item not found");
     const latest = String(belongs.latest ?? through);
@@ -728,7 +729,7 @@ export function projectRoutes(router: Router) {
   // Inviting someone who asked to join is letting them in, as Accept is.
   // Inviting twice says nothing new, nor does inviting again someone who
   // answered Not now.
-  const invite: Parameters<Router["on"]>[2] = async ({ request, env, params }) => {
+  router.on("POST", "/api/projects/:uuid/invitations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
     const mine = await keeping(env, project, me);
@@ -749,30 +750,26 @@ export function projectRoutes(router: Router) {
     } else if (ask) {
       await batch(env.DB, [
         ...joining(env, project, user.uuid, at),
-        insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: user.uuid, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+        notice(env, user.uuid, `${me.display_name} let you into ${project.name}.`, "project_accepted", me, `/project/${project.uuid}`, at, newUuid(), project.uuid),
       ]);
     } else if (invitation) {
       if (invitation.withdrawn_at) await statement(env.DB, "UPDATE project_invitations SET withdrawn_at = NULL WHERE uuid = ?", invitation.uuid).run();
     } else {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
-      const mail = queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
+      const mail = await queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
         [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to join the project ${project.name} on Papol.`,
           ...(project.description ? ["", project.description] : []), "",
           `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [
         insert(env.DB, "project_invitations", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, invited_by: me.uuid, created_at: at, declined_at: null, withdrawn_at: null }),
-        insert(env.DB, "notifications", { uuid: line, user_uuid: user.uuid, content: `${me.display_name} invites you to join ${project.name}.`, read: 0, created_at: at, kind: "project_invitation", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+        notice(env, user.uuid, `${me.display_name} invites you to join ${project.name}.`, "project_invitation", me, `/project/${project.uuid}`, at, line, project.uuid),
         ...(mail ? [mail.statement] : []),
       ]);
       if (mail) await wake(env, mail.wake);
     }
     return json(await projectOut(env, project, me, mine));
-  };
-  router.on("POST", "/api/projects/:uuid/invitations", invite);
-  // What adding a member was, for a window opened before invitations: it
-  // invites too.
-  router.on("POST", "/api/projects/:uuid/members", invite);
+  });
 
   // A keeper taking an invitation back. One still waiting is gone, and
   // its line leaves the invited one's inbox; one answered Not now is kept,
@@ -804,7 +801,7 @@ export function projectRoutes(router: Router) {
     const keepers = await all<{ user_uuid: string }>(env.DB, "SELECT user_uuid FROM project_members WHERE project_uuid = ? AND is_keeper = 1", project.uuid);
     await batch(env.DB, [
       ...joining(env, project, me.uuid, at),
-      ...keepers.map((k) => insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: k.user_uuid, content: `${me.display_name} joined ${project.name}.`, read: 0, created_at: at, kind: "project_joined", actor_uuid: me.uuid, link: `/project/${project.uuid}` })),
+      ...keepers.map((k) => notice(env, k.user_uuid, `${me.display_name} joined ${project.name}.`, "project_joined", me, `/project/${project.uuid}`, at, newUuid(), project.uuid)),
     ]);
     return json(await projectOut(env, project, me, await membership(env, project, me)));
   });
@@ -836,7 +833,7 @@ export function projectRoutes(router: Router) {
     const at = now();
     await batch(env.DB, [
       ...joining(env, project, params.user, at),
-      insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: params.user, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+      notice(env, params.user, `${me.display_name} let you into ${project.name}.`, "project_accepted", me, `/project/${project.uuid}`, at, newUuid(), project.uuid),
     ]);
     return json(await projectOut(env, project, me, mine));
   });

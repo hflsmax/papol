@@ -145,7 +145,7 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
       const inInbox = news && them && (await inLounge(env, dig, them)) ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
-      const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
+      const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${excerpt(words)}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
@@ -281,7 +281,7 @@ export async function openDig(env: Env, uuid: string, me: User): Promise<{ dig: 
       return { dig, project, member: await membership(env, project, me), open: true };
     }
     if (dig.user_uuid === me.uuid) {
-      return { dig, project: null, member: OWN, open: Boolean(await one(env.DB, "SELECT 1 FROM dig_posts WHERE dig_uuid = ? AND emoji IS NULL LIMIT 1", dig.uuid)) };
+      return { dig, project: null, member: OWN, open: Boolean(await one(env.DB, "SELECT 1 FROM dig_posts WHERE dig_uuid = ? LIMIT 1", dig.uuid)) };
     }
     if (!(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(me.uuid))}`, dig.uuid))) refuse(404, "Dig not found");
     return { dig, project: null, member: OWN, open: true };
@@ -297,7 +297,7 @@ const PERSON = "u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u
 async function digOut(env: Env, dig: Dig, project: Project | null, me: User, member: Member, open = Boolean(project)) {
   const posts = await all<Row>(env.DB,
     `SELECT dp.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-     WHERE dp.dig_uuid = ? AND dp.emoji IS NULL ORDER BY dp.created_at, dp.uuid`, dig.uuid);
+     WHERE dp.dig_uuid = ? ORDER BY dp.created_at, dp.uuid`, dig.uuid);
   const owner = await one<Row>(env.DB, `SELECT ${PERSON} FROM users u WHERE u.uuid = ?`, dig.user_uuid);
   const ownerOut = owner ? userPublic(owner) : null;
   // The emoji set on the dig's own words, and on each post.
@@ -339,9 +339,9 @@ function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid())
 export async function pinsOf(env: Env, projectUuid: string | null, me: User, member: Member, subjects?: string[]) {
   const rows = await all<Row>(env.DB,
     `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at,
-            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count,
-            ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
-            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL)) AS voices
+            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
+            ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
+            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
      FROM digs d WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${subjects.map(() => "?").join(",")})` : ""}
      ORDER BY d.updated_at DESC, d.uuid`,
     member.seen_at, me.uuid, member.seen_at, me.uuid, ...(projectUuid ? [] : [me.uuid]), ...(subjects ?? []));
@@ -385,7 +385,7 @@ async function digsOn(env: Env, project: Project, me: User, member: Member, subj
 
 async function postIn(env: Env, uuid: string, me: User) {
   // A reaction is not a post: it is taken back as it was set (reactions.ts).
-  const post = await one<Row>(env.DB, "SELECT * FROM dig_posts WHERE uuid = ? AND emoji IS NULL", uuid);
+  const post = await one<Row>(env.DB, "SELECT * FROM dig_posts WHERE uuid = ?", uuid);
   if (!post) refuse(404, "Post not found");
   return { post: post!, ...(await openDig(env, String(post!.dig_uuid), me)) };
 }
@@ -494,8 +494,8 @@ export function digRoutes(router: Router) {
     const paper = await paperOr404(env.DB, params.name);
     const { results } = await statement(env.DB,
       `SELECT d.*, ${SUBJECT_COLUMNS},
-              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count, 0 AS unread,
-              (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL)) AS voices
+              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count, 0 AS unread,
+              (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
        FROM digs d ${SUBJECT_JOINS}
        WHERE d.project_uuid IS NULL AND d.user_uuid = ? AND d.paper_sha256 = ? AND d.annotation_uuid IS NOT NULL
          AND an.user_uuid = d.user_uuid AND an.deleted_at IS NULL
@@ -514,8 +514,8 @@ export function digRoutes(router: Router) {
     const paper = await paperOr404(env.DB, params.name);
     const { results } = await statement(env.DB,
       `SELECT d.*, ${SUBJECT_COLUMNS},
-              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL) AS post_count, 0 AS unread,
-              (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.emoji IS NULL)) AS voices
+              (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count, 0 AS unread,
+              (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
        FROM digs d ${SUBJECT_JOINS} WHERE d.paper_sha256 = ? AND ${friendSees(userLiteral(me.uuid))}
        ORDER BY d.annotation_uuid IS NOT NULL, an.page, d.created_at, d.uuid`, paper.sha256).all<Row>();
     return json({ digs: await digsFrom(env, results, me) });
@@ -579,8 +579,10 @@ export function digRoutes(router: Router) {
     if (!project && dig.paper_sha256) {
       const paper = await one<{ title: string }>(env.DB, "SELECT title FROM papers WHERE sha256 = ?", dig.paper_sha256);
       const owner = await one<{ display_name: string }>(env.DB, "SELECT display_name FROM users WHERE uuid = ?", dig.user_uuid);
-      // A reaction is a row of dig_posts too: whoever has any row is in it.
-      const others = await all<{ user_uuid: string; posted: number }>(env.DB, "SELECT user_uuid, max(emoji IS NULL) AS posted FROM dig_posts WHERE dig_uuid = ? GROUP BY user_uuid", dig.uuid);
+      // In it: whoever posted, and whoever set an emoji.
+      const others = await all<{ user_uuid: string; posted: number }>(env.DB,
+        `SELECT user_uuid, max(posted) AS posted FROM (SELECT user_uuid, 1 AS posted FROM dig_posts WHERE dig_uuid = ?1
+           UNION ALL SELECT user_uuid, 0 FROM dig_reactions WHERE dig_uuid = ?1) GROUP BY user_uuid`, dig.uuid);
       const posted = new Set(others.filter((o) => o.posted).map((o) => o.user_uuid));
       const link = digLink(dig);
       const site = (await siteUrl(env)).replace(/\/$/, "");
@@ -597,7 +599,7 @@ export function digRoutes(router: Router) {
         const inInbox = them && (await inLounge(env, dig, them)) ? undefined : newUuid();
         if (inInbox) told.push(notice(env, uuid, line, "dig_post", me, link, at, inInbox));
         // And by email, as often as they chose for talk they are in (emails.ts).
-        const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
+        const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
           [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
         if (mail) mails.push(mail);
       }
@@ -641,9 +643,9 @@ export function digRoutes(router: Router) {
     // The emoji set on it go with it, and what it carried and whom it named.
     const gone = await all<Row>(env.DB, "SELECT sha256 FROM dig_post_files WHERE post_uuid = ?", post.uuid);
     await batch(env.DB, [
-      statement(env.DB, "DELETE FROM dig_posts WHERE uuid = ?1 OR on_post_uuid = ?1", post.uuid),
       statement(env.DB, "DELETE FROM dig_post_files WHERE post_uuid = ?", post.uuid),
       statement(env.DB, "DELETE FROM dig_mentions WHERE post_uuid = ?", post.uuid),
+      statement(env.DB, "DELETE FROM dig_posts WHERE uuid = ?", post.uuid),
     ]);
     await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return json(await digOut(env, dig, project, me, member, open));

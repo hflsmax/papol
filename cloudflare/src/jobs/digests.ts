@@ -26,7 +26,7 @@
 // and may send the same twice, where the other order would lose them.
 
 import { all, statement, type Row } from "../db";
-import { digestSubject, frequencyOf, isChosenKind, type ChosenEmailKind, type Mailed } from "../emails";
+import { chosenBy, digestSubject, frequencyOf, isChosenKind, type ChosenEmailKind, type Mailed } from "../emails";
 import { mailConfigured, sendEmails, type Mail } from "./mail";
 import { enqueue, wake } from "./queue";
 
@@ -72,7 +72,7 @@ export async function sendDigestsJob(env: Env, payload: Row): Promise<Row> {
   const weekly = Boolean(payload.weekly);
   const after = String(payload.after ?? "");
   const users = await all<Mailed>(env.DB,
-    `SELECT uuid, email, email_frequency, is_admin FROM users
+    `SELECT uuid, email, is_admin FROM users
      WHERE deleted_at IS NULL AND uuid > ? AND uuid IN (SELECT user_uuid FROM email_held) ORDER BY uuid LIMIT ?`, after, CHUNK);
 
   const mails: Mail[] = [];
@@ -85,10 +85,11 @@ export async function sendDigestsJob(env: Env, payload: Row): Promise<Row> {
        FROM email_held h WHERE h.user_uuid = ? ORDER BY h.created_at, h.uuid`, user.uuid);
     gone.push(...all_.filter((mail) => mail.seen).map((mail) => mail.uuid));
     const held = all_.filter((mail) => !mail.seen);
+    const chosen = await chosenBy(env.DB, user.uuid);
     for (const kind of new Set(held.map((mail) => mail.kind))) {
       const theirs = held.filter((mail) => mail.kind === kind);
       // A kind Papol no longer has, or one they no longer want, is let go.
-      const often = isChosenKind(kind) ? frequencyOf(user, kind) : "never";
+      const often = isChosenKind(kind) ? frequencyOf(chosen, kind) : "never";
       // The day's run leaves the week's held, and the week's the day's.
       if (often === (weekly ? "daily" : "weekly")) continue;
       if (often !== "never") mails.push(digestMail(user.email, kind as ChosenEmailKind, theirs));

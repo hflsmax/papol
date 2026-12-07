@@ -6,8 +6,8 @@
 // One audience and one rule: a thread is seen by its starter and by the
 // starter's friends, and whoever sees it can reply. Nothing is voted on
 // or counted for approval; an emoji set on a thread or a reply (reactions.ts)
-// is a reply of a special sort, kept with the replies and left out of
-// every reading of them here (emoji IS NULL). A thread never marks the paper it came from:
+// is not a reply: it is kept apart (thread_reactions) and drawn under what
+// it is on. A thread never marks the paper it came from:
 // it lives in the Lounge alone and keeps its place only to lead back
 // there. It has a jacket of its own, as a paper and a board have, which
 // is why one thread is answered with its paper. Its starter removes it, replies and all; a reply is taken back
@@ -175,7 +175,7 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
       const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
       const inInbox = news ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
-      const mail = them && queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
+      const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
         [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
@@ -191,12 +191,12 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 // (naming), once.
 async function tellThread(env: Env, me: User, thread: Row, body: string, files: number, named: Set<string>, at: string) {
   const threadUuid = String(thread.thread_uuid);
-  // A reaction is a row of thread_replies too: whoever has any row is in it.
   const others = await all<User & { replied: number }>(env.DB,
-    `SELECT u.*, EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid AND r.emoji IS NULL) AS replied
+    `SELECT u.*, EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid) AS replied
      FROM users u JOIN threads t ON t.uuid = ?1
      WHERE u.deleted_at IS NULL AND u.uuid != ?2 AND ${seesThread("u.uuid")}
-       AND (u.uuid = t.user_uuid OR EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid))
+       AND (u.uuid = t.user_uuid OR EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid)
+         OR EXISTS (SELECT 1 FROM thread_reactions x WHERE x.thread_uuid = t.uuid AND x.user_uuid = u.uuid))
      ORDER BY u.uuid`, threadUuid, me.uuid);
   const mails: Queued[] = [];
   if (!others.length) return { statements: [] as D1PreparedStatement[], wake: [] as string[] };
@@ -207,7 +207,7 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
     if (named.has(them.uuid)) continue;
     const whose = them.uuid === thread.user_uuid ? "your thread" : them.replied ? "a thread you replied in" : "a thread you reacted to";
     const line = `${me.display_name} replied in ${whose}.`;
-    const mail = queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
+    const mail = await queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
       [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"));
     if (mail) mails.push(mail);
   }
@@ -265,7 +265,7 @@ async function repliesOf(env: Env, threadUuids: string[]): Promise<Map<string, R
   if (!threadUuids.length) return found;
   const rows = await all<Row>(env.DB,
     `SELECT ${REPLY} FROM thread_replies r JOIN users u ON u.uuid = r.user_uuid
-     WHERE r.emoji IS NULL AND r.thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY r.created_at, r.uuid`, ...threadUuids);
+     WHERE r.thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY r.created_at, r.uuid`, ...threadUuids);
   for (const row of rows) found.set(String(row.thread_uuid), [...(found.get(String(row.thread_uuid)) ?? []), row]);
   return found;
 }
@@ -298,7 +298,7 @@ export async function threadRows(env: Env, me: User, since: string, seen: string
     `SELECT ${THREAD}, ${PAPER}
      FROM threads t JOIN users u ON u.uuid = t.user_uuid LEFT JOIN papers p ON p.sha256 = t.paper_sha256 AND p.deleted_at IS NULL
      WHERE ${seesThread(mine)} AND (t.paper_sha256 IS NULL OR p.sha256 IS NOT NULL)
-       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.emoji IS NULL AND x.created_at > ?1))`, since);
+       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1))`, since);
   const replies = await repliesOf(env, threads.map((t) => String(t.thread_uuid)));
   const attached = await filesOf(env, threads.map((t) => String(t.thread_uuid)));
   const reacted = await reactionsIn(env, "thread", threads.map((t) => String(t.thread_uuid)), me);
@@ -473,14 +473,14 @@ export function threadRoutes(router: Router) {
   // A reply is taken back by whoever wrote it; the thread stays.
   router.on("DELETE", "/api/thread-replies/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const reply = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT uuid, thread_uuid FROM thread_replies WHERE uuid = ? AND user_uuid = ? AND emoji IS NULL", params.uuid.toLowerCase(), me.uuid) : null;
+    const reply = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT uuid, thread_uuid FROM thread_replies WHERE uuid = ? AND user_uuid = ?", params.uuid.toLowerCase(), me.uuid) : null;
     if (!reply) refuse(404, "Reply not found");
     // The emoji set on it go with it, and what it carried and whom it named.
     const gone = await all<Row>(env.DB, "SELECT sha256 FROM thread_files WHERE reply_uuid = ?", reply.uuid);
     await batch(env.DB, [
-      statement(env.DB, "DELETE FROM thread_replies WHERE uuid = ?1 OR on_reply_uuid = ?1", reply.uuid),
       statement(env.DB, "DELETE FROM thread_files WHERE reply_uuid = ?", reply.uuid),
       statement(env.DB, "DELETE FROM thread_mentions WHERE reply_uuid = ?", reply.uuid),
+      statement(env.DB, "DELETE FROM thread_replies WHERE uuid = ?", reply.uuid),
     ]);
     await dropUnnamedFiles(env, gone.map((f) => String(f.sha256)));
     return answer(env, String(reply.thread_uuid), me);
@@ -489,7 +489,7 @@ export function threadRoutes(router: Router) {
   // A reply is reworded by whoever wrote it, while they still see the thread.
   router.on("PUT", "/api/thread-replies/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const reply = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT uuid, thread_uuid, body FROM thread_replies WHERE uuid = ? AND user_uuid = ? AND emoji IS NULL", params.uuid.toLowerCase(), me.uuid) : null;
+    const reply = UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT uuid, thread_uuid, body FROM thread_replies WHERE uuid = ? AND user_uuid = ?", params.uuid.toLowerCase(), me.uuid) : null;
     if (!reply) refuse(404, "Reply not found");
     const thread = await seenThread(env, String(reply.thread_uuid), me);
     const data = await readJson<Row>(request);
