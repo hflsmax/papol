@@ -18,6 +18,7 @@ import { wake } from "../jobs/queue";
 import { annotationOut } from "../papers/detail";
 import { membersCopies } from "../papers/list";
 import { isShareCode, newShareCode } from "../papers/sharables";
+import { notice } from "./friends";
 import * as validate from "../validate";
 import { boardOut, userPublic } from "./boards";
 import { pinsOf } from "./digs";
@@ -164,7 +165,7 @@ async function asksOf(env: Env, project: Project) {
 
 // An ask's own line in a keeper's inbox, taken out once it is answered.
 function askGone(env: Env, project: Project, askerUuid: string): D1PreparedStatement {
-  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_ask' AND actor_uuid = ? AND link = ?", askerUuid, `/project/${project.uuid}`);
+  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_ask' AND actor_uuid = ? AND project_uuid = ?", askerUuid, project.uuid);
 }
 
 // Those a keeper invited who have not joined, longest invited first. One
@@ -204,7 +205,7 @@ export async function invitationsFor(env: Env, me: User) {
 // An invitation's own line in the invited one's inbox, taken out once it
 // no longer waits for them there.
 function invitationGone(env: Env, project: Project, userUuid: string): D1PreparedStatement {
-  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ? AND link = ?", userUuid, `/project/${project.uuid}`);
+  return statement(env.DB, "DELETE FROM notifications WHERE kind = 'project_invitation' AND user_uuid = ? AND project_uuid = ?", userUuid, project.uuid);
 }
 
 // Someone becoming a member, however they came: what they asked and what
@@ -728,7 +729,7 @@ export function projectRoutes(router: Router) {
   // Inviting someone who asked to join is letting them in, as Accept is.
   // Inviting twice says nothing new, nor does inviting again someone who
   // answered Not now.
-  const invite: Parameters<Router["on"]>[2] = async ({ request, env, params }) => {
+  router.on("POST", "/api/projects/:uuid/invitations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
     const mine = await keeping(env, project, me);
@@ -749,7 +750,7 @@ export function projectRoutes(router: Router) {
     } else if (ask) {
       await batch(env.DB, [
         ...joining(env, project, user.uuid, at),
-        insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: user.uuid, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+        notice(env, user.uuid, `${me.display_name} let you into ${project.name}.`, "project_accepted", me, `/project/${project.uuid}`, at, newUuid(), project.uuid),
       ]);
     } else if (invitation) {
       if (invitation.withdrawn_at) await statement(env.DB, "UPDATE project_invitations SET withdrawn_at = NULL WHERE uuid = ?", invitation.uuid).run();
@@ -762,17 +763,13 @@ export function projectRoutes(router: Router) {
           `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [
         insert(env.DB, "project_invitations", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, invited_by: me.uuid, created_at: at, declined_at: null, withdrawn_at: null }),
-        insert(env.DB, "notifications", { uuid: line, user_uuid: user.uuid, content: `${me.display_name} invites you to join ${project.name}.`, read: 0, created_at: at, kind: "project_invitation", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+        notice(env, user.uuid, `${me.display_name} invites you to join ${project.name}.`, "project_invitation", me, `/project/${project.uuid}`, at, line, project.uuid),
         ...(mail ? [mail.statement] : []),
       ]);
       if (mail) await wake(env, mail.wake);
     }
     return json(await projectOut(env, project, me, mine));
-  };
-  router.on("POST", "/api/projects/:uuid/invitations", invite);
-  // What adding a member was, for a window opened before invitations: it
-  // invites too.
-  router.on("POST", "/api/projects/:uuid/members", invite);
+  });
 
   // A keeper taking an invitation back. One still waiting is gone, and
   // its line leaves the invited one's inbox; one answered Not now is kept,
@@ -804,7 +801,7 @@ export function projectRoutes(router: Router) {
     const keepers = await all<{ user_uuid: string }>(env.DB, "SELECT user_uuid FROM project_members WHERE project_uuid = ? AND is_keeper = 1", project.uuid);
     await batch(env.DB, [
       ...joining(env, project, me.uuid, at),
-      ...keepers.map((k) => insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: k.user_uuid, content: `${me.display_name} joined ${project.name}.`, read: 0, created_at: at, kind: "project_joined", actor_uuid: me.uuid, link: `/project/${project.uuid}` })),
+      ...keepers.map((k) => notice(env, k.user_uuid, `${me.display_name} joined ${project.name}.`, "project_joined", me, `/project/${project.uuid}`, at, newUuid(), project.uuid)),
     ]);
     return json(await projectOut(env, project, me, await membership(env, project, me)));
   });
@@ -836,7 +833,7 @@ export function projectRoutes(router: Router) {
     const at = now();
     await batch(env.DB, [
       ...joining(env, project, params.user, at),
-      insert(env.DB, "notifications", { uuid: newUuid(), user_uuid: params.user, content: `${me.display_name} let you into ${project.name}.`, read: 0, created_at: at, kind: "project_accepted", actor_uuid: me.uuid, link: `/project/${project.uuid}` }),
+      notice(env, params.user, `${me.display_name} let you into ${project.name}.`, "project_accepted", me, `/project/${project.uuid}`, at, newUuid(), project.uuid),
     ]);
     return json(await projectOut(env, project, me, mine));
   });

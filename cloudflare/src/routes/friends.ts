@@ -81,9 +81,10 @@ export async function areFriends(env: Env, a: string, b: string): Promise<boolea
 }
 
 // One line in someone's inbox that is more than its words: what it is,
-// who it is from and where it leads.
-export function notice(env: Env, userUuid: string, content: string, kind: string, actor: User, link: string, at = now(), uuid = newUuid()): D1PreparedStatement {
-  return insert(env.DB, "notifications", { uuid, user_uuid: userUuid, content, read: 0, created_at: at, kind, actor_uuid: actor.uuid, link });
+// who it is from and where it leads. One about a project names it
+// (`project`), so the line is found again by what it is about.
+export function notice(env: Env, userUuid: string, content: string, kind: string, actor: User, link: string, at = now(), uuid = newUuid(), project: string | null = null): D1PreparedStatement {
+  return insert(env.DB, "notifications", { uuid, user_uuid: userUuid, content, read: 0, created_at: at, kind, actor_uuid: actor.uuid, link, project_uuid: project });
 }
 
 async function liveUser(env: Env, uuid: string): Promise<User> {
@@ -266,7 +267,7 @@ export function friendRoutes(router: Router) {
       const keepers = await all<{ user_uuid: string }>(env.DB, "SELECT user_uuid FROM project_members WHERE project_uuid = ? AND is_keeper = 1", project.uuid);
       await batch(env.DB, [
         insert(env.DB, "project_asks", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, created_at: at }),
-        ...keepers.map((k) => notice(env, k.user_uuid, `${me.display_name} asks to join ${project.name}.`, "project_ask", me, `/project/${project.uuid}`, at)),
+        ...keepers.map((k) => notice(env, k.user_uuid, `${me.display_name} asks to join ${project.name}.`, "project_ask", me, `/project/${project.uuid}`, at, newUuid(), project.uuid)),
       ]);
     }
     return json({ asked: true });

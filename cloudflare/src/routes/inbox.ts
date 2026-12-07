@@ -77,10 +77,10 @@ export function inboxRoutes(router: Router) {
               CASE WHEN n.kind = 'project_ask'
                 THEN EXISTS (SELECT 1 FROM project_asks x JOIN project_members k ON k.project_uuid = x.project_uuid AND k.user_uuid = n.user_uuid AND k.is_keeper = 1
                              JOIN projects pr ON pr.uuid = x.project_uuid AND pr.deleted_at IS NULL
-                             WHERE x.project_uuid = substr(n.link, 10) AND x.user_uuid = n.actor_uuid AND x.declined_at IS NULL)
+                             WHERE x.project_uuid = n.project_uuid AND x.user_uuid = n.actor_uuid AND x.declined_at IS NULL)
                 WHEN n.kind = 'project_invitation'
                 THEN EXISTS (SELECT 1 FROM project_invitations x JOIN projects pr ON pr.uuid = x.project_uuid AND pr.deleted_at IS NULL
-                             WHERE x.project_uuid = substr(n.link, 10) AND x.user_uuid = n.user_uuid AND x.declined_at IS NULL AND x.withdrawn_at IS NULL)
+                             WHERE x.project_uuid = n.project_uuid AND x.user_uuid = n.user_uuid AND x.declined_at IS NULL AND x.withdrawn_at IS NULL)
                 ELSE EXISTS (SELECT 1 FROM friendships f WHERE f.asker_uuid = n.actor_uuid AND f.asked_uuid = n.user_uuid AND f.state = 'asked') END AS waiting
        FROM notifications n LEFT JOIN users a ON a.uuid = n.actor_uuid
        WHERE n.user_uuid = ? ORDER BY n.created_at DESC, n.uuid DESC LIMIT ?`,
