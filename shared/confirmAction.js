@@ -31,8 +31,12 @@ const STYLE = `
   font-size: var(--fs-sm, 0.85rem); line-height: 1.45;
   cursor: default; user-select: none; -webkit-user-select: none;
 }
+.papol-confirm.wide { width: min(460px, 100%); }
+.papol-confirm h2 { margin: 0 0 6px; font: 600 var(--fs-md, 0.95rem)/1.35 var(--font-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif); color: inherit; }
 .papol-confirm p { margin: 0 0 18px; white-space: pre-line; }
-.papol-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.papol-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* The way out stands apart from the ways on. */
+.papol-confirm .papol-confirm-button.aside { margin-right: auto; }
 .papol-confirm .papol-confirm-button,
 .papol-confirm .papol-confirm-button:hover:not(:disabled) {
   min-width: 84px; padding: 5px 14px;
@@ -55,9 +59,16 @@ const STYLE = `
 
 let nextId = 0;
 
-export function confirmAction(message, { confirmLabel = 'OK', cancelLabel = 'Cancel', destructive = false } = {}) {
-  if (!DESKTOP) return Promise.resolve(window.confirm(message));
+// Whether a sheet is up. While one is, the keyboard is its own: a listener
+// that was on the window before it (a popover's Escape, the viewer's keys)
+// hears a key first, and asks this before taking it for itself.
+export const sheetIsUp = () => Boolean(document.querySelector('.papol-confirm-overlay'));
 
+// The sheet: what it says, and a button for each answer, the last of them
+// the one Return gives unless it cannot be undone. Resolves to the answer
+// of the button pressed, or to `dismissed` when the sheet is put away
+// (Escape, or a press outside it).
+function sheetOf({ title, message, buttons, dismissed, wide = false }) {
   addPageStyles(STYLE_ID, STYLE);
 
   return new Promise((resolve) => {
@@ -65,56 +76,89 @@ export function confirmAction(message, { confirmLabel = 'OK', cancelLabel = 'Can
     const overlay = document.createElement('div');
     overlay.className = 'papol-confirm-overlay';
     const sheet = document.createElement('div');
-    sheet.className = 'papol-confirm';
+    sheet.className = `papol-confirm${wide ? ' wide' : ''}`;
     sheet.setAttribute('role', 'alertdialog');
     sheet.setAttribute('aria-modal', 'true');
-    const text = document.createElement('p');
     nextId += 1;
+    if (title) {
+      const heading = document.createElement('h2');
+      heading.id = `papol-confirm-title-${nextId}`;
+      heading.textContent = title;
+      sheet.setAttribute('aria-labelledby', heading.id);
+      sheet.append(heading);
+    }
+    const text = document.createElement('p');
     text.id = `papol-confirm-message-${nextId}`;
     text.textContent = message;
     sheet.setAttribute('aria-describedby', text.id);
 
     const actions = document.createElement('div');
     actions.className = 'papol-confirm-actions';
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.className = 'papol-confirm-button';
-    cancel.textContent = cancelLabel;
-    const ok = document.createElement('button');
-    ok.type = 'button';
-    ok.className = `papol-confirm-button ok${destructive ? ' destructive' : ''}`;
-    ok.textContent = confirmLabel;
-    actions.append(cancel, ok);
+    const made = buttons.map(({ label, answer, primary = false, destructive = false, aside = false }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `papol-confirm-button${primary ? ' ok' : ''}${destructive ? ' destructive' : ''}${aside ? ' aside' : ''}`;
+      button.textContent = label;
+      button.addEventListener('click', () => finish(answer));
+      return button;
+    });
+    actions.append(...made);
     sheet.append(text, actions);
     overlay.append(sheet);
 
-    const finish = (answer) => {
+    function finish(answer) {
       window.removeEventListener('keydown', onKey, true);
       overlay.remove();
       if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
       resolve(answer);
-    };
-    // While the sheet is up it owns the keyboard: Escape cancels, Tab moves
-    // between its two buttons, and nothing reaches the page underneath.
+    }
+    // While the sheet is up it owns the keyboard: Escape puts it away, Tab
+    // moves between its buttons, and nothing reaches the page underneath.
     function onKey(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        finish(false);
+        finish(dismissed);
       } else if (event.key === 'Tab') {
         event.preventDefault();
-        (document.activeElement === ok ? cancel : ok).focus();
+        const at = made.indexOf(document.activeElement);
+        made[(at + (event.shiftKey ? made.length - 1 : 1)) % made.length].focus();
       } else if (event.key !== 'Enter' && event.key !== ' ') {
         return;
       }
       event.stopImmediatePropagation();
     }
-    cancel.addEventListener('click', () => finish(false));
-    ok.addEventListener('click', () => finish(true));
-    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) finish(false); });
+    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) finish(dismissed); });
     window.addEventListener('keydown', onKey, true);
     document.body.append(overlay);
     // A destructive action is never the default: Return confirms only what
     // cannot hurt, as in a native alert.
-    (destructive ? cancel : ok).focus();
+    const primary = buttons.findIndex((button) => button.primary && !button.destructive);
+    made[primary === -1 ? 0 : primary].focus();
+  });
+}
+
+export function confirmAction(message, { confirmLabel = 'OK', cancelLabel = 'Cancel', destructive = false } = {}) {
+  if (!DESKTOP) return Promise.resolve(window.confirm(message));
+  return sheetOf({
+    message,
+    dismissed: false,
+    buttons: [{ label: cancelLabel, answer: false }, { label: confirmLabel, answer: true, primary: true, destructive }],
+  });
+}
+
+// A question with more than one way to go on: a browser's own dialog has
+// only OK and Cancel, so this is the sheet everywhere. `choices` are
+// { label, answer, primary? }, in the order they are to stand; it resolves
+// to the answer chosen, or to null when the user backs out: with Escape or
+// a press outside the sheet, and with a button of its own when
+// `cancelLabel` names one.
+//   const which = await chooseAction('Which copy?', [{ label: 'This one', answer: 'a' }, { label: 'That one', answer: 'b', primary: true }]);
+export function chooseAction(message, choices, { title = '', cancelLabel = '' } = {}) {
+  return sheetOf({
+    title,
+    message,
+    dismissed: null,
+    wide: true,
+    buttons: [...(cancelLabel ? [{ label: cancelLabel, answer: null, aside: true }] : []), ...choices],
   });
 }

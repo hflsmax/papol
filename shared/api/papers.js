@@ -36,23 +36,37 @@ export function pdfHref(paper) {
 }
 
 // The name a downloaded PDF is saved under: the paper's title, with the
-// characters a file name cannot hold replaced, as the viewer names it.
-export function pdfFileName(paper) {
+// characters a file name cannot hold replaced, as the viewer names it. A
+// copy with Papol's words in it (shared/ocrPdf.js) says so, so it and the
+// original can lie in one folder.
+export function pdfFileName(paper, { ocr = false } = {}) {
   const title = (paper.title || '').replace(/[\\/:*?"<>|]/g, '-').trim();
-  return `${title || 'paper'}.pdf`;
+  return `${title || 'paper'}${ocr ? ' (Papol text)' : ''}.pdf`;
 }
 
 // A copy of a PDF's bytes handed to the user as a file under that name. The
 // bytes are given rather than an address because a browser only honours a
 // name for a file from the page's own origin, and the bucket is not that:
 // its address opens in a tab instead. Papol macOS puts the file in Downloads.
-export function savePdfBytes(bytes, paper) {
+export function savePdfBytes(bytes, paper, naming) {
   const href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const link = document.createElement('a');
   link.href = href;
-  link.download = pdfFileName(paper);
+  link.download = pdfFileName(paper, naming);
   link.click();
   setTimeout(() => URL.revokeObjectURL(href), 60_000);
+}
+
+// A scan's pages as Papol read them again (the Worker's papers/ocr.ts),
+// when they are kept: the kept file, or null. Only asked; nothing is sent
+// to be read. It is what a download asks, to offer the PDF with those
+// words in it.
+export async function keptOcr(sha256) {
+  const asked = await withAbortTimeout((signal) => request(`/papers/${paperName(sha256)}/ocr`, { signal }), 8000);
+  if (asked?.status !== 'ready') return null;
+  const response = await fetch(asked.url.startsWith('/') ? backendPath(asked.url) : asked.url);
+  if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
+  return response.json();
 }
 
 export async function listPapers() {

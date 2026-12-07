@@ -14,7 +14,7 @@ import { markViewerPerformance, measureViewerPerformance } from './performance.j
 import appLimits from '../../shared/appLimits.js';
 import { pdfjsReady } from './pdfRuntime.js';
 import { keepSelectionSteady } from './selectionEnd.js';
-import { ocrTextContent } from './ocrText.js';
+import { ocrTextContent } from '../../shared/ocrText.js';
 import { selectLineOnTripleClick } from './lineSelection.js';
 import { withinSpan } from './selectionInk.js';
 import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';

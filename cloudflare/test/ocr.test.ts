@@ -138,6 +138,17 @@ describe("a scanned paper read again", () => {
     }
   });
 
+  it("says whether the words are kept, to anyone, and sets nothing going by being asked", async () => {
+    const account = await register();
+    const digest = await scannedPaper(account);
+    const kept = (name = digest.slice(0, 32)) => call("GET", `/api/papers/${name}/ocr`);
+    expect(await (await kept()).json()).toEqual({ status: "none" });
+    expect(await rows("SELECT uuid FROM jobs WHERE kind = ?", KIND)).toHaveLength(0);
+    await env.FILES.put(ocrKey(digest), JSON.stringify({ version: 1, engine: "google-document-ocr", pages: [] }));
+    expect(await (await kept()).json()).toEqual({ status: "ready", url: `/${ocrKey(digest)}` });
+    expect((await kept("0".repeat(32))).status).toBe(404);
+  });
+
   it("is sent for by the upload itself, when the browser saw a scan", async () => {
     const account = await register();
     const service = await serviceAccount();

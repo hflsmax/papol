@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { sheetIsUp } from './confirmAction.js';
 
 /** Put a transient surface away when the pointer goes down outside it —
     and, unless the app handles its keyboard centrally, on Escape.
@@ -28,7 +29,8 @@ export function useDismiss(active, inside, onDismiss, { escape = true } = {}) {
       if (!kept) dismiss();
     };
     const key = (event) => {
-      if (event.key === 'Escape') latest.current.onDismiss();
+      // A sheet over the page takes Escape for itself (confirmAction.js).
+      if (event.key === 'Escape' && !sheetIsUp()) latest.current.onDismiss();
     };
     document.addEventListener('pointerdown', away, true);
     if (escape) window.addEventListener('keydown', key, true);

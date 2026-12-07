@@ -71,7 +71,9 @@ import { STRIP_RATIO } from './ink';
 import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
-import { ocrTextPages, withOcrText } from './ocrText';
+import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
+import { ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
+import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
@@ -1871,6 +1873,8 @@ export default function App() {
   onKeyRef.current = (e) => {
       // An open dropdown's list takes Escape for itself.
       if (e.key === 'Escape' && e.target?.closest?.('[role="combobox"][aria-expanded="true"]')) return;
+      // And a sheet that asks something has the whole keyboard.
+      if (sheetIsUp()) return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key?.toLowerCase() === 'f') {
         e.preventDefault();
         setSearchOpen(true);
@@ -5557,7 +5561,9 @@ export default function App() {
                   {/* A copy of the file to keep, saved under the paper's
                       title: the bytes the viewer already holds, so nothing
                       is fetched twice and the Mac app can save it too. Until
-                      they are here the link is the file's own address. */}
+                      they are here the link is the file's own address. A
+                      scan whose pages are read here from better words is
+                      offered with those words in it (shared/ocrPdf.js). */}
                   {!source?.openedFile && (doc || !(DESKTOP && MAC)) && (
                     <a
                       className="ref-link"
@@ -5569,9 +5575,16 @@ export default function App() {
                       onClick={(event) => {
                         if (!doc) return;
                         event.preventDefault();
-                        doc.getData()
-                          .then((bytes) => savePdfBytes(bytes, { title: paperInfo?.title || paper.title }))
-                          .catch((err) => setError(`PDF download failed: ${err?.message || err}`));
+                        const named = { title: paperInfo?.title || paper.title };
+                        const words = ocrText?.doc === doc ? [...ocrText.pages.values()] : null;
+                        (async () => {
+                          const which = hasOcrWords(words) ? await whichPdfCopy() : ORIGINAL;
+                          if (!which) return;
+                          const bytes = await doc.getData();
+                          if (which === ORIGINAL) return savePdfBytes(bytes, named);
+                          const { ocrPdfBytes } = await import('../../shared/ocrPdf.js');
+                          return savePdfBytes(await ocrPdfBytes(bytes, words), named, { ocr: true });
+                        })().catch((err) => setError(`PDF download failed: ${err?.message || err}`));
                       }}
                     >PDF</a>
                   )}

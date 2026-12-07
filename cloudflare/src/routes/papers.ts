@@ -282,6 +282,13 @@ export function paperRoutes(router: Router) {
     return json(asked);
   });
 
+  // Whether those words are kept, and where, with nothing set going: what
+  // the download asks, to offer the PDF with them in it (shared/ocrPdf.js).
+  router.on("GET", "/api/papers/:name/ocr", async ({ env, params }) => {
+    const paper = await paperOr404(env.DB, params.name);
+    return json(await ocr.wordsKept(env, paper.sha256));
+  });
+
   // A paper's reading aids: word glosses and context cards, written once
   // by Claude (papers/aids.ts). Asked how they stand, the answer is where
   // they are kept ("ready"), that they are being written ("pending"), that

@@ -82,6 +82,12 @@ kind, puts a kind away at a press, and says what is under the pointer.
   the job is queued there and then. Off without the Worker's two Google
   secrets; no more than `counts.ocr_pages_per_month` pages are sent in a
   month.
+  The same words go into a copy of the PDF when a scan is downloaded
+  (`shared/ocrPdf.js`, asked for by `shared/pdfCopy.js`): on each page
+  that was read, the text the scanner left unpainted is taken out and
+  Google's words are set in its place, unpainted too, each over its ink
+  as `shared/ocrText.js` places it in the viewer. The copy is made in the
+  browser and kept nowhere; the upload is never changed.
 - `scannedRules.ts` — a scanned paper's inference rules. A scan draws no
   bar, so nothing `inference.ts` goes by is there. What is there is the
   rule's name in brackets beside it, which the text cites in brackets:
