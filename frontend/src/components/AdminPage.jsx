@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { confirmAction } from '../../../shared/confirmAction';
-import { FEATURE_STATES, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
+import { FEATURE_STATES, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
 import {
   adminListTables,
   adminGetTable,
@@ -547,17 +547,22 @@ const readFeatureStates = () => Object.fromEntries(
   FEATURE_STATES.map((state) => [state.key, isFeatureStateSet(state)])
 );
 
-// Lessons Papol has shown and choices the user made, as this browser
-// remembers them (shared/featureStates.js), each on a switch.
+// Lessons Papol has shown and choices the user made, as Papol remembers
+// them for this account (shared/featureStates.js), each on a switch.
 function FeatureStatesPanel() {
   const [states, setStates] = useState(readFeatureStates);
   const [error, setError] = useState(null);
 
-  // The viewer, open in another tab, can change them while this page is up.
+  // The viewer, open in another tab, can change them while this page is
+  // up, and so can another device, heard of once Papol has answered.
   useEffect(() => {
     const refresh = () => setStates(readFeatureStates());
     window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    window.addEventListener(FEATURE_STATES_TAKEN, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
+    };
   }, []);
 
   const apply = (changes) => {
@@ -571,7 +576,7 @@ function FeatureStatesPanel() {
   return (
     <>
       <p className="panel-note">
-        Kept in this browser only; the viewer picks up a change the next time it opens.{' '}
+        Kept with your account, so a change here reaches every device you are signed in on.{' '}
         {anySet && (
           <button
             className="link-button"

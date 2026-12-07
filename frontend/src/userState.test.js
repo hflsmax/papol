@@ -25,10 +25,14 @@ const { configureNetworkFetch } = await import('../../shared/connectivity.js');
 const { hydrateCredential } = await import('../../shared/credentials.js');
 const { deviceOutbox } = await import('../../shared/deviceOutbox.js');
 const { placeFromPapol, rememberState, sendUserStateNow, waitingState } = await import('../../shared/userState.js');
-const { LINK_NAVIGATION_TIP, isFeatureStateSet, setFeatureState, takeFeatureStatesFromPapol } = await import('../../shared/featureStates.js');
+const {
+  LINK_NAVIGATION_TIP, LOUNGE_TIP, hintsKnown, isFeatureStateSet, isHintDue, setFeatureState, takeFeatureStatesFromPapol,
+} = await import('../../shared/featureStates.js');
 
-// Papol, as these tests need it: it keeps the change made last.
+// Papol, as these tests need it: it keeps the change made last, a hint
+// under `hint:<name>` with `value` whether it is dismissed.
 const papol = new Map();
+let account = 'user-one';
 let offline = false;
 const sent = [];
 function respond(status, body) {
@@ -46,8 +50,20 @@ function fakePapol(url, options = {}) {
     }
     return respond(200, { recorded: changes.length, skipped: 0 });
   }
-  if (path === '/user-state/flag') {
-    return respond(200, { states: [...papol.values()].filter((s) => s.kind === 'flag').map(({ key, value, at }) => ({ key, value, at })) });
+  if ((options.method || 'GET') === 'POST' && path === '/user-hints') {
+    const { changes } = JSON.parse(options.body);
+    sent.push(changes);
+    for (const { hint, dismissed, at } of changes) {
+      const kept = papol.get(`hint:${hint}`);
+      if (!kept || Date.parse(at) > Date.parse(kept.at)) papol.set(`hint:${hint}`, { kind: 'hint', key: hint, value: dismissed, at });
+    }
+    return respond(200, { recorded: changes.length, skipped: 0 });
+  }
+  if (path === '/user-hints') {
+    return respond(200, {
+      user_uuid: account,
+      hints: [...papol.values()].filter((s) => s.kind === 'hint').map(({ key, value, at }) => ({ hint: key, dismissed: value, at })),
+    });
   }
   const place = path.match(/^\/user-state\/place\/(\w+)$/);
   if (place) {
@@ -92,23 +108,76 @@ test('a change made earlier does not undo a later one from another device', asyn
 test('a tip dismissed on one device is dismissed on the others', async () => {
   setFeatureState(LINK_NAVIGATION_TIP, true);
   await sendUserStateNow();
-  assert.equal(papol.get(`flag:${LINK_NAVIGATION_TIP.key}`).value, LINK_NAVIGATION_TIP.value);
+  assert.equal(papol.get(`hint:${LINK_NAVIGATION_TIP.key}`).value, true);
   // Another device, which has never seen it.
   localStorage.removeItem(LINK_NAVIGATION_TIP.key);
   assert.equal(await takeFeatureStatesFromPapol(), true);
   assert.equal(isFeatureStateSet(LINK_NAVIGATION_TIP), true);
   // And brought back there, it comes back here.
-  papol.set(`flag:${LINK_NAVIGATION_TIP.key}`, { kind: 'flag', key: LINK_NAVIGATION_TIP.key, value: null, at: new Date(Date.now() + 1000).toISOString() });
+  papol.set(`hint:${LINK_NAVIGATION_TIP.key}`, { kind: 'hint', key: LINK_NAVIGATION_TIP.key, value: false, at: new Date(Date.now() + 1000).toISOString() });
   assert.equal(await takeFeatureStatesFromPapol(), true);
   assert.equal(isFeatureStateSet(LINK_NAVIGATION_TIP), false);
 });
 
-test('a tip set before devices shared them is told to Papol', async () => {
-  papol.delete(`flag:${LINK_NAVIGATION_TIP.key}`);
+test('a tip answered here that Papol has no row for is told to Papol', async () => {
+  papol.delete(`hint:${LINK_NAVIGATION_TIP.key}`);
   localStorage.setItem(LINK_NAVIGATION_TIP.key, LINK_NAVIGATION_TIP.value);
   await takeFeatureStatesFromPapol();
   await sendUserStateNow();
-  assert.equal(papol.get(`flag:${LINK_NAVIGATION_TIP.key}`).value, LINK_NAVIGATION_TIP.value);
+  assert.equal(papol.get(`hint:${LINK_NAVIGATION_TIP.key}`).value, true);
+});
+
+test('a hint left waiting by a build before user_hints still reaches Papol', async () => {
+  papol.delete(`hint:${LOUNGE_TIP.key}`);
+  rememberState('flag', LOUNGE_TIP.key, 'seen');
+  await sendUserStateNow();
+  assert.equal(papol.get(`hint:${LOUNGE_TIP.key}`).value, true);
+  papol.delete(`hint:${LOUNGE_TIP.key}`);
+});
+
+// The account decides, not the browser: a device that has not yet heard
+// from Papol in this session shows no hint, and what another account
+// answered in this browser is not this account's answer.
+test('no hint is due on a device until Papol has said which were answered', async () => {
+  // A new session on this device: nothing taken in it yet.
+  localStorage.setItem('papol_token', 'token-two');
+  await hydrateCredential();
+  localStorage.removeItem(LINK_NAVIGATION_TIP.key);
+  papol.set(`hint:${LINK_NAVIGATION_TIP.key}`, { kind: 'hint', key: LINK_NAVIGATION_TIP.key, value: true, at: new Date().toISOString() });
+  assert.equal(isHintDue(LINK_NAVIGATION_TIP), false, 'held back while Papol is asked');
+  assert.equal(isHintDue(LOUNGE_TIP), false);
+  await takeFeatureStatesFromPapol();
+  assert.equal(hintsKnown(), true);
+  assert.equal(isHintDue(LINK_NAVIGATION_TIP), false, 'dismissed on another device');
+  assert.equal(isHintDue(LOUNGE_TIP), true, 'never answered');
+});
+
+test('offline on a device new to the session, its own copy is gone by', async () => {
+  localStorage.setItem('papol_token', 'token-three');
+  await hydrateCredential();
+  offline = true;
+  assert.equal(hintsKnown(), false);
+  await takeFeatureStatesFromPapol();
+  offline = false;
+  assert.equal(hintsKnown(), true);
+  assert.equal(isHintDue(LINK_NAVIGATION_TIP), false);
+  assert.equal(isHintDue(LOUNGE_TIP), true);
+});
+
+test('what another account answered in this browser is not taken as this one\'s', async () => {
+  await takeFeatureStatesFromPapol();
+  setFeatureState(LOUNGE_TIP, true);
+  await sendUserStateNow();
+  // Someone else signs in here: Papol holds nothing of theirs.
+  for (const key of [...papol.keys()]) if (key.startsWith('hint:')) papol.delete(key);
+  account = 'user-two';
+  localStorage.setItem('papol_token', 'token-four');
+  await hydrateCredential();
+  await takeFeatureStatesFromPapol();
+  await sendUserStateNow();
+  assert.equal(isFeatureStateSet(LOUNGE_TIP), false);
+  assert.equal(isHintDue(LOUNGE_TIP), true);
+  assert.equal(papol.has(`hint:${LOUNGE_TIP.key}`), false, 'and is not told to Papol as theirs');
 });
 
 test('what one account kept is never sent as another', async () => {

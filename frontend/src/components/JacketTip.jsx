@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import { FEATURE_STATES_TAKEN, JACKET_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 
 // That Papol's mark is the way back from a jacket to where the work was
@@ -6,13 +7,14 @@ import { FEATURE_STATES_TAKEN, JACKET_TIP, isFeatureStateSet, setFeatureState } 
 // have been told: by dismissing the card, or by pressing the mark
 // (Way.jsx). `lounge` is whether that place is the Lounge, not their nook.
 export default function JacketTip({ lounge = false }) {
+  const known = useHintsKnown();
   const [told, setTold] = useState(() => isFeatureStateSet(JACKET_TIP));
   useEffect(() => {
     const look = () => { if (isFeatureStateSet(JACKET_TIP)) setTold(true); };
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);
-  if (told) return null;
+  if (told || !known) return null;
   return (
     <span className="learn-papol way-tip" role="dialog" aria-labelledby="jacket-tip-title">
       <span className="learn-papol-kicker">Tip</span>

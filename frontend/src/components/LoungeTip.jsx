@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import { FEATURE_STATES_TAKEN, LOUNGE_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 
 // That the Lounge is where friends' news is, said under the way into it
 // until the member has been told: by dismissing the card, or by going to
 // the Lounge. `here` is whether they are in the Lounge now.
 export default function LoungeTip({ here = false }) {
+  const known = useHintsKnown();
   const [told, setTold] = useState(() => isFeatureStateSet(LOUNGE_TIP));
   const tell = () => {
     if (told) return;
@@ -17,7 +19,7 @@ export default function LoungeTip({ here = false }) {
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);
   useEffect(() => { if (here) tell(); });
-  if (told || here) return null;
+  if (told || here || !known) return null;
   return (
     <span className="learn-papol lounge-tip" role="dialog" aria-labelledby="lounge-tip-title">
       <span className="learn-papol-kicker">Tip</span>

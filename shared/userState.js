@@ -1,20 +1,25 @@
-// The small things a user's devices share: where they left each paper
-// ('place', keyed by the paper's sha256) and the tips they have seen or
-// dismissed ('flag', keyed by the tip's storage key).
+// What a device tells Papol about its user as it happens: where they left
+// each paper ('place', keyed by the paper's sha256) and the hints they
+// dismissed or brought back ('hint', keyed by the hint's name, true or
+// false).
 //
-// One rule for all of them. Each device keeps the thing itself where it
-// always has (the viewer's position key, the tip's key), so it works at
-// once and offline; a change is also put in the device outbox, stamped
-// with when it was made, and sent when it can. Papol keeps the change made
-// last. When a device opens something, it takes Papol's value unless it
-// has a change of its own still waiting to go: that one is newer than
-// anything Papol has seen from it, and goes next.
+// One rule for sending them. Each device keeps a copy of the thing itself
+// (the viewer's position key, the hint's key), so it works at once and
+// offline; a change is also put in the device outbox, stamped with when it
+// was made, and sent when it can. Papol keeps the change made last. When a
+// device opens something, it takes Papol's value unless it has a change of
+// its own still waiting to go: that one is newer than anything Papol has
+// seen from it, and goes next.
+//
+// What differs is who decides. A place is the device's until another
+// device moves it. A hint is the account's (featureStates.js): Papol's
+// answer is waited for before a hint is shown on a device new to it.
 
 import limits from './appLimits.js';
 import { accountMark } from './activity.js';
 import { currentCredential } from './credentials.js';
 import { deviceOutbox } from './deviceOutbox.js';
-import { getUserFlags, getUserPlace, sendUserState } from './api/userState.js';
+import { getUserHints, getUserPlace, sendUserHints, sendUserState } from './api/userState.js';
 
 const PREFIX = 'papol.state.change.';
 const {
@@ -38,6 +43,20 @@ const id = (kind, key) => `${kind}:${key}`;
 let timer = null;
 let sending = null;
 
+// Each change to where Papol keeps its kind. A 'flag' is a hint as a
+// build before user_hints left it waiting: its value the word that build
+// kept in storage, or null for brought back.
+async function send(changes) {
+  const hints = [], states = [];
+  for (const { kind, key, value, at } of changes) {
+    if (kind === 'hint') hints.push({ hint: key, dismissed: value === true, at });
+    else if (kind === 'flag') hints.push({ hint: key, dismissed: value != null, at });
+    else states.push({ kind, key, value, at });
+  }
+  if (states.length) await sendUserState(states);
+  if (hints.length) await sendUserHints(hints);
+}
+
 // Send every change this device holds for the signed-in user, now.
 export function sendUserStateNow() {
   if (timer != null) clearTimeout(timer);
@@ -46,7 +65,7 @@ export function sendUserStateNow() {
   if (!here) return Promise.resolve(0);
   if (sending) return sending.then(() => sendUserStateNow());
   const at = Date.now();
-  sending = here.outbox.flush(here.account, sendUserState, {
+  sending = here.outbox.flush(here.account, send, {
     limit: CHANGES_PER_REQUEST,
     wire: ({ kind, key, value, at: made }) => ({ kind, key, value, at: made }),
     expired: (change) => !(Date.parse(change.at) > at - AGE_DAYS_MAX * DAY_MS),
@@ -70,13 +89,21 @@ export function waitingState(kind, key) {
   return here ? here.outbox.pending(id(kind, key), here.account) : null;
 }
 
-// Papol's flags, without those this device has changed and not yet sent:
-// [{ key, value }]. Null when Papol cannot be asked.
-export async function flagsFromPapol() {
+// Which session this is, or null signed out: what a device's copy of the
+// hints is marked with once Papol's have been taken into it.
+export function sessionMark() {
+  const credential = currentCredential();
+  return credential ? accountMark(credential) : null;
+}
+
+// Papol's hints and whose they are: { account, hints: [{ hint, dismissed }] }.
+// Null when Papol cannot be asked.
+export async function hintsFromPapol() {
   if (!signedIn()) return null;
-  let states;
-  try { states = await getUserFlags(); } catch { return null; }
-  return states.filter((state) => !waitingState('flag', state.key));
+  let answer;
+  try { answer = await getUserHints(); } catch { return null; }
+  if (typeof answer?.user_uuid !== 'string' || !Array.isArray(answer.hints)) return null;
+  return { account: answer.user_uuid, hints: answer.hints };
 }
 
 // Papol's place for a paper, or null when it has none, cannot be asked,
