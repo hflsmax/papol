@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -127,6 +127,8 @@ const SHOTS = {
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
   // A project's shared vocabulary, with one paper's tag editor open.
+  // A tag in the open paper's brief with the pointer over it: its × shows only then.
+  'desk-paper-tag-hover': { ...desk('papers', '.project-paper'), pointer: [['move', '.paper-brief-tags .project-paper-tag.is-removable']], size: wide },
   'desk-paper-tags': { ...desk('papers', '.project-tag-picker', "document.querySelector('.project-tag-edit').click(); return true;"), size: wide },
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
@@ -163,14 +165,24 @@ const SHOTS = {
   'phone-paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: phone },
   // The open dig's phase, pressed.
   'desk-digs-phase': { ...desk('digs', '.project-talk-panel .dig-phase-menu', "const go = () => { const w = document.querySelector('.project-talk-panel .dig-phase-word'); if (w) w.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
-  'desk-invite': { ...desk('papers', '#project-people .project-invite', "document.querySelector('.project-invite-open').click(); return true;"), size: wide },
   // A keeper finding someone already in Papol to add.
-  'desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;"), size: wide },
-  'mac-desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=desktop'), size: wide },
-  'phone-desk-invite-find': { ...desk('papers', '#project-people .project-add-found .project-person', "document.querySelector('.project-invite-open').click(); const go = () => { const f = document.querySelector('.project-add-field'); if (!f) { setTimeout(go, 100); return; } Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=web'), size: phone },
   // Manage: the project's name, description, members and invitation, and
   // for its keeper deleting it, in one tab; and Delete project pressed.
   'desk-manage': { ...desk('manage', '.project-manage-danger'), size: wide },
+  // A keeper inviting someone by name, in Manage: found, and then invited,
+  // listed under Invited with the way to take it back.
+  'desk-manage-invite-find': { ...desk('manage', '.project-manage-invite .project-add-found .project-person', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=web'), size: wide },
+  'desk-manage-invited': { ...desk('manage', '.project-invited .project-person:nth-child(2)', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); const press = () => { const b = document.querySelector('.project-add-found button'); if (!b) return setTimeout(press, 100); b.click(); }; press(); }; go(); return true;", '?shell=web'), size: wide },
+  'phone-desk-manage-invited': { ...desk('manage', '.project-invited .project-person:nth-child(2)', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); const press = () => { const b = document.querySelector('.project-add-found button'); if (!b) return setTimeout(press, 100); b.click(); }; press(); }; go(); return true;", '?shell=web'), size: phone },
+  // An invitation waiting for the member: in their nook's rail, in their
+  // inbox, at the project's door and on the Projects page; and answered.
+  'nook-invitation': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", size: wide },
+  'phone-nook-invitation': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", size: phone },
+  'nook-invitation-accepted': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", then: "document.querySelector('.desk-invitation .friend-accept').click(); return true;", settled: "location.pathname.includes('/project/') && document.querySelector('.project-tabs') && !document.querySelector('.desk-invitation')", size: wide },
+  'inbox-invitation': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item .friend-accept')", size: wide },
+  'inbox-invitation-accepted': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item .friend-accept')", then: "document.querySelector('.notification-item .friend-accept').click(); return true;", settled: "document.querySelector('.notification-answered')", size: wide },
+  'project-invited': { path: `/project/${INVITED}?shell=web`, ready: "document.querySelector('.project-door-answer')", size: wide },
+  'phone-project-invited': { path: `/project/${INVITED}?shell=web`, ready: "document.querySelector('.project-door-answer')", size: phone },
   'desk-manage-bottom': { ...desk('manage', '.project-manage-danger', "const go = () => { const d = document.querySelector('.project-manage-danger'); if (d) d.scrollIntoView({ block: 'end' }); else setTimeout(go, 100); }; go(); return true;"), size: wide },
   'mac-desk-manage': { ...desk('manage', '.project-manage-danger', null, '?shell=desktop'), size: wide },
   'mac-desk-manage-delete': { ...desk('manage', '.papol-confirm', "const go = () => { const b = document.querySelector('.project-manage-delete'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=desktop'), size: wide },

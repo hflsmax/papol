@@ -10,7 +10,7 @@ import { paperListEntries } from "../papers/list";
 import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { projectsOfUser } from "./projects";
+import { invitationsFor, projectsOfUser } from "./projects";
 
 // When a tag was last used: the latest time it went onto one of its owner's
 // copies (a live link's last write, or a removed link's making), and never
@@ -105,7 +105,9 @@ export function nookRoutes(router: Router) {
              ORDER BY coalesce(t.last_read_at, c.deleted_at, c.created_at) DESC, p.sha256`),
       ]),
     ];
-    const [results, projects] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me)]);
+    // The projects a keeper invited them to, which wait for their answer:
+    // theirs alone.
+    const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
     const [copies, paperRows, boards, shelves, tags, effortRows, unkeptRows] = results.map((r) => r.results);
     const papers = new Map(paperRows.map((p) => [p.sha256, p]));
     const effort = effortRows && new Map(effortRows.map((r) => [r.subject as string, { seconds: r.seconds, last_at: r.last_at }]));
@@ -131,6 +133,7 @@ export function nookRoutes(router: Router) {
         effort: m.seconds ? { seconds: m.seconds, last_at: m.last_read_at } : null,
       })),
       projects,
+      ...(hidePrivate ? {} : { project_invitations: invitations }),
       shelves: shelves.map((s) => ({
         uuid: s.uuid, name: s.name, color: s.color, is_public: Boolean(s.is_public),
         is_default: Boolean(s.is_default), position: s.position, paper_count: s.paper_count, board_count: s.board_count,

@@ -4,7 +4,7 @@ import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
 import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
-import { createProject } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
@@ -88,6 +88,45 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel }) {
 const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users.filter((u) => u.uuid !== me)];
 
 // A member's own nook on the web: a rail of places beside the main area.
+// The projects a keeper invited the member to, which wait for their
+// answer: at the head of Projects in the rail, never folded away, each
+// with who asked and the two answers their Inbox has too. Accepted, the
+// project opens; Not now takes the card away and tells nobody.
+function ProjectInvitations({ invitations, onChanged, onOpenProject }) {
+  const [answering, setAnswering] = useState(null);
+  const [error, setError] = useState(null);
+  const answer = async (project, call, then) => {
+    if (answering) return;
+    setAnswering(project.uuid);
+    setError(null);
+    try {
+      await call(project.uuid);
+      onChanged?.();
+      then?.();
+    } catch (err) { setError({ uuid: project.uuid, message: err.message }); } finally { setAnswering(null); }
+  };
+  return (
+    <ul className="desk-rail-list desk-invitations" aria-label="Project invitations">
+      {invitations.map(({ project, invited_by: by }) => (
+        <li key={project.uuid} className="desk-invitation">
+          <span className="desk-invitation-head">
+            <a className="desk-project-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+            <NewsDot />
+          </span>
+          <span className="desk-invitation-by">{by.display_name} invites you</span>
+          <span className="friend-button">
+            <button type="button" className="primary friend-accept" disabled={answering === project.uuid}
+              onClick={() => answer(project, acceptProjectInvitation, () => onOpenProject?.(project.uuid))}>Accept</button>
+            <button type="button" className="friend-not-now" disabled={answering === project.uuid}
+              onClick={() => answer(project, declineProjectInvitation)}>Not now</button>
+          </span>
+          {error?.uuid === project.uuid && <span className="desk-invitation-error" role="alert">{error.message}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Every place in the rail opens in the main area: a project its desk, a
 // shelf (or all papers) its papers, a board its jacket; and a paper picked
 // from a shelf's papers or a board's jacket its jacket, the shelf or board
@@ -200,6 +239,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 onCreated={(p) => { setNaming(false); onChanged?.(); onOpenProject?.(p.uuid); }}
                 onCancel={() => setNaming(false)}
               />
+            )}
+            {nook.project_invitations?.length > 0 && (
+              <ProjectInvitations invitations={nook.project_invitations} onChanged={onChanged} onOpenProject={onOpenProject} />
             )}
             {nook.projects?.length > 0 && projectsShown && (
               <ul className="desk-rail-list" id="desk-projects-list">

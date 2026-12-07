@@ -34,7 +34,7 @@ test('deleting leaves the papers where they are, and says so', () => {
 
 test('Manage holds the name, description, members, invitation and leaving', () => {
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
-  for (const piece of ['label="Name"', 'label="Description"', '<MemberList', '<AddPerson', '<Invitation', 'leaveProject(']) {
+  for (const piece of ['label="Name"', 'label="Description"', '<MemberList', '<InvitePerson', '<Invited', '<Invitation', 'leaveProject(']) {
     assert.ok(manage.includes(piece), piece);
   }
 });
@@ -92,4 +92,13 @@ test('someone not in a project sees its door, where asking to join is', () => {
   const invitation = readFileSync(new URL('./components/InvitationPage.jsx', import.meta.url), 'utf8');
   // A closed invitation says why and leads on; it is not a dead end.
   assert.match(invitation, /title="This invitation is closed"[\s\S]*?href=\{appPath\('\/projects'\)\}/);
+});
+
+test('a keeper invites, and never adds: picking someone sends an invitation they answer', () => {
+  assert.doesNotMatch(page, /addMember|>Add<\/button>/);
+  const invite = page.slice(page.indexOf('function InvitePerson'), page.indexOf('// The one invitation link'));
+  assert.match(invite, /inviteMember\(project\.uuid, user\.uuid\)/);
+  assert.match(invite, />Invite<\/button>/);
+  const invited = page.slice(page.indexOf('function Invited'), page.indexOf('// The keeper of a project others are in'));
+  assert.match(invited, /withdrawInvitation\(project\.uuid, user\.uuid\)/);
 });

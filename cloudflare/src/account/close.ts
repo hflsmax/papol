@@ -95,6 +95,10 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     // Whom they were suggested, and to whom they were.
     ["friend_suggestions", statement(db, "DELETE FROM friend_suggestions WHERE user_uuid = ? OR suggested_uuid = ?", user.uuid, user.uuid)],
     ["project_asks", statement(db, "DELETE FROM project_asks WHERE user_uuid = ?", user.uuid)],
+    // What they were invited to, and an invitation of theirs still
+    // waiting in someone's inbox.
+    ["project_invitations", statement(db, "DELETE FROM project_invitations WHERE user_uuid = ? OR invited_by = ?", user.uuid, user.uuid)],
+    ["project_invitations_sent", statement(db, "DELETE FROM notifications WHERE actor_uuid = ? AND kind = 'project_invitation'", user.uuid)],
     ["admin_message_deliveries", statement(db, "DELETE FROM admin_message_deliveries WHERE user_uuid = ?", user.uuid)],
     ["sessions", statement(db, "DELETE FROM auth_tokens WHERE user_uuid = ?", user.uuid)],
     ["sync_changes", statement(db, "DELETE FROM _server_change_log WHERE user_uuid = ?", user.uuid)],
