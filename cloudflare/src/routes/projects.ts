@@ -310,7 +310,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     digs,
     papers: await Promise.all(entries.map(async (e) => ({
       sha256: e.paper_sha256, title: e.title, authors: e.authors, journal: e.journal, year: e.year, doi: e.doi,
-      file_path: e.file_path, file_url: await paperFileUrl(env, e.file_path as string),
+      file_path: e.file_path, file_url: paperFileUrl(e.file_path as string),
       added_by: userPublic({ ...e, uuid: e.added_by }), added_at: e.added_at,
       is_new: e.added_by !== me.uuid && (e.added_at as string) > (e.read_at as string), news_through: e.added_at,
       in_my_nook: mine.has(e.paper_sha256 as string),

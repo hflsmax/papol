@@ -21,12 +21,12 @@
 //
 // Reading: the bucket has no address of its own. The Worker serves every
 // object itself, so each route decides who is handed what. A paper's
-// PDF, and the words and aids kept beside it, are handed over only at an
-// address the Worker signed for a reader it had already let open the
-// paper (`signedUrl`): the address names the key and an hour it stops
-// working, so knowing a paper's digest is not holding its file, and an
-// address passed on goes stale. A picture (an avatar, a card's file, a
-// thread's) is served by the route for the thing it belongs to.
+// PDF, and the words and aids kept beside it, are handed to a reader who
+// is signed in (their session's token, as on every API request) or who
+// holds a live share link to that paper, and to nobody else: knowing a
+// paper's digest is not holding its file, and there is no address to
+// pass along. A picture (an avatar, a card's file, a thread's) is served
+// by the route for the thing it belongs to.
 
 import { AwsClient } from "aws4fetch";
 
@@ -81,55 +81,11 @@ export function boardFileUrl(item: { uuid: string; file_path: string | null }): 
 
 // --------------------------------------------------------------- reading
 
-// How long a signed address is good for. An address is cut to the end of
-// the window after this one, so it works for between one window and two,
-// and is the same address for a whole window: a page asked again inside
-// it names the file as it did before, and the browser's cache answers.
-export const SIGNED_WINDOW_S = 12 * 60 * 60;
-
-// What signs: the bucket's own secret where there is one, so nothing new
-// is kept. A local `wrangler dev` and the suite have none, and sign with
-// a fixed word, which guards nothing and has nothing to guard.
-const signers = new Map<string, Promise<CryptoKey>>();
-function signer(env: Env): Promise<CryptoKey> {
-  const secret = env.R2_SECRET_ACCESS_KEY || "papol-local-files";
-  let key = signers.get(secret);
-  if (!key) {
-    key = crypto.subtle.importKey("raw", new TextEncoder().encode(`papol-files:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    signers.set(secret, key);
-  }
-  return key;
-}
-
-async function signature(env: Env, key: string, until: number): Promise<string> {
-  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", await signer(env), new TextEncoder().encode(`${key}\n${until}`)));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-// The address a reader the Worker has let open a paper fetches one of
-// its files from: the Worker's own route to the key, with when it stops
-// working and the signature that says the Worker wrote it.
-export async function signedUrl(env: Env, key: string, now = Date.now()): Promise<string> {
-  const until = (Math.floor(now / 1000 / SIGNED_WINDOW_S) + 2) * SIGNED_WINDOW_S;
-  return `/${key}?until=${until}&sig=${await signature(env, key, until)}`;
-}
-
-// Where a paper's PDF is fetched from, from what its row records.
-export function paperFileUrl(env: Env, filePath: string): Promise<string> {
-  return signedUrl(env, `${UPLOADS}${filePath}`);
-}
-
-// Whether an address asked for was signed here for this key and still
-// stands: the second it stops working, or null.
-export async function signedUntil(env: Env, key: string, asked: URL, now = Date.now()): Promise<number | null> {
-  const until = Number(asked.searchParams.get("until"));
-  const given = asked.searchParams.get("sig") ?? "";
-  if (!Number.isSafeInteger(until) || until * 1000 <= now) return null;
-  const wanted = await signature(env, key, until);
-  if (given.length !== wanted.length) return null;
-  let differs = 0;
-  for (let i = 0; i < wanted.length; i++) differs |= given.charCodeAt(i) ^ wanted.charCodeAt(i);
-  return differs === 0 ? until : null;
+// Where a paper's PDF is fetched from, from what its row records: the
+// Worker's own route to the file, which asks who is asking (the route
+// is in routes/papers.ts).
+export function paperFileUrl(filePath: string): string {
+  return `/${UPLOADS}${filePath}`;
 }
 
 // An object handed over as it is asked for: whole, or the bytes a Range

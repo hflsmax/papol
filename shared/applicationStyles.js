@@ -907,9 +907,7 @@ button.full-width {
 /* The Download button of a paper whose file is withheld: in its place,
    greyed, answering no press; its title says why. */
 .glyph-action.is-forbidden,
-.glyph-action.is-forbidden:hover,
-.paper-actions .share-menu > a.is-forbidden,
-.paper-actions .share-menu > a.is-forbidden:hover {
+.glyph-action.is-forbidden:hover {
   opacity: 0.4;
   cursor: not-allowed;
   background: transparent;

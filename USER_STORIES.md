@@ -78,12 +78,13 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
   given a paper's pages to draw them. Once saved, the option stays in the
   paper's details for its uploader, ticked and greyed out, beside "I am an
   author".
-- **US-2.15** **A paper's file is read through Papol, and nowhere else.**
-  The PDFs are not on a public address. Whenever Papol shows me a paper it
-  gives my browser an address for its file that works for some hours and
-  then stops; the paper's name alone fetches nothing, and neither does an
-  address somebody passed along last week. The same holds for the words and
-  reading aids kept beside the PDF.
+- **US-2.15** **A paper's file is read through Papol, by its readers, and nowhere else.**
+  The PDFs are not on a public address. Papol hands a paper's file to me
+  when I am signed in, and to anyone I gave a share link to, who needs no
+  account to read by it. Nobody else is handed it: the paper's name alone
+  fetches nothing, there is no address of the file to pass along, and a
+  visitor who is not signed in and has no share link is asked to sign in.
+  The same holds for the words and reading aids kept beside the PDF.
 
 ## 2c. Bringing in a folder of papers
 

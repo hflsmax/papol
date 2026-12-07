@@ -173,7 +173,7 @@ describe("the export", () => {
     expect(new TextDecoder().decode(archive[Object.keys(archive).find((n) => n.endsWith("/digs.md"))!])).toContain("### Page 4\n\nPlaced here");
     expect(read("files.json")).toEqual([
       { path: "avatar.png", url: `/uploads/${avatar}`, size: 3 },
-      { path: "pdfs/on-leaving-2024.pdf", url: expect.stringMatching(new RegExp(`^/uploads/${PDF}\\.pdf\\?until=\\d+&sig=[\\w-]{43}$`)), size: PDF_BYTES.length },
+      { path: "pdfs/on-leaving-2024.pdf", url: `/uploads/${PDF}.pdf`, size: PDF_BYTES.length },
       { path: `board-files/${board}/${item}-photo.png`, url: `/api/board-items/${item}/file`, size: 4 },
     ]);
     expect(new TextDecoder().decode(archive[Object.keys(archive).find((n) => n.endsWith("/README.txt"))!])).toContain("files.json");

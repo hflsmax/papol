@@ -111,16 +111,14 @@ stroke_uuid=$(printf '%s' "$stroke" | python3 -c 'import sys,json; print(json.lo
 echo "ok  a stroke"
 expect "the stroke is listed" 200 "${auth[@]}" "$base/api/papers/$name/annotations?kind=ink"
 expect "the stroke taken back" 200 "${auth[@]}" -X DELETE "$base/api/annotations/$stroke_uuid"
-# The bucket is private: the PDF is read through Papol alone, at the
-# address signed for whoever opened the paper, and its bare name opens
-# nothing.
+# The bucket is private: the PDF is read through Papol alone, by a reader
+# who is signed in, and its address opens nothing for anyone else.
 bare=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$base/uploads/$file_path")
-[ "$bare" = "403" ] || fail "the PDF's bare address is refused: expected 403, got $bare"
-echo "ok  the PDF's bare address is refused (403)"
-file_url=$(printf '%s' "$saved" | python3 -c 'import sys,json; print(json.load(sys.stdin)["file_url"])') || fail "the paper names its PDF: $saved"
-type=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{content_type}' "$base$file_url")
-[ "$type" = "200 application/pdf" ] || fail "the PDF is served at its signed address: expected '200 application/pdf', got '$type'"
-echo "ok  the PDF is served at its signed address (200)"
+[ "$bare" = "401" ] || fail "the PDF is refused to nobody in particular: expected 401, got $bare"
+echo "ok  the PDF is refused to nobody in particular (401)"
+type=$(curl -s -o /dev/null -m 30 -w '%{http_code} %{content_type}' "${auth[@]}" "$base/uploads/$file_path")
+[ "$type" = "200 application/pdf" ] || fail "the PDF is served to its reader: expected '200 application/pdf', got '$type'"
+echo "ok  the PDF is served to its reader (200)"
 expect "the paper let go" 200 "${auth[@]}" -X DELETE "$base/api/papers/$name"
 expect "the account closed behind it" 200 "${auth[@]}" -X DELETE "$base/api/auth/account" -H 'content-type: application/json' -d "{\"confirm_email\":\"$email\"}"
 expect "and the session is over" 401 "${auth[@]}" "$base/api/auth/me"

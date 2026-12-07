@@ -13,9 +13,9 @@ import * as aids from "../papers/aids";
 import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
-import { keptPaper, paperReading, viewerPaper } from "../papers/sharables";
+import { keptPaper, openSharable, paperReading, viewerPaper } from "../papers/sharables";
 import { FIELD_VISIBILITY, NEW_COPY_VISIBILITY } from "../papers/visibility";
-import { paperFileUrl, paperKey, served, signedUntil, UPLOADS } from "../files";
+import { paperFileUrl, paperKey, served, UPLOADS } from "../files";
 import { writeDig, writePaper, writeSynced } from "../sync/write";
 import * as validate from "../validate";
 
@@ -132,10 +132,10 @@ const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned
 // The files a paper has in the bucket that a reader is handed: its PDF,
 // its better words (papers/ocr.ts) and its reading aids (papers/aids.ts).
 // What the aids were written from is kept beside them and never served.
-// The signature is what the file asks for, not where the page asking is
-// from or who is signed in to it: any origin may read at a signed
-// address, with no credential (the Mac app's pages read it so).
-const SIGNED_CORS = {
+// The token or the share link in the request's headers is what the file
+// asks for, not where the page asking is from: any origin may read with
+// one (the Mac app's pages read it so), and none is sent a cookie's leave.
+const FILE_CORS = {
   "access-control-allow-origin": "*",
   "access-control-expose-headers": "Content-Length, Content-Range, Accept-Ranges, ETag, Content-Type",
 };
@@ -317,7 +317,7 @@ export function paperRoutes(router: Router) {
     // With where the file is, when it may be left with: a paper read from
     // a replica came with no address of its own.
     const say = downloadSay(paper, await optionalUser(request, env));
-    return json({ ...say, file_url: say.can_download ? await paperFileUrl(env, paper.file_path) : null });
+    return json({ ...say, file_url: say.can_download ? paperFileUrl(paper.file_path) : null });
   });
 
   // A paper's reading aids: word glosses and context cards, written once
@@ -460,22 +460,25 @@ export function paperRoutes(router: Router) {
   // A paper's file by its key: the PDF under its digest, and the words
   // and the reading aids kept beside it. The bucket has no address of
   // its own, so this is the only place the bytes are read from, and it
-  // hands them over only at an address this Worker signed (src/files.ts)
-  // for a reader it had let open the paper. The digest alone, which a
-  // link to the paper shows, opens nothing here; nor does an address
-  // whose hours have run out. Cached by the reader's browser until then,
-  // and by nobody in between.
+  // asks who is asking: a reader signed in, by their session's token, or
+  // a reader holding a live share link to this very paper, which is the
+  // one way in without an account (X-Papol-Share, the link's own code).
+  // The digest alone, which a link to the paper shows, opens nothing.
+  // Kept by the reader's own browser for good, since the bytes under a
+  // digest never change, and offered again only to a request that
+  // carries what this one did.
   for (const method of ["GET", "HEAD"]) {
     router.on(method, "/uploads/:key", async ({ request, env, params }) => {
       if (!PAPER_FILE.test(params.key)) refuse(404, "File not found");
-      const key = `${UPLOADS}${params.key}`;
-      const until = await signedUntil(env, key, new URL(request.url));
-      if (until === null) refuse(403, "This address for the file is not valid, or no longer is. Open the paper in Papol again.");
-      const found = await served(env, request, key, {
-        "cache-control": `private, max-age=${Math.max(0, until - Math.floor(Date.now() / 1000))}, immutable`,
+      if (!(await optionalUser(request, env))) {
+        const shared = await openSharable(env.DB, request.headers.get("x-papol-share"));
+        if (shared?.paper_sha256 !== params.key.slice(0, 64)) refuse(401, "Sign in to read this paper");
+      }
+      const found = await served(env, request, `${UPLOADS}${params.key}`, {
+        "cache-control": "private, max-age=31536000, immutable", vary: "Authorization, X-Papol-Share",
         // Shown where it is asked for, never offered as a file to keep.
         "content-disposition": "inline", "x-robots-tag": "noindex",
-        ...SIGNED_CORS,
+        ...FILE_CORS,
       });
       return found ?? refuse(404, "File not found");
     });
@@ -483,7 +486,7 @@ export function paperRoutes(router: Router) {
   // What a page on another origin asks before it reads a piece of the
   // file: the Mac app's pages are not papol.io's.
   router.on("OPTIONS", "/uploads/:key", async () => new Response(null, { status: 204, headers: {
-    ...SIGNED_CORS, "access-control-allow-methods": "GET, HEAD", "access-control-allow-headers": "Range, If-None-Match, If-Modified-Since", "access-control-max-age": "3600",
+    ...FILE_CORS, "access-control-allow-methods": "GET, HEAD", "access-control-allow-headers": "Authorization, X-Papol-Share, Range, If-None-Match, If-Modified-Since", "access-control-max-age": "3600",
   } }));
 
   // A picture in a letter the admin sends (scripts/feature-letter/

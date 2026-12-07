@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useState, useEffect, useRef } from 'rea
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
-  addToNook, keptOcr, mayDownloadPdf, pdfFileName, pdfHref, reextractPaperMetadata, savePdfBytes,
+  addToNook, fileHeaders, keptOcr, mayDownloadPdf, pdfHref, reextractPaperMetadata, savePdfBytes,
 } from '../../../shared/api/papers.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import {
@@ -160,8 +160,6 @@ export default function PaperJacket({
   // Set while the user is being asked what "stop sharing" should mean for
   // a link that carries their annotations.
   const [stoppingShare, setStoppingShare] = useState(false);
-  const [readMenuOpen, setReadMenuOpen] = useState(false);
-  const readControlRef = useRef(null);
   const shareControlRef = useRef(null);
   const readingUrlRef = useRef(null);
   const menuReadingUrlRef = useRef(null);
@@ -181,7 +179,6 @@ export default function PaperJacket({
   }, [ownPaperOpen, hintsAreKnown]);
   useDismiss(learnVisibility, learnVisibilityRef, () => setLearnVisibility(false));
 
-  useDismiss(readMenuOpen, readControlRef, () => setReadMenuOpen(false));
 
   useDismiss(shareOpen, shareControlRef, () => {
     setPaperLink(null);
@@ -662,7 +659,7 @@ export default function PaperJacket({
       if (localPdf) {
         bytes = await nativeBlobBytes(paper.sha256);
       } else {
-        const response = await fetch(pdfHref(paper));
+        const response = await fetch(pdfHref(paper), { headers: fileHeaders() });
         if (!response.ok) throw new Error(`error ${response.status}`);
         bytes = await response.arrayBuffer();
       }
@@ -1018,21 +1015,9 @@ export default function PaperJacket({
             <div className="form-group">
               <div className="form-label">PDF</div>
               <div className="pdf-row">
-                <a
-                  className="button"
-                  href={pdfHref(paper)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => {
-                    // The file's own address is a way to keep the file: a
-                    // paper that may not be downloaded opens in the viewer.
-                    if (!localPdf && canDownload) return;
-                    event.preventDefault();
-                    openViewer();
-                  }}
-                >
-                  View PDF
-                </a>
+                {/* In the viewer: the file's own address asks who is
+                    asking and is no link to follow. */}
+                <button type="button" className="button" onClick={openViewer}>View PDF</button>
               </div>
               {/* Anyone else is told when the file is not theirs to leave
                   with; the uploader has their own greyed box saying so,
@@ -1126,42 +1111,16 @@ export default function PaperJacket({
                   <span className="cap-text">Read</span>
                 </a>
               )}
+              {/* A visitor reads nothing here: a paper's file is handed
+                  to a reader who is signed in, or by a share link, which
+                  opens in the viewer and not on this page. */}
               {!currentUser && (
-                <div className="share-control" ref={readControlRef}>
-                  <button
-                    type="button"
-                    className="primary"
-                    aria-expanded={readMenuOpen}
-                    aria-haspopup="menu"
-                    onClick={() => setReadMenuOpen((open) => !open)}
-                  >
-                    Read <span aria-hidden="true">▾</span>
-                  </button>
-                  {readMenuOpen && (
-                    <div className="share-menu read-menu" role="menu">
-                      {canDownload ? <a
-                        role="menuitem"
-                        href={pdfHref(paper)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <strong>Read PDF directly</strong>
-                        <span>Open the original PDF in your browser.</span>
-                      </a> : <a role="menuitem" aria-disabled="true" className="is-forbidden">
-                        <strong>Read PDF directly</strong>
-                        <span>{DOWNLOAD_FORBIDDEN}</span>
-                      </a>}
-                      <a
-                        role="menuitem"
-                        href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
-                        title="Sign in to use the built-in viewer"
-                      >
-                        <strong>Use built-in viewer</strong>
-                        <span>Sign in required — continue to sign in.</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
+                <a
+                  className="button primary"
+                  href={appPath(`/signin?next=${encodeURIComponent(`/paper/${paperName(paper.sha256)}`)}`)}
+                >
+                  Sign in to read
+                </a>
               )}
               {/* Leaves with a copy of the PDF, saved under the paper's title
                   (Papol macOS puts it in Downloads), wherever the copy is
@@ -1181,20 +1140,16 @@ export default function PaperJacket({
                 </button>
               )}
               {paper.file_path && canDownload && (
-                <a
-                  className="button glyph-action"
-                  href={pdfHref(paper)}
-                  download={pdfFileName(paper)}
+                <button
+                  type="button"
+                  className="glyph-action"
                   aria-label={savingPdf ? 'Downloading…' : 'Download'}
                   title={savingPdf ? 'Downloading…' : 'Download'}
                   aria-busy={savingPdf || undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    savePdf();
-                  }}
+                  onClick={savePdf}
                 >
                   <ActionGlyph name="download" />
-                </a>
+                </button>
               )}
               {hasEntry && (
                 <button className="glyph-action" aria-label="Edit details" title="Edit details" onClick={startMetadataEdit}><ActionGlyph name="edit" /></button>

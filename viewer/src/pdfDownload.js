@@ -8,8 +8,9 @@
 // `onProgress` hears `{ loaded, total }` as bytes arrive; `total` is 0
 // when the server did not say, or said the size of a compressed body.
 
-export async function downloadPdf(url, { onProgress, signal, fetchImpl = fetch } = {}) {
-  const response = await fetchImpl(url, { signal });
+export async function downloadPdf(url, { onProgress, signal, headers, fetchImpl = fetch } = {}) {
+  const response = await fetchImpl(url, { signal, ...(headers ? { headers } : {}) });
+  if (response.status === 401) throw new Error('Sign in to read this paper.');
   if (!response.ok) throw new Error(`The PDF could not be downloaded (error ${response.status}).`);
   const encoded = (response.headers.get('content-encoding') || 'identity') !== 'identity';
   const length = Number(response.headers.get('content-length'));

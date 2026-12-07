@@ -949,8 +949,8 @@ not index arXiv's DataCite DOIs, so that one still went to the helper
 
 > Undone on 2026-12-07. The bucket is private: it has no domain,
 > `FILES_URL` and `files_url` are gone, every read goes through the
-> Worker, and a paper's PDF is handed over only at an address the Worker
-> signed for a reader (`cloudflare/src/files.ts`). Steps 11, 13, 15 and 17
+> Worker, and a paper's PDF is handed only to a reader who is signed in
+> or holds a share link to it (`cloudflare/src/files.ts`). Steps 11, 13, 15 and 17
 > describe the public bucket as it was. Detaching the domains is done by
 > hand, after the deploy: `npx wrangler r2 bucket domain remove
 > papol-files --domain files.papol.io` (and `papol-files-dev`,

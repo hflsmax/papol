@@ -53,11 +53,11 @@ test('a nook source exposes the content hash before its paper query resolves', (
   }
 });
 
-test('signed out, a paper\u2019s address is a lean link and reads nothing local', () => {
+test('signed out, a paper\u2019s address asks for a sign-in and offers no way round it', () => {
   location.search = `?pdf=${HASH}`;
   const source = resolveSource();
-  assert.equal(source.pdfHash, undefined);
-  assert.equal(source.readOnly, true);
+  assert.equal(source.requiresSignIn, true);
+  assert.equal(source.leanFallback, undefined);
 });
 
 test('the nook handoff keeps navigation context and removes file-only identity', () => {

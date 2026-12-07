@@ -1408,6 +1408,7 @@ export default function App() {
         input = {
           data: await downloadPdf(input.url, {
             signal: downloading.signal,
+            headers: input.headers,
             onProgress: (progress) => { if (!cancelled) setPdfProgress(progress); },
           }),
         };
@@ -5560,8 +5561,9 @@ export default function App() {
                   )}
                   {/* A copy of the file to keep, saved under the paper's
                       title: the bytes the viewer already holds, so nothing
-                      is fetched twice and the Mac app can save it too. Until
-                      they are here the link is the file's own address. A
+                      is fetched twice and the Mac app can save it too: the
+                      file's own address asks who is asking and is no link
+                      to follow, so the link waits for the bytes. A
                       scan whose pages are read here from better words is
                       offered with those words in it (shared/ocrPdf.js).
                       A file opened from disk is its opener's already; a
@@ -5571,7 +5573,7 @@ export default function App() {
                   {!source?.openedFile && !mayDownloadPdf(paper) && (
                     <span className="ref-link is-forbidden" aria-disabled="true" title={DOWNLOAD_FORBIDDEN}>PDF</span>
                   )}
-                  {!source?.openedFile && (doc || !(DESKTOP && MAC)) && mayDownloadPdf(paper) && (
+                  {!source?.openedFile && doc && mayDownloadPdf(paper) && (
                     <a
                       className="ref-link"
                       href={pdfHref(paper)}
@@ -5580,7 +5582,6 @@ export default function App() {
                       rel="noreferrer"
                       title="Download this PDF"
                       onClick={(event) => {
-                        if (!doc) return;
                         event.preventDefault();
                         const named = { title: paperInfo?.title || paper.title };
                         const words = ocrText?.doc === doc ? [...ocrText.pages.values()] : null;

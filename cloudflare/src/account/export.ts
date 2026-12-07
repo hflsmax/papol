@@ -274,7 +274,7 @@ export async function exportArchive(env: Env, user: User): Promise<Response> {
         const base = kept.year ? `${slug(kept.title)}-${kept.year}` : slug(kept.title);
         let candidate = `${base}.pdf`;
         for (let n = 2; seen.has(candidate); n++) candidate = `${base}-${n}.pdf`;
-        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, await paperFileUrl(env, kept.file_path));
+        const pdf = await locate(env, `${UPLOADS}${kept.file_path}`, `pdfs/${candidate}`, paperFileUrl(kept.file_path));
         if (pdf) { located.push(pdf); seen.add(candidate); }
       }
       for (const board of data.boards) {

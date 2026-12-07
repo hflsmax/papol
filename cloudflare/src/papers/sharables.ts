@@ -203,7 +203,7 @@ export async function paperReading(env: Env, paper: Paper) {
 }
 
 async function sharedPaper(env: Env, paper: Paper) {
-  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: await paperFileUrl(env, paper.file_path), sha256: paper.sha256,
+  return { doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256,
     can_download: Boolean(paper.can_download) };
 }
 

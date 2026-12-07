@@ -10,7 +10,7 @@ import {
 } from '../../shared/nativeData.js';
 import { currentCredential } from '../../shared/credentials.js';
 import { paperName } from '../../shared/paperName.js';
-import { awaitPaperReading, uploadPaper } from '../../shared/api/papers.js';
+import { awaitPaperReading, fileHeaders, uploadPaper } from '../../shared/api/papers.js';
 import { storeFile } from '../../shared/api/files.js';
 import appLimits from '../../shared/appLimits.js';
 import { unexpectedDesktopErrorReport } from '../../shared/errorReport.js';
@@ -84,7 +84,7 @@ export function betterWords(sha256) {
   return {
     ask: (pages) => jsonRequest(`/papers/${paperName(sha256)}/ocr`, 'POST', { pages }),
     fetch: async (url) => {
-      const response = await fetch(url.startsWith('/') ? backendPath(url) : url);
+      const response = await fetch(url.startsWith('/') ? backendPath(url) : url, { headers: fileHeaders() });
       if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
       return response.json();
     },
@@ -100,7 +100,7 @@ export function readingAids(sha256) {
     ask: () => request(`/papers/${paperName(sha256)}/aids`),
     prepare: (pages) => jsonRequest(`/papers/${paperName(sha256)}/aids`, 'POST', { pages }),
     fetch: async (url) => {
-      const response = await fetch(url.startsWith('/') ? backendPath(url) : url);
+      const response = await fetch(url.startsWith('/') ? backendPath(url) : url, { headers: fileHeaders() });
       if (!response.ok) throw new Error(`The reading aids could not be fetched (${response.status})`);
       return response.json();
     },
@@ -145,9 +145,9 @@ export function getViewerPaperInfo(hash, share) {
   return request(`/viewer/${hash}/info${share ? `?share=${share}` : ''}`);
 }
 
-// Where the PDF's bytes are: the address Papol signed for this reader
-// when it answered with the paper, good for some hours. The file's name
-// alone is refused (shared/api/papers.js: pdfHref).
+// Where the PDF's bytes are: Papol's route to the file, which hands it
+// to a reader who is signed in or reading by a share link, so it is
+// asked for with `fileHeaders()` (shared/api/papers.js).
 export function pdfHref(paper) {
   if (paper?.file_url) return paper.file_url.startsWith('/') ? backendPath(paper.file_url) : paper.file_url;
   if (!paper?.file_path) return null;
@@ -261,7 +261,7 @@ export async function pdfLoadInput(paper, { onSyncProgress } = {}) {
   if (paper?.opened_file && !paper.copy_uuid) {
     return { data: await openedFileBytes(paper.sha256) };
   }
-  if (sharedReading(paper)) return { url: pdfHref(paper) };
+  if (sharedReading(paper)) return { url: pdfHref(paper), headers: fileHeaders() };
   if (nativeDataActive()) {
     if (!paper?.sha256) throw new Error('PDF is not available in the local replica');
     try {
@@ -275,7 +275,7 @@ export async function pdfLoadInput(paper, { onSyncProgress } = {}) {
       return { data: await nativeBlobBytes(paper.sha256) };
     }
   }
-  return { url: pdfHref(paper) };
+  return { url: pdfHref(paper), headers: fileHeaders() };
 }
 
 export function listBoards() {

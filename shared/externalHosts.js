@@ -28,7 +28,7 @@ export const EXTERNAL_HOSTS = [
   {
     host: 'https://papol.io',
     by: 'page',
-    why: "a paper's PDF, its better words and its reading aids, read by the page at the address Papol signed for it",
+    why: "a paper's PDF, its better words and its reading aids, read by the page with the reader's token",
   },
   {
     host: 'https://*.hdslb.com',

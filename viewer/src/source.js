@@ -5,7 +5,7 @@ import { anchorsIn } from './annotationKinds.js';
 import { appPath } from './base.js';
 import { projectPaperPath } from '../../shared/appUrls.js';
 import { paperName } from '../../shared/paperName.js';
-import { addToNook as addPaperToNook } from '../../shared/api/papers.js';
+import { addToNook as addPaperToNook, readingByShare } from '../../shared/api/papers.js';
 import {
   getPaperByPdf, getPaperLink, getPaperAnchors, getNookPaperByPdf, addOpenedFileToNook,
   lookUpViewerReference, getViewerPaperInfo,
@@ -45,10 +45,13 @@ export function resolveSource() {
   const pdf = (params.get('pdf') || '').toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(pdf)) return null;
   if (IS_DESKTOP && params.get('file') === '1') return openedFileSource(pdf, params.get('name'));
-  // The digest is a lean link in itself: a visitor, or a user who does not
-  // keep this PDF, reads the paper alone. Only someone signed in can keep
-  // it, so only they are asked first.
-  return signedIn() ? apiSource(pdf, undefined, undefined, projectParam()) : paperLinkSource(pdf);
+  // A user who does not keep this PDF reads the paper alone, as a lean
+  // link opens it. A visitor reads nothing by the digest: a paper's file
+  // is handed to a reader who is signed in, or to one who holds a share
+  // link (above), so a visitor here is asked to sign in.
+  const source = apiSource(pdf, undefined, undefined, projectParam());
+  if (!signedIn()) delete source.leanFallback;
+  return source;
 }
 
 export function nookViewerHref(href = window.location.href) {
@@ -182,6 +185,8 @@ export function signedIn() {
 // exposes are the reading half of the ones a nook source exposes — list, and
 // no more — so the parts of the viewer that write have nothing to call.
 function sharedSource(shareUuid, load = () => readSharable(shareUuid)) {
+  // The link is what the paper's file is asked for by, too.
+  readingByShare(shareUuid);
   return linkSource({
     load,
     // Whether this visitor already keeps the paper, so the bar can offer

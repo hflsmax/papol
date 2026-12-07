@@ -4,7 +4,6 @@
 import { createExecutionContext, createMessageBatch, env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
-import { SIGNED_WINDOW_S, signedUntil, signedUrl } from "../src/files";
 import worker from "../src/index";
 import { enqueue } from "../src/jobs/queue";
 import type { Wakeup } from "../src/jobs/run";
@@ -849,69 +848,75 @@ describe("saving, opening and editing", () => {
     expect((await call("GET", `/api/viewer/${"6".repeat(64)}`, { headers: keeper.headers })).status).toBe(404);
   });
 
-  it("hands a paper's PDF over only at the address it signed for a reader, whole or by the piece", async () => {
+  it("hands a paper's PDF to a reader who is signed in, whole or by the piece, and to nobody who is not", async () => {
     const digest = await stored("%PDF-1.4 served");
-    const keeper = await register();
+    const keeper = await register(), other = await register();
     await paperWithCopy(keeper, digest, "Served");
     // The digest alone, which every link to the paper shows, opens nothing.
-    expect((await call("GET", `/uploads/${digest}.pdf`)).status).toBe(403);
-    expect((await call("HEAD", `/uploads/${digest}.pdf`)).status).toBe(403);
-    // Whoever is let open the paper is told where its file is, for now.
+    expect((await call("GET", `/uploads/${digest}.pdf`)).status).toBe(401);
+    expect((await call("HEAD", `/uploads/${digest}.pdf`)).status).toBe(401);
+    expect((await call("GET", `/uploads/${digest}.pdf`, { headers: { authorization: "Bearer not-a-session" } })).status).toBe(401);
+    // Whoever is answered with the paper is told where its file is: a plain address, which asks who is asking.
     const address: string = (await ok("GET", `/api/viewer/${digest}`, { headers: keeper.headers })).file_url;
-    expect(address).toMatch(new RegExp(`^/uploads/${digest}\\.pdf\\?until=\\d+&sig=[\\w-]{43}$`));
+    expect(address).toBe(`/uploads/${digest}.pdf`);
     expect((await ok("GET", `/api/papers/${digest.slice(0, 32)}`, { headers: keeper.headers })).file_url).toBe(address);
-    const served = await call("GET", address);
+    const served = await call("GET", address, { headers: keeper.headers });
     expect(served.status).toBe(200);
     expect(await served.text()).toBe("%PDF-1.4 served");
     expect(served.headers.get("content-type")).toBe("application/pdf");
-    expect(served.headers.get("cache-control")).toMatch(/^private, max-age=\d+, immutable$/);
+    expect(served.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+    // What the browser kept for one reader is not handed to a request without their token.
+    expect(served.headers.get("vary")).toBe("Authorization, X-Papol-Share");
     expect(served.headers.get("accept-ranges")).toBe("bytes");
-    expect((await call("HEAD", address)).status).toBe(200);
+    expect((await call("HEAD", address, { headers: keeper.headers })).status).toBe(200);
+    // Any signed-in reader may open any paper Papol holds, so its file is theirs to read too.
+    expect((await call("GET", address, { headers: other.headers })).status).toBe(200);
     // A PDF is read a piece at a time.
-    const piece = await call("GET", address, { headers: { range: "bytes=1-3" } });
+    const piece = await call("GET", address, { headers: { ...keeper.headers, range: "bytes=1-3" } });
     expect(piece.status).toBe(206);
     expect(await piece.text()).toBe("PDF");
     expect(piece.headers.get("content-range")).toBe("bytes 1-3/15");
     expect(piece.headers.get("content-length")).toBe("3");
-    const tail = await call("GET", address, { headers: { range: "bytes=-6" } });
+    const tail = await call("GET", address, { headers: { ...keeper.headers, range: "bytes=-6" } });
     expect(await tail.text()).toBe("served");
     expect(tail.headers.get("content-range")).toBe("bytes 9-14/15");
     // A reader who has it already is told so.
-    expect((await call("GET", address, { headers: { "if-none-match": served.headers.get("etag")! } })).status).toBe(304);
-    // A signature is for one file and one closing hour: neither can be changed, or carried to another paper.
-    const other = await stored("%PDF-1.4 another");
-    const [, until, sig] = address.match(/until=(\d+)&sig=(.+)$/)!;
-    expect((await call("GET", `/uploads/${other}.pdf?until=${until}&sig=${sig}`)).status).toBe(403);
-    expect((await call("GET", `/uploads/${digest}.pdf?until=${Number(until) + 3600}&sig=${sig}`)).status).toBe(403);
-    expect((await call("GET", `/uploads/${digest}.pdf?until=${until}&sig=${sig.slice(0, -1)}A`)).status).toBe(403);
-    expect((await call("GET", `/uploads/${digest}.pdf?until=${until}`)).status).toBe(403);
+    expect((await call("GET", address, { headers: { ...keeper.headers, "if-none-match": served.headers.get("etag")! } })).status).toBe(304);
+    // A session ended is a reader no longer.
+    await ok("POST", "/api/auth/logout", { headers: keeper.headers });
+    expect((await call("GET", address, { headers: keeper.headers })).status).toBe(401);
   });
 
-  it("signs an address for a window of hours, the same one all window long, and refuses it once its hours are out", async () => {
-    const key = `uploads/${"7".repeat(64)}.pdf`;
-    const noon = Date.UTC(2026, 0, 1, 12, 0, 0);
-    const address = await signedUrl(env, key, noon);
-    expect(await signedUrl(env, key, noon + (SIGNED_WINDOW_S - 1) * 1000)).toBe(address);
-    expect(await signedUrl(env, key, noon + SIGNED_WINDOW_S * 1000)).not.toBe(address);
-    const asked = new URL(`https://papol.test${address}`);
-    const until = Number(asked.searchParams.get("until"));
-    expect(until * 1000 - noon).toBe(2 * SIGNED_WINDOW_S * 1000);
-    expect(await signedUntil(env, key, asked, noon)).toBe(until);
-    expect(await signedUntil(env, key, asked, until * 1000 - 1)).toBe(until);
-    expect(await signedUntil(env, key, asked, until * 1000)).toBeNull();
-    // Signed with this Papol's secret: another's signature is not ours.
-    expect(await signedUntil({ ...env, R2_SECRET_ACCESS_KEY: "another" } as Env, key, asked, noon)).toBeNull();
+  it("hands it to whoever holds a live share link to that paper, the one way in without an account", async () => {
+    const digest = await stored("%PDF-1.4 handed on"), elsewhere = await stored("%PDF-1.4 not handed on");
+    const ada = await register();
+    await paperWithCopy(ada, digest, "Handed on");
+    await paperWithCopy(ada, elsewhere, "Not handed on");
+    await env.FILES.put(`uploads/${digest}.ocr.json`, "{}", { httpMetadata: { contentType: "application/json" } });
+    const link = await ok("POST", `/api/papers/${digest.slice(0, 32)}/sharable`, { headers: ada.headers, json: { include_annotations: true } });
+    const by = { "x-papol-share": link.uuid };
+    const read = await call("GET", `/uploads/${digest}.pdf`, { headers: by });
+    expect([read.status, await read.text()]).toEqual([200, "%PDF-1.4 handed on"]);
+    // The words kept beside the PDF are the paper's too.
+    expect((await call("GET", `/uploads/${digest}.ocr.json`, { headers: by })).status).toBe(200);
+    // A link opens its own paper and no other; a made-up one opens nothing.
+    expect((await call("GET", `/uploads/${elsewhere}.pdf`, { headers: by })).status).toBe(401);
+    expect((await call("GET", `/uploads/${digest}.pdf`, { headers: { "x-papol-share": "AAAAAAAAAA" } })).status).toBe(401);
+    // Taken back, it opens nothing again.
+    await ok("DELETE", `/api/sharables/${link.uuid}`, { headers: ada.headers });
+    expect((await call("GET", `/uploads/${digest}.pdf`, { headers: by })).status).toBe(401);
   });
 
   it("serves only a paper's own files from the uploads area, and a picture to anyone", async () => {
     const digest = await stored("%PDF-1.4 beside");
-    // What the aids were written from is kept beside the PDF and is nobody's to fetch, signed or not.
+    const reader = await register();
+    // What the aids were written from is kept beside the PDF and is nobody's to fetch.
     await env.FILES.put(`uploads/${digest}.aids-source.json`, "{}");
-    expect((await call("GET", (await signedUrl(env, `uploads/${digest}.aids-source.json`)))).status).toBe(404);
-    expect((await call("GET", "/uploads/not%20a%20key.pdf")).status).toBe(404);
-    expect((await call("GET", "/uploads/nowhere.pdf")).status).toBe(404);
-    // A signed address for a file that is not there.
-    expect((await call("GET", await signedUrl(env, `uploads/${"8".repeat(64)}.pdf`))).status).toBe(404);
+    expect((await call("GET", `/uploads/${digest}.aids-source.json`, { headers: reader.headers })).status).toBe(404);
+    expect((await call("GET", "/uploads/not%20a%20key.pdf", { headers: reader.headers })).status).toBe(404);
+    expect((await call("GET", "/uploads/nowhere.pdf", { headers: reader.headers })).status).toBe(404);
+    // A file that is not there.
+    expect((await call("GET", `/uploads/${"8".repeat(64)}.pdf`, { headers: reader.headers })).status).toBe(404);
     await env.FILES.put("uploads/avatars/me.png", new Uint8Array(3), { httpMetadata: { contentType: "image/png" } });
     const picture = await call("GET", "/uploads/avatars/me.png");
     expect(picture.status).toBe(200);
@@ -926,16 +931,19 @@ describe("saving, opening and editing", () => {
     expect((await call("GET", `/letter-pictures/${"a".repeat(64)}.gif`)).status).toBe(404);
   });
 
-  it("lets a page on another origin read at a signed address, as the Mac app's pages do", async () => {
+  it("lets a page on another origin read with its token, as the Mac app's pages do", async () => {
     const digest = await stored("%PDF-1.4 abroad");
-    const asked = await call("OPTIONS", `/uploads/${digest}.pdf`, { headers: { origin: "tauri://localhost", "access-control-request-method": "GET", "access-control-request-headers": "range" } });
+    const reader = await register();
+    const asked = await call("OPTIONS", `/uploads/${digest}.pdf`, { headers: { origin: "tauri://localhost", "access-control-request-method": "GET", "access-control-request-headers": "authorization,range" } });
     expect(asked.status).toBe(204);
     expect(asked.headers.get("access-control-allow-origin")).toBe("*");
+    expect(asked.headers.get("access-control-allow-headers")).toContain("Authorization");
+    expect(asked.headers.get("access-control-allow-headers")).toContain("X-Papol-Share");
     expect(asked.headers.get("access-control-allow-headers")).toContain("Range");
-    const read = await call("GET", await signedUrl(env, `uploads/${digest}.pdf`), { headers: { origin: "tauri://localhost", range: "bytes=0-3" } });
+    const read = await call("GET", `/uploads/${digest}.pdf`, { headers: { ...reader.headers, origin: "tauri://localhost", range: "bytes=0-3" } });
     expect([read.status, read.headers.get("access-control-allow-origin")]).toEqual([206, "*"]);
     expect(read.headers.get("access-control-expose-headers")).toContain("Content-Range");
-    // The answer carries no leave to send a credential: the signature is all it asks.
+    // The answer carries no leave to send a cookie: the token in the request is all it asks.
     expect(read.headers.get("access-control-allow-credentials")).toBeNull();
   });
 });

@@ -59,13 +59,22 @@ test('writing an annotation names it the same way', async () => {
   assert.equal(paperSegmentOf(asked[0].url), NAME);
 });
 
-test('the PDF is read from the address the service gives, else from the upload route', async () => {
+test('the PDF is read from the address the service gives, else from the upload route, and asked for as its reader', async () => {
   const { pdfHref, pdfLoadInput } = await import('./api.js');
   assert.equal(pdfHref({ file_path: `${PAPER}.pdf` }), `/uploads/${PAPER}.pdf`);
   assert.equal(pdfHref({ file_path: `${PAPER}.pdf`, file_url: `https://files.test/uploads/${PAPER}.pdf` }), `https://files.test/uploads/${PAPER}.pdf`);
   assert.equal(pdfHref({}), null);
-  // pdf.js is handed the bucket's address and never Papol's redirect.
-  assert.deepEqual(await pdfLoadInput({ file_path: `${PAPER}.pdf`, file_url: `https://files.test/uploads/${PAPER}.pdf` }), { url: `https://files.test/uploads/${PAPER}.pdf` });
+  assert.equal(pdfHref({ file_path: `${PAPER}.pdf`, file_url: `/uploads/${PAPER}.pdf` }), `/uploads/${PAPER}.pdf`);
+  // The address alone fetches nothing: the request says who is asking. Nobody is signed in here.
+  assert.deepEqual(await pdfLoadInput({ file_path: `${PAPER}.pdf`, file_url: `/uploads/${PAPER}.pdf` }), { url: `/uploads/${PAPER}.pdf`, headers: {} });
+  const { fileHeaders, readingByShare } = await import('../../shared/api/papers.js');
+  readingByShare('Ab3dEf9hIj');
+  try {
+    assert.deepEqual(fileHeaders(), { 'X-Papol-Share': 'Ab3dEf9hIj' });
+    assert.deepEqual((await pdfLoadInput({ file_path: `${PAPER}.pdf` })).headers, { 'X-Papol-Share': 'Ab3dEf9hIj' });
+  } finally {
+    readingByShare(null);
+  }
 });
 
 test('a PDF is asked for by the whole of its digest, because it is its bytes', async () => {

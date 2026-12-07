@@ -170,14 +170,14 @@ export function annotationOut(row: Row) {
 // The canonical paper, merged with the viewer's own copy — summary,
 // display, anchors — when they have one. `file_url` is
 // where the PDF is fetched from, beside the `file_path` that names it:
-// an address signed for whoever is answered here, good for hours and not
-// for good (src/files.ts).
+// the Worker's route to it, which asks for the reader's token or a share
+// link (src/files.ts).
 export async function paperDetail(env: Env, paper: Paper, viewer: User) {
   const db = env.DB;
   const copy = await copyOf(db, paper.sha256, viewer);
   const detail: Row = {
     doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
-    file_path: paper.file_path, file_url: await paperFileUrl(env, paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
+    file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
     ...downloadSay(paper, viewer),
     summary: null, thought: null, is_public: null, is_author: null,
     thought_public: null, summary_public: null, tags_public: null,

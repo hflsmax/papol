@@ -4,6 +4,7 @@ import {
   nativeRepository, paperView, shelfView, newUuid,
 } from '../nativeData.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
+import { currentCredential } from '../credentials.js';
 import { jsonRequest, request } from '../httpClient.js';
 import { storeFile } from './files.js';
 import { withAbortTimeout } from '../requestTimeout.js';
@@ -27,15 +28,35 @@ export function paperHref(paper) {
   return appPath(`/paper/${paperName(paper.sha256)}`);
 }
 
-// Where a paper's PDF is fetched from: the address Papol signed for this
-// reader when it answered with the paper (`file_url`), good for some
-// hours. The file has no other address: its name alone (`file_path`) is
-// refused, so a paper that came without one — read from the Mac's
-// replica, with nobody asked — has only its own copy on the Mac.
+// Where a paper's PDF is fetched from: Papol's own route to the file,
+// which the service names when it answers with the paper (`file_url`)
+// and which is the same for a paper that came without one, read from the
+// Mac's replica. The address alone fetches nothing: the file is handed
+// to a reader who is signed in or who holds a share link to the paper,
+// so every request for it carries `fileHeaders()`.
 export function pdfHref(paper) {
-  const signed = paper.file_url;
-  if (signed) return signed.startsWith('/') ? backendPath(signed) : signed;
+  const named = paper.file_url;
+  if (named) return named.startsWith('/') ? backendPath(named) : named;
   return backendPath(`/uploads/${paper.file_path}`);
+}
+
+// The share link this window is reading by, when it is: the one way to a
+// paper's file without an account (the viewer says so when a link opens
+// it: viewer/src/source.js).
+let readingShare = null;
+export function readingByShare(code) {
+  readingShare = code || null;
+}
+
+// What a request for a paper's file — its PDF, its better words, its
+// reading aids — says of who is asking: the reader's session, as every
+// request to the service does, and the share link being read, if any.
+export function fileHeaders() {
+  const token = currentCredential();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(readingShare ? { 'X-Papol-Share': readingShare } : {}),
+  };
 }
 
 // The name a downloaded PDF is saved under: the paper's title, with the
@@ -91,7 +112,7 @@ export async function downloadSay(sha256) {
 export async function keptOcr(sha256) {
   const asked = await withAbortTimeout((signal) => request(`/papers/${paperName(sha256)}/ocr`, { signal }), 8000);
   if (asked?.status !== 'ready') return null;
-  const response = await fetch(asked.url.startsWith('/') ? backendPath(asked.url) : asked.url);
+  const response = await runtimeFetch(asked.url.startsWith('/') ? backendPath(asked.url) : asked.url, { headers: fileHeaders() });
   if (!response.ok) throw new Error(`The words could not be fetched (${response.status})`);
   return response.json();
 }
@@ -385,8 +406,8 @@ export async function getPaper(name) {
 async function downloadNativePaperPdf(paper) {
   let response;
   try {
-    // Library PDFs are public. Do not attach the Papol bearer token.
-    response = await runtimeFetch(pdfHref(paper));
+    // The file asks who is asking, as everything of the service's does.
+    response = await runtimeFetch(pdfHref(paper), { headers: fileHeaders() });
   } catch (cause) {
     const failure = new Error(
       'The paper could not be downloaded. Check your connection and try again.',

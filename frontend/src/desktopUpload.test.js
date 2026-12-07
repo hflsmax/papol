@@ -180,7 +180,7 @@ test('adding a paper from another nook directly downloads it without running man
   assert.ok(commands.indexOf('network_fetch') < commands.indexOf('blob_import'));
   assert.ok(commands.indexOf('blob_import') < commands.indexOf('data_mutate'));
   const [download] = native.requests('plugin');
-  assert.equal(download.options.headers, undefined, 'a public PDF is fetched without the session');
+  assert.deepEqual(download.options.headers, { Authorization: 'Bearer secret-token' }, 'the PDF is asked for with the session, as its route requires');
   assert.ok(native.blobs.has(digest));
   assert.ok(added.copy_uuid);
 });

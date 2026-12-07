@@ -32,8 +32,9 @@ migrations_dir = "migrations"
 # (src/files.ts). One bucket, private: it has no public address and no
 # custom domain, and must not be given one (the ones it had are detached
 # by hand: docs/cloud-migration.md, step 13). Every read goes through this
-# Worker, which decides who is handed what; a write goes straight to the
-# bucket by an address the Worker signed for it.
+# Worker, which decides who is handed what (a paper's PDF: a reader who
+# is signed in, or one holding a share link); a write goes straight to
+# the bucket by an upload address the Worker signed for it.
 [[r2_buckets]]
 binding = "FILES"
 bucket_name = "papol-files"

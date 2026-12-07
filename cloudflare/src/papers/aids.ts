@@ -35,7 +35,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import limits from "../../../config/app_limits.json";
 import type { User } from "../auth";
 import { batch, one, type Row } from "../db";
-import { signedUrl, UPLOADS } from "../files";
+import { UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 import { meter, tokenCost } from "../usage";
 
@@ -113,7 +113,7 @@ export type Asked =
 
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
-  if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: await signedUrl(env, aidsKey(sha256)) };
+  if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: `/${aidsKey(sha256)}` };
   if (!user?.is_admin) return { status: "off" };
   if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
   if (!user) return { status: "none", can_prepare: false, why: "Sign in to prepare reading aids." };
