@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
-import { PHASES, PhaseGlyph, DigThread, phaseRank, when } from '../../../shared/ui/Talk.jsx';
+import { DigThread, when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import {
@@ -1007,39 +1007,16 @@ function subjectWords(subject) {
   return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
 }
 
-// Digs still digging lead, unheaded; gold and stashed ones follow in bands
-// of their own, each by latest writing. Stashed starts folded; how
-// each band is folded is kept per viewer and project.
-const foldKey = (projectUuid) => `papol:dig-bands:${projectUuid}`;
-
-function useFolded(projectUuid) {
-  const [folded, setFolded] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(foldKey(projectUuid))) ?? { stashed: true }; } catch { return { stashed: true }; }
-  });
-  const toggle = (phase, to = !folded[phase]) => {
-    const next = { ...folded, [phase]: to };
-    setFolded(next);
-    try { localStorage.setItem(foldKey(projectUuid), JSON.stringify(next)); } catch { /* folded for this visit */ }
-  };
-  return [folded, toggle];
-}
-
 function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
-  const all = [...(project.digs ?? [])].sort((a, b) => phaseRank(a.phase) - phaseRank(b.phase));
-  const [folded, fold] = useFolded(project.uuid);
-  const phaseOf = (d) => d.phase ?? 'digging';
-  // The digs in view: those in open bands. Keys walk these alone.
-  const discussions = all.filter((d) => !folded[phaseOf(d)]);
+  // Every dig the project sees, by latest writing, as the service lists them.
+  const discussions = project.digs ?? [];
   const wide = useWide();
   // A dig opens right here, never on a page of its own. On a wide window
   // the list stays put and the dig opens beside it: on arrival the first
   // unread one, else the latest. Narrower, it opens under its row, and a
   // second press folds it. It is seen as soon as its open pane is rendered.
   const [picked, setPicked] = useState(() => (wide ? (discussions.find((d) => d.is_new) ?? discussions[0])?.uuid ?? null : null));
-  const shown = all.find((d) => d.uuid === picked) ?? (wide ? discussions[0] : null) ?? null;
-  // A dig moved into a folded band keeps its band open.
-  const shownPhase = shown && phaseOf(shown);
-  useEffect(() => { if (shownPhase && folded[shownPhase]) fold(shownPhase, false); }, [shown?.uuid, shownPhase]);
+  const shown = discussions.find((d) => d.uuid === picked) ?? (wide ? discussions[0] : null) ?? null;
   const pick = (uuid) => setPicked(wide || shown?.uuid !== uuid ? uuid : null);
   useEffect(() => { if (shown) onRead(shown); }, [shown?.uuid, shown?.news_through]);
   const move = (e) => {
@@ -1108,25 +1085,9 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
       {!wide && shown?.uuid === d.uuid && <div className="project-talk-panel">{pane(d)}</div>}
     </li>
   );
-  const bands = PHASES.map((p) => [p, all.filter((d) => phaseOf(d) === p.key)]).filter(([, digs]) => digs.length);
   return (
     <section className={`project-talk${wide ? ' is-wide' : ''}`} aria-label="Digs">
-      {all.length > 0 && (
-        <div className="project-talk-bands" onKeyDown={wide ? move : undefined}>
-          {bands.map(([p, digs]) => (
-            <section key={p.key} className={`project-talk-band is-${p.key}`} aria-label={p.word}>
-              {p.key !== 'digging' && (
-                <button type="button" className="project-talk-band-head" aria-expanded={!folded[p.key]} onClick={() => fold(p.key)}>
-                  <svg className="project-talk-band-fold" viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 2 6.5 5 3.5 8" /></svg>
-                  <PhaseGlyph phase={p.key} />{p.word}
-                  <span className="project-talk-band-count">{digs.length}</span>
-                </button>
-              )}
-              {!folded[p.key] && <ul className="project-talk-list">{digs.map(item)}</ul>}
-            </section>
-          ))}
-        </div>
-      )}
+      {discussions.length > 0 && <ul className="project-talk-list" onKeyDown={wide ? move : undefined}>{discussions.map(item)}</ul>}
       {wide && shown && <div className="project-talk-panel">{pane(shown)}</div>}
     </section>
   );

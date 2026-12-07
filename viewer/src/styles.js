@@ -1862,8 +1862,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-card > .talk-card.is-inline.is-conversation { box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow-md); }
 .dig-margin-card > .talk-card[data-blank] { visibility: hidden; }
 /* Inside, the card keeps the margin's one column: owners, posts and the
-   box all start where the line's name did, and the phase stands on the
-   dig's own line after its date, as in the brief. */
+   box all start where the line's name did. */
 .dig-margin-card .talk-card.is-inline .talk-card-owners { flex-wrap: wrap; margin: 0 0 6px; padding: 0; }
 /* A dig being written wears no face of its own: the margin's face beside
    it is the writer's. */

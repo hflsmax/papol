@@ -180,7 +180,6 @@ CREATE TABLE IF NOT EXISTS digs (
   -- The mark it is written at; NULL for a dig on the paper as a whole.
   annotation_uuid TEXT,
   text TEXT NOT NULL DEFAULT '',
-  phase TEXT NOT NULL DEFAULT 'digging',
   edited_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,

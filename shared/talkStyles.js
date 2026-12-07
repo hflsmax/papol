@@ -44,47 +44,12 @@ export const talkStyles = `
 .talk-card.is-inline { position: relative; z-index: auto; max-height: min(640px, calc(100vh - 2 * var(--space-4))); opacity: 1; visibility: visible; box-shadow: var(--shadow-sm); }
 [data-shell='desktop'] .talk-card.is-inline { max-height: calc(100vh - 52px - 2 * var(--space-4)); }
 @media (prefers-reduced-motion: reduce) { .talk-pin { transition: none; } }
-.talk-card-header { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 5px 7px 5px 10px; background: color-mix(in srgb, var(--paper) 72%, var(--card)); }
 .talk-card-close { display: inline-grid; width: 26px; height: 26px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-soft); font: 400 20px/1 var(--font-ui); }
 .talk-card-close { margin-left: auto; }
-.phase-glyph { flex: none; width: 15px; height: 15px; overflow: visible; }
-.phase-glyph.is-digging { color: color-mix(in srgb, var(--green) 80%, var(--green-ink)); }
-.phase-glyph.is-stashed { color: #5a6fa3; }
-${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
-.phase-glyph.is-gold { color: var(--gold); }
-.phase-glyph path.is-solid { fill: currentColor; stroke-width: 1; }
-.phase-glyph path.is-tinted { fill: currentColor; fill-opacity: .28; }
-.phase-glyph path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* The phase and, pressed, the four phases in a list dropped under it. */
-.dig-phase-pick { position: relative; display: inline-flex; flex: none; margin-left: auto; }
-.dig-phase-word { display: inline-flex; align-items: center; gap: 6px; min-height: 0; height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--paper-sunken); box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-xs)/26px var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); --cap-room: 0px; }
-.dig-phase-word:hover:not(:disabled) { border: 0; background: var(--paper-sunken); color: var(--ink); }
-.dig-phase-word.is-busy { opacity: .6; }
-/* Its list is Papol's dropdown's own, hung from the pill's right edge. */
-.papol-select-list.dig-phase-menu { right: 0; left: auto; min-width: 9.5rem; font-size: var(--fs-xs); }
-.dig-phase-word .papol-select-value { display: contents; }
-.dig-phase-pick .dig-phase-word .papol-select-chevron { display: none; }
-.dig-phase-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-/* Open, the list under it says where the keyboard is; the pill only darkens. */
-.dig-phase-pick.is-open .dig-phase-word, .dig-phase-pick.is-open .dig-phase-word:focus-visible { outline: 0; color: var(--ink); }
-@media (pointer: coarse) { .dig-phase-word { height: 32px; line-height: 32px; } .papol-select-list.dig-phase-menu { font-size: var(--fs-sm); } }
-.dig-phase-pick + .talk-card-close { margin-left: 0; }
-/* On a post's head line the phase sits level with the name and date, in
-   every engine: no button margin or native look to lift it off the line. */
-.talk-post-head .dig-phase-pick { align-self: center; align-items: center; margin: 0; }
-.talk-post-head .dig-phase-word { -webkit-appearance: none; appearance: none; margin: 0; vertical-align: middle; }
-/* The glyph stands on its ground line, which drops below the words'
-   baseline; lifted a pixel its middle meets the middle of the capitals,
-   as the face and the trash already do. */
-.talk-post-head .dig-phase-word svg { flex: none; display: block; position: relative; top: -1px; }
 .talk-card-close:hover:not(:disabled) { border: 0; background: var(--accent-soft); color: var(--accent); }
-/* Over the page: the subject, the phase and the close on one line, no bar. */
+/* Over the page: the subject and the close on one line, no bar. */
 .talk-card-top { flex: none; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3) 8px var(--space-1) var(--space-4); }
 .talk-card-top .talk-card-subject { flex: 1 1 auto; min-width: 0; padding: 0; }
-.talk-card-top .dig-phase-pick { margin-top: -3px; }
-/* With no name the line is only the phase and the way to close, kept slim. */
-.talk-card-top.is-unnamed { align-items: center; justify-content: flex-end; padding-top: 6px; padding-bottom: 0; }
-.talk-card-top.is-unnamed :is(.dig-phase-pick, .talk-card-close) { margin-top: 0; }
 /* With no line at its head at all, the card keeps as much room over the
    dig's first row as under its last. */
 .talk-card > .talk-card-body:first-child { padding-top: var(--space-1); }
@@ -109,8 +74,7 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-post.is-new .talk-post-head time::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
 @supports (height: 1cap) { .talk-post.is-new .talk-post-head time::after { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); } }
 /* One dig read as a conversation, the same in the brief, the Digs tab and
-   the viewer's margin: the dig's words, then its posts a step in, the
-   phase a word after the dig's date, and the box that posts starting where
+   the viewer's margin: the dig's words, then its posts a step in, and the box that posts starting where
    the posts begin. */
 .talk-card.is-inline.is-conversation { position: relative; border: 0; border-radius: 0; background: none; box-shadow: none; max-height: none; overflow: visible; }
 .talk-card.is-conversation .talk-card-body { overflow: visible; padding: 0; }
@@ -123,18 +87,6 @@ ${inDark([['.phase-glyph.is-stashed', 'color: #95a6d6;']])}
 .talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.45; }
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
-.talk-card.is-conversation .talk-post-head .dig-phase-word { height: auto; margin-left: 0; padding: 0; background: none; color: var(--ink-faint); font: inherit; line-height: inherit; }
-/* The dot has as much room after it as the row leaves before it: the
-   word's own gap (6px) and this make the row's 8px. */
-.talk-card.is-conversation .talk-post-head .dig-phase-word::before { content: '·'; margin-right: 2px; color: var(--ink-faint); }
-/* The phase's word stands on the line the name, the date and the place
-   stand on: its line is as tall as theirs, so centring it in the row puts
-   its baseline where theirs is. Here the word is no pill, so the pills'
-   trimmed line (commonStyles) is undone, as firmly as it was set. */
-.talk-card.is-conversation .talk-post-head .dig-phase-word { line-height: normal !important; }
-.talk-card.is-conversation .talk-post-head .dig-phase-word:hover:not(:disabled) { background: none; color: var(--ink); }
-.talk-card.is-conversation .talk-post-head .dig-phase-pick { margin-left: 0; }
-.talk-card.is-conversation .talk-post-head .papol-select-list.dig-phase-menu { right: auto; left: 0; }
 /* Edit and Delete sit on the post's own head line, at its end, in every
    place a dig is read: the brief, the Digs tab and the viewer's margin. */
 .talk-post-actions { display: inline-flex; gap: 2px; margin: -3px -4px -3px auto; }

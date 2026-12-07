@@ -449,7 +449,7 @@ describe("a paper with the project on", () => {
     expect(onInk.subject).toMatchObject({ annotation_kind: "ink", page: 1, down: 0.8, paper_sha256: A_PAPER, label: "On page 1" });
     const again = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: dana.headers });
     expect((await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers })).digs[danas.uuid])
-      .toMatchObject({ uuid: dig.uuid, dig_count: 1, post_count: 0, is_new: true, lead: { owner: { uuid: dana.uuid }, phase: "digging", excerpt: "Which panel?" } });
+      .toMatchObject({ uuid: dig.uuid, dig_count: 1, post_count: 0, is_new: true, lead: { owner: { uuid: dana.uuid }, excerpt: "Which panel?" } });
     expect(again.paper_digs).toBeNull();
     // A dig on the paper itself heads the paper's margin.
     await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `paper:${A_PAPER}`, text: "The loss curves are the point." } });
@@ -561,7 +561,7 @@ describe("a paper with the project on", () => {
     expect((await ok("GET", "/api/notifications", { headers: ben.headers })).notifications.filter((n: any) => n.kind === "mention")).toEqual([]);
   });
 
-  it("leaves a stashed dig out of the paper's margin, and has no buried phase", async () => {
+  it("has no phases: a dig that was stashed is shown again, and what was written in it then is not news", async () => {
     const dana = await register(), ana = await register();
     const project = await start(dana);
     await invite(dana, project, ana);
@@ -571,32 +571,29 @@ describe("a paper with the project on", () => {
     const anchor = await ok("POST", `/api/papers/${name}/annotations`, { headers: dana.headers, json: { kind: "anchor", page: 2, body: { anchor: { type: "point", x: 0.5, y: 0.5 } } } });
     const onAnchor = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Which panel?" } });
     const onPaper = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `paper:${A_PAPER}`, text: "Read it for the curves." } });
-    await ok("POST", `/api/digs/${onAnchor.uuid}/posts`, { headers: ana.headers, json: { body: "The second." } });
-    const margin = () => ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers });
-    expect(Object.keys((await margin()).digs)).toEqual([anchor.uuid]);
+    expect(onAnchor).not.toHaveProperty("phase");
+    expect((await call("PUT", `/api/digs/${onAnchor.uuid}/phase`, { headers: ana.headers, json: { phase: "stashed" } })).status).toBe(404);
 
-    for (const dig of [onAnchor, onPaper]) await ok("PUT", `/api/digs/${dig.uuid}/phase`, { headers: ana.headers, json: { phase: "stashed" } });
-    const hidden = await margin();
-    // Stashed, the dig and the anchor only it stood at are gone from the margin.
-    expect(hidden.digs).toEqual({});
-    expect(hidden.paper_digs).toBeNull();
-    expect(hidden.annotations).toEqual([]);
-    // The Digs tab still lists both, and the dig still opens.
-    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).digs.map((d: any) => d.phase)).toEqual(["stashed", "stashed"]);
-    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${anchor.uuid}`, { headers: dana.headers })).mine).toBe(onAnchor.uuid);
-
-    // Buried is no phase: the database refuses it, and 0026 keeps every dig and post.
-    await expect(exec("UPDATE digs SET phase = 'buried' WHERE uuid = ?", onPaper.uuid)).rejects.toThrow();
-    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0026_"))!;
+    // The database as it stood before 0061: the dig on the anchor stashed,
+    // the one on the paper still digging, and Ana told of neither.
+    await exec("ALTER TABLE digs ADD COLUMN phase VARCHAR(16) NOT NULL DEFAULT 'digging'");
+    await exec("UPDATE digs SET phase = 'stashed' WHERE uuid = ?", onAnchor.uuid);
+    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0061_"))!;
     await env.DB.batch(migration.queries.map((query) => env.DB.prepare(query)));
-    expect(await row("SELECT count(*) AS n FROM digs WHERE phase = 'stashed'")).toEqual({ n: 2 });
-    expect(await row("SELECT count(*) AS n FROM dig_posts WHERE dig_uuid = ?", onAnchor.uuid)).toEqual({ n: 1 });
-    // 0026 built dig_posts again as it then was, so what 0051 added to it is added again.
-    const reactions = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0051_"))!;
-    await env.DB.batch(reactions.queries.filter((query) => query.includes("dig_posts")).map((query) => env.DB.prepare(query)));
-    // And digs again as it then was, so what 0057 added to it is added again.
-    const versioned = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0057_"))!;
-    await env.DB.batch(versioned.queries.filter((query) => query.includes("ALTER TABLE digs")).map((query) => env.DB.prepare(query)));
+
+    // Both are in the margin and in the Digs tab, with their words.
+    const margin = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers });
+    expect(Object.keys(margin.digs)).toEqual([anchor.uuid]);
+    expect(margin.paper_digs).toMatchObject({ uuid: onPaper.uuid });
+    const listed = (await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).digs;
+    const found = (dig: any) => listed.find((d: any) => d.uuid === dig.uuid);
+    expect(found(onAnchor)).toMatchObject({ excerpt: "Which panel?", unread: 0, is_new: false });
+    expect(found(onAnchor)).not.toHaveProperty("phase");
+    // The one that was digging is news as it was; so is what is written from now on in the other.
+    expect(found(onPaper)).toMatchObject({ unread: 1, is_new: true });
+    await new Promise((done) => setTimeout(done, 5));
+    await ok("POST", `/api/digs/${onAnchor.uuid}/posts`, { headers: dana.headers, json: { body: "The second." } });
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).digs.find((d: any) => d.uuid === onAnchor.uuid)).toMatchObject({ unread: 1, is_new: true });
   });
 
   it("lists only the digs whose subject is still the project's", async () => {
@@ -641,7 +638,7 @@ describe("a paper with the project on", () => {
       return uuid;
     };
     const dig = (who: typeof dana, projectUuid: string | null, subject: string, annotation: string | null, text: string) => exec(
-      "INSERT INTO digs (uuid, user_uuid, project_uuid, subject, paper_sha256, annotation_uuid, text, created_at, updated_at, phase) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'digging')",
+      "INSERT INTO digs (uuid, user_uuid, project_uuid, subject, paper_sha256, annotation_uuid, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       crypto.randomUUID(), who.uuid, projectUuid, subject, A_PAPER, annotation, text, at, at);
     const danas = await note(dana), anas = await note(ana);
     await dig(dana, project.uuid, `annotation:${danas}`, danas, "Language design for partial inverses.");
@@ -681,7 +678,7 @@ describe("0035: digs follow the shelf", () => {
     const at = (n: number) => new Date(Date.UTC(2026, 0, n)).toISOString();
     const dig = async (who: Account, projectUuid: string | null, text: string, day: number) => {
       const uuid = crypto.randomUUID();
-      await exec("INSERT INTO digs (uuid, user_uuid, project_uuid, subject, paper_sha256, text, created_at, updated_at, phase) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'digging')",
+      await exec("INSERT INTO digs (uuid, user_uuid, project_uuid, subject, paper_sha256, text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         uuid, who.uuid, projectUuid, `paper:${A_PAPER}`, A_PAPER, text, at(day), at(day));
       return uuid;
     };

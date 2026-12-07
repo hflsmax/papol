@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  deletePost, editDig, editPost, findDigs, getDig, moveDig, postInDig, removeDig, startDig, subjectKey,
+  deletePost, editDig, editPost, findDigs, getDig, postInDig, removeDig, startDig, subjectKey,
 } from '../api/projects.js';
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
@@ -14,7 +14,6 @@ import ThreadComposer from './ThreadComposer.jsx';
 import { when } from './when.js';
 import { plainTitle } from '../texTitle.js';
 import { useDismiss } from '../useDismiss.js';
-import { Select } from './Select.jsx';
 
 // A dig: one member's writing about one thing the project holds, which
 // anyone in the project can post in. A thing holds one dig per member who
@@ -25,7 +24,7 @@ import { Select } from './Select.jsx';
 // and an annotation; never the project, a board as a whole, or another
 // dig. (In code the pin and card keep their first name, Talk.)
 // With no project (`projectUuid` null) the dig is personal: its writer's
-// own, with no phase. Their friends read it and post in it while the
+// own. Their friends read it and post in it while the
 // paper is on a public shelf, and once one has, its writer can answer
 // (`can_post`); until then it has no posts.
 // A post is written as a reply in a thread is, in the same box
@@ -35,70 +34,7 @@ import { Select } from './Select.jsx';
 
 const POST_LIMIT = appLimits.text.dig_post;
 
-// Where a dig stands. Anyone in the project moves it; nothing else does.
-// A stashed dig is out of the way: folded in the Digs tab, and shown
-// nowhere else.
-export const PHASES = [
-  { key: 'digging', word: 'Digging' },
-  { key: 'gold', word: 'Gold' },
-  { key: 'stashed', word: 'Stashed' },
-];
-export const phaseWord = (phase) => PHASES.find((p) => p.key === phase)?.word ?? 'Digging';
-
-// One glyph per phase, drawn like the spade: the spade in the ground while
-// digging, a box for what is stashed, stacked ingots for gold. Each has its
-// own colour: green while it grows, blue when put away, and gold. Gold's
-// glint is drawn solid.
-const GLINT = 'M19.5 1.8c.3 1.5.9 2.1 2.3 2.4-1.4.3-2 .9-2.3 2.4-.3-1.5-.9-2.1-2.3-2.4 1.4-.3 2-.9 2.3-2.4Z';
-// Gold's three ingots, tinted with their colour.
-const INGOTS = 'M1.8 21h9.6l-1.7-6H3.5ZM12.6 21h9.6l-1.7-6h-6.2ZM7.2 14h9.6l-1.7-6H8.9Z';
-const PHASE_PATHS = {
-  digging: ['M3 16.5h4.6M16.4 16.5H21', 'M12 4.2v4.3M9.6 2.2h4.8v2H9.6Z', 'M7.5 8.5h9v4c0 2.6-2 4.8-4.5 6-2.5-1.2-4.5-3.4-4.5-6Z'],
-  stashed: ['M3.5 6h17v4h-17Z', 'M5 10h14v8.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5Z', 'M10 13.5h4'],
-  gold: [INGOTS, GLINT],
-};
-// Each drawing moved to sit on the middle of its box, so every glyph lines
-// up with the word beside it.
-const PHASE_NUDGE = { digging: 1.6, stashed: -1, gold: 0.5 };
 export { when };
-
-export function PhaseGlyph({ phase }) {
-  return (
-    <svg className={`phase-glyph is-${PHASE_PATHS[phase] ? phase : 'digging'}`} viewBox="0 0 24 24" aria-hidden="true">
-      <g transform={`translate(0 ${PHASE_NUDGE[phase] ?? 0})`}>
-        {(PHASE_PATHS[phase] ?? PHASE_PATHS.digging).map((d) => <path key={d} d={d} className={d === GLINT ? 'is-solid' : d === INGOTS ? 'is-tinted' : undefined} />)}
-      </g>
-    </svg>
-  );
-}
-// Digging first, then gold, then stashed: how lists of digs run.
-export const phaseRank = (phase) => Math.max(0, PHASES.findIndex((p) => p.key === phase));
-
-// A dig's phase: its glyph and word. Pressed, the three phases drop down
-// under it, one per line; picking one moves the dig.
-export function PhasePicker({ dig, onMoved, className = '' }) {
-  const current = dig.phase ?? 'digging';
-  const [shown, setShown] = useState(current);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => setShown(current), [current]);
-  const move = async (phase) => {
-    if (phase === shown || busy) return;
-    setShown(phase);
-    setBusy(true);
-    try { onMoved?.(await moveDig(dig.uuid, phase)); } catch { setShown(current); } finally { setBusy(false); }
-  };
-  // Papol's dropdown, in the phase's own dress: a pill for its field.
-  return (
-    <Select
-      className={`dig-phase-pick ${className}`}
-      buttonClassName={`dig-phase-word is-${shown}${busy ? ' is-busy' : ''}`}
-      listClassName="dig-phase-menu"
-      aria-label="Phase" value={shown} onChange={move}
-      options={PHASES.map((p) => ({ value: p.key, label: p.word }))}
-      renderOption={(option) => <><PhaseGlyph phase={option.value} />{option.label}</>}
-    />
-  );
-}
 
 export function kindOf(subject) {
   return subjectKey(subject).split(':')[0];
@@ -292,8 +228,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // Inline, the card is part of a page (a paper's brief) rather than a
 // popover: it is not placed, closes on nothing, and opens at its first post,
 // the one that says what the dig is about.
-// With conversation the phase word sits on the dig's own line, after its date,
-// and dates name only the day (the time shows on hover).
+// With conversation dates name only the day (the time shows on hover).
 // The box that posts is the word Reply until pressed, wherever a dig shows.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
@@ -312,7 +247,7 @@ function tally(next, all) {
 }
 
 // One dig read as a conversation: the dig's words, its posts a step in,
-// the phase a word on the dig's own line, Edit and Delete on each of your
+// Edit and Delete on each of your
 // own. The same in a paper's brief, the Digs tab and the viewer's margin.
 export function DigThread(props) {
   return <TalkCard inline single conversation tucked {...props} />;
@@ -567,18 +502,6 @@ export function TalkCard({
   // the foot only ever adds a post to the dig that is open.
   const writing = discussion === null && currentUser;
   const whose = discussion && (discussion.is_mine ? 'your' : `${discussion.owner?.display_name?.split(' ')[0]}'s`);
-  const picker = discussion && !personal && (
-    <PhasePicker
-      dig={discussion}
-      onMoved={(next) => {
-        setDiscussion(next);
-        if (onHome) onChanged?.(next, tally(next, digs));
-      }}
-    />
-  );
-  // Inline, the phase sits at the end of the owners' row rather than on a
-  // line of its own.
-  const pickerWithOwners = inline && owners;
   // Nothing to show yet: the dig is still being read. Said on the card
   // itself, not left for a stylesheet to find with :has(:empty), which
   // WebKit (the Mac app) does not look at again once the words arrive.
@@ -593,25 +516,18 @@ export function TalkCard({
       aria-label={`Digs on ${plainTitle(topic.label)}`}
       {...CONTAINED}
     >
-      {/* Over the page, the card has no bar of its own: what it is about,
-          its phase and the way to close it share one line. */}
-      {/* Unnamed and with no phase to show, there is no line at all: a press
-          anywhere else, or Escape, closes the card. */}
-      {!inline && unnamed && !picker ? null : !inline ? (
-        <div className={`talk-card-top${unnamed ? ' is-unnamed' : ''}`}>
-          {/* `unnamed`: the card stands by the very thing it is about (an
-              annotation picked out on its page), so it does not say where
-              that is. */}
-          {!unnamed && <p className="talk-card-subject"><PaperTitle title={topic.label} /></p>}
-          {picker}
+      {/* Over the page, the card has no bar of its own: what it is about
+          and the way to close it share one line. */}
+      {/* `unnamed`: the card stands by the very thing it is about (an
+          annotation picked out on its page), so it does not say where
+          that is, and there is no line at all: a press anywhere else, or
+          Escape, closes the card. */}
+      {!inline && unnamed ? null : !inline ? (
+        <div className="talk-card-top">
+          <p className="talk-card-subject"><PaperTitle title={topic.label} /></p>
           <button type="button" className="talk-card-close" aria-label="Close" onClick={onClose}>×</button>
         </div>
-      ) : (
-        <>
-          {picker && !pickerWithOwners && !conversation && <header className="talk-card-header">{picker}</header>}
-          {!onHome && <p className="talk-card-subject"><PaperTitle title={topic.label} /></p>}
-        </>
-      )}
+      ) : !onHome && <p className="talk-card-subject"><PaperTitle title={topic.label} /></p>}
       {owners && (
         <nav className="talk-card-owners" aria-label="Whose dig">
           {digs.map((d) => (
@@ -633,7 +549,6 @@ export function TalkCard({
               <Face user={currentUser} />You
             </button>
           )}
-          {pickerWithOwners && !conversation && picker}
         </nav>
       )}
 
@@ -671,7 +586,7 @@ export function TalkCard({
                 <Said
                   key={post.uuid} user={post.user} at={post.created_at} mine={post.is_mine} words={post.body}
                   files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT} tagged={index === 0 && Boolean(post.is_mine)}
-                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 && (about || conversation) ? <>{about}{conversation ? picker : null}</> : null} lead={index === 0 ? lead : null}
+                  isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 ? about : null} lead={index === 0 ? lead : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
                   editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
                   removeLabel="Delete" onRemove={() => remove(post)}

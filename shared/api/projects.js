@@ -287,10 +287,6 @@ export function onMyDigsChanged(heard) {
   return () => watching.delete(heard);
 }
 
-// Anyone in the project moves a dig from one phase to another.
-export function moveDig(uuid, phase) {
-  return jsonRequest(`/digs/${uuid}/phase`, 'PUT', { phase });
-}
 
 export async function getDig(uuid) {
   if (nativeDataActive()) {

@@ -26,8 +26,8 @@ describe("a dig in the replica", () => {
       { table: "digs", uuid: onMark, base_revision: 0, operation: "upsert", values: { paper_sha256: PAPER, annotation_uuid: anchor.uuid, text: "At the lemma" } },
     ]));
     expect(made.conflicts).toEqual([]);
-    expect(made.rows.map((row: any) => [row.uuid, row.revision, row.text, row.phase, row.edited_at, row.deleted_at]))
-      .toEqual([[onPaper, 1, "Written on the train", "digging", null, null], [onMark, 1, "At the lemma", "digging", null, null]]);
+    expect(made.rows.map((row: any) => [row.uuid, row.revision, row.text, row.edited_at, row.deleted_at]))
+      .toEqual([[onPaper, 1, "Written on the train", null, null], [onMark, 1, "At the lemma", null, null]]);
     // What never leaves the service does not travel.
     expect(Object.keys(made.rows[0]).filter((key) => ["subject", "project_uuid", "board_item_uuid"].includes(key))).toEqual([]);
 
