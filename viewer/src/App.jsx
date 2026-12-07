@@ -54,6 +54,7 @@ import FeedbackDialog from '../../shared/ui/FeedbackDialog.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
 import { ANIMALS } from './animals';
 import ReferenceCard from './ReferenceCard';
+import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { citationProblemReport } from './citationReport.js';
 import { citationOccurrences, placeAmong, readNamedReference, stillToLookUp } from './references';
 import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from './floatView.js';
@@ -4783,7 +4784,10 @@ export default function App() {
       aria-labelledby="learn-clip-title"
       style={{ left: learnLinkClip.left, top: learnLinkClip.top }}
     >
-      <span className="kicker">Tip</span>
+      <span className="learn-papol-head">
+        <span className="kicker">Tip</span>
+        <ExperimentalBadge />
+      </span>
       <strong id="learn-clip-title">See it without leaving your place</strong>
       <span>
         <kbd>{MAC ? '⌘' : 'Ctrl'}</kbd>-click this link to clip the figure or table here, under
