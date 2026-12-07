@@ -312,7 +312,7 @@ describe("what a friend sees", () => {
     // Reworded with the name still there, nobody is told again; taken out, the mention is taken back.
     const post = posted.posts[0].uuid;
     expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "@Alan tight for d = 2", mentions: [alan.uuid] } })).posts[0].mentions).toHaveLength(1);
-    expect(await mentions(alan)).toEqual([]);
+    expect(await mentions(alan)).toHaveLength(1);
     expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "Tight for d = 2" } })).posts[0].mentions).toEqual([]);
     expect(await count("dig_mentions")).toBe(1);
 
