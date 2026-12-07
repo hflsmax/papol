@@ -24,7 +24,7 @@ import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
 import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, whoMarked, withProject } from './project.js';
 import { listProjects } from '../../shared/api/projects.js';
-import { listShelves, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
+import { listShelves, mayDownloadPdf, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import { Select } from '../../shared/ui/Select.jsx';
 import ThingBar from './ThingBar.jsx';
@@ -5563,8 +5563,11 @@ export default function App() {
                       is fetched twice and the Mac app can save it too. Until
                       they are here the link is the file's own address. A
                       scan whose pages are read here from better words is
-                      offered with those words in it (shared/ocrPdf.js). */}
-                  {!source?.openedFile && (doc || !(DESKTOP && MAC)) && (
+                      offered with those words in it (shared/ocrPdf.js).
+                      A file opened from disk is its opener's already; a
+                      paper whose uploader asked that nobody else download
+                      it is not offered (mayDownloadPdf). */}
+                  {!source?.openedFile && (doc || !(DESKTOP && MAC)) && mayDownloadPdf(paper) && (
                     <a
                       className="ref-link"
                       href={pdfHref(paper)}

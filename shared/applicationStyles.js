@@ -870,14 +870,19 @@ button.full-width {
   text-align: center;
 }
 
-/* A field's label and a trailing option on one line. */
+/* A field's label and its trailing options on one line, each centred on
+   it: the label's own gap to the field is the row's, so nothing in the
+   row is pushed off the line by it. */
 .field-label-row {
   display: flex;
   flex-direction: row;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-start;
   gap: 16px;
+  margin-bottom: 4px;
 }
+
+.form-group .field-label-row > label { margin-bottom: 0; }
 
 .field-label-row .checkbox-row.inline {
   display: inline-flex;
@@ -1044,6 +1049,17 @@ button.full-width {
   letter-spacing: normal;
   color: var(--ink);
   cursor: pointer;
+}
+
+/* The uploader's say over whether anyone else may download the PDF: a
+   checkbox on the upload form and in the paper's edit form; and the line
+   everyone else reads there. */
+.pdf-row + .no-download-check,
+.pdf-row + .no-download-note { margin-top: 10px; }
+.no-download-note {
+  margin-bottom: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
 }
 
 .checkbox-row input[type='checkbox'] {

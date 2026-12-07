@@ -277,7 +277,7 @@ async function newRecord(work: Working, env: Env, change: RowChange): Promise<En
       // Papol cannot open is not one it can store.
       if (!(await stored(env, paperKey(uuid)))) refuse(409, "Paper PDF has not been uploaded");
       return work.create(table, { sha256: uuid, doi: null, title: "", authors: null, journal: null, year: null,
-        file_path: `${uuid}.pdf`, uploaded_by: user, ...bookkeeping, revision: 1 });
+        file_path: `${uuid}.pdf`, can_download: 1, uploaded_by: user, ...bookkeeping, revision: 1 });
     case "boards": {
       const shelf = await ownedShelf(work, values.shelf_uuid);
       return work.create(table, { uuid, user_uuid: user, shelf_uuid: shelf?.row.uuid ?? null, name: "", description: null, ...bookkeeping });

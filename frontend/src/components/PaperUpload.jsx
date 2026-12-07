@@ -17,6 +17,7 @@ import {
   READ_FIELDS, fillUnedited, knownVersionLine, publishedVersion, refillUnedited, reviewFields, savedFile, titleFromFilename,
 } from '../uploadReview';
 import { Select } from '../../../shared/ui/Select';
+import { confirmNoDownload } from '../../../shared/pdfCopy.js';
 
 // The upload is a bar in the drop zone (docs/waiting.md), over the hash
 // and the bytes going up. The form opens the moment the upload has
@@ -175,6 +176,7 @@ export default function PaperUpload({
         thought: '',
         shelf_uuid: startingShelf(shelfData, shelf),
         is_author: false,
+        can_download: true,
       });
       editedFields.current = new Set();
       setSelectedTags([]);
@@ -262,6 +264,9 @@ export default function PaperUpload({
         ...savedFile(extractedData, known, useKnown),
         shelf_uuid: shelves.find((shelf) => String(shelf.uuid) === String(formData.shelf_uuid))?.uuid,
         is_author: !!formData.is_author,
+        // The uploader's request that nobody else download the file. Not
+        // theirs to make of a version Papol held before them.
+        can_download: (known && useKnown) || formData.can_download !== false,
         tag_uuids: selectedTags.map((tag) => tag.uuid),
       });
 
@@ -373,6 +378,23 @@ export default function PaperUpload({
                   }
                 />
                 <span>I am an author</span>
+              </label>}
+              {/* Whoever uploads a PDF may ask that nobody else leave with
+                  a copy of it, once and for good. Not asked of a version
+                  Papol holds already, which is its first uploader's to say. */}
+              {!(known && useKnown) && <label className="checkbox-row inline no-download-check">
+                <input
+                  type="checkbox"
+                  checked={formData.can_download === false}
+                  onChange={async (e) => {
+                    // One-way once saved, so it is said before the box
+                    // is ticked; unticking before saving costs nothing.
+                    const wanted = e.target.checked;
+                    if (wanted && !(await confirmNoDownload())) return;
+                    setFormData((prev) => ({ ...prev, can_download: !wanted }));
+                  }}
+                />
+                <span>Forbid download</span>
               </label>}
             </div>
             <input
