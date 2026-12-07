@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { HINTS_IN_STORAGE } from '../../../scripts/fixtures/hintsInStorage.mjs';
 
 // The viewer, with a project on or none, as the real app renders it over a
 // pretend server: a Vite server for the viewer that answers `/api/…` itself
@@ -280,12 +281,6 @@ function viewerFixture(server) {
     res.setHeader('Content-Type', 'application/json');
     if (req.method === 'GET') {
       const [kind, key] = path.split('/');
-      if (kind === 'flag') {
-        const flags = [...states.entries()].filter(([id]) => id.startsWith('flag:'))
-          .map(([id, s]) => ({ key: id.slice(5), value: s.value, at: s.at }));
-        res.end(JSON.stringify({ states: flags }));
-        return;
-      }
       const kept = states.get(`${kind}:${key}`);
       res.end(JSON.stringify({ state: kept ? { key, ...kept } : null }));
       return;
@@ -346,13 +341,24 @@ function viewerFixture(server) {
 }
 
 // The tab is the reader's before the app loads: a token where the app
-// keeps it, and no Mac banner.
+// keeps it, and no Mac banner. Their hints are answered from the tab's
+// storage (hintsInStorage.mjs).
 const signIn = () => ({
   name: 'viewer-fixture-sign-in',
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
     localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
     localStorage.setItem('papol_annotation_storage_notice', 'hidden');
+    // The two lessons most pictures are not about, seen once as the tab
+    // first opens: the app asks for hints as it opens and not again, so a
+    // script cannot set them under an open page. One that is about a
+    // lesson removes its key and opens the page again.
+    if (!sessionStorage.getItem('fixture.lessons')) {
+      sessionStorage.setItem('fixture.lessons', 'seen');
+      localStorage.setItem('papol_learn_link_navigation', 'seen');
+      localStorage.setItem('papol_learn_dark_pages', 'seen');
+    }
+    ${HINTS_IN_STORAGE}
   </script>`),
 });
 

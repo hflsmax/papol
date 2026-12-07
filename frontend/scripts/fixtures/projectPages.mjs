@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { HINTS_IN_STORAGE } from '../../../scripts/fixtures/hintsInStorage.mjs';
 
 // The pages inside a project (the desk and its tabs, a dig), as the real app
 // renders them at their real addresses, over a pretend server: a Vite
@@ -923,6 +924,7 @@ const signIn = () => ({
     else localStorage.setItem('papol_learn_nook_way', 'seen');
     if (location.search.includes('tip=jacket')) localStorage.removeItem('papol_learn_jacket_way');
     else localStorage.setItem('papol_learn_jacket_way', 'seen');
+    ${HINTS_IN_STORAGE}
   </script>`),
 });
 

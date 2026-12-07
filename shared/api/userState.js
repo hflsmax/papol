@@ -6,9 +6,15 @@ export function sendUserState(changes) {
   return jsonRequest('/user-state', 'POST', { changes });
 }
 
-// Every flag the user has: [{ key, value, at }], value null when unset.
-export async function getUserFlags() {
-  return (await request('/user-state/flag')).states;
+// Every hint the user has answered: { user_uuid, hints: [{ hint, dismissed, at }] }.
+export function getUserHints() {
+  return request('/user-hints');
+}
+
+// Hints dismissed or brought back: [{ hint, dismissed, at }]. Papol keeps,
+// for each, the change made last.
+export function sendUserHints(changes) {
+  return jsonRequest('/user-hints', 'POST', { changes });
 }
 
 // Where the user left a paper: { key, value: { page, x, y, scale }, at }, or null.

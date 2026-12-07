@@ -27,7 +27,8 @@ import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { VISIBILITY_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
+import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
+import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
@@ -170,11 +171,13 @@ export default function PaperJacket({
   const [learnVisibility, setLearnVisibility] = useState(false);
   const learnVisibilityRef = useRef(null);
   const ownPaperOpen = Boolean(currentUser && paper?.copy_uuid);
+  // Not before it is known whether they have seen it on another device.
+  const hintsAreKnown = useHintsKnown();
   useEffect(() => {
-    if (!ownPaperOpen || isFeatureStateSet(VISIBILITY_TIP)) return;
+    if (!ownPaperOpen || !hintsAreKnown || !isHintDue(VISIBILITY_TIP)) return;
     setFeatureState(VISIBILITY_TIP, true);
     setLearnVisibility(true);
-  }, [ownPaperOpen]);
+  }, [ownPaperOpen, hintsAreKnown]);
   useDismiss(learnVisibility, learnVisibilityRef, () => setLearnVisibility(false));
 
   useDismiss(readMenuOpen, readControlRef, () => setReadMenuOpen(false));
