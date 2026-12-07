@@ -106,7 +106,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
+import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
 import { plainTitle } from '../../shared/texTitle.js';
@@ -3729,6 +3729,8 @@ export default function App() {
     }
     widestPage.current = widest;
     holdAcross(el, widest);
+    // What sits beside a spot on a page moves with it in this same frame.
+    el.dispatchEvent(new Event(PAGES_ZOOMED));
   };
 
   // Scroll so a spot captured by captureFocus is back under the point it
