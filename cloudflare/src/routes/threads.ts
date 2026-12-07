@@ -186,8 +186,9 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 // A reply is news to the others in its thread, its starter and whoever
 // replied in it or set an emoji in it, while they still see it: the
 // Lounge marks the thread's row for them, and Papol emails it as often
-// as they chose for talk they are in (emails.ts). What the Lounge marks
-// has no line in the inbox. Whoever the reply names is told that instead
+// as they chose for talk they are in (emails.ts), except that a reply in
+// a thread they only replied in never gets an email of its own at once:
+// it waits for the day's. What the Lounge marks has no line in the inbox. Whoever the reply names is told that instead
 // (naming), once.
 async function tellThread(env: Env, me: User, thread: Row, body: string, files: number, named: Set<string>, at: string) {
   const threadUuid = String(thread.thread_uuid);
@@ -208,7 +209,7 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
     const whose = them.uuid === thread.user_uuid ? "your thread" : them.replied ? "a thread you replied in" : "a thread you reacted to";
     const line = `${me.display_name} replied in ${whose}.`;
     const mail = queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
-      [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"));
+      [line, "", said, "", `Read it and reply: ${site}${link}`, "", "— Papol"].join("\n"), undefined, whose === "a thread you replied in");
     if (mail) mails.push(mail);
   }
   return { statements: mails.map((m) => m.statement), wake: mails.flatMap((m) => m.wake) };

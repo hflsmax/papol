@@ -29,12 +29,16 @@ export interface Queued {
 // not sent once the line was read (digests.ts). With none, the Lounge
 // marks the thing instead, and a held email is not sent once the Lounge
 // was opened.
+//
+// `waits` is for an email that is never worth one of its own at once: it
+// is held for the day's even when its recipient chose "now" for its
+// kind, and goes with the next digest run unless they saw it first.
 export function queueEmail(db: D1Database, kind: SureEmailKind, to: { email: string }, subject: string, body: string): Queued;
-export function queueEmail(db: D1Database, kind: ChosenEmailKind, to: Mailed, subject: string, body: string, noticeUuid?: string): Queued | null;
-export function queueEmail(db: D1Database, kind: EmailKind, to: { email: string } | Mailed, subject: string, body: string, noticeUuid?: string): Queued | null {
+export function queueEmail(db: D1Database, kind: ChosenEmailKind, to: Mailed, subject: string, body: string, noticeUuid?: string, waits?: boolean): Queued | null;
+export function queueEmail(db: D1Database, kind: EmailKind, to: { email: string } | Mailed, subject: string, body: string, noticeUuid?: string, waits = false): Queued | null {
   const often = kind === "password_reset" || kind === "announcement" ? "now" : frequencyOf(to as Mailed, kind);
   if (often === "never") return null;
-  if (often === "now") {
+  if (often === "now" && !waits) {
     const job = enqueue(db, SEND_EMAIL, { to: to.email, subject, body });
     return { statement: job.statement, wake: [job.uuid] };
   }

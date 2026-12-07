@@ -272,12 +272,16 @@ describe("threads in the Lounge", () => {
     await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: alan.headers, json: { body: "Agreed." } });
     expect(await mailedTo("Alan replied in your thread on Papol")).toEqual(["ada@example.test"]);
     // Grace replied in it, but is no friend of Alan's... she still sees the thread, which is Ada's.
-    expect(await mailedTo("Alan replied in a thread you replied in on Papol")).toEqual(["grace@example.test"]);
+    // That is not worth an email of its own at once, even to one who chose "now": it is held for the day's.
+    const heldFor = async (subject: string) => (await env.DB.prepare("SELECT u.email FROM email_held h JOIN users u ON u.uuid = h.user_uuid WHERE h.subject = ? AND h.kind = 'thread_activity'").bind(subject).all()).results.map((h) => h.email);
+    expect(await mailedTo("Alan replied in a thread you replied in on Papol")).toEqual([]);
+    expect(await heldFor("Alan replied in a thread you replied in on Papol")).toEqual(["grace@example.test"]);
     for (const who of [ada, grace, alan]) expect(await replyNews(who)).toEqual([]);
     // Chosen never, no email comes.
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { thread_activity: "never" } } });
     await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: ada.headers, json: { body: "Then it is settled." } });
-    expect(await mailedTo("Ada replied in a thread you replied in on Papol")).toEqual(["alan@example.test"]);
+    expect(await mailedTo("Ada replied in a thread you replied in on Papol")).toEqual([]);
+    expect(await heldFor("Ada replied in a thread you replied in on Papol")).toEqual(["alan@example.test"]);
     await ok("PUT", "/api/auth/profile", { headers: grace.headers, json: { emails: { thread_activity: "now" } } });
 
     // Reworded with the name still there, nobody is told again; a name added tells the one added, in the

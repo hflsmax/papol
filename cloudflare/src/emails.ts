@@ -6,7 +6,8 @@
 // Preferences does not list those. Every other kind is the recipient's
 // choice of how often, in the Email block of their Preferences:
 //
-//   now     as it happens, an email each
+//   now     as it happens, an email each (but a reply in a thread the
+//           reader only replied in waits for the day's: routes/threads.ts)
 //   daily   once a day, what gathered since the last as one email
 //   weekly  the same, on Sunday evenings (23:00 UTC)
 //   never   not at all
