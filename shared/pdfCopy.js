@@ -38,6 +38,10 @@ export const NO_DOWNLOAD_QUESTION = Object.freeze({
   cancel: 'Cancel',
 });
 
+// What a reader is told where the file would have been offered: the
+// Download button stays in its place, greyed, and says this.
+export const DOWNLOAD_FORBIDDEN = 'Download forbidden by the uploader';
+
 /** Resolves to true when the uploader goes on, false when they back out. */
 export async function confirmNoDownload() {
   const answer = await chooseAction(NO_DOWNLOAD_QUESTION.message,

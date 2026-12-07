@@ -68,9 +68,11 @@ Papers are **keyed by the content hash of the PDF**: the same file in different 
   by them or anyone, so that no one who gets hold of the switch can let the
   file out; ticking "Forbid download" says so and asks me to confirm first. Everyone,
   the uploader too, still reads the paper in the viewer, digs it, and keeps a
-  copy in their nook; what nobody is offered is the file: no Download on the jacket or
-  in the viewer, no copy with Papol's OCR in it, no link to the PDF itself,
-  and no PDF of it in their data export. This is the one thing about a paper
+  copy in their nook; what nobody is offered is the file: the Download button on the
+  jacket and the PDF link in the viewer stay in their places, greyed out,
+  and say "Download forbidden by the uploader"; there is no copy with
+  Papol's OCR in it, no link to the PDF itself, and no PDF of it in their
+  data export. This is the one thing about a paper
   that is somebody's (US-2.10), and it is theirs because the file was. It is
   Papol declining to hand the file over, not a lock on it: a viewer has to be
   given a paper's pages to draw them. Once saved, the option stays in the

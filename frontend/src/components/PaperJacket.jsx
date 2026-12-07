@@ -27,7 +27,7 @@ import { appPath } from '../base';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
+import { DOWNLOAD_FORBIDDEN, ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
 import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -1038,7 +1038,7 @@ export default function PaperJacket({
                   with; the uploader has their own greyed box saying so,
                   under the authors. */}
               {paper.can_download === false && !paper.uploaded_by_me && (
-                <p className="no-download-note">Whoever uploaded this paper forbids its download.</p>
+                <p className="no-download-note">{DOWNLOAD_FORBIDDEN}</p>
               )}
             </div>
           )}
@@ -1139,7 +1139,7 @@ export default function PaperJacket({
                   </button>
                   {readMenuOpen && (
                     <div className="share-menu read-menu" role="menu">
-                      {canDownload && <a
+                      {canDownload ? <a
                         role="menuitem"
                         href={pdfHref(paper)}
                         target="_blank"
@@ -1147,6 +1147,9 @@ export default function PaperJacket({
                       >
                         <strong>Read PDF directly</strong>
                         <span>Open the original PDF in your browser.</span>
+                      </a> : <a role="menuitem" aria-disabled="true" className="is-forbidden">
+                        <strong>Read PDF directly</strong>
+                        <span>{DOWNLOAD_FORBIDDEN}</span>
                       </a>}
                       <a
                         role="menuitem"
@@ -1164,8 +1167,19 @@ export default function PaperJacket({
                   (Papol macOS puts it in Downloads), wherever the copy is
                   kept: this Mac's store, Papol's own origin, or the bucket.
                   A scan Papol read again is offered with those words in it.
-                  Not offered when its uploader asked that nobody
-                  download it. */}
+                  When its uploader asked that nobody download it, the
+                  button stays where it is, greyed, and says so. */}
+              {paper.file_path && !canDownload && (
+                <button
+                  type="button"
+                  className="glyph-action is-forbidden"
+                  aria-disabled="true"
+                  aria-label={DOWNLOAD_FORBIDDEN}
+                  title={DOWNLOAD_FORBIDDEN}
+                >
+                  <ActionGlyph name="download" />
+                </button>
+              )}
               {paper.file_path && canDownload && (
                 <a
                   className="button glyph-action"

@@ -2691,6 +2691,14 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 
 /* The one ref-link that acts rather than goes somewhere is a button, dressed
    the same as its neighbours. */
+/* The PDF link of a paper whose file is withheld: in its place, greyed. */
+.ref-link.is-forbidden,
+.ref-link.is-forbidden:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
 button.ref-link {
   font: inherit;
   font-size: var(--fs-base);

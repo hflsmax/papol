@@ -72,7 +72,7 @@ import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
 import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
-import { ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
+import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
@@ -5566,7 +5566,11 @@ export default function App() {
                       offered with those words in it (shared/ocrPdf.js).
                       A file opened from disk is its opener's already; a
                       paper whose uploader asked that nobody download
-                      it is not offered (mayDownloadPdf). */}
+                      it (mayDownloadPdf) keeps the link in its place,
+                      greyed, saying so. */}
+                  {!source?.openedFile && !mayDownloadPdf(paper) && (
+                    <span className="ref-link is-forbidden" aria-disabled="true" title={DOWNLOAD_FORBIDDEN}>PDF</span>
+                  )}
                   {!source?.openedFile && (doc || !(DESKTOP && MAC)) && mayDownloadPdf(paper) && (
                     <a
                       className="ref-link"

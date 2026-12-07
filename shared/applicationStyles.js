@@ -904,6 +904,18 @@ button.full-width {
 
 .form-group .field-options-row > label { margin: 0; }
 
+/* The Download button of a paper whose file is withheld: in its place,
+   greyed, answering no press; its title says why. */
+.glyph-action.is-forbidden,
+.glyph-action.is-forbidden:hover,
+.paper-actions .share-menu > a.is-forbidden,
+.paper-actions .share-menu > a.is-forbidden:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* A choice made for good: still shown, ticked, and no longer offered. */
 .checkbox-row.is-locked,
 .checkbox-row.is-locked:hover {
