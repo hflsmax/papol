@@ -33,9 +33,8 @@ function Line({ line, paper, currentUser }) {
   const whose = line.dig?.owner?.uuid === currentUser.uuid ? 'your' : line.dig?.owner?.uuid === line.user.uuid ? 'their' : `${first(line.dig?.owner)}’s`;
   const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
   const did = line.did === 'added' ? 'added it'
-      : line.did === 'thought' ? 'thought'
-        : line.did === 'dug' ? `dug${place}`
-          : `posted in ${whose} dig${place}`;
+      : line.did === 'dug' ? `dug${place}`
+        : `posted in ${whose} dig${place}`;
   const words = line.words && (
     <span className="room-words">“{line.words}”</span>
   );

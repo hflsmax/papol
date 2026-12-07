@@ -154,13 +154,16 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
 }
 
 // Whether a post just made in this dig is a line the Lounge marks for
-// this user (room.ts): a dig on a paper, outside a project, that is
-// theirs or a friend's they can read. What the Lounge marks is not said
+// this user (room.ts isNews): a dig on a paper, outside a project, that
+// they are in (they wrote it, posted in it or set an emoji in it) and
+// can read, theirs or a friend's. What the Lounge marks is not said
 // in the inbox too.
 async function inLounge(env: Env, dig: Dig, them: User): Promise<boolean> {
   if (dig.project_uuid || !dig.paper_sha256) return false;
   if (!(await one(env.DB, "SELECT 1 FROM papers WHERE sha256 = ? AND deleted_at IS NULL", dig.paper_sha256))) return false;
-  return dig.user_uuid === them.uuid || Boolean(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(them.uuid))}`, dig.uuid));
+  if (dig.user_uuid === them.uuid) return true;
+  if (!(await one(env.DB, `SELECT 1 FROM dig_posts WHERE dig_uuid = ?1 AND user_uuid = ?2 UNION ALL SELECT 1 FROM dig_reactions WHERE dig_uuid = ?1 AND user_uuid = ?2 LIMIT 1`, dig.uuid, them.uuid))) return false;
+  return Boolean(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(them.uuid))}`, dig.uuid));
 }
 
 export interface Subject {
