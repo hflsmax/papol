@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createShelf, updateShelf, deleteShelf, createTag, deleteTag } from '../../../shared/api/papers.js';
+import { colorProject } from '../../../shared/api/projects.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import appLimits from '../../../shared/appLimits.js';
 import { useModalDialog } from '../../../shared/useModalDialog.js';
@@ -109,6 +110,39 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
             const colors = ['#b3923d', '#6b3f5e', '#35606b'];
             attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
           }}>Add another shelf</button>
+        )}
+        {nook.projects?.length > 0 && (
+          // The member's colour for each of their projects: what its papers
+          // and boards wear in their nook. Theirs alone; the other members
+          // each have their own.
+          <section className="nook-manager-section" aria-labelledby="manage-projects-title">
+            <div className="nook-manager-section-head">
+              <div>
+                <h4 id="manage-projects-title">Project colors</h4>
+                <p>Marks a project's papers and boards in your nook. Only you see it.</p>
+              </div>
+            </div>
+            <div className="manage-project-list">
+              {nook.projects.map((project) => (
+                <label className="manage-project-row" key={project.uuid}>
+                  <span className="shelf-color-control" title="Project color">
+                    <input
+                      className="shelf-color-input"
+                      type="color"
+                      value={project.color}
+                      aria-label={`Color for ${project.name}`}
+                      onChange={(e) => {
+                        const color = e.target.value;
+                        setNook((current) => ({ ...current, projects: current.projects.map((item) => item.uuid === project.uuid ? { ...item, color } : item) }));
+                        attempt(() => colorProject(project.uuid, color));
+                      }}
+                    />
+                  </span>
+                  <span className="manage-project-name">{project.name}</span>
+                </label>
+              ))}
+            </div>
+          </section>
         )}
         <section className="nook-manager-section" aria-labelledby="manage-tags-title">
           <div className="nook-manager-section-head">

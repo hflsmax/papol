@@ -1406,6 +1406,9 @@ ${inDark([[
 .nook-manager-section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 7px; }
 .nook-manager-section-head h4 { font-size: var(--fs-base); }
 .nook-manager-section-head p { color: var(--ink-faint); font-size: var(--fs-xs); }
+.manage-project-list { display: grid; gap: 4px; }
+.manage-project-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.manage-project-name { overflow: hidden; font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .manage-tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .manage-tag-row { display: inline-flex; align-items: center; gap: 1px; padding-right: 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--paper); }
 .manage-tag-row .tag-chip {color: var(--ink-soft); font-size: var(--fs-xs); }
@@ -5926,7 +5929,16 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @keyframes nook-arrive { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
-.desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--shelf-color, var(--line-strong)); }
+.desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
+/* A paper of one of the member's projects that they do not keep: its bar
+   wears the project's colour, and under its name the project is named, a
+   link to it. The bar is no handle there, only told about under the
+   pointer. */
+.desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
+.desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
+.desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
+.desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
+.desk-project-name .desk-dot { display: inline-block; margin-right: var(--space-2); }
 /* The bar is the handle of a paper in the member's own nook: under the
    pointer it thickens and the hand opens, and the row goes with it to a
    shelf or a project in the rail, which lights while the paper is over it

@@ -218,8 +218,8 @@ const project = {
   boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
 };
 
-const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3 };
-const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
+const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3, color: '#c0623f' };
+const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
 // A project the member is not in, as the Projects page lists it.
 // One I am not in: its name and who is in it are on show, and its keeper
 // is whom an ask to join goes to.
@@ -799,9 +799,13 @@ function answer(method, path, search, sent = {}) {
       user: me, shelves: [{ ...SHELF, board_count: 1 }, DRAWER], tags: TAGS, stats: { papers: 3, displayed: 3, notes: 4 },
       papers: papers.filter((p) => p.in_my_nook && !removedNow.has(p.sha256)).map((p, i) => ({
         ...listed(p, true), tags: [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][i] ?? [],
+        // In the project, and the survey in the reading group too.
+        project_uuids: left ? [] : p.sha256 === P_SURVEY ? [PROJECT, other.uuid] : [PROJECT],
         effort: EFFORT[i] ? { seconds: EFFORT[i], last_at: hoursAgo(3 + i * 20) } : null,
       })).concat(NOOK_ONLY.filter((p) => !removedNow.has(p.sha256)).map((p, i) => ({
         ...listed(p, true),
+        // The first of the member's own papers is the reading group's too.
+        project_uuids: i === 0 ? [other.uuid] : [],
         // Read at a spread of ages, so the desk shows each step of how long
         // ago a paper was last read.
         effort: [{ seconds: 2400, last_at: daysAgo(5) }, { seconds: 900, last_at: daysAgo(18) }, { seconds: 3600, last_at: daysAgo(60) }, { seconds: 600, last_at: daysAgo(200) }][i] ?? null,
@@ -809,6 +813,12 @@ function answer(method, path, search, sent = {}) {
       boards: NOOK_BOARDS,
       projects: [...(left ? [other] : [summary, other]), ...(invitationAnswer === 'accept' ? [invitedNow()] : [])],
       project_invitations: invitationWaits() ? [{ project: invitedTo, invited_by: leo, invited_at: hoursAgo(0.2) }] : [],
+      // What the project holds that the member does not keep, and its boards.
+      project_papers: left ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
+        sha256: p.sha256, title: p.title, authors: p.authors, journal: p.journal, year: p.year,
+        added_at: p.added_at, project_uuids: [PROJECT], effort: i ? null : { seconds: 1500, last_at: hoursAgo(30) },
+      })),
+      project_boards: left ? [] : boards.map((b) => ({ uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: PROJECT })),
     };
   }
   // Another member's nook, where their face leads: what they keep on
