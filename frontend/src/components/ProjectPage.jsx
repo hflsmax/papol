@@ -21,7 +21,6 @@ import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
-import { keeperNames } from './ProjectMembers';
 import ProjectDoor, { keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
@@ -748,7 +747,6 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
-        {!keeper && <p className="project-manage-note">Only the keeper, {keeperNames(project.members)}, can change these.</p>}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
         {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}

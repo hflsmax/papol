@@ -5359,8 +5359,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-manage-field.is-long > .project-manage-label, .project-manage-field.is-long > .project-manage-kept { padding-top: var(--space-2); }
 textarea.project-manage-input { display: block; min-height: 0; resize: none; field-sizing: content; line-height: 1.4; }
 .project-manage-value { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-.project-manage-none, .project-manage-note { color: var(--ink-faint); }
-.project-manage-note { margin: var(--space-3) 0 0; font-size: var(--fs-xs); }
+.project-manage-none { color: var(--ink-faint); }
 .project-manage-kept { color: var(--green-ink); font-size: var(--fs-xs); }
 .project-manage .project-person-actions { opacity: 1; }
 .project-manage-invite .project-add { margin-bottom: 0; }
