@@ -65,8 +65,7 @@ export async function writePaper(db: D1Database, row: Row, isNew: boolean): Prom
 // writer's own (outside any project) is in their replica, so each version
 // of it is logged for them; a dig on a project's card is the project's,
 // and no replica holds it. Its `updated_at` is left as the caller set it:
-// that is when somebody last wrote in the dig, which rewording it or
-// moving its phase is not.
+// that is when somebody last wrote in the dig, which rewording it is not.
 export async function writeDig(db: D1Database, dig: Row, isNew: boolean): Promise<D1PreparedStatement[]> {
   dig.revision = Number(dig.revision ?? 0) + 1;
   const names = (await columns(db, "digs")).map((c) => c.name);

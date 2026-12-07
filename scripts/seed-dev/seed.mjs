@@ -142,25 +142,24 @@ async function project(owner, name, members, papers) {
 const group = await project(dana, PROJECT, [ana, ben, chen], [[dana, attention], [ana, bert], [dana, resnet], [ben, adam]]);
 const club = await project(chen, 'Diffusion club', [dana], [[chen, ddpm], [dana, attention]]);
 
-async function dig(who, where, subject, text, posts = [], phase = null) {
+async function dig(who, where, subject, text, posts = []) {
   const made = await must(`${who.name} digs ${subject}`, await who.as('POST', `/api/projects/${where}/digs`, { subject, text }));
   for (const [by, body] of posts) await must(`${by.name} posts`, await by.as('POST', `/api/digs/${made.uuid}/posts`, { body }));
-  if (phase) await must(`move to ${phase}`, await who.as('PUT', `/api/digs/${made.uuid}/phase`, { phase }));
   return made.uuid;
 }
 
 console.log('digs');
 await dig(ana, group, `paper:${attention.sha}`, 'The parallelism argument carries the whole paper, and it is the part we can test on our own loop first.',
-  [[ben, 'Agreed. Section 4 is the one to read twice.'], [dana, 'I will run the 2-head and 8-head variants this week.']], 'gold');
+  [[ben, 'Agreed. Section 4 is the one to read twice.'], [dana, 'I will run the 2-head and 8-head variants this week.']]);
 await dig(ben, group, `paper:${attention.sha}`, 'Positional encodings are the least argued choice here. Learned ones did as well in their own table.');
 await dig(dana, group, `paper:${attention.sha}`, 'Worth reading next to ResNet: the residual stream is what lets six layers train at all.',
   [[chen, 'And the warmup schedule. Without it the post-norm version diverges.']]);
 await dig(ana, group, `annotation:${anaNote}`, 'Is this still true at 8 heads? Their ablation in Table 3 says the gain flattens.',
   [[ben, 'It flattens for translation. For our loop the heads would be doing different work.'], [ana, 'Fair. Then the claim to test is whether the heads specialise at all on our data.']]);
 await dig(ben, group, `annotation:${benInk}`, '3.5 days on eight GPUs is the number to beat for our budget.', [[dana, 'We have two. Call it a week.']]);
-await dig(chen, group, `annotation:${chenClip}`, 'This figure is the clearest picture of multi-head attention I know. Keep it on the board.', [], 'stashed');
+await dig(chen, group, `annotation:${chenClip}`, 'This figure is the clearest picture of multi-head attention I know. Keep it on the board.',);
 await dig(dana, group, `annotation:${danaNote}`, 'Residual around every sub-layer: the same trick as ResNet. Pre-norm moves it inside the residual.');
-await dig(ana, group, `annotation:${anaInk}`, 'Masked LM is the idea; next-sentence prediction turned out not to matter.', [[chen, 'RoBERTa dropped it and did better.']], 'stashed');
+await dig(ana, group, `annotation:${anaInk}`, 'Masked LM is the idea; next-sentence prediction turned out not to matter.', [[chen, 'RoBERTa dropped it and did better.']]);
 await dig(ben, group, `paper:${adam.sha}`, 'The bias correction is the part people forget when they write it by hand.');
 await dig(chen, club, `paper:${ddpm.sha}`, 'Read this before the score-based papers; it is the same model from the other side.', [[dana, 'Starting it tonight.']]);
 await dig(chen, club, `annotation:${chenNote}`, 'The simplified loss drops the weighting and trains better. It is the whole practical contribution.');

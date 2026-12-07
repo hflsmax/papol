@@ -21,7 +21,7 @@ const FRIENDS = '44444444-4444-4444-8444-444444444444';
 
 const mark = { uuid: MARK, user_uuid: ACCOUNT, kind: 'anchor', paper_sha256: PAPER, page: 3, body: { anchor: { type: 'point', x: 0.4, y: 0.25 } }, deleted_at: null };
 const row = (values = {}) => ({
-  uuid: DIG, user_uuid: ACCOUNT, paper_sha256: PAPER, annotation_uuid: null, text: 'Why I keep it', phase: 'digging',
+  uuid: DIG, user_uuid: ACCOUNT, paper_sha256: PAPER, annotation_uuid: null, text: 'Why I keep it',
   edited_at: null, created_at: '2026-12-03T10:00:00Z', updated_at: '2026-12-03T10:00:00Z', revision: 1, deleted_at: null,
   paper_title: 'Bernice Bobs Her Hair', annotation: null, ...values,
 });

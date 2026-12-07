@@ -93,7 +93,7 @@ function card(row, owner) {
   return {
     uuid: row.uuid, created_at: row.created_at, updated_at: row.updated_at, revision: row.revision,
     project: null, subject: subjectOf(row, owner), owner, is_mine: true,
-    text: row.text, phase: row.phase ?? 'digging', edited_at: row.edited_at ?? null, reactions: [],
+    text: row.text, edited_at: row.edited_at ?? null, reactions: [],
     can_post: false, mentionable: [], posts: [],
   };
 }
@@ -102,7 +102,7 @@ function card(row, owner) {
 function line(row, owner) {
   return {
     uuid: row.uuid, project_uuid: null, created_at: row.created_at, updated_at: row.updated_at,
-    owner, is_mine: true, text: row.text, excerpt: excerpt(row.text), phase: row.phase ?? 'digging',
+    owner, is_mine: true, text: row.text, excerpt: excerpt(row.text),
     subject: subjectOf(row, owner),
     post_count: 0, unread: 0, is_new: false, news_through: row.created_at,
     voices: owner ? [owner] : [],
@@ -116,7 +116,7 @@ function pin(row, owner) {
   return {
     uuid: row.uuid, mine: row.uuid, dig_count: 1, post_count: 0, unread: 0, is_new: false,
     voices: owner ? [owner] : [],
-    lead: { owner, phase: row.phase ?? 'digging', excerpt: excerpt(row.text) },
+    lead: { owner, excerpt: excerpt(row.text) },
     digs: [{ uuid: row.uuid, owner, created_at: row.created_at, is_new: false }],
   };
 }
@@ -174,7 +174,7 @@ export async function startLocalDig(key, text) {
   // dig, never a second writing of it somewhere else.
   const at = new Date().toISOString();
   return (await localDig(uuid).catch(() => null))
-    ?? card({ uuid, ...values, annotation: subject.annotation, phase: 'digging', created_at: at, updated_at: at, revision: 1 }, await reader());
+    ?? card({ uuid, ...values, annotation: subject.annotation, created_at: at, updated_at: at, revision: 1 }, await reader());
 }
 
 // Its writer rewords a dig. Null when the dig is not one held here.

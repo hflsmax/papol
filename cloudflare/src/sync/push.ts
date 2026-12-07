@@ -308,7 +308,7 @@ async function newRecord(work: Working, env: Env, change: RowChange): Promise<En
     }
     case "digs":
       return work.create(table, { uuid, user_uuid: user, project_uuid: null, ...(await dugSubject(work, values)),
-        text: "", phase: "digging", edited_at: null, ...bookkeeping });
+        text: "", edited_at: null, ...bookkeeping });
     default: {
       if (typeof values.board_uuid !== "string") refuse(422, `${table}.board_uuid is required`);
       const board = await ownedBoard(work, values.board_uuid);

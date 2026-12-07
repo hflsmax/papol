@@ -163,12 +163,12 @@ I added "Measure the loop delay" to the Bench plan board. Let's do that before a
 const digs = [
   { uuid: 'd9000000-0000-4000-8000-000000000001', owner: ben, is_mine: false, text: 'This is the assumption our bench breaks. Everything in section 4 leans on it.', subject: subject.anchorDelay, post_count: 1, unread: 1, is_new: true, voices: [ben, ana], updated_at: hoursAgo(5), created_at: daysAgo(1), last_post: { user: ana, excerpt: 'Worth a line in the bench plan: measure it before we tune anything.', created_at: hoursAgo(5) } },
   { uuid: 'd9000000-0000-4000-8000-000000000002', owner: ana, is_mine: false, text: 'Eq. 12 grows with the square of the delay, so 1.3 frames is not a small miss.', subject: subject.inkBudget, post_count: 0, unread: 0, is_new: false, voices: [ana], updated_at: daysAgo(1), created_at: daysAgo(1), last_post: { user: ana, excerpt: 'Eq. 12 grows with the square of the delay, so 1.3 frames is not a small miss.', created_at: daysAgo(1) } },
-  { uuid: 'd9000000-0000-4000-8000-000000000003', owner: me, is_mine: true, phase: 'gold', text: 'Figure 6 is the only on-sky test. Keep this one for the write-up.', subject: subject.clipFigure, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: daysAgo(2), created_at: daysAgo(2), last_post: { user: me, excerpt: 'Figure 6 is the only on-sky test. Keep this one for the write-up.', created_at: daysAgo(2) } },
+  { uuid: 'd9000000-0000-4000-8000-000000000003', owner: me, is_mine: true, text: 'Figure 6 is the only on-sky test. Keep this one for the write-up.', subject: subject.clipFigure, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: daysAgo(2), created_at: daysAgo(2), last_post: { user: me, excerpt: 'Figure 6 is the only on-sky test. Keep this one for the write-up.', created_at: daysAgo(2) } },
   { uuid: DIG_PAPER, owner: ana, is_mine: false, text: errorPosts[0].body, subject: subject.paperError, post_count: 2, unread: 1, is_new: true, voices: [ana, me, ben], updated_at: hoursAgo(3), created_at: daysAgo(2), last_post: { user: ben, excerpt: errorPosts[2].body, created_at: hoursAgo(3) } },
-  { uuid: DIG_PAPER_BEN, owner: ben, is_mine: false, phase: 'stashed', text: 'The appendix has the raw delay traces; worth plotting against ours.', subject: subject.paperError, post_count: 0, unread: 0, is_new: false, voices: [ben], updated_at: daysAgo(1), created_at: daysAgo(1), last_post: { user: ben, excerpt: 'The appendix has the raw delay traces; worth plotting against ours.', created_at: daysAgo(1) } },
+  { uuid: DIG_PAPER_BEN, owner: ben, is_mine: false, text: 'The appendix has the raw delay traces; worth plotting against ours.', subject: subject.paperError, post_count: 0, unread: 0, is_new: false, voices: [ben], updated_at: daysAgo(1), created_at: daysAgo(1), last_post: { user: ben, excerpt: 'The appendix has the raw delay traces; worth plotting against ours.', created_at: daysAgo(1) } },
   { uuid: DIG_CARD, owner: me, is_mine: true, text: 'Their few-shot result is why this card goes first.', subject: subject.card, post_count: 3, unread: 0, is_new: false, voices: [me, ben], updated_at: hoursAgo(20), created_at: daysAgo(2), last_post: { user: ben, excerpt: 'Before we try this, what does "few-shot" mean on our bench? Their examples are 200 open-loop frames, which we can record in an afternoon.', created_at: hoursAgo(20) } },
-  { uuid: DIG_PAPER_MIA, owner: mia, is_mine: false, phase: 'stashed', text: 'Their turbulence model is the wrong one for our site.', subject: subject.paperError, post_count: 0, unread: 0, is_new: false, voices: [mia], updated_at: daysAgo(2), created_at: daysAgo(2), last_post: { user: mia, excerpt: 'Their turbulence model is the wrong one for our site.', created_at: daysAgo(2) } },
-  { uuid: DIG_SURVEY, owner: me, is_mine: true, phase: 'gold', text: 'The best map of the field so far; the taxonomy in section 2 is worth keeping.', subject: subject.paperSurvey, post_count: 4, unread: 0, is_new: false, voices: [me, ana, ben], updated_at: daysAgo(5), created_at: daysAgo(6), last_post: { user: me, excerpt: 'Dug into Sparse attention at long context', created_at: daysAgo(5) } },
+  { uuid: DIG_PAPER_MIA, owner: mia, is_mine: false, text: 'Their turbulence model is the wrong one for our site.', subject: subject.paperError, post_count: 0, unread: 0, is_new: false, voices: [mia], updated_at: daysAgo(2), created_at: daysAgo(2), last_post: { user: mia, excerpt: 'Their turbulence model is the wrong one for our site.', created_at: daysAgo(2) } },
+  { uuid: DIG_SURVEY, owner: me, is_mine: true, text: 'The best map of the field so far; the taxonomy in section 2 is worth keeping.', subject: subject.paperSurvey, post_count: 4, unread: 0, is_new: false, voices: [me, ana, ben], updated_at: daysAgo(5), created_at: daysAgo(6), last_post: { user: me, excerpt: 'Dug into Sparse attention at long context', created_at: daysAgo(5) } },
 ];
 
 // The member's personal digs, outside any project: theirs alone, on the
@@ -198,7 +198,7 @@ const myDigs = () => [
   elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12)),
 ].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, subject: d.subject, project: d.project ?? null }))
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, phase: 'digging', can_moderate: false, posts: [] });
+const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, posts: [] });
 
 const project = {
   uuid: PROJECT, name: 'Adaptive optics control', created_at: daysAgo(20),
@@ -248,7 +248,7 @@ const digOf = (uuid) => {
   if (!d) return null;
   const posts = [...(uuid === DIG_PAPER ? errorPosts.slice(1)
     : d.post_count ? [post(`f1000000-0000-4000-8000-${uuid.slice(-12)}`, d.last_post.user, d.last_post.excerpt, d.last_post.created_at, d.last_post.user.uuid === ME)] : []), ...(postedNow.get(uuid) ?? [])];
-  return { mentionable: [ana, ben, mia], uuid, created_at: d.created_at, updated_at: d.updated_at, edited_at: null, project: { uuid: PROJECT, name: project.name }, subject: d.subject, owner: d.owner, is_mine: d.is_mine, text: d.text, phase: d.phase ?? 'digging', can_moderate: true, reactions: reactionsAt(uuid === DIG_PAPER ? errorPosts[0].uuid : uuid), posts: posts.map((p) => ({ ...p, reactions: reactionsAt(p.uuid) })) };
+  return { mentionable: [ana, ben, mia], uuid, created_at: d.created_at, updated_at: d.updated_at, edited_at: null, project: { uuid: PROJECT, name: project.name }, subject: d.subject, owner: d.owner, is_mine: d.is_mine, text: d.text, can_moderate: true, reactions: reactionsAt(uuid === DIG_PAPER ? errorPosts[0].uuid : uuid), posts: posts.map((p) => ({ ...p, reactions: reactionsAt(p.uuid) })) };
 };
 
 // A paper as a nook lists it: the members' takes are the
@@ -368,10 +368,10 @@ const FRIEND_DIG = 'e1b2c3d4-0000-4000-8000-000000000060';
 const friendDig = {
   uuid: FRIEND_DIG, created_at: hoursAgo(7), updated_at: hoursAgo(2), edited_at: null, project: null, subject: subject.paperSurvey, owner: ana, is_mine: false,
   text: 'Section 4 undersells the pyramid sensor: the gain they quote is for a point source. I think the comparison flips for our extended guide star. #pyramid',
-  phase: 'digging', can_moderate: false, can_post: true, mentionable: [ana, ben], reactions: [reaction('💡', ['Ben Hall'])],
+  can_moderate: false, can_post: true, mentionable: [ana, ben], reactions: [reaction('💡', ['Ben Hall'])],
   posts: [{ ...post('f1000000-0000-4000-8000-000000000060', ben, 'It does flip. Table 3 in the Nakamura paper has the extended case.', hoursAgo(2), false), reactions: [reaction('👍', ['Ana Ruiz', 'Dana Okafor'], true)] }],
 };
-const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, phase: 'digging', subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
+const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
 const paperOut = (p) => ({ sha256: p.sha256, title: p.title, authors: p.authors, year: p.year, journal: p.journal });
 const friendState = () => ({ friends: [{ user: ana, since: daysAgo(30) }, { user: ben, since: daysAgo(12) }], requests: [{ user: mia, asked_at: hoursAgo(4), common: [paperOut(papers[1]), paperOut(papers[2])] }], sent: [], sent_people: [] });
 let friendsNow = friendState();
@@ -757,7 +757,7 @@ function answer(method, path, search, sent = {}) {
   // A dig written in the pictures: the member's own, kept for the visit.
   if (path === `/projects/${PROJECT}/digs` && method === 'POST') {
     const at = new Date().toISOString();
-    const made = { uuid: `d9100000-0000-4000-8000-${String(digs.length).padStart(12, '0')}`, owner: me, is_mine: true, phase: 'digging', text: sent.text, subject: { key: sent.subject, kind: sent.subject.split(':')[0], label: 'A thing' }, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: at, created_at: at, last_post: { user: me, excerpt: sent.text, created_at: at } };
+    const made = { uuid: `d9100000-0000-4000-8000-${String(digs.length).padStart(12, '0')}`, owner: me, is_mine: true, text: sent.text, subject: { key: sent.subject, kind: sent.subject.split(':')[0], label: 'A thing' }, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: at, created_at: at, last_post: { user: me, excerpt: sent.text, created_at: at } };
     const paperOf = Object.values(subject).find((x) => x.key === sent.subject);
     if (paperOf) made.subject = paperOf;
     digs.push(made);

@@ -30,10 +30,9 @@ describe("a dig of one's own", () => {
     expect(pins.paper_digs).toMatchObject({ uuid: onPaper.uuid, lead: { excerpt: "Worth rereading" } });
     expect((await ok("GET", `/api/digs?subject=paper:${PAPER}`, { headers: ada.headers })).mine).toBe(onPaper.uuid);
 
-    // Its owner rewords and removes it; it has no posts and no phase.
+    // Its owner rewords and removes it; it has no posts.
     expect((await ok("PUT", `/api/digs/${dig.uuid}`, { headers: ada.headers, json: { text: "Lemma 2, twice" } })).text).toBe("Lemma 2, twice");
     expect((await call("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "hi" } })).status).toBe(403);
-    expect((await call("PUT", `/api/digs/${dig.uuid}/phase`, { headers: ada.headers, json: { phase: "gold" } })).status).toBe(403);
 
     // Nobody else reads, changes or removes it, or digs Ada's anchor as their own.
     expect(await ok("GET", `/api/papers/${name}/digs`, { headers: grace.headers })).toEqual({ digs: {}, paper_digs: null });

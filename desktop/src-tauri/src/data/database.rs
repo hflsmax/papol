@@ -4218,7 +4218,6 @@ mod tests {
             ("paper_sha256".into(), json!(paper_sha256)),
             ("annotation_uuid".into(), Value::Null),
             ("text".into(), json!(text)),
-            ("phase".into(), json!("digging")),
             ("edited_at".into(), Value::Null),
             ("created_at".into(), json!("2026-12-03T00:00:00Z")),
             ("updated_at".into(), json!("2026-12-03T00:00:00Z")),
@@ -4278,7 +4277,6 @@ mod tests {
             )
             .unwrap();
         assert_eq!(receipt.rows[0]["user_uuid"], "7");
-        assert_eq!(receipt.rows[0]["phase"], "digging");
         assert_eq!(receipt.rows[0]["revision"], 1);
         // Another account's replica cannot reword it.
         assert!(store
