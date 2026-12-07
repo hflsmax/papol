@@ -122,7 +122,7 @@
     "recent_days": 91
   },
   "defined_terms": {
-    "term_length_max": 120,
+    "term_length_max": 1000,
     "label_length_max": 120,
     "per_paper_max": 200
   },

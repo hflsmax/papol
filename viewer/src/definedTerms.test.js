@@ -6,15 +6,17 @@ import { definableTerm, definitionsIn, findTerms } from './definedTerms.js';
 const term = (text) => ({ term: text });
 const found = (text, ...terms) => findTerms(text, terms.map(term)).map((f) => text.slice(f.index, f.index + f.length));
 
-test('a selection is a term without the punctuation at its ends, and a passage is none', () => {
+test('a selection is a term without the punctuation at its ends, however many words it is', () => {
   assert.equal(definableTerm('  well-typed\n term, '), 'well-typed term');
   assert.equal(definableTerm('(redex)'), 'redex');
   assert.equal(definableTerm('f(x).'), 'f(x)');
   assert.equal(definableTerm('(a redex,'), 'a redex');
   assert.equal(definableTerm('β-reduction'), 'β-reduction');
   assert.equal(definableTerm(' — '), null);
-  assert.equal(definableTerm('one two three four five six seven eight nine'), null);
-  assert.equal(definableTerm('x'.repeat(121)), null);
+  assert.equal(definableTerm('one two three four five six seven eight nine'), 'one two three four five six seven eight nine');
+  const sentence = Array(40).fill('reduction').join(' ');
+  assert.equal(definableTerm(`${sentence}.`), sentence);
+  assert.equal(definableTerm('x'.repeat(1001)), null);
 });
 
 test('a term is found whatever its case and spacing, as whole words, with its plural', () => {
