@@ -133,14 +133,16 @@ test('a character is found wherever the text prints one of their names, as a wor
   assert.deepEqual(findNames(fold, []), []);
 });
 
-test('a card opens where its paragraph ends, or three lines under its phrase if that is nearer', () => {
+test('a card opens one line over its phrase, and never in the paragraph before', () => {
   const line = (y, x = 0.1, w = 0.8) => ({ x, y, w, h: 0.02 });
   // Eight lines, then a paragraph begun with an indent.
   const long = [...Array.from({ length: 8 }, (_, i) => line(0.1 + i * 0.03)), line(0.34, 0.14, 0.76), line(0.37)];
-  assert.equal(paragraphEnd(long, 1), 7);
-  assert.equal(cardLine(long, 1), 4);
-  assert.equal(cardLine(long, 5), 7);
-  assert.equal(cardLine(long, 7), 7);
-  // A phrase whose line was not found: the page's first paragraph.
-  assert.equal(cardLine(long, -1), 7);
+  assert.equal(cardLine(long, 5), 4);
+  assert.equal(cardLine(long, 1), 0);
+  assert.equal(cardLine(long, 0), 0);
+  // A phrase that begins its paragraph: over that line.
+  assert.equal(cardLine(long, 8), 8);
+  assert.equal(cardLine(long, 9), 8);
+  // A phrase whose line was not found.
+  assert.equal(cardLine(long, -1), 0);
 });

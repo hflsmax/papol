@@ -909,9 +909,8 @@ ${fileDropStyles}
 
 /* A page cut in two (AidedPage): with a context card open, the page is
    there twice, each the whole page and each showing one side of the line
-   the card opens under, the end of its paragraph or three lines after its
-   phrase, whichever is nearer (--cut, a fraction down the page). The
-   first is cut off below the line and gives back the room under it; the
+   the card opens under, one line over its phrase (--cut, a fraction down
+   the page). The first is cut off below the line and gives back the room under it; the
    second is cut off above it and drawn up to meet the first, less the
    card's height (--card-h), which is what moves the rest of the page down.
    Each half keeps the page's own box, so a place on it is still a
@@ -927,13 +926,10 @@ ${fileDropStyles}
 .pdf-page[data-slice='tail'] {
   margin-top: calc(var(--card-h, 0px) - var(--page-h) * var(--cut));
   clip-path: inset(calc(var(--cut) * 100% - var(--card-h, 0px)) -9999px -9999px -9999px);
-  transition: margin-top var(--motion-base, 220ms) var(--ease-out, ease-out), clip-path var(--motion-base, 220ms) var(--ease-out, ease-out);
 }
-.pages.zooming .pdf-page[data-slice='tail'] { transition: none; }
-@media (prefers-reduced-motion: reduce) { .pdf-page[data-slice='tail'] { transition: none; } }
 
 /* The card: a band of the sheet itself, between two lines a little
-   under its phrase. Its foot stands on the cut. */
+   over its phrase. Its foot stands on the cut. */
 .aid-card {
   position: absolute;
   left: 0;
@@ -944,6 +940,10 @@ ${fileDropStyles}
   /* Its first three pixels are under the half above. */
   border-top: 3px solid transparent;
   border-bottom: 1px solid var(--aid-rule);
+  /* Near the head of a page the card stands taller than the room over
+     the cut, and the half below would show its own top edge's shadow
+     beside the card: the ground the pages lie on is drawn over it. */
+  box-shadow: -24px 0 0 var(--paper-sunken), 24px 0 0 var(--paper-sunken);
   background-color: color-mix(in srgb, var(--aid-context) 7%, var(--aid-sheet));
   color: var(--aid-ink);
   font: 1.05rem/1.55 var(--font-ui);
