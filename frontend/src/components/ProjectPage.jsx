@@ -760,7 +760,6 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
         {keeper && (
           <div className="project-manage-invite">
             <h4>Invite someone</h4>
-            <p className="project-manage-note">They get the invitation in their Inbox and by email, and join when they accept.</p>
             <InvitePerson project={project} act={act} />
             {project.invitations?.length > 0 && <Invited project={project} act={act} />}
             <h4>Invitation link</h4>
@@ -786,7 +785,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
         <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
           <h3 id="project-manage-end">Delete project</h3>
           <div className="project-manage-row">
-            <p>For everyone in it, with its boards and digs. The papers stay in each member&rsquo;s nook.</p>
+            <p>The papers stay in each member&rsquo;s nook.</p>
             <button type="button" className="danger project-manage-delete" onClick={remove}>Delete project</button>
           </div>
         </section>
