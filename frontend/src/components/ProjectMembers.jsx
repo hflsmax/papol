@@ -26,10 +26,3 @@ export default function ProjectMembers({ members, currentUser }) {
     </div>
   );
 }
-
-// The keepers by name, for someone who needs to ask one.
-export function keeperNames(members) {
-  const names = members.filter((m) => m.is_keeper).map((m) => m.user.display_name);
-  if (names.length <= 1) return names[0] || '';
-  return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
-}
