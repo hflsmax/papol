@@ -1,5 +1,11 @@
 name: Papol macOS
 
+# A run that will publish says so in its name, which is also how the
+# production deploy recognizes a release already on its way
+# (cloudflare/scripts/mac-build-for-schema.sh). Any other run keeps the
+# name GitHub gives it.
+run-name: ${{ inputs.release && format('{0} ({1})', inputs.dry_run && 'Dry run of a Papol macOS release' || 'Release Papol macOS', inputs.release) || '' }}
+
 # The test and end-to-end jobs are the gate, and they run everywhere code
 # moves: every pull request, every push to main, and the release tag itself.
 # Between them they carry the crate's tests, the native lints, and the real
@@ -13,6 +19,10 @@ name: Papol macOS
 # built, notarized, and only then tagged and published. Nothing is
 # committed; the tags are the record of which version came last. With
 # `dry_run` it stops before the tag, leaving the DMG as an artifact.
+#
+# Nobody has to remember to do that when the schema moves: the production
+# deploy (worker.yml) asks for a patch release itself when
+# `schema_version` has no released build, and waits for it.
 #
 # A pull request labelled `hotfix` skips both (a skipped job passes its
 # check), so it merges at once; labelling runs this again.

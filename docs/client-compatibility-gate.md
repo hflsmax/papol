@@ -38,6 +38,22 @@ The release version travels separately, as `User-Agent: Papol macOS/<version>`,
 and is recorded on `_server_clients.app_version` so that who runs what can
 be read off the table. It gates nothing.
 
+## A build to be sent to
+
+A refused build is sent to the latest release, so moving the number is
+only safe once a release compiled with the new one is there. The
+production deploy sees to that itself (`.github/workflows/worker.yml`,
+`cloudflare/scripts/mac-build-for-schema.sh`): before it applies a
+migration it compares this revision's `schema_version` with that of the
+commit the latest release was tagged at, and when they differ it asks the
+Papol macOS workflow for a patch release of main and waits until it is
+published. A release that fails stops the deploy, and production keeps the
+schema the installed builds speak. dev.papol.io does not wait: no released
+build talks to it.
+
+For the few minutes between the release and the end of the deploy, the new
+build is the one refused; it asks again the next time it starts.
+
 ## What the app does
 
 | verdict | sync | local use | surface |

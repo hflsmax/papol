@@ -4,6 +4,13 @@
 # for it: the same revision's pull request already ran the suite in pr.yml (the
 # `tests` check), so it is not repeated here.
 #
+# Production does wait for one thing. A revision whose `schema_version`
+# (schema/sync_registry.json) no released Mac build speaks would have every
+# installed app told to update with nothing to update to, so the production
+# deploy first asks the Papol macOS workflow for a release and holds until it
+# is published (cloudflare/scripts/mac-build-for-schema.sh). That is about
+# half an hour, on the merge that moves the number and on no other.
+#
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (a token with the
 # "Edit Cloudflare Workers" template plus D1 edit, Queues edit and, for the
 # custom domains, DNS edit on papol.io) and CLOUDFLARE_ACCOUNT_ID.
@@ -45,7 +52,13 @@ jobs:
     name: worker-deploy-${{ matrix.target }}
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Production may spend up to ninety of these waiting for a Mac release.
+    timeout-minutes: ${{ matrix.target == 'production' && 130 || 30 }}
+    # Asking for that release is the one thing GITHUB_TOKEN does here
+    # besides checking the code out.
+    permissions:
+      contents: read
+      actions: write
     strategy:
       matrix:
         # A merge updates both live environments. A dispatch remains a precise
@@ -71,6 +84,14 @@ jobs:
       - run: npm ci --legacy-peer-deps
         working-directory: cloudflare
       - run: cloudflare/scripts/assemble.sh
+      # Held here, after everything that can fail on its own and before
+      # anything production can see. The deploys queue on this job's
+      # concurrency group, so two merges never ask for two releases.
+      - name: Have a Mac build out for this schema
+        if: matrix.target == 'production'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cloudflare/scripts/mac-build-for-schema.sh
       # A tab opened before this deploy still asks for its build's files by
       # their hashed names: the live site's are served on for a week.
       - name: Keep the files of earlier builds
