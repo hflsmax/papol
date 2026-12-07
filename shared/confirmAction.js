@@ -31,7 +31,7 @@ const STYLE = `
   font-size: var(--fs-sm, 0.85rem); line-height: 1.45;
   cursor: default; user-select: none; -webkit-user-select: none;
 }
-.papol-confirm.wide { width: min(440px, 100%); }
+.papol-confirm.wide { width: min(460px, 100%); }
 .papol-confirm h2 { margin: 0 0 6px; font: 600 var(--fs-md, 0.95rem)/1.35 var(--font-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif); color: inherit; }
 .papol-confirm p { margin: 0 0 18px; white-space: pre-line; }
 .papol-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -149,14 +149,16 @@ export function confirmAction(message, { confirmLabel = 'OK', cancelLabel = 'Can
 // A question with more than one way to go on: a browser's own dialog has
 // only OK and Cancel, so this is the sheet everywhere. `choices` are
 // { label, answer, primary? }, in the order they are to stand; it resolves
-// to the answer chosen, or to null when the user backs out.
+// to the answer chosen, or to null when the user backs out: with Escape or
+// a press outside the sheet, and with a button of its own when
+// `cancelLabel` names one.
 //   const which = await chooseAction('Which copy?', [{ label: 'This one', answer: 'a' }, { label: 'That one', answer: 'b', primary: true }]);
-export function chooseAction(message, choices, { title = '', cancelLabel = 'Cancel' } = {}) {
+export function chooseAction(message, choices, { title = '', cancelLabel = '' } = {}) {
   return sheetOf({
     title,
     message,
     dismissed: null,
     wide: true,
-    buttons: [{ label: cancelLabel, answer: null, aside: true }, ...choices],
+    buttons: [...(cancelLabel ? [{ label: cancelLabel, answer: null, aside: true }] : []), ...choices],
   });
 }

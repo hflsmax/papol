@@ -13,18 +13,18 @@ export const ORIGINAL = 'original';
 export const WITH_OCR = 'ocr';
 
 export const PDF_COPY_QUESTION = Object.freeze({
-  title: 'Download with Papol’s text?',
-  message: 'This paper is a scan. Papol read its pages again, and can put those words in the PDF in place of the scanner’s own, so you can select, copy and search them in any reader.',
-  original: 'Original file',
-  withOcr: 'With Papol’s text',
+  message: 'This paper is a scan. Papol ran OCR on it and produced higher-quality embedded text than the text that came with the paper.',
+  original: 'Download original PDF',
+  withOcr: 'Embed Papol’s OCR',
 });
 
-/** Resolves to ORIGINAL or WITH_OCR, or to null when the reader backs out. */
+/** Resolves to ORIGINAL or WITH_OCR, or to null when the reader backs out
+    (Escape, or a press outside the sheet). */
 export function whichPdfCopy() {
   return chooseAction(PDF_COPY_QUESTION.message, [
     { label: PDF_COPY_QUESTION.original, answer: ORIGINAL },
     { label: PDF_COPY_QUESTION.withOcr, answer: WITH_OCR, primary: true },
-  ], { title: PDF_COPY_QUESTION.title });
+  ]);
 }
 
 /** Whether a kept reading (the file, or its pages) has any words to give. */

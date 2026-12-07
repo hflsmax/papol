@@ -107,7 +107,7 @@ try {
     await pause(300);
     await shoot('download');
     const asked = await browser.evaluate("return document.querySelector('.papol-confirm').innerText;");
-    check('the reader is asked which copy', /Papol’s text/.test(asked) && /Original file/.test(asked) && /Cancel/.test(asked), asked);
+    check('the reader is asked which copy', /Embed Papol’s OCR/.test(asked) && /Download original PDF/.test(asked), asked);
     check('nothing is saved until they say', (await readdir(downloads)).length === 0);
 
     // Backing out saves nothing.
@@ -118,14 +118,14 @@ try {
     // The original: the upload, byte for byte.
     await pressPdf();
     await browser.waitFor("document.querySelector('.papol-confirm')", { what: 'the question again' });
-    await press('Original file');
+    await press('Download original PDF');
     const original = await downloaded(plain);
     check('the original is the file as it was uploaded', original && Buffer.compare(original, scan.pdf) === 0);
 
     // The copy with Papol's words.
     await pressPdf();
     await browser.waitFor("document.querySelector('.papol-confirm')", { what: 'the question a third time' });
-    await press('With Papol’s text');
+    await press('Embed Papol’s OCR');
     const made = await downloaded(better);
     check('the copy with Papol\'s words is saved under a name of its own', Boolean(made));
     if (made) {
