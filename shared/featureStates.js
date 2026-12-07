@@ -34,6 +34,15 @@ export const LINK_NAVIGATION_TIP = {
   unsetLabel: 'Not shown',
 };
 
+export const LINK_CLIP_TIP = {
+  key: 'papol_learn_link_clip',
+  value: 'seen',
+  name: 'Link clip tip',
+  description: 'The Learn Papol card that says Cmd-click (Ctrl-click off a Mac) keeps a figure or a table beside its link, shown the first time a user follows a link to one in the viewer, once the link navigation tip has been shown.',
+  setLabel: 'Shown',
+  unsetLabel: 'Not shown',
+};
+
 export const VISIBILITY_TIP = {
   key: 'papol_learn_visibility',
   value: 'seen',
@@ -135,6 +144,7 @@ export const MACOS_DOWNLOAD_BANNER_DISMISSED = {
 
 export const FEATURE_STATES = [
   LINK_NAVIGATION_TIP,
+  LINK_CLIP_TIP,
   VISIBILITY_TIP,
   PROJECT_VISIBILITY_TIP,
   PROJECT_VIEW_TIP,

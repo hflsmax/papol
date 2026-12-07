@@ -5,15 +5,15 @@ import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 
 // Pictures of a link kept as a clip (Cmd-click, Ctrl-click): the page with
 // the link on it, the pointer resting on the link, and the figure or table
-// it names kept beside it. PAPOL_FIXTURE_PDF names another paper than the
+// it names kept beside it, and the lesson a first plain press on it gives. PAPOL_FIXTURE_PDF names another paper than the
 // fixture's.
 //
-//   node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | clip ...]
+//   node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | clip ...]
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 700)))";
 const wide = { width: 1440, height: 900 };
 const [outDir, pageArg, label, ...asked] = process.argv.slice(2);
 if (!outDir || !label) {
-  console.error('usage: node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | clip ...]');
+  console.error('usage: node scripts/link-clip-shots.mjs <out dir> <page> <label, as a pattern> [ready | hover | tip | clip ...]');
   process.exit(2);
 }
 const page = Number(pageArg) || 1;
@@ -27,6 +27,8 @@ const hover = `const el = ${link}; const box = el.getBoundingClientRect();
 const SHOTS = {
   ready: { then: 'return true;' },
   hover: { then: hover },
+  // A plain press, the first on a figure or a table: the viewer goes there and says the link could be kept.
+  tip: { then: `${link}.click(); return true;`, wait: 1200 },
   clip: { then: `${link}.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true })); return true;`, wait: 900 },
 };
 const names = asked.length ? asked : Object.keys(SHOTS);
@@ -45,7 +47,7 @@ try {
     await browser.waitFor(`${painted} && ${link}`, { timeout: 90_000, what: `${name} to be ready` });
     // The lessons already learnt, so the pictures show the link and its
     // clip and nothing else; then the link in the middle of the window.
-    await browser.evaluate(`for (const key of ['papol_learn_link_navigation', 'papol_learn_project_view', 'papol_learn_dark_pages']) localStorage.setItem(key, 'seen'); return true;`);
+    await browser.evaluate(`for (const key of ['papol_learn_link_navigation', 'papol_learn_project_view', 'papol_learn_dark_pages']) localStorage.setItem(key, 'seen'); localStorage.removeItem('papol_learn_link_clip'); return true;`);
     await browser.navigate(origin + path);
     await browser.waitFor(`${painted} && ${link}`, { timeout: 90_000, what: `${name} to be ready` });
     await browser.evaluate(`${link}.scrollIntoView({ block: 'center' }); return true;`);
