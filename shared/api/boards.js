@@ -4,6 +4,7 @@ import {
 } from '../nativeData.js';
 import { boardSourceDigests } from '../boardPapers.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
+import { backendPath } from '../appUrls.js';
 import { handleResponse, jsonRequest, request } from '../httpClient.js';
 import { storeFile } from './files.js';
 import { JobFailed, awaitJob } from './jobs.js';
