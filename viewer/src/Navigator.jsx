@@ -895,7 +895,6 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               {aids.status === 'ready' && (
                 <p className="navigator-aids-note">
                   {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper.
-                  {aids.data.characters?.length > 0 && aidsShown?.characters && ' Press a character’s name to see who they are.'}
                 </p>
               )}
               {aids.status === 'pending' && (
