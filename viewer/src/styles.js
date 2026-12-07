@@ -2502,7 +2502,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   .cite-occurrence { animation: none; }
 }
 
-/* Back from a followed link: a ripple run backwards, two wide rings closing
+/* Back from a followed link: a ripple run backwards, one wide ring closing
    in on the spot the link was pressed at, so the eye is led to the line it
    left. Wide enough to be caught from anywhere on the page, and darkest as
    it arrives. */
@@ -2513,8 +2513,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   pointer-events: none;
   animation: link-ripple-life 3s linear 1 both;
 }
-.link-ripple::before,
-.link-ripple::after {
+.link-ripple::before {
   content: '';
   position: absolute;
   left: -130px;
@@ -2527,16 +2526,15 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
   border: 5px solid var(--accent);
   background: rgba(var(--accent-rgb), 0.2);
   opacity: 0;
-  animation: link-ripple-ring 2.3s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
+  animation: link-ripple-ring 3s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
 }
-.link-ripple::after { animation-delay: 0.65s; }
 @keyframes link-ripple-ring {
   0% { opacity: 0; transform: scale(1); }
   12% { opacity: 0.8; }
   82% { opacity: 1; }
   100% { opacity: 0; transform: scale(0.1); }
 }
-/* The span's own clock: it ends when both rings have, and the page takes
+/* The span's own clock: it ends when the ring has, and the page takes
    the ripple away then. */
 @keyframes link-ripple-life { from { visibility: visible; } to { visibility: visible; } }
 /* Nothing travels for a reader who asked for less motion: one still ring
@@ -2549,7 +2547,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
     animation: link-ripple-still 3s ease-out 1 both;
     animation-duration: 3s !important;
   }
-  .link-ripple::after { display: none; }
 }
 @keyframes link-ripple-still {
   0%, 35% { opacity: 1; }
