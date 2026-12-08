@@ -213,7 +213,8 @@ function ProjectRow({ row }) {
 // and what was replied to it. The row says what it is about, in the
 // sender's words if they wrote any, and leads to the thread's jacket,
 // where it is read and replied in.
-export function ThreadRow({ row }) {
+// In a project's lounge the row opens its thread under itself (`open`).
+export function ThreadRow({ row, open = false }) {
   const links = useContext(RoomLinks);
   const { thread, paper } = row;
   const replies = thread.replies.length;
@@ -224,7 +225,7 @@ export function ThreadRow({ row }) {
   const carried = attached.length === 0 ? '' : attached.length === 1 ? attached[0].name
     : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : `${attached.length} files`;
   return (
-    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <a className="room-thread-open" {...links.thread(thread.uuid)}>

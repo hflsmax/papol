@@ -6392,6 +6392,13 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+/* In a project's lounge a thread or a dig opens under its own row: the row
+   stays as its heading, and the two read as one tinted band of the card. */
+.room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
+.room-row.is-open { border-bottom-color: transparent; }
+.room-row-open { min-width: 0; padding: var(--space-2) var(--space-3) var(--space-5); border-bottom: 1px solid var(--line); }
+.room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
 .room-faces { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 4px; width: 6rem; }

@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import BackLink from '../../../shared/ui/BackLink.jsx';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { startThread } from '../../../shared/api/friends.js';
@@ -19,28 +18,30 @@ import ThreadJacket from './ThreadJacket';
  * members in place of a member's friends: only they see it.
  *
  * A row leads into the project: a paper to its brief in Papers, a board
- * to its jacket in Boards, and a thread to its jacket here, in the rows'
- * place, where it is read and replied in.
+ * to its jacket in Boards. A thread opens under its own row, where it is
+ * read and replied in, and the row pressed again folds it: the list is
+ * never left, so the lounge has no step back.
  *
  * The project's digs are rows here too, and this is the one list of them
- * the desk has: a dig opens in the rows' place as a thread does (`renderDig`
+ * the desk has: a dig opens under its row as a thread does (`renderDig`
  * draws it, with its subject and the box to post in), and is read once
- * opened. A dig is not a place of its own, so it has no address.
+ * opened. A dig is not a place of its own, so it has no address. One
+ * thing is open at a time.
  */
 
 // A dig: its words, as a thread's row says its own, then what it is
 // about and how much was posted in it.
-function DigRow({ row, onOpenDig }) {
+function DigRow({ row, onOpenDig, open = false }) {
   const { dig } = row;
   const { subject } = dig;
   const about = subject.kind === 'annotation' && subject.paper_title ? subject.paper_title : subject.label;
   const place = subject.kind === 'annotation' && subject.page ? `, page ${subject.page}` : '';
   const what = subject.kind === 'card' ? 'Card' : 'Paper';
   return (
-    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <a className="room-thread-open" href="#dig" data-dig={dig.uuid} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
+          <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
             <span className="room-kind">Dig</span>
             <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>
             {row.is_new && <NewsDot />}
@@ -125,30 +126,33 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
       paper,
       dig: (sha256) => paper(sha256),
       board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
-      thread: (uuid) => ({ href: appPath(`${here}/thread/${uuid}`) }),
+      // A thread opens under its own row, at its own address, and the row
+      // pressed again folds it away: the list is never left, so there is
+      // nothing to step back from.
+      thread: (uuid) => ({
+        href: '#thread', 'aria-expanded': thread === uuid,
+        onClick: (event) => { event.preventDefault(); onOpenThread(thread === uuid ? null : uuid, { replace: true }); },
+      }),
     };
-  }, [here, onOpenPaper]);
-
-  if (thread) {
-    return (
-      <section className="project-lounge has-thread" aria-label="Lounge">
-        <ThreadJacket
-          key={thread} threadUuid={thread} currentUser={currentUser}
-          backLabel="Lounge" backHref={appPath(here)} onBack={() => onOpenThread(null)}
-          onRemoved={() => onOpenThread(null, { replace: true })}
-        />
-      </section>
-    );
-  }
-
-  if (dig) {
-    return (
-      <section className="project-lounge has-dig" aria-label="Lounge">
-        <BackLink className="back-button" href={appPath(here)} onBack={() => setPickedDig(null)}>&larr; Lounge</BackLink>
-        <div className="project-talk-panel">{renderDig(dig)}</div>
-      </section>
-    );
-  }
+  }, [here, onOpenPaper, onOpenThread, thread]);
+  // One thing is open at a time: a dig opened folds the thread, and a
+  // thread opened folds the dig.
+  const openDig = (uuid) => {
+    if (thread) onOpenThread(null, { replace: true });
+    setPickedDig(pickedDig === uuid && !thread ? null : uuid);
+  };
+  useEffect(() => { if (thread) setPickedDig(null); }, [thread]);
+  // A thread arrived at by its address may be far down the list: its row
+  // is shown, and brought into view once.
+  const at = thread ? rows.findIndex((row) => row.kind === 'thread' && row.thread.uuid === thread) : -1;
+  const shownTo = Math.max(upTo, at + 1);
+  const arrived = useRef(thread);
+  const list = useRef(null);
+  useEffect(() => {
+    if (!arrived.current) return;
+    list.current?.querySelector('.room-row.is-open')?.scrollIntoView({ block: 'nearest' });
+    arrived.current = null;
+  }, []);
 
   return (
     <FacesLead.Provider value>
@@ -160,15 +164,31 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
           />
           <div className="room-card">
             <div className="room-head" aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span></div>
-            <ul className="room-rows">
-              {rows.slice(0, upTo).map((row) => {
+            <ul className="room-rows" ref={list}>
+              {rows.slice(0, shownTo).map((row) => {
                 const Row = ROWS[row.kind];
-                return Row ? <Row key={row.key} row={row} currentUser={currentUser} onOpenDig={setPickedDig} /> : null;
+                if (!Row) return null;
+                const openThread = row.kind === 'thread' && row.thread.uuid === thread;
+                const openedDig = row.kind === 'dig' && row.dig.uuid === dig?.uuid;
+                return (
+                  <React.Fragment key={row.key}>
+                    <Row row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig} />
+                    {openThread && (
+                      <li className="room-row-open">
+                        <ThreadJacket
+                          key={thread} threadUuid={thread} currentUser={currentUser} hideBack
+                          onRemoved={() => onOpenThread(null, { replace: true })}
+                        />
+                      </li>
+                    )}
+                    {openedDig && <li className="room-row-open"><div className="project-talk-panel">{renderDig(dig)}</div></li>}
+                  </React.Fragment>
+                );
               })}
             </ul>
-            {rows.length > upTo && (
-              <button type="button" className="room-more" onClick={() => setUpTo(upTo + PAGE)}>
-                Show more <span className="room-more-left">{rows.length - upTo} older</span>
+            {rows.length > shownTo && (
+              <button type="button" className="room-more" onClick={() => setUpTo(shownTo + PAGE)}>
+                Show more <span className="room-more-left">{rows.length - shownTo} older</span>
               </button>
             )}
           </div>

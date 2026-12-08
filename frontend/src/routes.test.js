@@ -118,7 +118,7 @@ test('projects have a list, a page each, and an invitation link read as written'
 });
 
 test('a dig is not a place of its own', () => {
-  // It opens in its project's lounge, in the rows' place.
+  // It opens in its project's lounge, under its own row.
   assert.equal(parseRoute(`/dig/${UUID}`).page, 'unknown');
 });
 
