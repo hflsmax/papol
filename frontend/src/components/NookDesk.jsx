@@ -282,10 +282,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       aria-current={on ? 'page' : undefined}
                       {...(s.uuid ? dropProps({ kind: 'shelf', uuid: s.uuid, name: s.name }) : {})}
                     >
-                      {/* A shelf wears a square in its colour (round is a
-                          project's). All papers is no shelf: it wears
-                          sheets one on another. */}
-                      {s.uuid ? <span className="desk-dot is-shelf" style={s.color ? { color: s.color } : undefined} aria-hidden="true" /> : (
+                      {/* A shelf wears a bar in its colour, as a project
+                          does. All papers is no shelf: it wears sheets
+                          one on another. */}
+                      {s.uuid ? <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" /> : (
                         <svg className="desk-mark" viewBox="0 0 16 16" aria-hidden="true">
                           <rect x="5.5" y="2.5" width="8" height="9" rx="1" />
                           <path d="M3 5v7.5a1 1 0 0 0 1 1h6.5" />
@@ -347,7 +347,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       href={appPath(`/board/${b.uuid}`)}
                       aria-current={b.uuid === board ? 'page' : undefined}
                     >
-                      <span className="desk-dot is-shelf" style={{ color: shelfOf(b.shelf_uuid)?.color }} aria-hidden="true" />
+                      <span className="desk-dot" style={{ color: shelfOf(b.shelf_uuid)?.color }} aria-hidden="true" />
                       <span className="desk-row-name">{b.name}</span>
                       <span className="desk-count">{b.item_count}</span>
                     </a>

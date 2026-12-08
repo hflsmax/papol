@@ -5892,14 +5892,13 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-row:hover, .desk-row:focus-visible { background: var(--paper-sunken); color: var(--ink); }
 .desk-row.is-on { background: var(--accent-soft); font-weight: 600; }
 .desk-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A shelf's dot, in the shelf's colour: a line of its own beside the name,
-   the dot drawn at the middle of the name's capitals (.news-dot). */
-.desk-dot { flex: none; width: 8px; color: var(--line-strong); }
-.desk-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; }
-@supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -8px; translate: 0 calc(4px - .5cap); } }
-/* A shelf's mark is a square, and a board wears its shelf's: round is
-   left to a project's colour and to the gold dot of news. */
-.desk-dot.is-shelf::before { border-radius: 2px; }
+/* A shelf's or a project's mark, in its colour: a short upright bar, the
+   bar a paper's row wears (.desk-col-title::before), on a line of its own
+   beside the name and drawn at the middle of the name's capitals
+   (.news-dot). Round is left to the gold dot of news. */
+.desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
+.desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
+@supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .desk-project {
