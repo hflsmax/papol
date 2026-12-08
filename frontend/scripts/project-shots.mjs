@@ -129,6 +129,15 @@ const SHOTS = {
   'forgot-password': { path: '/signin?shell=web', ready: "document.querySelector('.auth-card')", then: "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Forgot password?').click(); return true;", settled: "document.querySelector('.auth-card h2')?.textContent === 'Reset password'", size: wide },
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
+  // The project's lounge: what its members did in it and the threads they
+  // start there, in the Lounge's own card; a thread opened on its jacket in
+  // the rows' place; and a member asked for with "@" in the lounge's box.
+  'desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: wide },
+  'mac-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=desktop'), size: wide },
+  'phone-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: phone },
+  'desk-lounge-thread': { ...desk('lounge', '.project-lounge .thread-jacket .talk-post', "const go = () => { const t = document.querySelector('.project-lounge .room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
+  'phone-desk-lounge-thread': { ...desk('lounge', '.project-lounge .thread-jacket .talk-post', "const go = () => { const t = document.querySelector('.project-lounge .room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'desk-lounge-mention': { ...desk('lounge', '.mention-list li', "const type = () => { const f = document.querySelector('.project-lounge .thread-composer .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('.project-lounge .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Telemetry from the 14th is uploaded. @m'); }; type(); return true;", '?shell=web'), size: wide },
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
   // The Boards tab: a row per board, the latest's jacket beside them.

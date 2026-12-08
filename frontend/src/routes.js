@@ -39,6 +39,9 @@ export function parseRoute(pathname = window.location.pathname || '/') {
   // A board opened inside a project: its jacket in the project's frame.
   const inProject = path.match(new RegExp(`^/project/${UUID}/board/${UUID}/?$`, 'i'));
   if (inProject) return { page: 'project', uuid: inProject[1].toLowerCase(), board: inProject[2].toLowerCase() };
+  // A thread opened in a project's lounge: its jacket in the project's frame.
+  const threadInProject = path.match(new RegExp(`^/project/${UUID}/thread/${UUID}/?$`, 'i'));
+  if (threadInProject) return { page: 'project', uuid: threadInProject[1].toLowerCase(), thread: threadInProject[2].toLowerCase() };
   // An invitation's code is case-sensitive, so it is read as written.
   const invitation = path.match(/^\/projects\/join\/([0-9A-Za-z]{10})\/?$/)?.[1];
   if (invitation) return { page: 'invitation', code: invitation };

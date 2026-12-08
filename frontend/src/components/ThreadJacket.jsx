@@ -39,7 +39,10 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
  * Its address in the words is then written as its site alone, the whole of it shown
  * on resting there; a link with no card keeps its address as written.
  *
- * A thread lives in the Lounge alone, so Back always leads there.
+ * A thread lives in the Lounge alone, so Back always leads there. One
+ * started in a project's lounge lives in that lounge instead
+ * (ProjectLounge.jsx draws this jacket there): opened anywhere else, it
+ * hands the reader on to it (`onProject`).
  */
 
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
@@ -52,7 +55,7 @@ function tellLounge(uuid, next) {
 }
 
 export default function ThreadJacket({
-  threadUuid, currentUser, onBack, backHref, backLabel = 'Lounge', hideBack = false, onRemoved,
+  threadUuid, currentUser, onBack, backHref, backLabel = 'Lounge', hideBack = false, onRemoved, onProject = null,
 }) {
   const [thread, setThread] = useState(() => kept(`thread:${threadUuid}`));
   const [error, setError] = useState(null);
@@ -78,6 +81,12 @@ export default function ThreadJacket({
   useEffect(() => {
     if (thread?.uuid === threadUuid) keep(`thread:${threadUuid}`, thread);
   }, [thread, threadUuid]);
+
+  // A project's thread is read in that project's lounge.
+  const elsewhere = Boolean(onProject) && thread?.uuid === threadUuid && Boolean(thread.project);
+  useEffect(() => {
+    if (elsewhere) onProject(thread);
+  }, [elsewhere]);
 
   // The links in what was said, as their pages describe themselves: asked
   // for once the thread is read, and again when its words change. As last
@@ -108,7 +117,7 @@ export default function ThreadJacket({
       </div>
     );
   }
-  if (!thread) return <div className="loading"><Working label="Loading thread…" /></div>;
+  if (!thread || elsewhere) return <div className="loading"><Working label="Loading thread…" /></div>;
 
   const { paper } = thread;
   const picture = thread.picture_url && (thread.picture_url.startsWith('/') ? backendPath(thread.picture_url) : thread.picture_url);
@@ -130,7 +139,8 @@ export default function ThreadJacket({
     setThread({ ...next, paper: next.paper ?? paper, mentionable: next.mentionable ?? latest.current?.mentionable });
     tellLounge(thread.uuid, next);
   };
-  // The friends of the reader's who see this thread: whom they can name here.
+  // The friends of the reader's who see this thread (in a project's
+  // lounge, its other members): whom they can name here.
   const people = thread.mentionable ?? [];
   const send = async ({ words, files, mentions }) => {
     setError(null);
@@ -231,7 +241,7 @@ export default function ThreadJacket({
           {error && <div className="error" role="alert">{error}</div>}
           <ThreadComposer
             key={thread.uuid} className="thread-jacket-reply is-reply" currentUser={currentUser} people={people} onSend={send}
-            label="Reply" sendLabel="Reply" filesNoun="A reply"
+            label="Reply" sendLabel="Reply" filesNoun="A reply" mentionLabel={thread.project ? 'Mention a member' : undefined}
           />
         </section>
       </div>

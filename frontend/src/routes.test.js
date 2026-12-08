@@ -108,6 +108,8 @@ test('projects have a list, a page each, and an invitation link read as written'
   const BOARD = 'ad000000-0000-4000-8000-000000000001';
   assert.deepEqual(parseRoute(`/project/${UUID}/board/${BOARD}`), { page: 'project', uuid: UUID, board: BOARD });
   assert.deepEqual(parseRoute(`/project/${UUID.toUpperCase()}/board/${BOARD}/`), { page: 'project', uuid: UUID, board: BOARD });
+  // A thread of a project's lounge is read in the project's frame too.
+  assert.deepEqual(parseRoute(`/project/${UUID}/thread/${BOARD}`), { page: 'project', uuid: UUID, thread: BOARD });
   assert.deepEqual(parseRoute('/projects/join/Ab3dE5gH9k'), { page: 'invitation', code: 'Ab3dE5gH9k' });
   assert.equal(parseRoute('/projects/join/short').page, 'unknown');
   const NAME = 'ab'.repeat(16);

@@ -22,6 +22,7 @@ import { notice } from "./friends";
 import * as validate from "../validate";
 import { boardOut, userPublic } from "./boards";
 import { pinsOf } from "./digs";
+import { threadRows } from "./threads";
 import { writeSynced } from "../sync/write";
 
 export interface Project extends Row {
@@ -156,7 +157,8 @@ export async function keeping(env: Env, project: Project, user: User): Promise<M
 const NEW_CARD = "bi.created_at > ? AND bi.added_by != <me> AND bi.deleted_at IS NULL AND NOT bi.staged";
 
 // The papers, cards and digs other members added since this member last
-// looked.
+// looked, and the threads in the project's lounge another member started
+// or replied in since.
 async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
   const rows = await all<{ project_uuid: string; n: number }>(env.DB,
     `SELECT m.project_uuid, count(pp.uuid) AS n FROM project_members m
@@ -178,7 +180,14 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      JOIN board_items bi ON bi.board_uuid = b.uuid AND bi.created_at > coalesce(r.seen_at, m.seen_at)
        AND bi.added_by != m.user_uuid AND bi.deleted_at IS NULL AND NOT bi.staged
      WHERE m.user_uuid = ? GROUP BY m.project_uuid
-     `, user.uuid, user.uuid, user.uuid);
+     UNION ALL
+     SELECT m.project_uuid, count(DISTINCT t.uuid) AS n FROM project_members m
+     JOIN threads t ON t.project_uuid = m.project_uuid
+     LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'thread' AND r.item_uuid = t.uuid
+     WHERE m.user_uuid = ? AND ((t.created_at > coalesce(r.seen_at, m.seen_at) AND t.user_uuid != m.user_uuid)
+       OR EXISTS (SELECT 1 FROM thread_replies tr WHERE tr.thread_uuid = t.uuid AND tr.created_at > coalesce(r.seen_at, m.seen_at) AND tr.user_uuid != m.user_uuid))
+     GROUP BY m.project_uuid
+     `, user.uuid, user.uuid, user.uuid, user.uuid);
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(r.project_uuid, (counts.get(r.project_uuid) ?? 0) + r.n);
   return counts;
@@ -313,10 +322,13 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     digsStatement(env, project.uuid, me, member),
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
-  const [copies, digs] = await Promise.all([
+  const [copies, digs, threads] = await Promise.all([
     membersCopies(env.DB, digests, members.map((m) => m.user_uuid)),
     digsFrom(env, digRows, me),
+    // The project's lounge: every thread started in it, newest talk first.
+    threadRows(env, me, "", member.seen_at, project.uuid, member.uuid),
   ]);
+  threads.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
   const mine = new Set(held.map((c) => c.paper_sha256 as string));
   const latest = new Map(latestCards.map((c) => [c.board_uuid as string, {
     text: cardLine(c), kind: c.kind, added_at: c.created_at,
@@ -341,6 +353,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
       latest_card: latest.get(b.uuid as string) ?? null,
     })),
     digs,
+    threads,
     papers: await Promise.all(entries.map(async (e) => ({
       sha256: e.paper_sha256, title: e.title, authors: e.authors, journal: e.journal, year: e.year, doi: e.doi,
       file_path: e.file_path, file_url: paperFileUrl(e.file_path as string),
@@ -649,7 +662,7 @@ export function projectRoutes(router: Router) {
     const kind = String(data.kind ?? "");
     const item = String(data.item ?? "");
     const through = String(data.through ?? "");
-    if (!['paper', 'board', 'dig'].includes(kind) || !item || !through || Number.isNaN(Date.parse(through))) {
+    if (!['paper', 'board', 'dig', 'thread'].includes(kind) || !item || !through || Number.isNaN(Date.parse(through))) {
       refuse(422, "kind, item and through are required");
     }
     const belongs = kind === 'paper'
@@ -657,6 +670,9 @@ export function projectRoutes(router: Router) {
       : kind === 'board'
         ? await one(env.DB, `SELECT b.uuid, max(bi.created_at) AS latest FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
             LEFT JOIN board_items bi ON bi.board_uuid = b.uuid AND bi.deleted_at IS NULL AND NOT bi.staged WHERE pb.project_uuid = ? AND b.uuid = ?`, project.uuid, item)
+        : kind === 'thread'
+          ? await one(env.DB, `SELECT t.uuid, max(t.created_at, coalesce((SELECT max(tr.created_at) FROM thread_replies tr WHERE tr.thread_uuid = t.uuid), t.created_at)) AS latest
+            FROM threads t WHERE t.project_uuid = ? AND t.uuid = ?`, project.uuid, item)
         : await one(env.DB, `SELECT d.uuid, max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS latest
             FROM digs d WHERE ${inProject(projectLiteral(project.uuid))} AND d.uuid = ?`, item);
     if (!belongs || (kind !== 'paper' && !belongs.uuid)) refuse(404, "Project item not found");

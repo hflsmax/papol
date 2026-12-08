@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loungeRows, withStarted } from './projectLounge.js';
+
+const dana = { uuid: 'u-dana', display_name: 'Dana Okafor' };
+const ana = { uuid: 'u-ana', display_name: 'Ana Reyes' };
+const ben = { uuid: 'u-ben', display_name: 'Ben Hall' };
+const day = (n) => `2026-12-0${n}T10:00:00.000Z`;
+
+const project = {
+  uuid: 'p', created_at: day(1),
+  members: [{ user: dana, joined_at: day(1) }, { user: ana, joined_at: day(2) }],
+  papers: [
+    { sha256: 'a'.repeat(64), title: 'Error dynamics', authors: '[]', journal: null, year: 2024, added_by: dana, added_at: day(2), is_new: false },
+    { sha256: 'b'.repeat(64), title: 'Wavefront control', authors: '[]', journal: null, year: 2025, added_by: ana, added_at: day(3), is_new: true },
+  ],
+  digs: [
+    {
+      uuid: 'd1', owner: ana, created_at: day(4), excerpt: 'The loop delay is half ours.', is_new: true, post_count: 1,
+      subject: { kind: 'annotation', paper_sha256: 'a'.repeat(64), page: 4 },
+      last_post: { user: ben, excerpt: 'Agreed.', created_at: day(5) },
+    },
+    { uuid: 'd2', owner: dana, created_at: day(3), excerpt: 'On a card.', is_new: false, post_count: 0, subject: { kind: 'card', board_uuid: 'b1' }, last_post: { user: dana, excerpt: 'On a card.', created_at: day(3) } },
+  ],
+  boards: [
+    { uuid: 'b1', name: 'Plan', description: null, item_count: 3, owner: dana, created_at: day(2), is_new: false, latest_card: { added_by: ana, added_at: day(6) } },
+    { uuid: 'b2', name: 'Empty', description: null, item_count: 0, owner: dana, created_at: day(1), is_new: false, latest_card: null },
+  ],
+  threads: [
+    { kind: 'thread', key: 'thread:t1', at: day(7), is_new: true, news_through: day(7), thread: { uuid: 't1', replies: [] }, paper: null, lines: [{ user: ana, did: 'started', at: day(7) }] },
+  ],
+};
+
+test("a project's lounge lists its threads, papers, boards and members, newest first", () => {
+  const rows = loungeRows(project);
+  assert.deepEqual(rows.map((row) => row.key), [
+    'thread:t1', 'board:b1', 'a'.repeat(64), 'b'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
+  ]);
+});
+
+test('a paper gathers who added it, who dug on it and who posted in that dig', () => {
+  const [paper] = loungeRows(project).filter((row) => row.key === 'a'.repeat(64));
+  assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did, line.at]), [
+    ['u-ben', 'posted', day(5)], ['u-ana', 'dug', day(4)], ['u-dana', 'added', day(2)],
+  ]);
+  assert.equal(paper.at, day(5));
+  // The dig is news, so its paper's row is.
+  assert.equal(paper.is_new, true);
+  assert.deepEqual(paper.lines[1].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
+  assert.equal(paper.lines[0].dig.owner, ana);
+});
+
+test('a board says who made it and who last added a card; members who started or joined', () => {
+  const rows = loungeRows(project);
+  const plan = rows.find((row) => row.key === 'board:b1');
+  assert.deepEqual(plan.lines.map((line) => [line.user.uuid, line.said]), [['u-ana', 'Added a card'], ['u-dana', 'Made the board']]);
+  assert.deepEqual(rows.find((row) => row.key === 'board:b2').lines.map((line) => line.said), ['Made the board']);
+  assert.equal(rows.find((row) => row.key === 'member:u-dana').did, 'started');
+  assert.equal(rows.find((row) => row.key === 'member:u-ana').did, 'joined');
+});
+
+test('a project with nothing in it yet has only who started it', () => {
+  assert.deepEqual(loungeRows({ created_at: day(1), members: [{ user: dana, joined_at: day(1) }] }).map((row) => row.key), ['member:u-dana']);
+});
+
+test('a thread just started leads the lounge, once', () => {
+  const thread = { uuid: 't2', user: dana, created_at: day(8), replies: [] };
+  const next = withStarted(withStarted(project, thread), thread);
+  assert.deepEqual(next.threads.map((row) => row.key), ['thread:t2', 'thread:t1']);
+  assert.equal(loungeRows(next)[0].key, 'thread:t2');
+  assert.equal(next.threads[0].is_new, false);
+});
