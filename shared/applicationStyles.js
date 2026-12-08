@@ -5897,6 +5897,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dot { flex: none; width: 8px; color: var(--line-strong); }
 .desk-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; }
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -8px; translate: 0 calc(4px - .5cap); } }
+/* A shelf's mark is a square, and a board wears its shelf's: round is
+   left to a project's colour and to the gold dot of news. */
+.desk-dot.is-shelf::before { border-radius: 2px; }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .desk-project {
