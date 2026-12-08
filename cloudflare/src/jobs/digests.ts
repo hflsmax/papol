@@ -39,6 +39,20 @@ export const DAILY_CRON = "0 14 * * *";
 // (6 PM in New York, 7 PM in summer), before Monday begins in Europe.
 export const WEEKLY_CRON = "0 23 * * SUN";
 
+// When the day's run (the week's, with `weekly`) next comes after `from`:
+// the two crons above, as a date.
+export function nextRun(weekly: boolean, from: Date = new Date()): Date {
+  const next = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate(), weekly ? 23 : 14));
+  if (weekly) next.setUTCDate(next.getUTCDate() + (7 - next.getUTCDay()) % 7);
+  if (next <= from) next.setUTCDate(next.getUTCDate() + (weekly ? 7 : 1));
+  return next;
+}
+
+// Whether a held email (`h`) was seen in Papol since, and so is not sent:
+// its inbox line read or gone, or, with no line, the Lounge opened.
+export const HELD_SEEN = `CASE WHEN h.notification_uuid IS NOT NULL THEN NOT EXISTS (SELECT 1 FROM notifications n WHERE n.uuid = h.notification_uuid AND n.read = 0)
+              ELSE coalesce((SELECT u.room_seen_at FROM users u WHERE u.uuid = h.user_uuid) > h.created_at, 0) END`;
+
 // Users to a job.
 const CHUNK = 20;
 // Rows to a DELETE: under D1's limit on bound values.
@@ -80,8 +94,7 @@ export async function sendDigestsJob(env: Env, payload: Row): Promise<Row> {
   for (const user of users) {
     const all_ = await all<Held & { seen: number }>(env.DB,
       `SELECT h.uuid, h.kind, h.subject, h.body,
-         CASE WHEN h.notification_uuid IS NOT NULL THEN NOT EXISTS (SELECT 1 FROM notifications n WHERE n.uuid = h.notification_uuid AND n.read = 0)
-              ELSE coalesce((SELECT u.room_seen_at FROM users u WHERE u.uuid = h.user_uuid) > h.created_at, 0) END AS seen
+         ${HELD_SEEN} AS seen
        FROM email_held h WHERE h.user_uuid = ? ORDER BY h.created_at, h.uuid`, user.uuid);
     gone.push(...all_.filter((mail) => mail.seen).map((mail) => mail.uuid));
     const held = all_.filter((mail) => !mail.seen);

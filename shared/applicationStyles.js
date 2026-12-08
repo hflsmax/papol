@@ -617,6 +617,82 @@ ${inDark([
   background: var(--card);
 }
 
+/* Email waiting to be sent, on the admin page: a block for each time it
+   goes, and a row for each email under it. */
+.pending-group {
+  margin: 0 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.pending-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-sunken);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.pending-group-head strong { color: var(--ink); }
+.pending-count { margin-left: auto; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+.pending-list { list-style: none; margin: 0; padding: 0; }
+.pending-item { padding: var(--space-2) var(--space-3); }
+.pending-item + .pending-item { border-top: 1px solid var(--line); }
+
+.pending-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5em 8.5em;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pending-what { min-width: 0; }
+.pending-what .sent-email-subject { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pending-to {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+
+.pending-kind {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  justify-self: start;
+}
+
+.pending-aside {
+  text-align: right;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.pending-item .sent-email-detail { margin-bottom: var(--space-1); background: var(--paper-sunken); }
+
+@media (max-width: 640px) {
+  .pending-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .pending-aside { grid-column: 1 / -1; text-align: left; }
+}
+
 /* An HTML email is drawn on the white its sender assumed. */
 .sent-email-html {
   display: block;

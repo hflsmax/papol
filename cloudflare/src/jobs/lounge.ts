@@ -224,35 +224,46 @@ export async function queueLoungeNews(env: Env, weekly: boolean): Promise<string
   return first.uuid;
 }
 
+// A chunk of the users written to `often`, in uuid order after `after`,
+// and the email each would be sent at `at`: none for one with nothing new.
+// What the job sends, and what the admin page shows as yet to be sent
+// (routes/admin.ts).
+export async function loungeMails(env: Env, oftens: Frequency[], after: string, at: string) {
+  const often = frequencySql("lounge_activity");
+  const users = await all<User & { often: Frequency; talk: Frequency }>(env.DB,
+    `SELECT users.*, ${often} AS often, ${frequencySql("thread_activity")} AS talk FROM users
+     WHERE deleted_at IS NULL AND ${often} IN (${oftens.map(() => "?").join(",")}) AND uuid > ?
+       AND EXISTS (SELECT 1 FROM friendships f WHERE f.state = 'friends' AND (f.asker_uuid = users.uuid OR f.asked_uuid = users.uuid))
+     ORDER BY uuid LIMIT ?`, ...oftens, after, CHUNK);
+  const site = (await siteUrl(env)).replace(/\/$/, "");
+
+  const mails: { user: User & { often: Frequency }; since: string; mail: Mail }[] = [];
+  for (const user of users) {
+    const since = newsSince(user, user.often, Date.parse(at));
+    const items = itemsOf((await latest(env, user, since)).rows, user.uuid, since,
+      { thread_activity: SOON.includes(user.talk) });
+    if (items.length) mails.push({ user, since, mail: loungeMail(user, items, site, user.often) });
+  }
+  // The uuid to ask after for the next chunk, if there may be one.
+  return { users, mails, next: users.length === CHUNK ? users[users.length - 1].uuid : null };
+}
+
 export async function loungeNewsJob(env: Env, payload: Row): Promise<Row> {
   // Nothing is recorded as said that could not be sent.
   if (!mailConfigured(env)) return { sent: false, skipped: "Email not configured" };
   const after = String(payload.after ?? "");
   const weekly = Boolean(payload.weekly);
-  const often = frequencySql("lounge_activity");
-  const users = await all<User & { often: Frequency; talk: Frequency }>(env.DB,
-    `SELECT users.*, ${often} AS often, ${frequencySql("thread_activity")} AS talk FROM users
-     WHERE deleted_at IS NULL AND ${often} = ? AND uuid > ?
-       AND EXISTS (SELECT 1 FROM friendships f WHERE f.state = 'friends' AND (f.asker_uuid = users.uuid OR f.asked_uuid = users.uuid))
-     ORDER BY uuid LIMIT ?`, weekly ? "weekly" : "daily", after, CHUNK);
-  const site = (await siteUrl(env)).replace(/\/$/, "");
-
-  const mails: Mail[] = [];
   const at = now();
-  for (const user of users) {
-    const since = newsSince(user, user.often, Date.parse(at));
-    const items = itemsOf((await latest(env, user, since)).rows, user.uuid, since,
-      { thread_activity: SOON.includes(user.talk) });
-    if (items.length) mails.push(loungeMail(user, items, site, user.often));
-  }
+  const { users, mails: made, next: more } = await loungeMails(env, [weekly ? "weekly" : "daily"], after, at);
+  const mails = made.map((one) => one.mail);
   if (mails.length) await sendEmails(env, mails);
   // Everyone looked at starts from here next time, written to or not.
   if (users.length) {
     await statement(env.DB, `UPDATE users SET lounge_mailed_at = ? WHERE uuid IN (${users.map(() => "?").join(",")})`, at, ...users.map((user) => user.uuid)).run();
   }
 
-  if (users.length === CHUNK) {
-    const next = enqueue(env.DB, LOUNGE_NEWS, { weekly, after: users[users.length - 1].uuid });
+  if (more) {
+    const next = enqueue(env.DB, LOUNGE_NEWS, { weekly, after: more });
     await next.statement.run();
     await wake(env, [next.uuid]);
   }

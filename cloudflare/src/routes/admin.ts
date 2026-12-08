@@ -4,7 +4,10 @@
 
 import limits from "../../../config/app_limits.json";
 import { all, one, type Row } from "../db";
+import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
+import { HELD_SEEN, nextRun } from "../jobs/digests";
+import { loungeMails } from "../jobs/lounge";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
 import { queueAnnouncement } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -84,6 +87,71 @@ export function groupSends(emails: SentEmail[]): Send[] {
     }
   }
   return sends;
+}
+
+// The email Papol has yet to send: what is held for the day's or the
+// week's email (jobs/digests.ts), each with the run it goes with. A held
+// email goes with the run its user's choice names, asked now as the job
+// will ask it then. One that will not go is left out: its user has since
+// seen it in Papol, or chose never to be sent it, and the next run only
+// lets it go. An email sent as it happens is not here either: it is in
+// the queue for seconds. The Lounge's email is not held: it is made when
+// it is sent, and is listed by pendingLoungeEmails below.
+export interface PendingEmail {
+  id: string;
+  to: string;
+  name: string | null;
+  // The kind of email (src/emails.ts).
+  kind: string;
+  subject: string;
+  body: string;
+  // When it was held, or, of the Lounge's, when its news is counted from.
+  since: string;
+  // The run it waits for.
+  state: "daily" | "weekly";
+  // When that run is.
+  at: string;
+}
+
+export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[] }> {
+  const iso = (at: unknown) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(String(at)) ? String(at) : `${String(at).replace(" ", "T")}Z`).toISOString();
+  const held = await all<Row>(db, `SELECT h.uuid, h.kind, h.subject, h.body, h.created_at, u.email, u.display_name, ${HELD_SEEN} AS seen,
+      (SELECT p.frequency FROM email_preferences p WHERE p.user_uuid = h.user_uuid AND p.kind = h.kind) AS chosen
+    FROM email_held h JOIN users u ON u.uuid = h.user_uuid AND u.deleted_at IS NULL ORDER BY h.created_at, h.uuid LIMIT ?`, limits.counts.admin_table_rows);
+  const daily = nextRun(false, from), weekly = nextRun(true, from);
+  const emails: PendingEmail[] = [];
+  for (const mail of held) {
+    const kind = String(mail.kind);
+    const often = isChosenKind(kind) ? frequencyOf(mail.chosen ? { [kind]: String(mail.chosen) } : {}, kind) : "never";
+    if (mail.seen || often === "never") continue;
+    // What its user now wants as it happens goes with whichever run is next.
+    const state = often === "now" ? (daily < weekly ? "daily" : "weekly") : often;
+    emails.push({
+      id: String(mail.uuid), to: String(mail.email), name: mail.display_name ? String(mail.display_name) : null, kind,
+      subject: String(mail.subject), body: String(mail.body), since: iso(mail.created_at), state,
+      at: (state === "daily" ? daily : weekly).toISOString(),
+    });
+  }
+  emails.sort((a, b) => a.at.localeCompare(b.at) || a.since.localeCompare(b.since));
+  return { emails };
+}
+
+// The Lounge's email (jobs/lounge.ts) as it would be were its run now: to
+// each user who chose it daily or weekly and has something new, what the
+// job would send them. It is made as the job makes it, a chunk of users
+// to a request as there is a chunk to a job, so the page asks again from
+// `next` until there is none. Until the run, more may gather in one, and
+// one whose user opens the Lounge first is not sent.
+export async function pendingLoungeEmails(env: Env, after: string, from = new Date()): Promise<{ emails: PendingEmail[]; next: string | null }> {
+  const { mails, next } = await loungeMails(env, ["daily", "weekly"], after, from.toISOString());
+  return {
+    next,
+    emails: mails.map(({ user, since, mail }) => ({
+      id: `lounge:${user.uuid}`, to: user.email, name: user.display_name, kind: "lounge_activity",
+      subject: mail.subject, body: mail.body, since,
+      state: user.often === "weekly" ? "weekly" as const : "daily" as const, at: nextRun(user.often === "weekly", from).toISOString(),
+    })),
+  };
 }
 
 // Who has been using Papol lately, and who has just come: the open
@@ -218,6 +286,20 @@ export function adminRoutes(router: Router) {
     await requireAdmin(request, env);
     if (!mailConfigured(env)) return json({ configured: false, from: null, sends: [] });
     return json({ configured: true, from: env.EMAIL_FROM, sends: groupSends(await sentEmails(env)) });
+  });
+
+  // What is yet to be sent. Asked of the database alone, so it answers
+  // with no email API configured too. Declared before the route below,
+  // which would take "pending" for an email's id.
+  router.on("GET", "/api/admin/emails/pending", async ({ request, env }) => {
+    await requireAdmin(request, env);
+    return json(await pendingEmails(env.DB));
+  });
+
+  // The Lounge's emails as they stand, a chunk of users at a time.
+  router.on("GET", "/api/admin/emails/pending/lounge", async ({ request, env, url }) => {
+    await requireAdmin(request, env);
+    return json(await pendingLoungeEmails(env, url.searchParams.get("after") ?? ""));
   });
 
   // What one email said.

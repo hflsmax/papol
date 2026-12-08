@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import { FEATURE_STATES, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
@@ -14,6 +14,8 @@ import {
   adminListMessageRecipients,
   adminSendAnnouncement,
   adminListEmails,
+  adminListPendingEmails,
+  adminListPendingLoungeEmails,
   adminGetEmail,
   adminListUsers,
   adminGetUsage,
@@ -237,8 +239,111 @@ function SentEmailBody({ id }) {
   return <p className="no-papers">Resend kept no body for this email.</p>;
 }
 
-// Announcements to write, and every email Papol has sent, as Resend
-// recorded it.
+// A kind of email (cloudflare/src/emails.ts), as the list names it.
+const EMAIL_KINDS = {
+  friend_request: 'Friend request',
+  project_invitation: 'Project invitation',
+  thread_activity: 'Thread activity',
+  lounge_activity: 'Lounge activity',
+  feedback_report: 'Feedback report',
+};
+
+const sendTime = (at) => new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// How long ago, in the largest unit that fits.
+function waited(at) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+  return `${Math.round(minutes / 1440)} d`;
+}
+
+// The emails yet to be sent, gathered under the run they go with, the
+// soonest run first.
+function pendingGroups(emails) {
+  const groups = new Map();
+  for (const email of emails) {
+    const key = `${email.at}:${email.state}`;
+    if (!groups.has(key)) groups.set(key, { key, title: sendTime(email.at), note: email.state === 'weekly' ? 'the week’s email' : 'the day’s email', emails: [] });
+    groups.get(key).emails.push(email);
+  }
+  const last = (email) => Number(email.kind === 'lounge_activity');
+  return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key))
+    .map((group) => ({ ...group, emails: group.emails.sort((a, b) => last(a) - last(b) || a.since.localeCompare(b.since)) }));
+}
+
+// What stands at the end of a waiting email's row.
+function pendingAside(email) {
+  if (email.kind === 'lounge_activity') return 'As it stands now';
+  return waited(email.since) === 'just now' ? 'Just now' : `Waiting ${waited(email.since)}`;
+}
+
+// The email that will go out: what is held for a user's daily or weekly
+// email, and the Lounge's daily and weekly emails as they stand now
+// (`lounge`, which comes a chunk of users at a time).
+function PendingEmails({ pending, lounge, error, onRefresh }) {
+  const [open, setOpen] = useState(null);
+  const emails = pending ? [...pending.emails, ...lounge.emails] : [];
+  const total = emails.length;
+  return (
+    <>
+      <h6 className="kicker">
+        Going out{total ? ` (${total})` : ''}{' '}
+        <button className="link-button" onClick={onRefresh}>Refresh</button>
+      </h6>
+      {error && <div className="error" role="alert">{error}</div>}
+      {!pending && !error && <div className="loading"><Working label="Loading waiting email…" /></div>}
+      {pending && emails.length === 0 && lounge.done && <p className="no-papers">Nothing is waiting to go out.</p>}
+      {pendingGroups(emails).map((group) => (
+        <section key={group.key} className="pending-group" aria-label={`${group.title}, ${group.note}`}>
+          <p className="pending-group-head">
+            <strong>{group.title}</strong>
+            <span>{group.note}</span>
+            <span className="pending-count">{plural(group.emails.length, 'email')}</span>
+          </p>
+          <ul className="pending-list">
+            {group.emails.map((email) => {
+              const expanded = open === email.id;
+              return (
+                <li key={email.id} className="pending-item">
+                  <div className="pending-row">
+                    <div className="pending-what">
+                      <button
+                        className="link-button sent-email-subject"
+                        aria-expanded={expanded}
+                        onClick={() => setOpen(expanded ? null : email.id)}
+                      >
+                        {email.subject}
+                      </button>
+                      <p className="pending-to">
+                        {email.name ? <>{email.name} · </> : null}<span title={email.to}>{email.to}</span>
+                      </p>
+                    </div>
+                    <span className="pending-kind">{EMAIL_KINDS[email.kind] || email.kind || 'Email'}</span>
+                    <span className="pending-aside" title={`${email.kind === 'lounge_activity' ? 'With what is new since' : 'Waiting since'} ${new Date(email.since).toLocaleString()}`}>
+                      {pendingAside(email)}
+                    </span>
+                  </div>
+                  {expanded && (
+                    <div className="sent-email-detail">
+                      <p className="feedback-content sent-email-text">{email.body}</p>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {pending && !lounge.done && !lounge.error && <div className="loading"><Working label="Making the Lounge’s emails…" /></div>}
+      {lounge.error && <div className="error" role="alert">{lounge.error}</div>}
+    </>
+  );
+}
+
+// Announcements to write, what waits to be sent, and every email Papol
+// has sent, as Resend recorded it.
 function EmailPanel() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -252,6 +357,10 @@ function EmailPanel() {
   const [notice, setNotice] = useState(null);
   const [record, setRecord] = useState(null);
   const [recordError, setRecordError] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [pendingError, setPendingError] = useState(null);
+  const [lounge, setLounge] = useState({ emails: [], done: false, error: null });
+  const loungeAsking = useRef(0);
   const [open, setOpen] = useState(null);
   const { recipients, loading: loadingRecipients } = useRecipients(setError);
 
@@ -259,8 +368,27 @@ function EmailPanel() {
     setRecordError(null);
     adminListEmails().then(setRecord).catch((failure) => setRecordError(failure.message));
   };
+  const loadPending = () => {
+    setPendingError(null);
+    adminListPendingEmails().then(setPending).catch((failure) => setPendingError(failure.message));
+    // The Lounge's emails are made on asking, a chunk of users at a time;
+    // a later asking takes over from one still under way.
+    const asking = (loungeAsking.current += 1);
+    const gathered = [];
+    const chunk = (after) => adminListPendingLoungeEmails(after).then((answer) => {
+      if (asking !== loungeAsking.current) return null;
+      gathered.push(...answer.emails);
+      if (answer.next) return chunk(answer.next);
+      setLounge({ emails: gathered, done: true, error: null });
+      return null;
+    });
+    chunk('').catch((failure) => {
+      if (asking === loungeAsking.current) setLounge({ emails: gathered, done: true, error: failure.message });
+    });
+  };
 
   useEffect(loadRecord, []);
+  useEffect(loadPending, []);
 
   const send = async (test) => {
     if (!subject.trim() || !body.trim()) return;
@@ -379,6 +507,8 @@ function EmailPanel() {
           </button>
         </div>
       </form>
+
+      <PendingEmails pending={pending} lounge={lounge} error={pendingError} onRefresh={loadPending} />
 
       <h6 className="kicker">
         Sent{' '}
