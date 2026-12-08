@@ -1507,7 +1507,7 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
    a dark pick (the navy most shelves start with) would sink into the
    ground, so every mark of a shelf's colour is lifted. */
 ${inDark([[
-  '.desk-dot, .paper-browser-dot, .shelf-current, .shelf-palette button > span, .shelf-filter-spine, .desktop-sidebar-swatch, .desktop-row-swatch, .desk-table td.desk-col-title::before',
+  '.desk-dot, .paper-browser-dot, .shelf-current, .shelf-palette button > span, .shelf-filter-spine, .desktop-sidebar-swatch, .desktop-row-swatch, .desk-table td.desk-col-title::before, .bar-marks',
   'filter: brightness(1.55) saturate(0.9);',
 ]])}
 .shelf-color-control { display: grid; place-items: center; }
@@ -6014,6 +6014,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
 .desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
+/* A project's mark is a bar as a shelf's is, hollow: an edge of its
+   colour around a wash of it, so the two are told apart by more than
+   their place in the rail; a paper's bar lays a project's length the
+   same way (.bar-mark). */
+.desk-dot.is-project::before { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px currentColor; }
 /* The boards of a project listed in the nook: under the project's name,
    which wears its colour and leads to it, each set in by the width of a
    mark and its gap, so they read as the project's and not the member's.
@@ -6104,15 +6109,42 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    pointer it thickens and the hand opens, and the row goes with it to a
    shelf or a project in the rail, which lights while the paper is over it
    (paperDrag.js). The handle is wider than the bar, so it is easy to take. */
+/* The bar of a paper in the nook is drawn by its marks (BarMarks in
+   NookDesk.jsx): a shelf's colour in one whole length, then each
+   project's hollow, a hair of the row between them. It is
+   3px wide at rest, 5px under the pointer and 7px when picked;  The cell's own bar stands only where there are no
+   marks (Passing). */
+.desk-table td.desk-col-title:has(.bar-marks)::before { content: none; }
+.bar-marks { --bar-w: 3px; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: var(--bar-w); display: flex; flex-direction: column; gap: 2px; pointer-events: none; transition: width .12s ease, left .12s ease; }
+.bar-mark { flex: 1 1 0; min-height: 0; border-radius: 2px; background: currentColor; color: var(--line-strong); }
+/* A project's length is a bar as a shelf's is, hollow: a thin edge of
+   its colour around a wash of the same colour. */
+.bar-mark.is-project { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px currentColor; }
+.desk-table td.desk-col-title:has(.desk-grip:hover) .bar-marks, .desk-table tr.is-carried .bar-marks { --bar-w: 5px; left: calc(var(--space-2) - 1px); }
+.desk-table tr.is-picked .bar-marks, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover) .bar-marks { --bar-w: 7px; left: calc(var(--space-2) - 2px); }
+@media (prefers-reduced-motion: reduce) { .bar-marks { transition: none; } }
 .desk-grip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); cursor: grab; -webkit-user-drag: element; }
 .desk-grip:active { cursor: grabbing; }
-.desk-table td.desk-col-title::before { transition: width .12s ease, left .12s ease; }
-.desk-table td.desk-col-title:has(.desk-grip:hover)::before, .desk-table tr.is-carried td.desk-col-title::before { left: calc(var(--space-2) - 1px); width: 5px; }
 .desk-table tr.is-carried { opacity: .5; }
+/* A paper picked by its bar (paperSelection.js): its bar is thicker
+   than under the pointer and stays so, and its row is tinted gold,
+   a hue no row wears for how lately it was read. Several taken at once go under the pointer as a count. */
+.desk-table tbody tr.is-picked td, .desk-table tbody tr.is-picked:hover td { background: color-mix(in srgb, var(--read-ground, var(--card)) 76%, var(--gold)); }
+/* The same bar on the jacket of a paper the member keeps, before its
+   title on the bar over the page and flush with the left edge of the
+   card under it: taken there, the paper goes to a shelf or a project as
+   its row does, under the pointer as its title. Where there is no
+   pointer to take it by, it is the bar alone. */
+#way-slot > .paper-way-head:has(.jacket-grip) { position: relative; padding-left: var(--space-3); }
+.jacket-grip { position: absolute; left: 0; top: 0; bottom: 0; width: var(--space-3); cursor: grab; -webkit-user-drag: element; }
+.jacket-grip:active { cursor: grabbing; }
+.jacket-grip .bar-marks { --bar-w: 4px; left: 0; top: 3px; bottom: 3px; }
+.jacket-grip:hover .bar-marks { --bar-w: 7px; }
+@media (hover: none) { .jacket-grip { pointer-events: none; } }
+.desk-carry-count { position: fixed; max-width: 320px; overflow: hidden; text-overflow: ellipsis; top: -100px; left: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius); background: var(--accent); color: var(--ink-inverse); font: 600 var(--fs-sm) var(--font-ui); white-space: nowrap; }
 .desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
 .desk-row.is-drop .desk-count, .desk-row.is-drop .desk-lock { color: inherit; stroke: currentColor; }
-@media (hover: none) { .desk-grip { display: none; } }
-@media (prefers-reduced-motion: reduce) { .desk-table td.desk-col-title::before { transition: none; } }
+@media (hover: none) { .desk-grip { pointer-events: none; } }
 /* A paper's pin, at the end of its title cell: there for a pinned paper,
    and for any row under the pointer or holding focus. Where nothing
    hovers, it is always there, faint. */

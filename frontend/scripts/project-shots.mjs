@@ -40,6 +40,9 @@ const DRAFTS = 'ab000000-0000-4000-8000-000000000002';
 // A paper's row taken at `from` and held over `to` in the rail, and let go
 // there unless it is only held.
 const CARRY = (from, to, drop = true) => `const data = new DataTransfer(); const send = (at, type) => document.querySelector(at).dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data, clientX: 0, clientY: 0 })); send('${from}', 'dragstart'); send('${to}', 'dragenter'); send('${to}', 'dragover'); ${drop ? `send('${to}', 'drop'); send('${from}', 'dragend');` : ''} return true;`;
+// The bars of these rows of the nook pressed, each after the first with
+// the key that adds to what is picked.
+const PICK = (rows) => `for (const [i, row] of ${JSON.stringify(rows)}.entries()) { document.querySelector('.desk-table tbody tr:nth-child(' + row + ') .desk-grip').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: i > 0, ctrlKey: i > 0 })); await new Promise((done) => setTimeout(done, 50)); }`;
 // The Mac chrome as the built app paints it, and the Lounge's sidebar
 // without its tint.
 const PROD_CHROME = "document.documentElement.style.setProperty('--chrome', '#eaedf1');";
@@ -253,6 +256,16 @@ const SHOTS = {
   // already holds it. The same in the Mac
   // app, where the whole row is the handle.
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
+  // Papers picked by their bars (the second with the key that adds), and
+  // the three of them dropped on a shelf together.
+  'nook-picked': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: `return (async () => { ${PICK([2, 3, 5])} return true; })();`, settled: "document.querySelectorAll('.desk-table tr.is-picked').length === 3", size: wide },
+  'nook-placed-picked': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: `return (async () => { ${PICK([2, 3, 5])} await new Promise((done) => setTimeout(done, 200)); ${CARRY('.desk-table tbody tr:nth-child(3) .desk-grip', `.desk-row[href$="${DRAFTS}"]`)} })();`, settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
+  // A paper's jacket in the nook: at rest, its handle under the pointer,
+  // and the paper taken by it and dropped on a shelf.
+  'nook-jacket': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, size: wide },
+  'nook-jacket-grip': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, pointer: [['move', '.jacket-grip']], size: wide },
+  'nook-jacket-carry': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`, false)}`, settled: "document.querySelector('.desk-row.is-drop')", size: wide },
+  'nook-jacket-placed': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`)}`, settled: "document.querySelector('.desk-file-drop-notice.is-done') && document.querySelector('.paper-shelf-picker')?.textContent.includes('Drafts')", size: wide },
   'nook-carry-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`, false), settled: "document.querySelector('.desk-row.is-drop')", size: wide },
   'nook-carry-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project', false), settled: "document.querySelector('.desk-project.is-drop')", size: wide },
   'nook-placed-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },

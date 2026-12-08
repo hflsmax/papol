@@ -75,6 +75,9 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 export default function PaperJacket({
   paperSha256, currentUser, onBack, backHref, onSelectPaper, onChanged, onRead,
   onDeleted, hideBack = false, backLabel = 'Back', onReportableError,
+  // In the member's own nook: the bar the paper is carried by, beside its
+  // title, and the shelf the nook has it on (NookDesk.jsx).
+  handle = null, filed = null,
 }) {
   // Under the bar the paper's title, authors and venue stand on it.
   const inBar = useContext(WayShown);
@@ -237,6 +240,12 @@ export default function PaperJacket({
       setIsLoading(false);
     }
   };
+
+  // Carried by its handle to another shelf, the paper is read again, so
+  // the shelf shown here is the one it is on.
+  useEffect(() => {
+    if (filed && paper?.copy_uuid && paper.shelf_uuid !== filed) loadPaper();
+  }, [filed]);
 
   // The paper is its PDF, and the content hash is what names that PDF in
   // a viewer URL.
@@ -1045,6 +1054,7 @@ export default function PaperJacket({
                   member's own about it. */}
               <InWay>
                 <div className="paper-way-head">
+                  {handle}
                   <h2><PaperTitle title={paper.title} /></h2>
                   <div className="paper-way-facts">
                     {authors.length > 0 && <p className="authors">{authors.join(', ')}</p>}
