@@ -56,6 +56,10 @@ export function adminListEmails() {
   return request('/admin/emails');
 }
 
+export function adminListPendingEmails() {
+  return request('/admin/emails/pending');
+}
+
 export function adminGetEmail(id) {
   return request(`/admin/emails/${encodeURIComponent(id)}`);
 }

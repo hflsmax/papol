@@ -1,7 +1,9 @@
 // The admin pages: reports, email, tables, and raw SQL, asked of the Worker.
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
-import { groupSends } from "../src/routes/admin";
+import { nextRun } from "../src/jobs/digests";
+import { groupSends, pendingEmails } from "../src/routes/admin";
 import { call, count, exec, ok, paperWithCopy, register, row, rows, uuid, type Account } from "./helpers";
 
 async function admin(): Promise<Account> {
@@ -14,7 +16,7 @@ describe("the admin pages", () => {
   it("are for admins only", async () => {
     const user = await register();
     for (const [method, path] of [["GET", "/api/admin/feedback"], ["GET", "/api/admin/tables"], ["GET", "/api/admin/tables/users"], ["POST", "/api/admin/sql"],
-      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/usage"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"]]) {
+      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/usage"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/pending"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"]]) {
       expect((await call(method, path, { headers: user.headers, ...(method === "POST" ? { json: {} } : {}) })).status, `${method} ${path}`).toBe(403);
     }
     expect((await call("GET", "/api/admin/tables")).status).toBe(401);
@@ -95,6 +97,50 @@ describe("the admin pages", () => {
     const boss = await admin();
     expect(await ok("GET", "/api/admin/emails", { headers: boss.headers })).toEqual({ configured: false, from: null, sends: [] });
     expect((await call("GET", "/api/admin/emails/some-id", { headers: boss.headers })).status).toBe(404);
+  });
+
+  it("list the email yet to be sent, soonest first: what is queued, what is held for the day's or the week's, and last what will not be sent", async () => {
+    const boss = await admin();
+    const daily = await register("daily@example.test", "Daily"), weekly = await register("weekly@example.test", "Weekly"),
+      never = await register("never@example.test", "Never"), grace = await register("grace@example.test", "Grace"), seen = await register("seen@example.test", "Seen"), ada = await register("ada@example.test", "Ada");
+    const choose = (account: Account, emails: object) => ok("PUT", "/api/auth/profile", { headers: account.headers, json: { emails } });
+    await choose(daily, { friend_request: "daily" });
+    await choose(weekly, { friend_request: "weekly" });
+    await choose(never, { friend_request: "daily" });
+    await choose(seen, { friend_request: "daily" });
+    for (const asked of [daily, weekly, never, seen]) await ok("POST", `/api/friends/${asked.uuid}`, { headers: ada.headers });
+    // Never has since chosen never; Seen read the request in their inbox.
+    await choose(never, { friend_request: "never" });
+    await exec("UPDATE notifications SET read = 1 WHERE user_uuid = ?", seen.uuid);
+    // Grace is sent a friend request as it happens, and an announcement to two waits in the queue.
+    await ok("POST", `/api/friends/${grace.uuid}`, { headers: ada.headers });
+    await ok("POST", "/api/admin/announcements", { headers: boss.headers, json: { subject: "News", body: "Hello", user_uuids: [daily.uuid, weekly.uuid] } });
+
+    // A Tuesday morning: the day's run is that afternoon, the week's on Sunday evening.
+    const tuesday = new Date(Date.UTC(2026, 10, 24, 9));
+    expect(nextRun(false, tuesday).toISOString()).toBe("2026-11-24T14:00:00.000Z");
+    expect(nextRun(true, tuesday).toISOString()).toBe("2026-11-29T23:00:00.000Z");
+    expect(nextRun(false, new Date(Date.UTC(2026, 10, 24, 14))).toISOString()).toBe("2026-11-25T14:00:00.000Z");
+    expect(nextRun(true, new Date(Date.UTC(2026, 10, 29, 23))).toISOString()).toBe("2026-12-06T23:00:00.000Z");
+    expect(nextRun(true, new Date(Date.UTC(2026, 10, 29, 22))).toISOString()).toBe("2026-11-29T23:00:00.000Z");
+
+    const { emails, total } = await pendingEmails(env.DB, tuesday);
+    expect(total).toBe(6);
+    expect(emails.map((e) => [e.to, e.kind, e.state, e.recipients])).toEqual([
+      ["grace@example.test", "friend_request", "queued", 1], ["", "announcement", "queued", 2],
+      ["daily@example.test", "friend_request", "daily", 1], ["weekly@example.test", "friend_request", "weekly", 1],
+      ["never@example.test", "friend_request", "never", 1], ["seen@example.test", "friend_request", "seen", 1],
+    ]);
+    expect(emails[0]).toMatchObject({ name: "Grace", subject: "Ada wants to be friends on Papol" });
+    expect(emails[1]).toMatchObject({ subject: "News", body: "Hello" });
+    expect(emails[2]).toMatchObject({ name: "Daily", subject: "Ada wants to be friends on Papol", at: "2026-11-24T14:00:00.000Z" });
+    expect(emails[2].body).toContain("Ada sent you a friend request on Papol.");
+    expect(emails[3].at).toBe("2026-11-29T23:00:00.000Z");
+
+    // With no email API configured, what waits is still listed.
+    const asked = await ok("GET", "/api/admin/emails/pending", { headers: boss.headers });
+    expect(asked.total).toBe(6);
+    expect(asked.emails).toHaveLength(6);
   });
 
   it("gather Resend's record into sends: an announcement's copies are one send", () => {

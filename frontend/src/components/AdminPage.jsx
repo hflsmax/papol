@@ -14,6 +14,7 @@ import {
   adminListMessageRecipients,
   adminSendAnnouncement,
   adminListEmails,
+  adminListPendingEmails,
   adminGetEmail,
   adminListUsers,
   adminGetUsage,
@@ -237,8 +238,81 @@ function SentEmailBody({ id }) {
   return <p className="no-papers">Resend kept no body for this email.</p>;
 }
 
-// Announcements to write, and every email Papol has sent, as Resend
-// recorded it.
+// A kind of email (cloudflare/src/emails.ts), as the list names it.
+const EMAIL_KINDS = {
+  friend_request: 'Friend request',
+  project_invitation: 'Project invitation',
+  thread_activity: 'Thread activity',
+  feedback_report: 'Feedback report',
+  password_reset: 'Password reset',
+  announcement: 'Announcement',
+};
+
+const sendTime = (at) => new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// When a waiting email goes, or why it will not.
+const pendingWhen = (email) => ({
+  sending: 'Sending now',
+  queued: 'Queued to send now',
+  daily: `Sends ${sendTime(email.at)}, with the day’s email`,
+  weekly: `Sends ${sendTime(email.at)}, with the week’s email`,
+  seen: 'Will not send: they saw it in Papol',
+  never: 'Will not send: they chose never',
+}[email.state]);
+
+// The email yet to be sent: what the queue is sending, and what is held
+// for a user's daily or weekly email.
+function PendingEmails({ pending, error, onRefresh }) {
+  const [open, setOpen] = useState(null);
+  const more = pending ? pending.total - pending.emails.length : 0;
+  return (
+    <>
+      <h6 className="kicker">
+        Waiting to be sent{pending?.total ? ` (${pending.total})` : ''}{' '}
+        <button className="link-button" onClick={onRefresh}>Refresh</button>
+      </h6>
+      {error && <div className="error" role="alert">{error}</div>}
+      {!pending && !error && <div className="loading"><Working label="Loading waiting email…" /></div>}
+      {pending && pending.emails.length === 0 && <p className="no-papers">Nothing is waiting.</p>}
+      {pending && pending.emails.length > 0 && (
+        <ul className="feedback-list" aria-label="Email waiting to be sent">
+          {pending.emails.map((email) => {
+            const expanded = open === email.id;
+            const unsent = email.state === 'seen' || email.state === 'never';
+            return (
+              <li key={email.id} className={`feedback-item${unsent ? ' resolved' : ''}`}>
+                <p className="feedback-head">
+                  {pendingWhen(email)} ·{' '}
+                  {email.recipients === 1
+                    ? (email.name ? `${email.name} <${email.to}>` : email.to)
+                    : plural(email.recipients, 'recipient')} ·{' '}
+                  {EMAIL_KINDS[email.kind] || email.kind || 'Email'} ·{' '}
+                  waiting since {new Date(email.since).toLocaleString()}
+                </p>
+                <button
+                  className="link-button sent-email-subject"
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : email.id)}
+                >
+                  {email.subject}
+                </button>
+                {expanded && (
+                  <div className="sent-email-detail">
+                    <p className="feedback-content sent-email-text">{email.body}</p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {more > 0 && <p className="panel-note">And {plural(more, 'more email')}.</p>}
+    </>
+  );
+}
+
+// Announcements to write, what waits to be sent, and every email Papol
+// has sent, as Resend recorded it.
 function EmailPanel() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -252,6 +326,8 @@ function EmailPanel() {
   const [notice, setNotice] = useState(null);
   const [record, setRecord] = useState(null);
   const [recordError, setRecordError] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [pendingError, setPendingError] = useState(null);
   const [open, setOpen] = useState(null);
   const { recipients, loading: loadingRecipients } = useRecipients(setError);
 
@@ -259,8 +335,13 @@ function EmailPanel() {
     setRecordError(null);
     adminListEmails().then(setRecord).catch((failure) => setRecordError(failure.message));
   };
+  const loadPending = () => {
+    setPendingError(null);
+    adminListPendingEmails().then(setPending).catch((failure) => setPendingError(failure.message));
+  };
 
   useEffect(loadRecord, []);
+  useEffect(loadPending, []);
 
   const send = async (test) => {
     if (!subject.trim() || !body.trim()) return;
@@ -289,7 +370,8 @@ function EmailPanel() {
         setNotice(`Emailing ${plural(result.recipient_count, 'user')}.`);
       }
       // The job sends within seconds; the record shows it once Resend has it.
-      setTimeout(loadRecord, 5000);
+      loadPending();
+      setTimeout(() => { loadRecord(); loadPending(); }, 5000);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -379,6 +461,8 @@ function EmailPanel() {
           </button>
         </div>
       </form>
+
+      <PendingEmails pending={pending} error={pendingError} onRefresh={loadPending} />
 
       <h6 className="kicker">
         Sent{' '}
