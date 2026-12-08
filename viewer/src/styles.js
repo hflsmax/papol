@@ -892,10 +892,15 @@ ${fileDropStyles}
 }
 .aid-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* A gloss's note: beside its word, over the page, moving nothing. */
+/* A gloss's note: beside its word, over the page, moving nothing. Its
+   row is the page's width; the gap beside it is how far its word is from
+   the page's edge, and shrinks where the note would otherwise run past
+   the other edge. */
+.aid-note-row { position: absolute; left: 0; right: 0; z-index: 2; display: flex; pointer-events: none; }
+.aid-note-row.is-right { justify-content: flex-end; }
+.aid-note-gap { flex: 0 1 auto; min-width: 0; }
 .aid-note {
-  position: absolute;
-  z-index: 2;
+  flex: none;
   box-sizing: border-box;
   width: max-content;
   max-width: min(300px, 86%);

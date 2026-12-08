@@ -211,6 +211,9 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   const floor = slice?.part === 'head' ? slice.cut : 1;
   const above = Boolean(noteBox) && noteBox.y + noteBox.h > floor - 0.09 && noteBox.y > 0.12;
 
+  // Its right edge on the word's where the word is right of the page's middle.
+  const toRight = Boolean(noteBox) && noteBox.x + noteBox.w / 2 > 0.55;
+
   return (
     <div className="aid-layer">
       {marks.map((mark) => {
@@ -249,21 +252,26 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
           </React.Fragment>
         );
       })}
+      {/* The note's row runs the page's width, and a gap holds the note
+          off the edge its word is nearer; where the note is wider than
+          the room that leaves, the gap gives way, so the note stops at
+          the page's other edge and is never cut by it. */}
       {shown && noteBox && (
         <span
-          id={noteId}
-          role="note"
-          className={`aid-note${above ? ' is-above' : ''}${note.pinned ? '' : ' is-passing'}`}
-          style={{
-            ...(noteBox.x + noteBox.w / 2 > 0.55
-              ? { right: `${Math.max(0, 1 - noteBox.x - noteBox.w) * 100}%` }
-              : { left: `${noteBox.x * 100}%` }),
-            ...(above ? { bottom: `${(1 - noteBox.y) * 100}%` } : { top: `${(noteBox.y + noteBox.h) * 100}%` }),
-          }}
-          onPointerLeave={() => { if (!openNote.get()?.pinned) letGo(); }}
+          className={`aid-note-row${toRight ? ' is-right' : ''}`}
+          style={above ? { bottom: `${(1 - noteBox.y) * 100}%` } : { top: `${(noteBox.y + noteBox.h) * 100}%` }}
         >
-          {shown.kind === 'person' && <strong className="aid-note-name">{shown.name}</strong>}
-          {shown.note}
+          {!toRight && <span className="aid-note-gap" style={{ flexBasis: `${Math.max(0, noteBox.x) * 100}%` }} />}
+          <span
+            id={noteId}
+            role="note"
+            className={`aid-note${above ? ' is-above' : ''}${note.pinned ? '' : ' is-passing'}`}
+            onPointerLeave={() => { if (!openNote.get()?.pinned) letGo(); }}
+          >
+            {shown.kind === 'person' && <strong className="aid-note-name">{shown.name}</strong>}
+            {shown.note}
+          </span>
+          {toRight && <span className="aid-note-gap" style={{ flexBasis: `${Math.max(0, 1 - noteBox.x - noteBox.w) * 100}%` }} />}
         </span>
       )}
     </div>
