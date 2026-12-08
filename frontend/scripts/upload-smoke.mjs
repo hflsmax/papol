@@ -217,7 +217,7 @@ try {
     // the form opens, and never again once it has been dismissed.
     if (mode === 'web') {
       await browser.waitFor('document.querySelector(".no-download-anchor .no-download-tip")', { what: 'the Forbid download tip' });
-      assert.match(await browser.text(), /nobody can download the file/);
+      assert.match(await browser.text(), /nobody can download it/);
       await browser.evaluate('document.querySelector(".no-download-tip .learn-papol-close").click(); return true;');
       await browser.waitFor('!document.querySelector(".no-download-tip")', { what: 'the tip to go when dismissed' });
     } else {

@@ -19,8 +19,8 @@ export default function ForbidDownloadTip() {
       <span className="learn-papol-kicker">Tip</span>
       <strong id="no-download-tip-title">Show a PDF without handing it out</strong>
       <span>
-        Tick “Forbid download” and people can still read this paper in Papol, but nobody can download the file.
-        It is for a PDF you may show but not pass on, such as a chapter under copyright or a draft not yet released.
+        Turn this on for copyrighted content or a draft not ready for release.
+        It can still be viewed, but nobody can download it.
       </span>
       <button type="button" className="learn-papol-close" onClick={() => { setFeatureState(FORBID_DOWNLOAD_TIP, true); setTold(true); }} aria-label="Dismiss this tip">
         Got it
