@@ -3582,6 +3582,13 @@ ${inDark([[
 }
 
 .nook-effort.is-compact { padding: 1px 7px; }
+/* The time is digits and short letters, nothing below the line: set in a
+   line box it sits high in the pill. Where the line can be trimmed to its
+   capitals it is, and what was trimmed comes back as equal room over and
+   under, so the pill keeps its height and the time stands in its middle. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
+  .nook-effort-time { padding-block: calc((1lh - 1cap) / 2); text-box: trim-both cap alphabetic; }
+}
 
 .nook-effort:hover,
 .nook-effort[aria-expanded='true'] { box-shadow: 0 0 0 1px var(--accent); }
