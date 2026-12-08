@@ -892,10 +892,15 @@ ${fileDropStyles}
 }
 .aid-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* A gloss's note: beside its word, over the page, moving nothing. */
+/* A gloss's note: beside its word, over the page, moving nothing. Its
+   row is the page's width; the gap beside it is how far its word is from
+   the page's edge, and shrinks where the note would otherwise run past
+   the other edge. */
+.aid-note-row { position: absolute; left: 0; right: 0; z-index: 2; display: flex; pointer-events: none; }
+.aid-note-row.is-right { justify-content: flex-end; }
+.aid-note-gap { flex: 0 1 auto; min-width: 0; }
 .aid-note {
-  position: absolute;
-  z-index: 2;
+  flex: none;
   box-sizing: border-box;
   width: max-content;
   max-width: min(300px, 86%);
@@ -905,12 +910,17 @@ ${fileDropStyles}
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  font: var(--fs-sm)/1.45 var(--font-ui);
+  /* Material Design's type scale: body large (16px) here, body medium
+     (14px, what it sets a rich tooltip's words in) on a phone. */
+  font: 1rem/1.45 var(--font-ui);
   box-shadow: var(--shadow-md);
   pointer-events: auto;
   user-select: text;
 }
 .aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
+/* On a phone the page's own words are small and the note is most of the
+   page's width: body medium, so it does not stand over them. */
+@media (max-width: 560px) { .aid-note { font-size: 0.875rem; } }
 /* Who a character is: their name over the words. */
 .aid-note-name { display: block; margin-bottom: 2px; font-weight: 600; }
 /* A note that is only under the pointer lets it through, so it goes the
