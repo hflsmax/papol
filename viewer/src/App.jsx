@@ -77,6 +77,7 @@ import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
+import { nearMarkedPlace } from './blankDoubleClick.js';
 import { anchorKeyAction, isEditingTarget } from './anchorKeys';
 import { pageAtLine } from './readingPage';
 import { readSections } from './sections';
@@ -4052,9 +4053,11 @@ export default function App() {
     if (!here) return;
     const back = linkHistory.current.back;
     const last = back[back.length - 1];
-    // Marked again without having moved: the one place, at the newer spot.
-    if (last?.marked && last.scale === here.scale
-      && Math.abs(last.top - here.top) < 2 && Math.abs(last.left - here.left) < 2) back.pop();
+    // Marked again close to the place marked last: more presses than were
+    // meant, or a second aim at the same place. The newer one stands for
+    // both, so one [ is still one place back.
+    const pageBox = scrollerRef.current?.querySelector(`.pdf-page[data-page="${spot.page}"]`)?.getBoundingClientRect();
+    if (last?.marked && pageBox && nearMarkedPlace(last.origin, spot, pageBox)) back.pop();
     // The pill teaches itself here: its lesson is worded for a link.
     rememberJump({ ...here, origin: spot, marked: true }, { teach: false });
     setLinkRipple({ ...spot, key: (linkRippleKey.current += 1) });

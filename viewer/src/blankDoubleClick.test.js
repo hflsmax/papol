@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClick.js';
+import { doubleClickMarksPlace, nearMarkedPlace, nearText, onBareGround } from './blankDoubleClick.js';
 
 const bare = { tool: 'arrow', button: 0, pointerType: 'mouse', bare: true, nearText: false, overReference: false };
 
@@ -72,4 +72,15 @@ test('the gap between two lines is near text; a margin is not', () => {
   assert.equal(nearText(lines, 300, 160), false, 'well below the paragraph');
   assert.equal(nearText(lines, 560, 106), false, 'in the margin beside it');
   assert.equal(nearText([{ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }], 0, 0), false, 'an empty span');
+});
+
+test('a place marked close to the last one is the same place', () => {
+  const page = { width: 1000, height: 1400 };
+  const prior = { page: 3, x: 0.5, y: 0.5 };
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.5, y: 0.5 }, page), true);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.53, y: 0.51 }, page), true);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.6, y: 0.5 }, page), false);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.5, y: 0.6 }, page), false);
+  assert.equal(nearMarkedPlace(prior, { page: 4, x: 0.5, y: 0.5 }, page), false);
+  assert.equal(nearMarkedPlace(undefined, { page: 3, x: 0.5, y: 0.5 }, page), false);
 });

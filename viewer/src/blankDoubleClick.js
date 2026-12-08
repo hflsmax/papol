@@ -48,3 +48,13 @@ export function nearText(boxes, x, y) {
     return x >= b.left - 4 && x <= b.right + 4 && y >= b.top - reach && y <= b.bottom + reach;
   });
 }
+
+// Whether a newly marked place is close enough to the one marked before it
+// to be the same place meant twice: on the same page and within a couple of
+// lines of it on screen, at the size the page is shown now. Places are
+// fractions of their page; `pageBox` is that page's size in pixels.
+export const SAME_PLACE_PX = 48;
+export function nearMarkedPlace(prior, spot, pageBox) {
+  if (!prior || !spot || prior.page !== spot.page) return false;
+  return Math.hypot((prior.x - spot.x) * pageBox.width, (prior.y - spot.y) * pageBox.height) <= SAME_PLACE_PX;
+}

@@ -151,6 +151,34 @@ try {
   }
   check('still no anchor', (await pins()) === before);
 
+  // Marked twice close together is one place: after one [ there is no way
+  // back left. Marked again well away, there are two.
+  {
+    const backs = async () => {
+      let n = 0;
+      while (await pill() && await browser.evaluate("return !!document.querySelector('.link-return-button svg path[d^=\"M10\"]');") && n < 6) {
+        await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: '[', code: 'BracketLeft', windowsVirtualKeyCode: 219 });
+        await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: '[', code: 'BracketLeft', windowsVirtualKeyCode: 219 });
+        await new Promise((r) => setTimeout(r, 250));
+        n += 1;
+      }
+      return n;
+    };
+    await backs();
+    await mouse(at.bare.x, at.bare.y, 2);
+    await new Promise((r) => setTimeout(r, 250));
+    await mouse(at.bare.x + 14, at.bare.y + 6, 2);
+    await new Promise((r) => setTimeout(r, 250));
+    const close = await backs();
+    check('a place marked close to the last one replaces it', close === 1, String(close));
+    await mouse(at.bare.x, at.bare.y, 2);
+    await new Promise((r) => setTimeout(r, 250));
+    await mouse(at.bare.x + 300, at.bare.y, 2);
+    await new Promise((r) => setTimeout(r, 250));
+    const apart = await backs();
+    check('one marked well away is kept beside it', apart === 2, String(apart));
+  }
+
   // A citation over words shows the hand, as a link does; the words
   // beside it keep their I-beam.
   const cite = await browser.evaluate(`
