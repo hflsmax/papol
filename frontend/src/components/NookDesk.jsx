@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paperName } from '../../../shared/paperName.js';
+import { plainTitle } from '../../../shared/texTitle.js';
 import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
@@ -17,9 +18,13 @@ import { readAge, readAgeLabel } from '../readAge';
 import { setOpenShelf } from '../openShelf.js';
 import { projectsFolded, rememberProjectsFolded } from '../projectsFold.js';
 import { useNarrow } from '../useNarrow.js';
-import { carryPaper } from '../paperDrag.js';
+import { carryPapers } from '../paperDrag.js';
+import { NOTHING_PICKED, papersTaken, pickPaper, togglesPick } from '../paperSelection.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
 import { barColors, barLabel, barPaint, nookRows, projectsOf } from '../projectBar.js';
+
+// The key that picks one more paper: Cmd on a Mac, Ctrl elsewhere.
+const MORE_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl';
 
 const added = (at) => {
   const day = new Date(at);
@@ -188,7 +193,24 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // A paper taken by its row's bar and carried to a shelf or a project in
   // the rail (paperDrag.js).
   const [carrying, setCarrying] = useState(null);
-  const { dropProps, isOver, notice: placed } = usePaperDrop({ onChanged });
+  // The papers picked by their bars, which go together when one of them
+  // is taken (paperSelection.js). Escape, or a press anywhere but a bar,
+  // lets them go; so does their landing somewhere.
+  const [selection, setSelection] = useState(NOTHING_PICKED);
+  const { dropProps, isOver, notice: placed } = usePaperDrop({ onChanged: () => { setSelection(NOTHING_PICKED); onChanged?.(); } });
+  const anyPicked = selection.picked.size > 0;
+  useEffect(() => {
+    if (!anyPicked) return undefined;
+    const letGo = (event) => {
+      if (event.type === 'keydown' ? event.key === 'Escape' : !event.target.closest?.('.desk-grip')) setSelection(NOTHING_PICKED);
+    };
+    document.addEventListener('keydown', letGo);
+    document.addEventListener('mousedown', letGo);
+    return () => {
+      document.removeEventListener('keydown', letGo);
+      document.removeEventListener('mousedown', letGo);
+    };
+  }, [anyPicked]);
   const shelfOf = (uuid) => nook.shelves.find((s) => s.uuid === uuid);
 
   // The papers the member pinned lead whatever is listed: all their papers,
@@ -204,6 +226,11 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
       (tag == null || p.tags.some((t) => t.uuid === tag)) &&
       (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(pinnedFirst);
   }, [rows, shelf, tag, search]);
+
+  // Only a paper the member keeps has a handle, and only one in sight is
+  // picked: a paper the filter took away does not go along unseen.
+  const kept = useMemo(() => papers.filter((p) => p.kept), [papers]);
+  const picked = useMemo(() => new Set(kept.filter((p) => selection.picked.has(p.sha256)).map((p) => p.sha256)), [kept, selection]);
 
   const chosen = shelfOf(shelf);
   // A paper brought in while a shelf is open starts on it (openShelf.js).
@@ -494,7 +521,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 return (
                 <tr
                   key={paper.sha256}
-                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying === paper.sha256 && 'is-carried'].filter(Boolean).join(' ') || undefined}
+                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ') || undefined}
                   title={readAgeLabel(paper.effort)}
                   style={{ '--desk-bar': barPaint(barColors(paper, itsShelf, nook.projects)) }}
                 >
@@ -505,13 +532,37 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     {paper.kept ? <span
                       className="desk-grip"
                       draggable="true"
-                      title={[where, 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
+                      role="checkbox"
+                      aria-checked={picked.has(paper.sha256)}
+                      aria-label={`Select ${plainTitle(paper.title)}`}
+                      title={[where, 'Drag to a shelf or a project', `Click to select, ${MORE_KEY}-click to select more`].filter(Boolean).join('\n')}
+                      onClick={(event) => {
+                        // Shift pressed on a row would mark its words too.
+                        if (event.shiftKey) window.getSelection()?.removeAllRanges();
+                        setSelection((now) => pickPaper(
+                          { ...now, picked },
+                          paper.sha256,
+                          { toggle: togglesPick(event), range: event.shiftKey },
+                          kept.map((p) => p.sha256),
+                        ));
+                      }}
                       onDragStart={(event) => {
-                        carryPaper(event.dataTransfer, paper);
-                        const row = event.currentTarget.closest('tr');
-                        const box = row.getBoundingClientRect();
-                        event.dataTransfer.setDragImage(row, event.clientX - box.left, event.clientY - box.top);
-                        setCarrying(paper.sha256);
+                        const taken = papersTaken(picked, paper, kept);
+                        carryPapers(event.dataTransfer, taken);
+                        if (taken.length > 1) {
+                          // Several go as a count; one goes as its row.
+                          const count = document.createElement('div');
+                          count.className = 'desk-carry-count';
+                          count.textContent = `${taken.length} papers`;
+                          document.body.append(count);
+                          event.dataTransfer.setDragImage(count, 12, 12);
+                          setTimeout(() => count.remove());
+                        } else {
+                          const row = event.currentTarget.closest('tr');
+                          const box = row.getBoundingClientRect();
+                          event.dataTransfer.setDragImage(row, event.clientX - box.left, event.clientY - box.top);
+                        }
+                        setCarrying(new Set(taken.map((p) => p.sha256)));
                       }}
                       onDragEnd={() => setCarrying(null)}
                     /> : <span className="desk-bar-tip" title={where} />}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { carriedPaper, carriesPaper, dropEffectOn, placePaper } from './paperDrag.js';
+import { carriedPapers, carriesPaper, dropEffectOn, placePapers } from './paperDrag.js';
 
 // How long the member is told what became of a paper they dropped.
 const TOLD_MS = 4000;
@@ -42,11 +42,11 @@ export function usePaperDrop({ onChanged } = {}) {
         if (!carriesPaper(event.dataTransfer)) return;
         event.preventDefault();
         setOver(null);
-        const carried = carriedPaper(event.dataTransfer);
+        const carried = carriedPapers(event.dataTransfer);
         if (!carried) return;
         try {
-          const { changed, text } = await placePaper(carried, place);
-          tell({ text, plain: !changed });
+          const { changed, text, failed } = await placePapers(carried, place);
+          tell({ text, plain: !changed, failed });
           if (changed) onChanged?.();
         } catch (failure) {
           tell({ text: failure?.message || 'That did not work. Try again.', failed: true });

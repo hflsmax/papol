@@ -14,18 +14,22 @@ export function carriesPaper(dataTransfer) {
   return Array.from(dataTransfer?.types ?? []).includes(PAPER_DRAG_TYPE);
 }
 
-// What a row hands over as its drag starts.
-export function carryPaper(dataTransfer, paper) {
+// What a row hands over as its drag starts: its own paper, or every
+// paper picked with it (paperSelection.js), in the order they are listed.
+export function carryPapers(dataTransfer, papers) {
   dataTransfer.effectAllowed = 'copyMove';
-  dataTransfer.setData(PAPER_DRAG_TYPE, JSON.stringify({ sha256: paper.sha256, shelfUuid: paper.shelf_uuid ?? null }));
-  dataTransfer.setData('text/plain', plainTitle(paper.title));
+  dataTransfer.setData(PAPER_DRAG_TYPE, JSON.stringify(papers.map((paper) => ({ sha256: paper.sha256, shelfUuid: paper.shelf_uuid ?? null }))));
+  dataTransfer.setData('text/plain', papers.map((paper) => plainTitle(paper.title)).join('\n'));
 }
 
-// The paper a drop brought, or null when it brought something else.
-export function carriedPaper(dataTransfer) {
+export const carryPaper = (dataTransfer, paper) => carryPapers(dataTransfer, [paper]);
+
+// The papers a drop brought, or null when it brought something else.
+export function carriedPapers(dataTransfer) {
   try {
     const carried = JSON.parse(dataTransfer.getData(PAPER_DRAG_TYPE));
-    return typeof carried?.sha256 === 'string' ? carried : null;
+    const papers = (Array.isArray(carried) ? carried : [carried]).filter((paper) => typeof paper?.sha256 === 'string');
+    return papers.length ? papers : null;
   } catch {
     return null;
   }
@@ -49,4 +53,37 @@ export async function placePaper(carried, place, api = defaultApi) {
   if (carried.shelfUuid === place.uuid) return { changed: false, text: `Already on ${place.name}` };
   await api.updatePaper(carried.sha256, { shelf_uuid: place.uuid });
   return { changed: true, text: `Moved to ${place.name}` };
+}
+
+const counted = (n) => `${n} ${n === 1 ? 'paper' : 'papers'}`;
+
+// Several papers dropped together: each is placed as one is, and the
+// member is told once. Answers `{ changed, text, failed }`. One paper is
+// told as placePaper tells it, and its refusal is thrown; of several,
+// those that could not be placed are counted with the first reason
+// (`failed`), and the rest stay placed.
+export async function placePapers(carried, place, api = defaultApi) {
+  if (carried.length === 1) return placePaper(carried[0], place, api);
+  let placed = 0;
+  let already = 0;
+  let refusal = null;
+  let refused = 0;
+  for (const paper of carried) {
+    try {
+      if ((await placePaper(paper, place, api)).changed) placed += 1; else already += 1;
+    } catch (failure) {
+      refused += 1;
+      refusal ??= failure?.message || 'That did not work. Try again.';
+    }
+  }
+  const [did, was] = place.kind === 'project' ? ['Added', 'in'] : ['Moved', 'on'];
+  if (refused) {
+    const text = placed
+      ? `${did} ${placed} of ${counted(carried.length)} to ${place.name}. ${refusal}`
+      : refusal;
+    return { changed: placed > 0, text, failed: true };
+  }
+  if (!placed) return { changed: false, text: `All ${carried.length} already ${was} ${place.name}` };
+  const rest = already ? `; ${already} ${already === 1 ? 'was' : 'were'} already there` : '';
+  return { changed: true, text: `${did} ${counted(placed)} to ${place.name}${rest}` };
 }
