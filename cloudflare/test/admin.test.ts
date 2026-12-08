@@ -153,8 +153,8 @@ describe("the admin pages", () => {
     const { emails, next } = await pendingLoungeEmails(env, "", tuesday);
     expect(next).toBeNull();
     expect(emails.map((e) => [e.to, e.name, e.kind, e.state, e.subject]).sort()).toEqual([
-      ["ada@example.test", "Ada", "lounge_activity", "daily", "New in the Lounge from Grace"],
-      ["weekly@example.test", "Weekly", "lounge_activity", "weekly", "New in the Lounge from Grace"],
+      ["ada@example.test", "Ada", "lounge_activity", "daily", "New in the Lounge"],
+      ["weekly@example.test", "Weekly", "lounge_activity", "weekly", "New in the Lounge"],
     ]);
     const hers = emails.find((e) => e.to === "ada@example.test")!;
     expect(hers.body).toContain("Thread: Split a poster session?");
