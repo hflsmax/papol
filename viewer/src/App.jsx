@@ -77,6 +77,7 @@ import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
+import { nearMarkedPlace } from './blankDoubleClick.js';
 import { anchorKeyAction, isEditingTarget } from './anchorKeys';
 import { pageAtLine } from './readingPage';
 import { readSections } from './sections';
@@ -345,7 +346,7 @@ function LazyPageShell({ pageNumber, size, scale, previewUrl }) {
 // the help sheet — a shortcut nobody can recall is a shortcut nobody uses,
 // and "it is the third key along" is not something anyone recalls.
 const TOOLS = [
-  { id: 'arrow', key: 'z', badge: 'Z', label: 'Read', hint: 'Select text, drag anchors and ink about, and double-click bare paper for an anchor' },
+  { id: 'arrow', key: 'z', badge: 'Z', label: 'Read', hint: 'Select text, drag anchors and ink about, and double-click bare paper to mark a place to come back to with [' },
   { id: 'clipper', key: 'x', badge: 'X', label: 'Clipper', hint: 'Draw a rectangle and keep a movable view of it on the paper' },
   { id: 'brush', key: 'v', badge: 'V', label: 'Brush', hint: 'Draw on the page' },
   { id: 'eraser', key: 'c', badge: 'C', label: 'Eraser', hint: 'Rub out ink, animals, and anchors with no dig' },
@@ -2531,7 +2532,7 @@ export default function App() {
     const destination = from.pop();
     // The press belongs to the hop, not to either end of it: it goes along
     // to the other stack, so back, forward and back again still shows it.
-    if (here) to.push({ ...here, origin: destination.origin });
+    if (here) to.push({ ...here, origin: destination.origin, marked: destination.marked });
     renderLinkHistory((version) => version + 1);
     restoreView(destination);
     setLinkRipple(direction === 'back' && destination.origin
@@ -4036,16 +4037,30 @@ export default function App() {
     toolBefore.current = null;
   };
 
-  // A double-click on bare paper with the arrow: the same anchor, by the
-  // same road, with the arrow kept in hand. Where the paper first needs a
-  // nook, handlePlace asks for it, as reaching for the anchor tool would.
-  const placeAnchor = (spot) => {
-    if (neverAnnotatable) return;
+  // A double-click on bare paper with the arrow marks the place: a location
+  // point. Not an anchor, and nothing written on the paper or kept past the
+  // visit: where the reader is goes into the paper's history as a followed
+  // link's leaving does, so [ comes back to it, to the same scroll and
+  // zoom, with the ripple closing on the spot that was double-clicked. The
+  // ripple plays once as the place is marked too, which is all that says
+  // so on the page; the return pill says the rest.
+  const markPlace = (spot) => {
     // What the double-click selected on the way (the whole page, in
     // WebKit) is no reading: put it away, with its highlight and actions.
     window.getSelection()?.removeAllRanges();
     setSelectionPaint(null);
-    handlePlace(spot);
+    const here = currentView();
+    if (!here) return;
+    const back = linkHistory.current.back;
+    const last = back[back.length - 1];
+    // Marked again close to the place marked last: more presses than were
+    // meant, or a second aim at the same place. The newer one stands for
+    // both, so one [ is still one place back.
+    const pageBox = scrollerRef.current?.querySelector(`.pdf-page[data-page="${spot.page}"]`)?.getBoundingClientRect();
+    if (last?.marked && pageBox && nearMarkedPlace(last.origin, spot, pageBox)) back.pop();
+    // The pill teaches itself here: its lesson is worded for a link.
+    rememberJump({ ...here, origin: spot, marked: true }, { teach: false });
+    setLinkRipple({ ...spot, key: (linkRippleKey.current += 1) });
   };
 
   const createClip = async (clip) => {
@@ -4681,7 +4696,7 @@ export default function App() {
   const pageRemoveAnchor = useEvent((uuid) => removeAnchor(uuid));
   const pageHover = useEvent((spot) => { hoverRef.current = spot; });
   const pageDropAnchor = useEvent(dropAnchor);
-  const pagePlaceAnchor = useEvent(placeAnchor);
+  const pageMarkPlace = useEvent(markPlace);
   const pageCreateClip = useEvent(createClip);
   const pageUpdateClip = useEvent(updateClip);
   const pageCommitClip = useEvent(commitClip);
@@ -5752,7 +5767,7 @@ export default function App() {
               onRemoveAnchor={pageRemoveAnchor}
               onHover={pageHover}
               onDropAnchor={pageDropAnchor}
-              onPlaceAnchor={pagePlaceAnchor}
+              onMarkPlace={pageMarkPlace}
               clips={clipsByPage.get(n) || EMPTY_INK}
               project={pageProject}
               onCreateClip={pageCreateClip}

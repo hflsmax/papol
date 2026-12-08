@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
+import { doubleClickMarksPlace, nearMarkedPlace, nearText, onBareGround } from './blankDoubleClick.js';
 
 const bare = { tool: 'arrow', button: 0, pointerType: 'mouse', bare: true, nearText: false, overReference: false };
 
-test('a double-click with the arrow on bare paper drops an anchor', () => {
-  assert.equal(doubleClickDropsAnchor(bare), true);
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: 'pen' }), true);
+test('a double-click with the arrow on bare paper marks the place', () => {
+  assert.equal(doubleClickMarksPlace(bare), true);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: 'pen' }), true);
   // No pointer seen before the click (a synthetic or keyboard-free path).
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: undefined }), true);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: undefined }), true);
 });
 
 test('every other double-click keeps what it meant', () => {
   for (const tool of ['brush', 'eraser', 'anchor', 'clipper', 'cow']) {
-    assert.equal(doubleClickDropsAnchor({ ...bare, tool }), false, tool);
+    assert.equal(doubleClickMarksPlace({ ...bare, tool }), false, tool);
   }
-  assert.equal(doubleClickDropsAnchor({ ...bare, button: 2 }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: 'touch' }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, bare: false }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, nearText: true }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, overReference: true }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, button: 2 }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: 'touch' }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, bare: false }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, nearText: true }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, overReference: true }), false);
 });
 
 // Just enough of an element for the test: classes, a tag, a parent.
@@ -72,4 +72,15 @@ test('the gap between two lines is near text; a margin is not', () => {
   assert.equal(nearText(lines, 300, 160), false, 'well below the paragraph');
   assert.equal(nearText(lines, 560, 106), false, 'in the margin beside it');
   assert.equal(nearText([{ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }], 0, 0), false, 'an empty span');
+});
+
+test('a place marked close to the last one is the same place', () => {
+  const page = { width: 1000, height: 1400 };
+  const prior = { page: 3, x: 0.5, y: 0.5 };
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.5, y: 0.5 }, page), true);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.53, y: 0.51 }, page), true);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.6, y: 0.5 }, page), false);
+  assert.equal(nearMarkedPlace(prior, { page: 3, x: 0.5, y: 0.6 }, page), false);
+  assert.equal(nearMarkedPlace(prior, { page: 4, x: 0.5, y: 0.5 }, page), false);
+  assert.equal(nearMarkedPlace(undefined, { page: 3, x: 0.5, y: 0.5 }, page), false);
 });
