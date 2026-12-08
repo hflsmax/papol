@@ -1819,6 +1819,32 @@ ${inDark([[
   .learn-papol.way-tip::before { left: calc(1.25rem - 6px); }
 }
 
+/* The card saying what "Forbid download" is for, hung from its box on the
+   upload form. The notch is the anchor's, not the card's, so it stays
+   under the box wherever the card has to sit: from the box rightwards
+   on a wide form, and back from the label's right end on a narrow one,
+   where the box is far along its row. */
+.no-download-anchor { position: relative; display: inline-flex; flex: none; }
+.form-group .field-label-row .no-download-anchor > label { margin-bottom: 0; }
+.learn-papol.no-download-tip { left: -12px; transform: none; width: min(300px, calc(100vw - 24px)); }
+.learn-papol.no-download-tip::before { content: none; }
+.no-download-anchor:has(.no-download-tip)::after {
+  content: '';
+  position: absolute;
+  z-index: 43;
+  left: 1px;
+  top: calc(100% + 5px);
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--accent);
+  border-left: 1px solid var(--accent);
+  background: var(--card);
+  transform: rotate(45deg);
+}
+@media (max-width: 640px) {
+  .learn-papol.no-download-tip { left: auto; right: 0; width: min(300px, calc(100vw - 72px)); }
+}
+
 /* Keeps its own colours on hover, where every other button turns blue:
    a public chip that went blue would be saying private. */
 .visibility-toggle.public:hover:not(:disabled),

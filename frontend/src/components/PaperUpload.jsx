@@ -18,6 +18,8 @@ import {
 } from '../uploadReview';
 import { Select } from '../../../shared/ui/Select';
 import { confirmNoDownload } from '../../../shared/pdfCopy.js';
+import { FORBID_DOWNLOAD_TIP, setFeatureState } from '../../../shared/featureStates.js';
+import ForbidDownloadTip from './ForbidDownloadTip';
 
 // The upload is a bar in the drop zone (docs/waiting.md), over the hash
 // and the bytes going up. The form opens the moment the upload has
@@ -53,6 +55,8 @@ export default function PaperUpload({
   const [availableTags, setAvailableTags] = useState([]);
   const [shelves, setShelves] = useState([]);
   const [selectedTags, setSelectedTags] = useState([]);
+  // Counts the ticks of "Forbid download", so its tip looks again and goes.
+  const [tipTold, setTipTold] = useState(0);
   const fileInputRef = useRef(null);
   // The trigger's two ways in: PDF files, or a folder.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -382,20 +386,29 @@ export default function PaperUpload({
               {/* Whoever uploads a PDF may ask that nobody leave with
                   a copy of it, once and for good. Not asked of a version
                   Papol holds already, which is its first uploader's to say. */}
-              {!(known && useKnown) && <label className="checkbox-row inline no-download-check">
-                <input
-                  type="checkbox"
-                  checked={formData.can_download === false}
-                  onChange={async (e) => {
-                    // One-way once saved, so it is said before the box
-                    // is ticked; unticking before saving costs nothing.
-                    const wanted = e.target.checked;
-                    if (wanted && !(await confirmNoDownload())) return;
-                    setFormData((prev) => ({ ...prev, can_download: !wanted }));
-                  }}
-                />
-                <span>Forbid download</span>
-              </label>}
+              {/* What the box is for is said under it once (ForbidDownloadTip);
+                  ticking it is having been told. */}
+              {!(known && useKnown) && <span className="no-download-anchor">
+                <label className="checkbox-row inline no-download-check">
+                  <input
+                    type="checkbox"
+                    checked={formData.can_download === false}
+                    onChange={async (e) => {
+                      // One-way once saved, so it is said before the box
+                      // is ticked; unticking before saving costs nothing.
+                      const wanted = e.target.checked;
+                      if (wanted) {
+                        setFeatureState(FORBID_DOWNLOAD_TIP, true);
+                        setTipTold((n) => n + 1);
+                      }
+                      if (wanted && !(await confirmNoDownload())) return;
+                      setFormData((prev) => ({ ...prev, can_download: !wanted }));
+                    }}
+                  />
+                  <span>Forbid download</span>
+                </label>
+                <ForbidDownloadTip key={tipTold} />
+              </span>}
             </div>
             <input
               id="upload-paper-authors"
