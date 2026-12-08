@@ -6097,14 +6097,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-table td.desk-col-title::before { transition: width .12s ease, left .12s ease; }
 .desk-table td.desk-col-title:has(.desk-grip:hover)::before, .desk-table tr.is-carried td.desk-col-title::before { left: calc(var(--space-2) - 1px); width: 5px; }
 .desk-table tr.is-carried { opacity: .5; }
-/* A paper picked by its bar (paperSelection.js): its row is washed in the
-   accent between two accent lines, its bar stays thick and wears a tick,
-   so what goes together is seen on any ground a row has. Several taken
-   at once go under the pointer as a count. */
-.desk-table tbody tr.is-picked td, .desk-table tbody tr.is-picked:hover td { background: color-mix(in srgb, var(--read-ground, var(--card)) 84%, var(--accent)); box-shadow: inset 0 1px rgba(var(--accent-rgb), .6), inset 0 -1px rgba(var(--accent-rgb), .6); }
-.desk-table tr.is-picked td.desk-col-title::before { left: calc(var(--space-2) - 1px); width: 5px; }
-.desk-table tr.is-picked .desk-grip::before { content: ""; position: absolute; left: calc(var(--space-2) - 5px); top: 50%; width: 13px; height: 13px; margin-top: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--card); }
-.desk-table tr.is-picked .desk-grip::after { content: ""; position: absolute; left: calc(var(--space-2) - 1px); top: 50%; width: 3px; height: 6px; margin-top: -5px; border: solid var(--ink-inverse); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+/* A paper picked by its bar (paperSelection.js): the bar alone says so,
+   thicker than under the pointer and staying so. Several taken at once
+   go under the pointer as a count. */
+.desk-table tr.is-picked td.desk-col-title::before, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover)::before { left: calc(var(--space-2) - 4px); width: 10px; border-radius: 3px; }
 .desk-carry-count { position: fixed; top: -100px; left: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius); background: var(--accent); color: var(--ink-inverse); font: 600 var(--fs-sm) var(--font-ui); white-space: nowrap; }
 .desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
 .desk-row.is-drop .desk-count, .desk-row.is-drop .desk-lock { color: inherit; stroke: currentColor; }
