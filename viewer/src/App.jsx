@@ -5351,7 +5351,7 @@ export default function App() {
                       {projectsHolding.length === 1
                         ? <>This paper is also in <em>{projectsHolding[0].name}</em>. </>
                         : <>This paper is also in {projectsHolding.length} of your projects. </>}
-                      Read it with only your own marks, or with everyone’s in {projectsHolding.length === 1 ? 'the' : 'a'} project.
+                      Choose to see others’ remarks by selecting a project view.
                     </span>
                     <button type="button" className="learn-papol-close" onClick={tellProjectViewTip} aria-label="Dismiss this tip">
                       Got it
