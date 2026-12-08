@@ -6098,9 +6098,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-table td.desk-col-title:has(.desk-grip:hover)::before, .desk-table tr.is-carried td.desk-col-title::before { left: calc(var(--space-2) - 1px); width: 5px; }
 .desk-table tr.is-carried { opacity: .5; }
 /* A paper picked by its bar (paperSelection.js): its bar is thicker
-   than under the pointer and stays so, and its row is tinted in the
-   accent. Several taken at once go under the pointer as a count. */
-.desk-table tbody tr.is-picked td, .desk-table tbody tr.is-picked:hover td { background: color-mix(in srgb, var(--read-ground, var(--card)) 82%, var(--accent)); }
+   than under the pointer and stays so, and its row is tinted gold,
+   a hue no row wears for how lately it was read. Several taken at once go under the pointer as a count. */
+.desk-table tbody tr.is-picked td, .desk-table tbody tr.is-picked:hover td { background: color-mix(in srgb, var(--read-ground, var(--card)) 76%, var(--gold)); }
 .desk-table tr.is-picked td.desk-col-title::before, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover)::before { left: calc(var(--space-2) - 2px); width: 7px; border-radius: 3px; }
 .desk-carry-count { position: fixed; top: -100px; left: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius); background: var(--accent); color: var(--ink-inverse); font: 600 var(--fs-sm) var(--font-ui); white-space: nowrap; }
 .desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
