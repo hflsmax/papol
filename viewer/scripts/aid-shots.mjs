@@ -37,6 +37,26 @@ const where = (words, nth = 0) => `
     }
   }
   return null;`;
+// The pointer the page asks for at a point (its computed cursor), drawn
+// there and named, and the picture cut to the lines around it.
+const POINTERS = {
+  pointer: { svg: "<path d='M9 2.5a1.8 1.8 0 0 1 3.6 0V11l1-.1V9.6a1.7 1.7 0 0 1 3.4 0v1.6l.7-.1a1.7 1.7 0 0 1 3.1 1v.9a1.6 1.6 0 0 1 2.9.9v5.2c0 4.2-2.7 7.4-7 7.4h-2.200c-2.6 0-4.2-1.1-5.6-3.200L4.2 16.500a1.8 1.8 0 0 1 2.9-2.100L9 16.300z' fill='#fff' stroke='#111' stroke-width='1.4' stroke-linejoin='round'/>", x: 10.8, y: 1 },
+  text: { svg: "<path d='M9 3.500c2 0 3.3.7 4 2 .7-1.3 2-2 4-2M9 24.500c2 0 3.3-.7 4-2 .7 1.3 2 2 4 2M13 5.500v17' fill='none' stroke='#fff' stroke-width='3.6' stroke-linecap='round'/><path d='M9 3.500c2 0 3.3.7 4 2 .7-1.3 2-2 4-2M9 24.500c2 0 3.3-.7 4-2 .7 1.3 2 2 4 2M13 5.500v17' fill='none' stroke='#111' stroke-width='1.5' stroke-linecap='round'/>", x: 13, y: 14 },
+  default: { svg: "<path d='M5 2v19l4.6-4.3 3.1 7.1 2.9-1.3-3.1-6.900H19z' fill='#fff' stroke='#111' stroke-width='1.4' stroke-linejoin='round'/>", x: 5, y: 2 },
+};
+const drawPointer = (at) => `
+  const asked = getComputedStyle(document.elementFromPoint(${at.x}, ${at.y})).cursor;
+  const pointers = ${JSON.stringify(POINTERS)};
+  const one = pointers[asked] || pointers.default;
+  const drawn = document.createElement('div');
+  drawn.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;left:' + (${at.x} - one.x) + 'px;top:' + (${at.y} - one.y) + 'px;width:28px;height:28px';
+  drawn.innerHTML = "<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'>" + one.svg + '</svg>';
+  const label = document.createElement('div');
+  label.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;left:' + (${at.x} + 22) + 'px;top:' + (${at.y} + 20) + 'px;padding:2px 7px;border-radius:4px;background:#111;color:#fff;font:600 12px/1.5 ui-monospace,Menlo,monospace';
+  label.textContent = 'cursor: ' + asked;
+  document.body.append(drawn, label);
+  return asked;`;
+
 const SHOTS = {
   // Glosses dotted, contexts tinted, and no name marked.
   page: {},
@@ -51,8 +71,11 @@ const SHOTS = {
   'who-title': { press: ['Harvey', 2], settled: '.aid-note' },
   'who-dark': { press: ['Warren', 1], settled: '.aid-note', dark: true },
   'who-phone': { press: ['Otis', 0], settled: '.aid-note', size: phone },
-  // The pointer over a name: nothing says it can be pressed.
-  hover: { hover: ['Bernice', 1] },
+  // The pointer over a name, and over a plain word beside it: a hand
+  // over the name, which says it can be pressed. A screenshot has no
+  // pointer in it, so the one the page asks for there is drawn in.
+  hover: { hover: ['Bernice', 1], pointer: true },
+  'hover-plain': { hover: ['young men', 0], pointer: true },
   // A context pressed: its card opens in the page, right under the line the phrase ends on.
   'card-long': { press: ['Saturday night', 0], settled: '.aid-card' },
   'card-long-phone': { press: ['Saturday night', 0], settled: '.aid-card', size: phone },
@@ -122,7 +145,14 @@ try {
       await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to settle` });
     }
     await browser.evaluate(`return ${settled};`);
-    const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
+    let clip;
+    if (shot.pointer) {
+      const at = await browser.evaluate(where(...shot.hover));
+      await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', clickCount: 0 });
+      console.log(`  ${await browser.evaluate(drawPointer(at))}`);
+      clip = { x: Math.max(0, at.x - 300), y: Math.max(0, at.y - 110), width: 600, height: 220, scale: 1 };
+    }
+    const { data } = await browser.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
     await writeFile(join(resolve(outDir), `${name}.png`), Buffer.from(data, 'base64'));
     console.log(name);
   }
