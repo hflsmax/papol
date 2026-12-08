@@ -6398,6 +6398,17 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row.is-open { border-bottom-color: transparent; }
 .room-row-open { min-width: 0; padding: var(--space-2) var(--space-3) var(--space-5); border-bottom: 1px solid var(--line); }
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
+/* The digs gathered under a paper's row or a board's: said in the row's
+   own line, and unfolded as a list of their own inside the band. */
+.room-digs-toggle { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-soft); font: inherit; font-weight: 600; cursor: pointer; }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
+.room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
+.room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
+.room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.room-digs .room-row-open .project-talk-panel { border: 0; padding: var(--space-2) var(--space-3) 0; background: none; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */

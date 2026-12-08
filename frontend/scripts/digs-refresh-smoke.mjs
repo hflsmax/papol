@@ -8,7 +8,9 @@ import { P_LEARN, PROJECT, projectServer } from './fixtures/projectPages.mjs';
 // project again when its window comes back.
 const server = await projectServer();
 const browser = new Browser();
-const rows = () => browser.evaluate('return document.querySelectorAll(".project-desk [data-dig]").length;');
+// The lounge gathers a paper's digs under its row, which says how many.
+const COUNT = '[...document.querySelectorAll(".project-desk [data-dig-count]")].reduce((sum, row) => sum + Number(row.dataset.digCount), 0)';
+const rows = () => browser.evaluate(`return ${COUNT};`);
 try {
   await server.listen();
   await browser.start();
@@ -17,7 +19,7 @@ try {
   await browser.navigate(`${origin}/project/${PROJECT}?shell=desktop`);
   await browser.waitFor("document.querySelector('.project-tabs')", { timeout: 40_000, what: 'the project desk' });
   await browser.evaluate("document.getElementById('project-tab-lounge').click(); return true;");
-  await browser.waitFor("document.querySelector('.project-desk [data-dig]')", { what: 'the digs in the lounge' });
+  await browser.waitFor("document.querySelector('.project-desk [data-dig-count]')", { what: 'the digs in the lounge' });
   const before = await rows();
 
   // Written elsewhere, as the viewer's window does, straight to the service.
@@ -29,7 +31,7 @@ try {
   assert.equal(await rows(), before, 'the page does not know of the dig while its window is behind');
 
   await browser.evaluate("window.dispatchEvent(new Event('focus')); return true;");
-  await browser.waitFor(`document.querySelectorAll('.project-desk [data-dig]').length === ${before + 1}`, { what: 'the new dig in the lounge' });
+  await browser.waitFor(`${COUNT} === ${before + 1}`, { what: 'the new dig in the lounge' });
 } finally {
   await browser.stop();
   await server.close();

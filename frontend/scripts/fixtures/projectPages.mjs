@@ -791,6 +791,7 @@ function answer(method, path, search, sent = {}) {
     const made = { uuid: `d9100000-0000-4000-8000-${String(digs.length).padStart(12, '0')}`, owner: me, is_mine: true, text: sent.text, subject: { key: sent.subject, kind: sent.subject.split(':')[0], label: 'A thing' }, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: at, created_at: at, last_post: { user: me, excerpt: sent.text, created_at: at } };
     const paperOf = Object.values(subject).find((x) => x.key === sent.subject);
     if (paperOf) made.subject = paperOf;
+    else if (made.subject.kind === 'paper') made.subject.paper_sha256 = sent.subject.slice('paper:'.length);
     digs.push(made);
     return digOf(made.uuid);
   }

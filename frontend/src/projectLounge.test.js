@@ -31,33 +31,40 @@ const project = {
   ],
 };
 
-test("a project's lounge lists its threads, digs, papers, boards and members, newest first", () => {
+test("a project's lounge lists its threads, papers, boards and members, newest first", () => {
   const rows = loungeRows(project);
   assert.deepEqual(rows.map((row) => row.key), [
-    'thread:t1', 'board:b1', 'dig:d1', 'b'.repeat(64), 'dig:d2', 'a'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
+    'thread:t1', 'board:b1', 'a'.repeat(64), 'b'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
   ]);
 });
 
-test('a dig is a row of its own, on a paper or a card, with everyone who wrote in it', () => {
+test("a paper's digs are gathered under its row, and a card's under its board", () => {
   const rows = loungeRows(project);
-  const dig = rows.find((row) => row.key === 'dig:d1');
-  assert.deepEqual(dig.lines.map((line) => [line.user.uuid, line.said, line.at]), [
+  const paper = rows.find((row) => row.key === 'a'.repeat(64));
+  assert.deepEqual(paper.digs.map((row) => row.key), ['dig:d1']);
+  assert.deepEqual(paper.digs[0].lines.map((line) => [line.user.uuid, line.said, line.at]), [
     ['u-ana', 'Wrote the dig', day(4)], ['u-ben', 'Posted in the dig', day(5)],
   ]);
-  assert.equal(dig.at, day(5));
-  assert.equal(dig.is_new, true);
-  assert.equal(dig.news_through, day(5));
+  // The row is as late, and as new, as what was last written under it.
+  assert.equal(paper.at, day(5));
+  assert.equal(paper.is_new, true);
+  assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did]), [['u-ana', 'dug'], ['u-dana', 'added']]);
+  assert.deepEqual(paper.lines[0].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
+  assert.deepEqual(rows.find((row) => row.key === 'b'.repeat(64)).digs, []);
+  assert.deepEqual(rows.find((row) => row.key === 'board:b1').digs.map((row) => row.key), ['dig:d2']);
+  // No dig is a row of its own while its paper or board has one.
+  assert.equal(rows.some((row) => row.kind === 'dig'), false);
+});
+
+test('a dig on nothing the project lists is a row of its own', () => {
+  const rows = loungeRows({ ...project, boards: [] });
   assert.equal(rows.find((row) => row.key === 'dig:d2').dig.subject.kind, 'card');
-  // A paper's own row says who added it; its digs are not said twice.
-  const paper = rows.find((row) => row.key === 'a'.repeat(64));
-  assert.deepEqual(paper.lines.map((line) => line.did), ['added']);
-  assert.equal(paper.is_new, false);
 });
 
 test('a board says who made it and who last added a card; members who started or joined', () => {
   const rows = loungeRows(project);
   const plan = rows.find((row) => row.key === 'board:b1');
-  assert.deepEqual(plan.lines.map((line) => [line.user.uuid, line.said]), [['u-ana', 'Added a card'], ['u-dana', 'Made the board']]);
+  assert.deepEqual(plan.lines.map((line) => [line.user.uuid, line.said]), [['u-ana', 'Added a card'], ['u-dana', 'Dug on a card'], ['u-dana', 'Made the board']]);
   assert.deepEqual(rows.find((row) => row.key === 'board:b2').lines.map((line) => line.said), ['Made the board']);
   assert.equal(rows.find((row) => row.key === 'member:u-dana').did, 'started');
   assert.equal(rows.find((row) => row.key === 'member:u-ana').did, 'joined');

@@ -1,12 +1,15 @@
 // A project's lounge: what its members did in the project, a paper, a
-// board, a dig, a member or a thread to a row, newest first. Nothing is kept for
+// board, a member or a thread to a row, newest first. Nothing is kept for
 // it but the threads (routes/threads.ts): the rest is read off what the
 // project already says (routes/projects.ts, projectOut), so a row is new
 // exactly when the thing it is about is new to its reader.
 //
-// The rows are the Lounge's own shapes (Room.jsx draws both). A dig is a
-// row of its own here, as a thread is: the project's digs are read and
-// posted in from this list, which is the only list of them the desk has.
+// The rows are the Lounge's own shapes (Room.jsx draws both). The
+// project's digs are read and posted in from this list, which is the only
+// list of them the desk has; so that a paper much dug on is still one row,
+// its digs are gathered under it (`digs`), and a card's under its board,
+// to be unfolded there. A dig on nothing the project lists is a row of
+// its own.
 
 const newest = (lines) => lines.reduce((at, line) => (line.at > at ? line.at : at), '');
 
@@ -21,14 +24,31 @@ function digRow(dig) {
   return { kind: 'dig', key: `dig:${dig.uuid}`, at: dig.news_through ?? dig.last_post?.created_at ?? dig.created_at, is_new: Boolean(dig.is_new), news_through: dig.news_through, dig, lines };
 }
 
+// The digs gathered under a row, the latest written in first.
+const gathered = (digs) => digs.map(digRow).sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
+
 export function loungeRows(project) {
-  const rows = (project.digs ?? []).map(digRow);
+  const digs = project.digs ?? [];
+  const papers = new Set((project.papers ?? []).map((paper) => paper.sha256));
+  const boards = new Set((project.boards ?? []).map((board) => board.uuid));
+  const home = (dig) => (dig.subject?.paper_sha256 && papers.has(dig.subject.paper_sha256) ? dig.subject.paper_sha256
+    : dig.subject?.board_uuid && boards.has(dig.subject.board_uuid) ? `board:${dig.subject.board_uuid}` : null);
+  const rows = digs.filter((dig) => !home(dig)).map(digRow);
 
   for (const paper of project.papers ?? []) {
-    const lines = [{ user: paper.added_by, did: 'added', at: paper.added_at }];
+    const under = gathered(digs.filter((dig) => home(dig) === paper.sha256));
+    // Who added it, then who dug on it: each dig is a line of its writer's.
+    const lines = [
+      { user: paper.added_by, did: 'added', at: paper.added_at },
+      ...under.filter((row) => row.dig.owner).map((row) => ({
+        user: row.dig.owner, did: 'dug', at: row.dig.created_at, words: row.dig.excerpt ?? row.dig.text ?? null,
+        dig: { uuid: row.dig.uuid, page: row.dig.subject.page ?? null, on: row.dig.subject.annotation_kind ?? null, owner: row.dig.owner, post_count: row.dig.post_count },
+      })),
+    ].sort((a, b) => b.at.localeCompare(a.at));
     rows.push({
-      kind: 'paper', key: paper.sha256, at: newest(lines), is_new: Boolean(paper.is_new),
-      paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year }, lines,
+      kind: 'paper', key: paper.sha256, at: [paper.added_at, ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
+      is_new: Boolean(paper.is_new) || under.some((row) => row.is_new),
+      paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year }, lines, digs: under,
     });
   }
 
@@ -37,11 +57,16 @@ export function loungeRows(project) {
     if (board.owner) lines.push({ user: board.owner, did: 'made', said: 'Made the board', at: board.created_at });
     const card = board.latest_card;
     if (card?.added_by && card.added_at > board.created_at) lines.push({ user: card.added_by, did: 'carded', said: 'Added a card', at: card.added_at });
+    const under = gathered(digs.filter((dig) => home(dig) === `board:${board.uuid}`));
+    for (const row of under) {
+      if (row.dig.owner) lines.push({ user: row.dig.owner, did: `dug:${row.dig.uuid}`, said: 'Dug on a card', at: row.dig.created_at });
+    }
     if (!lines.length) continue;
     lines.sort((a, b) => b.at.localeCompare(a.at));
     rows.push({
-      kind: 'board', key: `board:${board.uuid}`, at: newest(lines), is_new: Boolean(board.is_new),
-      board: { uuid: board.uuid, name: board.name, description: board.description, item_count: board.item_count }, lines,
+      kind: 'board', key: `board:${board.uuid}`, at: [newest(lines), ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
+      is_new: Boolean(board.is_new) || under.some((row) => row.is_new),
+      board: { uuid: board.uuid, name: board.name, description: board.description, item_count: board.item_count }, lines, digs: under,
     });
   }
 

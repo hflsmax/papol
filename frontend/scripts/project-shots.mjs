@@ -26,7 +26,7 @@ const desk = (tab, settled, then = null, search = '') => ({
 });
 // A dig opened in the project's lounge, where the project's digs are
 // listed: the first, or the one named.
-const OPEN_DIG = (uuid = null) => `const openDig = () => { const d = document.querySelector('.project-lounge ${uuid ? `[data-dig="${uuid}"]` : '[data-dig]'}'); if (d) d.click(); else setTimeout(openDig, 100); }; openDig();`;
+const OPEN_DIG = (uuid = null) => `const openDig = () => { const fold = document.querySelector('.project-lounge ${uuid ? `.room-digs-toggle[data-digs~="${uuid}"]` : '.room-digs-toggle'}'); const d = document.querySelector('.project-lounge ${uuid ? `[data-dig="${uuid}"]` : '[data-dig]'}'); if (d) return d.click(); if (fold && fold.getAttribute('aria-expanded') !== 'true') fold.click(); setTimeout(openDig, 100); }; openDig();`;
 const dig = (settled, then = null, search = '', uuid = null) => desk('lounge', settled, `${OPEN_DIG(uuid)} ${then ?? 'return true;'}`, search);
 // A board's jacket opened in the Boards tab, beside its row or under it.
 const boardOpen = "document.querySelector('.project-page .project-boards-view .board-jacket-heading') && location.pathname.includes('/board/')";
@@ -136,6 +136,9 @@ const SHOTS = {
   // The project's lounge: what its members did in it and the threads they
   // start there, in the Lounge's own card; a thread opened on its jacket in
   // the rows' place; and a member asked for with "@" in the lounge's box.
+  // A paper's digs unfolded under its row, none of them opened.
+  'desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-digs-toggle')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
+  'phone-desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-digs-toggle')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
   'desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: wide },
   'mac-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=desktop'), size: wide },
   'phone-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: phone },

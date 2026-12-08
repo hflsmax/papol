@@ -130,15 +130,17 @@ function byPerson(lines) {
   return [...people.values()];
 }
 
-export function PaperRow({ row, currentUser }) {
+// In a project's lounge a row says how many digs are gathered under it and
+// unfolds them (`tail`, `open`).
+export function PaperRow({ row, currentUser, tail = null, open = false }) {
   const links = useContext(RoomLinks);
   return (
-    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
           {row.is_new && <NewsDot />}
-          <span className="desk-meta room-meta">{metaOf(row.paper)}</span>
+          <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
         <span className="room-faces">
           {byPerson(row.lines).map(({ user, lines }) => (
@@ -153,21 +155,21 @@ export function PaperRow({ row, currentUser }) {
 
 // A board says who put it on a public shelf; in a project's lounge its row
 // carries lines of its own (`said`): who made it and who last added a card.
-export function BoardRow({ row }) {
+export function BoardRow({ row, tail = null, open = false }) {
   const links = useContext(RoomLinks);
   return (
-    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <span className="room-kind">Board</span>
           <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
           {row.is_new && <NewsDot />}
-          <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}</span>
+          <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}{tail}</span>
         </div>
         <span className="room-faces">
           {row.lines ? byPerson(row.lines).map(({ user, lines }) => (
             <Who key={user.uuid} user={user}>
-              {lines.map((line) => <Said key={line.did} at={line.at}>{line.said}</Said>)}
+              {lines.map((line) => <Said key={`${line.did}:${line.at}`} at={line.at}>{line.said}</Said>)}
             </Who>
           )) : (
             <Who user={row.user}>
