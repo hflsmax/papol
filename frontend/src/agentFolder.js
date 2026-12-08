@@ -12,7 +12,7 @@ import appLimits from '../../shared/appLimits.js';
 import { isPdfFile } from '../../shared/fileDrop.js';
 import { appPath, backendPath } from '../../shared/appUrls.js';
 import { authorList } from './paperFormat.js';
-import { titleFromFilename } from './uploadReview.js';
+import { reviewFields, titleFromFilename } from './uploadReview.js';
 
 export const MANIFEST_NAME = 'papol.json';
 export const MANIFEST_VERSION = 1;
@@ -244,10 +244,37 @@ export function rowTitle(row) {
   return row.editedTitle?.trim() || row.reading?.title || row.entry?.title || titleFromFilename(row.path || '');
 }
 
+// The details a row shows under its title, as the one-paper form shows
+// them: text in every field, authors as one comma-separated line. A PDF
+// Papol already holds shows the details Papol has. Otherwise what the
+// user typed in a field, else what the PDF was read for, with the
+// manifest's identifier where the reading found none.
+export const ROW_FIELDS = ['authors', 'journal', 'year', 'doi'];
+export function rowFields(row) {
+  if (row.library) {
+    const { authors, journal, year, doi } = reviewFields(row.library);
+    return { authors, journal, year: String(year), doi };
+  }
+  const read = reviewFields(row.reading);
+  const fields = { authors: read.authors, journal: read.journal, year: String(read.year), doi: read.doi || row.entry?.doi || '' };
+  for (const field of ROW_FIELDS) {
+    if (row.edited?.[field] != null) fields[field] = row.edited[field];
+  }
+  return fields;
+}
+
+// Whether a row's details are the user's to fix: a PDF that went up and
+// that Papol did not hold before. A held paper's details are shared
+// (US-2.4), and shown as they are.
+export function rowFieldsEditable(row) {
+  return rowAddable(row) && !row.library;
+}
+
 // The metadata a row is saved with. A PDF Papol already holds keeps the
 // metadata it has, since metadata is shared (US-2.4) and nobody reviewed
 // this batch's reading against it — unless the user retyped the title.
-// Otherwise what the PDF was read for, with the manifest's identifier
+// Otherwise the row's details as the review shows them: what the user
+// typed, else what the PDF was read for, with the manifest's identifier
 // and title filling what the reading did not find.
 export function rowMetadata(row) {
   const held = row.library;
@@ -260,15 +287,19 @@ export function rowMetadata(row) {
       doi: held.doi ?? null,
     };
   }
-  const read = row.reading || {};
-  const authors = authorList(read.authors);
-  const year = parseInt(read.year, 10);
+  const fields = rowFields(row);
+  // Authors the user left alone are saved as they were read, not as the
+  // line they were shown on.
+  const authors = row.edited?.authors != null
+    ? fields.authors.split(',').map((author) => author.trim()).filter(Boolean)
+    : authorList(row.reading?.authors);
+  const year = parseInt(fields.year, 10);
   return {
     title: rowTitle(row),
     authors: JSON.stringify(authors),
-    journal: read.journal || null,
+    journal: fields.journal.trim() || null,
     year: Number.isFinite(year) ? year : null,
-    doi: read.doi || row.entry?.doi || null,
+    doi: fields.doi.trim() || null,
   };
 }
 

@@ -1380,6 +1380,16 @@ ${fileDropStyles}
 .folder-row-title { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--ink); }
 input.folder-row-title { width: 100%; padding: 2px 4px; margin-left: -5px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; }
 input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(--line); background: var(--card); }
+/* What the PDF was read for, under its title: authors on a line, then
+   journal, year and DOI, each a field that looks like text until it is
+   pointed at. */
+.folder-row-fields { display: grid; grid-template-columns: minmax(0, 18em) 4.5em minmax(0, 1fr); gap: 0 6px; margin-left: -5px; }
+.folder-row-field { min-width: 0; padding: 1px 4px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
+.folder-row-field.authors { grid-column: 1 / -1; }
+.folder-row-field:hover, .folder-row-field:focus { border-color: var(--line); background: var(--card); }
+.folder-row-field::placeholder { color: var(--ink-faint); font-style: italic; }
+.folder-row-details { color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); overflow-wrap: anywhere; }
+.folder-row-unread { color: var(--ink-soft); font: var(--fs-xs) var(--font-ui); }
 .folder-row-meta { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); overflow-wrap: anywhere; }
 .folder-row-dig { color: var(--ink-soft); font-size: var(--fs-sm); font-style: italic; }
 .folder-row-known { margin-top: 2px; font: var(--fs-xs) var(--font-ui); color: var(--ink-soft); }
@@ -1388,6 +1398,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 @media (max-width: 640px) {
   .folder-row { grid-template-columns: auto minmax(0, 1fr); }
   .folder-row-status { grid-column: 2; text-align: left; padding-top: 0; }
+  .folder-row-fields { grid-template-columns: minmax(0, 1fr) 4.5em; }
+  .folder-row-field.doi { grid-column: 1 / -1; }
 }
 
 /* ---------- Paper list ---------- */
