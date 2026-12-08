@@ -910,12 +910,17 @@ ${fileDropStyles}
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  font: var(--fs-lg)/1.45 var(--font-ui);
+  /* Material Design's type scale: body large (16px) here, body medium
+     (14px, what it sets a rich tooltip's words in) on a phone. */
+  font: 1rem/1.45 var(--font-ui);
   box-shadow: var(--shadow-md);
   pointer-events: auto;
   user-select: text;
 }
 .aid-note.is-above { margin-top: 0; margin-bottom: 5px; }
+/* On a phone the page's own words are small and the note is most of the
+   page's width: body medium, so it does not stand over them. */
+@media (max-width: 560px) { .aid-note { font-size: 0.875rem; } }
 /* Who a character is: their name over the words. */
 .aid-note-name { display: block; margin-bottom: 2px; font-weight: 600; }
 /* A note that is only under the pointer lets it through, so it goes the
