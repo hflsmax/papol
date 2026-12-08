@@ -6102,16 +6102,17 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    a hue no row wears for how lately it was read. Several taken at once go under the pointer as a count. */
 .desk-table tbody tr.is-picked td, .desk-table tbody tr.is-picked:hover td { background: color-mix(in srgb, var(--read-ground, var(--card)) 76%, var(--gold)); }
 .desk-table tr.is-picked td.desk-col-title::before, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover)::before { left: calc(var(--space-2) - 2px); width: 7px; border-radius: 3px; }
-/* The same bar on the jacket of a paper the member keeps, hung in the
-   margin beside its title on the bar over the page, so the title stays
-   where it was: taken there, the paper goes to a shelf or a project as
-   its row does, under the pointer as its title. */
-.paper-way-head:has(.jacket-grip) { position: relative; }
-.jacket-grip { position: absolute; left: calc(-1 * var(--space-4)); top: 0; bottom: 0; width: var(--space-4); cursor: grab; -webkit-user-drag: element; }
+/* The same bar on the jacket of a paper the member keeps, before its
+   title on the bar over the page and flush with the left edge of the
+   card under it: taken there, the paper goes to a shelf or a project as
+   its row does, under the pointer as its title. Where there is no
+   pointer to take it by, it is the bar alone. */
+#way-slot > .paper-way-head:has(.jacket-grip) { position: relative; padding-left: var(--space-3); }
+.jacket-grip { position: absolute; left: 0; top: 0; bottom: 0; width: var(--space-3); cursor: grab; -webkit-user-drag: element; }
 .jacket-grip:active { cursor: grabbing; }
-.jacket-grip::before { content: ""; position: absolute; left: var(--space-1); top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--desk-bar, var(--line-strong)); transition: width .12s ease, left .12s ease; }
-.jacket-grip:hover::before { left: calc(var(--space-1) - 2px); width: 7px; border-radius: 3px; }
-@media (hover: none) { .jacket-grip { display: none; } }
+.jacket-grip::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 4px; border-radius: 2px; background: var(--desk-bar, var(--line-strong)); transition: width .12s ease; }
+.jacket-grip:hover::before { width: 7px; border-radius: 3px; }
+@media (hover: none) { .jacket-grip { pointer-events: none; } }
 @media (prefers-reduced-motion: reduce) { .jacket-grip::before { transition: none; } }
 .desk-carry-count { position: fixed; max-width: 320px; overflow: hidden; text-overflow: ellipsis; top: -100px; left: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius); background: var(--accent); color: var(--ink-inverse); font: 600 var(--fs-sm) var(--font-ui); white-space: nowrap; }
 .desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
