@@ -5963,7 +5963,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
-.desk-project-name .desk-dot { display: inline-block; margin-right: var(--space-2); }
+/* A project's card has a hairline border the rows below have not: its
+   mark steps back over it, so the marks stand in one column down the
+   rail and the names after them start on one line. */
+.desk-project-name .desk-dot { display: inline-block; margin: 0 var(--space-2) 0 -1px; }
 /* What is new in a project is said right after its name. */
 .desk-project-name .news-dot { margin-left: var(--space-2); }
 /* The bar is the handle of a paper in the member's own nook: under the
