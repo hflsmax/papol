@@ -35,12 +35,13 @@ test('a place is in the part that began last before it', () => {
   assert.equal(partAt(PARTS, 4.9), 2);
 });
 
-test('the parts are the bar\'s stops, each to where the next begins, with the front before the first', () => {
+test('the parts are the bar\'s stops, each to where the next begins, and nothing stands before the first', () => {
   const stops = storyStops(PARTS.map((part, index) => ({ ...part, n: index + 1 })), 5);
   assert.deepEqual(stops.map((stop) => [stop.id, stop.at, stop.span]), [
-    ['front', 0, 0.3], ['part-1', 0.3, 1.2], ['part-2', 1.5, 1.5], ['part-3', 3, 2],
+    ['part-1', 0.3, 1.2], ['part-2', 1.5, 1.5], ['part-3', 3, 2],
   ]);
-  assert.deepEqual(stops.slice(1).map((stop) => stop.colour), [1, 2, 3]);
+  assert.deepEqual(stops.map((stop) => stop.colour), [1, 2, 3]);
+  assert.equal(stops[0].number, undefined);
   assert.deepEqual(storyStops([], 5), []);
 });
 

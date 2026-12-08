@@ -229,9 +229,9 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   return (
     <div className="aid-layer">
       {/* The story map on this page: each part's colour down the left
-          edge and faintly over its lines; in the left margin a part's
-          number where it begins, and in the right a pointer at each
-          moment the story turns on. A pointer or a number, rested on or
+          edge and faintly over its lines; in the left margin a tab
+          where a part begins, and in the right a pointer at each
+          moment the story turns on. A pointer or a tab, rested on or
           pressed, says what it is. */}
       {storyHere?.bands.map((band) => (
         <span
@@ -312,12 +312,12 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 
 /**
  * A place the story map points out in a page's margin: where a part
- * begins, its number in its colour at the left; a moment the story turns
+ * begins, a tab in its colour at the left; a moment the story turns
  * on, a pointer at the right, aimed at its line. Resting on it, or
  * pressing it, shows its name and the line the aids say of it.
  */
 function StoryPin({ place, kind, colour }) {
-  const label = kind === 'part' ? `Part ${place.n}: ${place.title}` : `Turning point: ${place.title}`;
+  const label = kind === 'part' ? `A new part: ${place.title}` : `Turning point: ${place.title}`;
   return (
     <button
       type="button"
@@ -330,13 +330,15 @@ function StoryPin({ place, kind, colour }) {
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
     >
-      {kind === 'part' ? place.n : (
+      {kind === 'part' ? (
+        <svg viewBox="0 0 9 9" aria-hidden="true"><path fill="currentColor" d="M2.6 1.6 7.2 4.5 2.6 7.4Z" /></svg>
+      ) : (
         <svg viewBox="0 0 9 9" aria-hidden="true">
           <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />
         </svg>
       )}
       <span className="story-pin-note" aria-hidden="true">
-        <span className="story-pin-kind">{kind === 'part' ? `Part ${place.n}` : 'Turning point'}</span>
+        <span className="story-pin-kind">{kind === 'part' ? 'A new part' : 'Turning point'}</span>
         <strong>{place.title}</strong>
         {place.note}
       </span>

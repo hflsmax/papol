@@ -264,7 +264,7 @@ export default function Navigator({
   const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false) && Boolean(story);
   const partStops = useMemo(() => (storyOn ? storyStops(story.parts, pages) : []), [storyOn, story, pages]);
   const segments = sectionSegments.length || !partStops.length ? sectionSegments : partStops;
-  const partBand = segments === partStops ? [] : partStops.filter((stop) => !stop.front);
+  const partBand = segments === partStops ? [] : partStops;
 
   // The level below the sections: a tick standing on its section, and no
   // more. A subsection is detail within the shape, so it is drawn as detail
@@ -662,11 +662,11 @@ export default function Navigator({
                 tabIndex={index === 0 ? 0 : -1}
                 data-nav-tip={segment.front ? 'The start of the paper'
                   : segment.end ? `The end of the paper — page ${segment.page}`
-                    : segment.story ? `Part ${segment.number}: ${segment.title} — page ${segment.page}`
+                    : segment.story ? `${segment.title} — page ${segment.page}`
                       : `${name} — page ${segment.page}`}
                 aria-label={segment.front ? 'The start of the paper'
                   : segment.end ? `The end of the paper, page ${segment.page}`
-                    : segment.story ? `Part ${segment.number}: ${segment.title}, page ${segment.page}`
+                    : segment.story ? `${segment.title}, page ${segment.page}`
                       : `${name}, page ${segment.page}`}
                 // A pointer's press has already gone to the exact spot under
                 // it. What is left to arrive here is the keyboard, which has

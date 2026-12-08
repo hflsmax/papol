@@ -998,7 +998,7 @@ ${fileDropStyles}
 
 /* A story's shape (storyMap.js), on the bar and down the pages. Each part
    of the story has one of six colours, which its segment on the bar, its
-   edge down the pages and its number in the margin all wear. */
+   edge down the pages and its tab in the margin all wear. */
 :root {
   --story-1: #2f6db3;
   --story-2: #b25a1c;
@@ -1050,7 +1050,7 @@ ${fileDropStyles}
   background: color-mix(in srgb, var(--story) 5%, transparent);
 }
 
-/* What the map points out in the margins: a part's number at the left
+/* What the map points out in the margins: a part's tab at the left
    where it begins, a pointer at the right aimed at a turning point's
    line. Each is centred on its line, and says what it is when rested on
    or pressed. */
@@ -1093,7 +1093,7 @@ ${fileDropStyles}
   border-right: 9px solid var(--aid-ink);
   border-left: 0;
 }
-.story-pin.is-turn svg { width: 13px; height: 13px; }
+.story-pin svg { width: 13px; height: 13px; }
 .story-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .story-pin-note {
   position: absolute;

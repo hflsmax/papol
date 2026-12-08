@@ -9,7 +9,7 @@
 // bar is the story drawn to length, a segment a part in a colour of its
 // own, with a mark over it at each turning point and where each character
 // comes in (Navigator.jsx); and each page wears its part's colour down
-// its left edge, a part's number in the margin where it begins and a
+// its left edge, a tab in the margin where a part begins and a
 // pointer in the other margin at each turning point (ReadingAids.jsx).
 //
 // On or off is the reader's choice, kept on this device as the kinds of
@@ -90,8 +90,9 @@ export function partAt(parts, at) {
 
 /**
  * The parts as the bar's stops (sectionStops.js): each from where it
- * begins, in document units, to where the next does, numbered and in its
- * colour. What stands before the first part is the front of the text.
+ * begins, in document units, to where the next does, named and in its
+ * colour. What stands before the first part, a title, is drawn as the
+ * first part's: the bar gives a first segment the strip from its left end.
  */
 export function storyStops(parts, pages) {
   if (!pages || !parts?.length) return [];
@@ -99,11 +100,10 @@ export function storyStops(parts, pages) {
     const at = part.page - 1 + part.y;
     const next = parts[index + 1];
     return {
-      id: `part-${part.n}`, story: true, colour: (index % PART_COLOURS) + 1, number: String(part.n),
+      id: `part-${part.n}`, story: true, colour: (index % PART_COLOURS) + 1,
       title: part.title, note: part.note, page: part.page, at, span: Math.max(0, (next ? next.page - 1 + next.y : pages) - at),
     };
   });
-  if (stops[0].at > 0.02) stops.unshift({ id: 'front', front: true, at: 0, span: stops[0].at, title: 'Start' });
   return stops;
 }
 
