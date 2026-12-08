@@ -2007,6 +2007,18 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
    go. The browser's own paint on top made two shades while dragging, and a
    math face's span shaded lines above and below its own. */
 .textLayer ::selection { background: transparent; }
+/* The words are all a selection is ever shown on. One dragged from a page
+   onto the next also holds what lies between the two in the document: the
+   next page's drawing, and this page's number. WebKit (Safari and the Mac
+   app) tints a selected canvas whole, so the whole next page turned the
+   selection colour for as long as the pointer was down, and cleared only
+   when the selection was let go and the band took its place. Neither can
+   be selected now, and neither would be tinted if it were. */
+.page-canvas, .page-canvas *, .page-number {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is(.page-canvas, .page-canvas *, .page-number)::selection { background: transparent; }
 /* A citation or link is found by where the pointer is, not by an element
    over the words (that would break selection), so the hand has to be
    given to the words themselves while the pointer is on one. */
