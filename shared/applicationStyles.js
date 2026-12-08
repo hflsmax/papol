@@ -6160,6 +6160,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .pin-button, .desk-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
 .pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
+.desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 136px); }
