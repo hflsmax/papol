@@ -6,8 +6,8 @@ import limits from "../../../config/app_limits.json";
 import { all, one, type Row } from "../db";
 import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
-import { HELD_SEEN, nextRun } from "../jobs/digests";
-import { loungeMails } from "../jobs/lounge";
+import { HELD_SEEN, nextRun, SEND_DIGESTS } from "../jobs/digests";
+import { LOUNGE_NEWS, loungeMails } from "../jobs/lounge";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
 import { queueAnnouncement, SEND_ANNOUNCEMENT, SEND_EMAIL } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -108,15 +108,32 @@ export interface PendingEmail {
   recipients: number;
   since: string;
   // "daily" and "weekly" wait for that run, "queued" for the queue and
-  // "sending" is being sent; "seen" and "never" will not be sent.
-  state: "daily" | "weekly" | "queued" | "sending" | "seen" | "never";
-  // When it goes, or, unsent, when the run lets it go.
+  // "sending" is being sent; "seen" and "never" will not be sent, and
+  // "failed" was tried and was not.
+  state: "daily" | "weekly" | "queued" | "sending" | "seen" | "never" | "failed";
+  // When it goes, or, unsent, when the run lets it go; failed, when it failed.
   at: string;
+  // Why it was not sent, of one that failed.
+  error?: string;
 }
 
-export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[]; total: number }> {
+// How far back a send that failed is still shown.
+const FAILED_DAYS = 7;
+const FAILED_ROWS = 100;
+const RUNS: Record<string, string> = { [SEND_DIGESTS]: "A run of the held emails", [LOUNGE_NEWS]: "A run of the Lounge’s emails" };
+
+export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[]; total: number; failed: PendingEmail[] }> {
   const most = limits.counts.admin_table_rows;
   const iso = (at: unknown) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(String(at)) ? String(at) : `${String(at).replace(" ", "T")}Z`).toISOString();
+  // What was tried lately and not sent: a send the email API refused or
+  // that was abandoned, and one skipped for want of an email API, which
+  // its job records as done. Such an email is not tried again. A run of
+  // the held emails or of the Lounge's that failed is here too: what it
+  // was to send is still listed above, and waits for the next run.
+  const failures = await all<Row>(db, `SELECT uuid, kind, payload, status, error, result, created_at, finished_at FROM jobs
+    WHERE kind IN (?, ?, ?, ?) AND (status = 'failed' OR (status = 'done' AND result LIKE '%"sent":false%'))
+      AND julianday(finished_at) >= julianday(?, ?) ORDER BY julianday(finished_at) DESC, uuid LIMIT ?`,
+    SEND_EMAIL, SEND_ANNOUNCEMENT, SEND_DIGESTS, LOUNGE_NEWS, from.toISOString(), `-${FAILED_DAYS} days`, FAILED_ROWS);
   const [jobs, held, counts] = await Promise.all([
     all<Row>(db, `SELECT uuid, kind, payload, status, run_at, created_at FROM jobs
       WHERE kind IN (?, ?) AND status IN ('queued', 'running') ORDER BY run_at, created_at LIMIT ?`, SEND_EMAIL, SEND_ANNOUNCEMENT, most),
@@ -131,7 +148,7 @@ export async function pendingEmails(db: D1Database, from = new Date()): Promise<
   const sooner = (daily < weekly ? daily : weekly).toISOString();
   const emails: PendingEmail[] = [];
   const names = new Map<string, string>();
-  const addresses = [...new Set(jobs.flatMap((job) => [JSON.parse(String(job.payload || "{}")).to].flat().map(String)))].slice(0, 90);
+  const addresses = [...new Set([...jobs, ...failures].flatMap((job) => [JSON.parse(String(job.payload || "{}")).to].flat().map(String)))].slice(0, 90);
   if (addresses.length) {
     for (const user of await all<{ email: string; display_name: string }>(db,
       `SELECT email, display_name FROM users WHERE deleted_at IS NULL AND email IN (${addresses.map(() => "?").join(",")})`, ...addresses)) names.set(user.email, user.display_name);
@@ -160,7 +177,19 @@ export async function pendingEmails(db: D1Database, from = new Date()): Promise<
   // What the queue is about to send, then what is held, then what will not go.
   const order = (email: PendingEmail) => (email.state === "queued" || email.state === "sending" ? 0 : email.state === "seen" || email.state === "never" ? 2 : 1);
   emails.sort((a, b) => order(a) - order(b) || a.at.localeCompare(b.at) || a.since.localeCompare(b.since));
-  return { emails, total: (counts?.jobs ?? 0) + (counts?.held ?? 0) };
+  const failed = failures.map((job): PendingEmail => {
+    const payload = JSON.parse(String(job.payload || "{}"));
+    const run = RUNS[String(job.kind)];
+    const to = run ? [] : [payload.to].flat().map(String);
+    const skipped = job.status === "done" ? JSON.parse(String(job.result || "{}")).skipped : null;
+    return {
+      id: String(job.uuid), to: to.length === 1 ? to[0] : "", name: to.length === 1 ? names.get(to[0]) ?? null : null,
+      kind: run ? "run" : job.kind === SEND_ANNOUNCEMENT ? "announcement" : String(payload.kind ?? ""),
+      subject: run ?? String(payload.subject ?? ""), body: run ? "" : String(payload.body ?? ""), recipients: to.length,
+      since: iso(job.created_at), state: "failed", at: iso(job.finished_at), error: String(skipped ?? job.error ?? "Failed"),
+    };
+  });
+  return { emails, total: (counts?.jobs ?? 0) + (counts?.held ?? 0), failed };
 }
 
 // The Lounge's email (jobs/lounge.ts) as it would be were its run now: to

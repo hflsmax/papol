@@ -687,6 +687,8 @@ ${inDark([
 }
 
 .pending-group.unsent .pending-list { opacity: 0.6; }
+.pending-group.failed .pending-group-head strong { color: var(--red); }
+.pending-error { color: var(--red); }
 .pending-item .sent-email-detail { margin-bottom: var(--space-1); background: var(--paper-sunken); }
 
 @media (max-width: 640px) {

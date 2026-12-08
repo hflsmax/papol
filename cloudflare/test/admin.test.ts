@@ -137,6 +137,26 @@ describe("the admin pages", () => {
     expect(emails[2].body).toContain("Ada sent you a friend request on Papol.");
     expect(emails[3].at).toBe("2026-11-29T23:00:00.000Z");
 
+    // A send the email API refused and one skipped with no email API are shown as not
+    // sent, newest first, with why; one that failed long ago is not, and neither is one sent.
+    const ago = (days: number) => new Date(tuesday.getTime() - days * 86_400_000).toISOString();
+    const done = (kind: string, status: string, outcome: object, at: string, payload: object) => exec(
+      "INSERT INTO jobs (uuid, kind, payload, status, attempts, run_at, created_at, finished_at, error, result) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)",
+      uuid(), kind, JSON.stringify(payload), status, at, at, at, (outcome as any).error ?? null, status === "done" ? JSON.stringify(outcome) : null);
+    const mail = { to: "grace@example.test", subject: "Reset your Papol password", body: "Here", kind: "password_reset" };
+    await done("send_email", "failed", { error: "Email to grace@example.test failed: 422" }, ago(1), mail);
+    await done("send_email", "done", { sent: false, skipped: "Email not configured" }, ago(2), mail);
+    await done("send_digests", "failed", { error: "Email to 3 recipients failed after 0 sent: 500" }, ago(3), { weekly: false, after: "" });
+    await done("send_email", "failed", { error: "Too old" }, ago(8), mail);
+    await done("send_email", "done", { sent: true }, ago(1), mail);
+    const { failed, total: waiting } = await pendingEmails(env.DB, tuesday);
+    expect(waiting).toBe(6);
+    expect(failed.map((e) => [e.to, e.name, e.kind, e.subject, e.state, e.error])).toEqual([
+      ["grace@example.test", "Grace", "password_reset", "Reset your Papol password", "failed", "Email to grace@example.test failed: 422"],
+      ["grace@example.test", "Grace", "password_reset", "Reset your Papol password", "failed", "Email not configured"],
+      ["", null, "run", "A run of the held emails", "failed", "Email to 3 recipients failed after 0 sent: 500"],
+    ]);
+
     // With no email API configured, what waits is still listed.
     const asked = await ok("GET", "/api/admin/emails/pending", { headers: boss.headers });
     expect(asked.total).toBe(6);
