@@ -90,10 +90,9 @@ const GLYPHS = {
   theorem: <path fill="currentColor" d="M4.5 1 8 4.5 4.5 8 1 4.5Z" />,
   lemma: <path fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" d="M4.5 1.7 7.3 4.5 4.5 7.3 1.7 4.5Z" />,
   proof: <rect x="2.2" y="1.6" width="4.6" height="5.8" fill="currentColor" />,
-  // The story map's two (storyMap.js): a moment the story turns on, an
-  // arrow that changes direction; and a character coming in, a head and
-  // shoulders.
-  turn: <path fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" d="M1.5 7.5V4.5h5.300M4.800 2.300 7.200 4.500 4.800 6.700" />,
+  // The story map's two (storyMap.js): a moment the story turns on, a
+  // four-pointed spark; and a character coming in, a head and shoulders.
+  turn: <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />,
   entrance: (
     <>
       <circle cx="4.5" cy="3" r="1.7" fill="currentColor" />

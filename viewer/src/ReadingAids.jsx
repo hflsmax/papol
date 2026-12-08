@@ -332,7 +332,7 @@ function StoryPin({ place, kind, colour }) {
     >
       {kind === 'part' ? place.n : (
         <svg viewBox="0 0 9 9" aria-hidden="true">
-          <path fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" d="M1.5 7.5V4.5h5.300M4.800 2.300 7.200 4.500 4.800 6.700" />
+          <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />
         </svg>
       )}
       <span className="story-pin-note" aria-hidden="true">
