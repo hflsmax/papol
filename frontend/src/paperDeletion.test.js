@@ -7,8 +7,8 @@ const desk = readFileSync(new URL('./components/NookDesk.jsx', import.meta.url),
 const jacket = readFileSync(new URL('./components/PaperJacket.jsx', import.meta.url), 'utf8');
 
 test('removing a paper from the embedded nook refreshes its list', () => {
-  assert.match(desk, /renderPaper\(paper, onChanged\)/);
-  assert.match(app, /renderPaper=\{\(name, refreshNook\) =>/);
+  assert.match(desk, /renderPaper\(paper, onChanged[,)]/);
+  assert.match(app, /renderPaper=\{\(name, refreshNook[,)]/);
   assert.match(app, /onChanged=\{refreshNook\}/);
 });
 

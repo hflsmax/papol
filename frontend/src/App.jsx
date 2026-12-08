@@ -945,9 +945,11 @@ export default function App({ startupUser = null, startupError = null }) {
             board={route.page === 'board' ? route.uuid : route.page === 'paper' ? route.board ?? null : null}
             project={route.page === 'project' ? route.uuid : null}
             paper={route.page === 'paper' ? route.uuid : null}
-            renderPaper={(name, refreshNook) => (
+            renderPaper={(name, refreshNook, { handle = null, filed = null } = {}) => (
               <PaperJacket
                 key={name}
+                handle={handle}
+                filed={filed}
                 paperSha256={name}
                 currentUser={user}
                 hideBack

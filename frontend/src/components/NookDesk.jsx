@@ -232,6 +232,33 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   const kept = useMemo(() => papers.filter((p) => p.kept), [papers]);
   const picked = useMemo(() => new Set(kept.filter((p) => selection.picked.has(p.sha256)).map((p) => p.sha256)), [kept, selection]);
 
+  // The paper open on its jacket, when the member keeps it: its jacket has
+  // a handle that is the bar of its row, in the same colours, and carries
+  // the paper to a shelf or a project in the rail as the row's does.
+  const opened = paper ? rows.find((p) => p.kept && p.sha256.startsWith(paper)) : null;
+  const openedShelf = opened && shelfOf(opened.shelf_uuid);
+  const jacketHandle = opened && (
+    <span
+      className="jacket-grip"
+      draggable="true"
+      title={[barLabel(opened, openedShelf, nook.projects), 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
+      style={{ '--desk-bar': barPaint(barColors(opened, openedShelf, nook.projects)) }}
+      onDragStart={(event) => {
+        carryPapers(event.dataTransfer, [opened]);
+        // It goes under the pointer as its title.
+        const name = document.createElement('div');
+        name.className = 'desk-carry-count';
+        name.textContent = plainTitle(opened.title);
+        document.body.append(name);
+        event.dataTransfer.setDragImage(name, 12, 12);
+        setTimeout(() => name.remove());
+      }}
+    />
+  );
+  // The shelf the open paper is on, as the nook has it: its jacket reads
+  // the paper again when a drop moved it.
+  const jacketFiled = opened?.shelf_uuid ?? null;
+
   const chosen = shelfOf(shelf);
   // A paper brought in while a shelf is open starts on it (openShelf.js).
   const shelfOpen = chosen && !(project || board || marked || digging) ? chosen : null;
@@ -421,7 +448,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
       </aside>}
 
       {project && <section className="desk-main desk-project-view">{renderProject(project, onChanged)}</section>}
-      {!project && paper && <section className="desk-main desk-paper-view">{renderPaper(paper, onChanged)}</section>}
+      {!project && paper && <section className="desk-main desk-paper-view">{renderPaper(paper, onChanged, { handle: jacketHandle, filed: jacketFiled })}</section>}
       {board && (
         <section className="desk-main desk-board" hidden={Boolean(paper)}>
           <BoardJacket
