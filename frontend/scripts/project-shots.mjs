@@ -241,6 +241,9 @@ const SHOTS = {
   // and its boards after theirs.
   'nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: wide, listed: true },
   'phone-nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: phone, listed: true },
+  // One of that project's boards picked in the nook's rail: its jacket
+  // beside the rail, as one of the member's own boards opens.
+  'nook-project-board': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row.is-nested')", then: "document.querySelector('.desk-row.is-nested').click(); return true;", settled: "document.querySelector('.desk-row.is-nested.is-on') && document.querySelector('.desk-board')?.innerText.includes('Open board')", size: wide, listed: true },
   // Manage, opened from the rail: the shelves, the member's colour for
   // each of their projects, and their tags.
   'nook-manage': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-rail .desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager')", size: wide },

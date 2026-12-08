@@ -5902,9 +5902,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
 /* The boards of a project listed in the nook: under the project's name,
    which wears its colour and leads to it, each set in by the width of a
-   mark and its gap, so they read as the project's and not the member's. */
-.desk-row-group { display: grid; gap: 2px; margin-top: var(--space-2); }
-.desk-row-group-name { min-height: 24px; color: var(--ink-soft); font-size: var(--fs-xs); }
+   mark and its gap, so they read as the project's and not the member's.
+   The name is a row like any other, so the rail keeps one step from line
+   to line. */
+.desk-row-group { display: grid; gap: 2px; }
+.desk-row-group-name { color: var(--ink-soft); }
 .desk-row.is-nested { padding-left: calc(var(--space-2) * 3 + 8px); }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }

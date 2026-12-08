@@ -359,8 +359,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 ))}
                 {/* The boards of the projects the member chose to list,
                     after their own: under each project's name, in its
-                    colour, set in from the member's own and opened in
-                    the project. */}
+                    colour, set in from the member's own. One opens on
+                    its jacket here, as the member's own do. */}
                 {(nook.projects ?? []).map((p) => {
                   const its = (nook.project_boards ?? []).filter((b) => b.project_uuid === p.uuid);
                   if (!its.length) return null;
@@ -373,7 +373,11 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       <ul className="desk-rail-list" aria-label={`Boards in ${p.name}`}>
                         {its.map((b) => (
                           <li key={b.uuid}>
-                            <a className="desk-row is-nested" href={appPath(`/project/${p.uuid}/board/${b.uuid}`)}>
+                            <a
+                              className={b.uuid === board ? 'desk-row is-nested is-on' : 'desk-row is-nested'}
+                              href={appPath(`/board/${b.uuid}`)}
+                              aria-current={b.uuid === board ? 'page' : undefined}
+                            >
                               <span className="desk-row-name">{b.name}</span>
                               <span className="desk-count">{b.item_count}</span>
                             </a>
