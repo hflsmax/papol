@@ -252,20 +252,42 @@ const EMAIL_KINDS = {
 
 const sendTime = (at) => new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-// When a waiting email goes, or why it will not.
-const pendingWhen = (email) => ({
-  sending: 'Sending now',
-  queued: 'Queued to send now',
-  daily: `Sends ${sendTime(email.at)}, with the day’s email`,
-  weekly: `Sends ${sendTime(email.at)}, with the week’s email`,
-  seen: 'Will not send: they saw it in Papol',
-  never: 'Will not send: they chose never',
-}[email.state]);
+// How long ago, in the largest unit that fits.
+function waited(at) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+  return `${Math.round(minutes / 1440)} d`;
+}
 
-// What is sent before what: the queue's, then the held and the Lounge's
-// by their run, then what will not go.
-const pendingOrder = (email) => (email.state === 'queued' || email.state === 'sending' ? 0
-  : email.state === 'seen' || email.state === 'never' ? 2 : 1);
+// The emails yet to be sent, gathered under when they go: what the queue
+// is sending, then each run with what it will carry, then what will not
+// be sent. The order is the order they leave in.
+function pendingGroups(emails) {
+  const groups = new Map();
+  const into = (key, order, title, note) => {
+    if (!groups.has(key)) groups.set(key, { key, order, title, note, emails: [] });
+    return groups.get(key).emails;
+  };
+  for (const email of emails) {
+    if (email.state === 'queued' || email.state === 'sending') into('now', '0', 'Sending now', 'in the queue').push(email);
+    else if (email.state === 'seen' || email.state === 'never') into('unsent', '2', 'Will not send', 'let go at the next run').push(email);
+    else into(`${email.state}:${email.at}`, `1${email.at}`, sendTime(email.at), email.state === 'weekly' ? 'the week’s email' : 'the day’s email').push(email);
+  }
+  const last = (email) => Number(email.kind === 'lounge_activity');
+  return [...groups.values()].sort((a, b) => a.order.localeCompare(b.order))
+    .map((group) => ({ ...group, emails: group.emails.sort((a, b) => last(a) - last(b) || a.since.localeCompare(b.since)) }));
+}
+
+// What stands at the end of a waiting email's row.
+function pendingAside(email) {
+  if (email.state === 'seen') return 'Seen in Papol';
+  if (email.state === 'never') return 'Chose never';
+  if (email.state === 'sending') return 'Sending…';
+  if (email.kind === 'lounge_activity') return 'As it stands now';
+  return waited(email.since) === 'just now' ? 'Just now' : `Waiting ${waited(email.since)}`;
+}
 
 // The email yet to be sent: what the queue is sending, what is held for a
 // user's daily or weekly email, and the Lounge's daily and weekly emails
@@ -273,8 +295,7 @@ const pendingOrder = (email) => (email.state === 'queued' || email.state === 'se
 function PendingEmails({ pending, lounge, error, onRefresh }) {
   const [open, setOpen] = useState(null);
   const more = pending ? pending.total - pending.emails.length : 0;
-  const emails = pending ? [...pending.emails, ...lounge.emails].sort((a, b) => pendingOrder(a) - pendingOrder(b) ||
-    a.at.localeCompare(b.at) || (a.kind === 'lounge_activity') - (b.kind === 'lounge_activity') || a.since.localeCompare(b.since)) : [];
+  const emails = pending ? [...pending.emails, ...lounge.emails] : [];
   const total = pending ? pending.total + lounge.emails.length : 0;
   return (
     <>
@@ -285,39 +306,49 @@ function PendingEmails({ pending, lounge, error, onRefresh }) {
       {error && <div className="error" role="alert">{error}</div>}
       {!pending && !error && <div className="loading"><Working label="Loading waiting email…" /></div>}
       {pending && emails.length === 0 && lounge.done && <p className="no-papers">Nothing is waiting.</p>}
-      {emails.length > 0 && (
-        <ul className="feedback-list" aria-label="Email waiting to be sent">
-          {emails.map((email) => {
-            const expanded = open === email.id;
-            const unsent = email.state === 'seen' || email.state === 'never';
-            return (
-              <li key={email.id} className={`feedback-item${unsent ? ' resolved' : ''}`}>
-                <p className="feedback-head">
-                  {pendingWhen(email)} ·{' '}
-                  {email.recipients === 1
-                    ? (email.name ? `${email.name} <${email.to}>` : email.to)
-                    : plural(email.recipients, 'recipient')} ·{' '}
-                  {EMAIL_KINDS[email.kind] || email.kind || 'Email'} ·{' '}
-                  {email.kind === 'lounge_activity' ? 'as it stands now, with what is new since' : 'waiting since'}{' '}
-                  {new Date(email.since).toLocaleString()}
-                </p>
-                <button
-                  className="link-button sent-email-subject"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(expanded ? null : email.id)}
-                >
-                  {email.subject}
-                </button>
-                {expanded && (
-                  <div className="sent-email-detail">
-                    <p className="feedback-content sent-email-text">{email.body}</p>
+      {pendingGroups(emails).map((group) => (
+        <section key={group.key} className={`pending-group${group.key === 'unsent' ? ' unsent' : ''}`} aria-label={`${group.title}, ${group.note}`}>
+          <p className="pending-group-head">
+            <strong>{group.title}</strong>
+            <span>{group.note}</span>
+            <span className="pending-count">{plural(group.emails.length, 'email')}</span>
+          </p>
+          <ul className="pending-list">
+            {group.emails.map((email) => {
+              const expanded = open === email.id;
+              return (
+                <li key={email.id} className="pending-item">
+                  <div className="pending-row">
+                    <div className="pending-what">
+                      <button
+                        className="link-button sent-email-subject"
+                        aria-expanded={expanded}
+                        onClick={() => setOpen(expanded ? null : email.id)}
+                      >
+                        {email.subject}
+                      </button>
+                      <p className="pending-to">
+                        {email.recipients === 1
+                          ? <>{email.name ? <>{email.name} · </> : null}<span title={email.to}>{email.to}</span></>
+                          : plural(email.recipients, 'recipient')}
+                      </p>
+                    </div>
+                    <span className="pending-kind">{EMAIL_KINDS[email.kind] || email.kind || 'Email'}</span>
+                    <span className="pending-aside" title={`${email.kind === 'lounge_activity' ? 'With what is new since' : 'Waiting since'} ${new Date(email.since).toLocaleString()}`}>
+                      {pendingAside(email)}
+                    </span>
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {expanded && (
+                    <div className="sent-email-detail">
+                      <p className="feedback-content sent-email-text">{email.body}</p>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       {more > 0 && <p className="panel-note">And {plural(more, 'more email')}.</p>}
       {pending && !lounge.done && !lounge.error && <div className="loading"><Working label="Making the Lounge’s emails…" /></div>}
       {lounge.error && <div className="error" role="alert">{lounge.error}</div>}
