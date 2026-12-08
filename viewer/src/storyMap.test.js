@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasStory, initials, partAt, partBands, spacedDown } from './storyMap.js';
+import { hasStory, partAt, partBands, storyMarks, storyStops } from './storyMap.js';
 
 const PARTS = [
   { title: 'The dance', page: 1, y: 0.3 },
@@ -35,14 +35,21 @@ test('a place is in the part that began last before it', () => {
   assert.equal(partAt(PARTS, 4.9), 2);
 });
 
-test('marks a line apart stand clear of each other', () => {
-  const tops = spacedDown([{ y: 0.1 }, { y: 0.12 }, { y: 0.13 }, { y: 0.8 }], 200, 16).map((mark) => mark.top);
-  assert.deepEqual(tops, [20, 36, 52, 160]);
+test('the parts are the bar\'s stops, each to where the next begins, with the front before the first', () => {
+  const stops = storyStops(PARTS.map((part, index) => ({ ...part, n: index + 1 })), 5);
+  assert.deepEqual(stops.map((stop) => [stop.id, stop.at, stop.span]), [
+    ['front', 0, 0.3], ['part-1', 0.3, 1.2], ['part-2', 1.5, 1.5], ['part-3', 3, 2],
+  ]);
+  assert.deepEqual(stops.slice(1).map((stop) => stop.colour), [1, 2, 3]);
+  assert.deepEqual(storyStops([], 5), []);
 });
 
-test('a character is drawn as the letters of their name, not of their title', () => {
-  assert.equal(initials('Bernice'), 'B');
-  assert.equal(initials('Warren McIntyre'), 'WM');
-  assert.equal(initials('Mrs. Harvey'), 'H');
-  assert.equal(initials('Anna Maria van Dyke'), 'AD');
+test('turning points and comings-in are marked over the bar in the story\'s order', () => {
+  const marks = storyMarks({
+    turns: [{ title: 'The dare', page: 2, y: 0.5 }],
+    entrances: [{ id: 'tom', name: 'Tom', page: 3, y: 0.1 }, { id: 'ann', name: 'Ann', page: 1, y: 0.2 }],
+  });
+  assert.deepEqual(marks.map((mark) => [mark.kind, mark.name, mark.at]), [
+    ['entrance', 'Ann comes in', 0.2], ['turn', 'Turning point: The dare', 1.5], ['entrance', 'Tom comes in', 2.1],
+  ]);
 });

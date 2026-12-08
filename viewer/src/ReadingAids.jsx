@@ -3,6 +3,7 @@ import {
   aidKinds, anyAidKind, subscribeAidKinds, openNote, openCard,
   pageAids, markHolds,
 } from './readingAids.js';
+import { PART_COLOURS, storyShown, subscribeStory } from './storyMap.js';
 
 /**
  * The reading aids on one page (readingAids.js): the marks under its
@@ -40,6 +41,15 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   const kinds = useSyncExternalStore(subscribeAidKinds, aidKinds, () => NO_KINDS);
   const note = useSyncExternalStore(openNote.subscribe, openNote.get, () => null);
   const card = useSyncExternalStore(openCard.subscribe, openCard.get, () => null);
+  // The story map (storyMap.js), where the reader has it on and the aids
+  // say a shape: what of it is on this page.
+  const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false);
+  const story = storyOn ? aids.story ?? null : null;
+  const storyHere = useMemo(() => (!story ? null : {
+    bands: story.bands[pageNumber - 1] || [],
+    starts: story.parts.filter((part) => part.page === pageNumber),
+    turns: story.turns.filter((turn) => turn.page === pageNumber),
+  }), [story, pageNumber]);
   const [found, setFound] = useState(NOTHING);
   const foundFor = useRef(null);
   const wanted = anyAidKind(kinds) && (near || card?.page === pageNumber);
@@ -199,7 +209,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     };
   }, [Boolean(shown), pageNumber, holderRef]);
 
-  if (!marks.length) return null;
+  if (!marks.length && !(storyHere?.bands.length || storyHere?.turns.length)) return null;
 
   const noteId = `aid-note-${pageNumber}`;
   // Beside the line the pointer is on, and under the phrase's last line:
@@ -218,6 +228,26 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 
   return (
     <div className="aid-layer">
+      {/* The story map on this page: each part's colour down the left
+          edge and faintly over its lines; in the left margin a part's
+          number where it begins, and in the right a pointer at each
+          moment the story turns on. A pointer or a number, rested on or
+          pressed, says what it is. */}
+      {storyHere?.bands.map((band) => (
+        <span
+          key={`band-${band.part}`}
+          className="story-band"
+          data-colour={(band.part % PART_COLOURS) + 1}
+          style={{ top: `${band.from * 100}%`, height: `${(band.to - band.from) * 100}%` }}
+          aria-hidden="true"
+        />
+      ))}
+      {storyHere?.starts.map((part) => (
+        <StoryPin key={`part-${part.n}`} place={part} kind="part" colour={((part.n - 1) % PART_COLOURS) + 1} />
+      ))}
+      {storyHere?.turns.map((turn, index) => (
+        <StoryPin key={`turn-${index}`} place={turn} kind="turn" />
+      ))}
       {marks.map((mark) => {
         const open = mark.kind === 'context' && sameCard(card, pageNumber, mark);
         return (
@@ -277,6 +307,40 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * A place the story map points out in a page's margin: where a part
+ * begins, its number in its colour at the left; a moment the story turns
+ * on, a pointer at the right, aimed at its line. Resting on it, or
+ * pressing it, shows its name and the line the aids say of it.
+ */
+function StoryPin({ place, kind, colour }) {
+  const label = kind === 'part' ? `Part ${place.n}: ${place.title}` : `Turning point: ${place.title}`;
+  return (
+    <button
+      type="button"
+      className={`story-pin is-${kind}`}
+      data-colour={colour}
+      style={{ top: `${(place.y + place.h / 2) * 100}%` }}
+      aria-label={place.note ? `${label}. ${place.note}` : label}
+      onClick={(event) => { event.stopPropagation(); event.currentTarget.focus(); }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
+    >
+      {kind === 'part' ? place.n : (
+        <svg viewBox="0 0 9 9" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" d="M1.5 7.5V4.5h5.300M4.800 2.300 7.200 4.500 4.800 6.700" />
+        </svg>
+      )}
+      <span className="story-pin-note" aria-hidden="true">
+        <span className="story-pin-kind">{kind === 'part' ? `Part ${place.n}` : 'Turning point'}</span>
+        <strong>{place.title}</strong>
+        {place.note}
+      </span>
+    </button>
   );
 }
 

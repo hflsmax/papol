@@ -12,7 +12,7 @@ import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
-import { hasStory } from './storyMap.js';
+import { hasStory, showStory, storyMarks, storyShown, storyStops, subscribeStory } from './storyMap.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 import { useHintsKnown } from '../../shared/useHintsKnown.js';
@@ -90,6 +90,16 @@ const GLYPHS = {
   theorem: <path fill="currentColor" d="M4.5 1 8 4.5 4.5 8 1 4.5Z" />,
   lemma: <path fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" d="M4.5 1.7 7.3 4.5 4.5 7.3 1.7 4.5Z" />,
   proof: <rect x="2.2" y="1.6" width="4.6" height="5.8" fill="currentColor" />,
+  // The story map's two (storyMap.js): a moment the story turns on, an
+  // arrow that changes direction; and a character coming in, a head and
+  // shoulders.
+  turn: <path fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" d="M1.5 7.5V4.5h5.300M4.800 2.300 7.200 4.500 4.800 6.700" />,
+  entrance: (
+    <>
+      <circle cx="4.5" cy="3" r="1.7" fill="currentColor" />
+      <path fill="currentColor" d="M1.5 8.2c.3-2 1.400-2.900 3-2.900s2.700.9 3 2.900Z" />
+    </>
+  ),
 };
 
 export const MarkGlyph = ({ kind }) => (
@@ -205,8 +215,9 @@ export default function Navigator({
   // to offer.
   aids = null,
   onPrepareAids,
-  // Opens the story map (StoryMap.jsx), where the aids say the story's shape.
-  onStoryMap = null,
+  // The story's parts, turning points and characters' comings-in, each a
+  // place (storyMap.js), where the paper's aids say a shape; else null.
+  story = null,
   onRemoveTerm,
   onTerm,
   hint = true,
@@ -244,7 +255,17 @@ export default function Navigator({
   // it. Abstract is not doubled by a Start beside it: the first section
   // owns the bar from its left end anyway (see the edges below), so
   // Abstract is where the top of the paper is reached.
-  const segments = useMemo(() => sectionStops(sections, pages), [sections, pages]);
+  const sectionSegments = useMemo(() => sectionStops(sections, pages), [sections, pages]);
+
+  // With the story map on, the story's parts are drawn on the bar. A
+  // story's file seldom names sections, and then the parts are the bar's
+  // segments, each in its colour. Where the file does name them (a book's
+  // chapters), the sections stay the segments and the parts run along the
+  // strip's foot as a band of their colours.
+  const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false) && Boolean(story);
+  const partStops = useMemo(() => (storyOn ? storyStops(story.parts, pages) : []), [storyOn, story, pages]);
+  const segments = sectionSegments.length || !partStops.length ? sectionSegments : partStops;
+  const partBand = segments === partStops ? [] : partStops.filter((stop) => !stop.front);
 
   // The level below the sections: a tick standing on its section, and no
   // more. A subsection is detail within the shape, so it is drawn as detail
@@ -272,7 +293,8 @@ export default function Navigator({
       return { id: tick.id, kind: 'subsection', name, page: tick.page, at: tick.at };
     }) : []),
     ...floatMarks(floats, kinds, pages),
-  ].sort((a, b) => a.at - b.at), [ticks, floats, kinds, pages]);
+    ...(storyOn ? storyMarks(story) : []),
+  ].sort((a, b) => a.at - b.at), [ticks, floats, kinds, pages, storyOn, story]);
 
   const marks = useMemo(
     () => anchors.map((anchor) => ({ ...anchor, at: positionOf(anchor.page, anchor.anchorY) })),
@@ -625,7 +647,8 @@ export default function Navigator({
               <button
                 key={segment.id}
                 type="button"
-                className={`navigator-seg${segment.appendix ? ' back' : ''}${segment.front ? ' front' : ''}${segment.end ? ' end' : ''}${index % 2 ? ' alt' : ''}`}
+                className={`navigator-seg${segment.appendix ? ' back' : ''}${segment.front ? ' front' : ''}${segment.end ? ' end' : ''}${index % 2 ? ' alt' : ''}${segment.story ? ' story' : ''}`}
+                data-colour={segment.colour}
                 // Placed, not flowed. Shared out as flexible boxes, every
                 // segment's padding and border took its room before the rest
                 // was divided, and the heads of the sections drifted off the
@@ -640,17 +663,23 @@ export default function Navigator({
                 tabIndex={index === 0 ? 0 : -1}
                 data-nav-tip={segment.front ? 'The start of the paper'
                   : segment.end ? `The end of the paper — page ${segment.page}`
-                    : `${name} — page ${segment.page}`}
+                    : segment.story ? `Part ${segment.number}: ${segment.title} — page ${segment.page}`
+                      : `${name} — page ${segment.page}`}
                 aria-label={segment.front ? 'The start of the paper'
                   : segment.end ? `The end of the paper, page ${segment.page}`
-                    : `${name}, page ${segment.page}`}
+                    : segment.story ? `Part ${segment.number}: ${segment.title}, page ${segment.page}`
+                      : `${name}, page ${segment.page}`}
                 // A pointer's press has already gone to the exact spot under
                 // it. What is left to arrive here is the keyboard, which has
                 // no spot to point at and so goes to the head of the section.
                 onClick={(event) => {
                   if (event.detail !== 0) return;
                   if (segment.front) onTop();
-                  else onSection(segment);
+                  else if (segment.story) {
+                    onJumpStart?.();
+                    seek(segment.at);
+                    onJumpEnd?.(glide.current.target);
+                  } else onSection(segment);
                 }}
               >
                 {/* Always named. A short section shows as much of its name as
@@ -660,6 +689,15 @@ export default function Navigator({
               </button>
             );
           })}
+          {partBand.map((stop) => (
+            <span
+              key={stop.id}
+              className="navigator-part"
+              data-colour={stop.colour}
+              style={{ left: percent(stop.at), width: `${(scale.toBar(stop.at + stop.span) - scale.toBar(stop.at)) * 100}%` }}
+              aria-hidden="true"
+            />
+          ))}
         </div>
 
         {overs.length > 0 && (
@@ -721,7 +759,7 @@ export default function Navigator({
         <span className="navigator-here" aria-hidden="true" />
         <span className="navigator-tip" ref={tipRef} role="presentation" hidden />
       </div>
-      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} aids={aids} onPrepareAids={onPrepareAids} onStoryMap={onStoryMap} />
+      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} aids={aids} onPrepareAids={onPrepareAids} />
     </div>
   );
 }
@@ -756,7 +794,7 @@ function AidGlyph({ kind }) {
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
-function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids, onStoryMap = null }) {
+function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids }) {
   const aidsShown = useSyncExternalStore(subscribeAidKinds, aidKinds, () => null);
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
@@ -796,6 +834,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
     };
   }, [open]);
   const storyReady = aids?.status === 'ready' && hasStory(aids.data);
+  const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false);
   const toggle = (kind) => onShown(shown.includes(kind)
     ? shown.filter((k) => k !== kind)
     : NAV_KINDS.filter((k) => k === kind || shown.includes(k)));
@@ -906,27 +945,27 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   </svg>
                 </button>
               ))}
-              {/* Not a kind shown on the pages or not, but a view of its
-                  own, opened from here: the story's shape over its pages.
-                  Listed from the start, so a reader knows it comes with
-                  the aids; it answers once they are kept and say a shape. */}
-              {aids.status !== 'off' && onStoryMap && (
+              {/* The story's shape, on the bar and down the pages
+                  (storyMap.js): on or off as the kinds are, where the aids
+                  say a shape. */}
+              {aids.status !== 'off' && (
                 <button
                   type="button"
                   className="navigator-kind navigator-story"
                   disabled={!storyReady}
-                  title={storyReady ? undefined
+                  title={storyReady ? 'Draw the story’s parts on the bar and down the pages'
                     : aids.status === 'ready' ? 'This paper’s aids found no story to map'
                       : 'Comes with this paper’s aids, if it tells a story'}
-                  onClick={() => { setOpen(false); onStoryMap(); }}
+                  aria-pressed={storyReady && storyOn}
+                  onClick={() => showStory()}
                 >
                   <svg viewBox="0 0 12 12" aria-hidden="true">
                     <path fill="currentColor" opacity="0.45" d="M1 2.5h2.6v7H1zM8.400 2.500H11v7H8.400z" />
                     <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M1 2.5h2.6v7H1zM4.700 2.500h2.600v7H4.700zM8.400 2.500H11v7H8.400z" />
                   </svg>
                   <span className="navigator-kind-name">Story map</span>
-                  <svg className="navigator-story-open" viewBox="0 0 12 12" aria-hidden="true">
-                    <path fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="m4.500 2.500 3.500 3.500-3.500 3.500" />
+                  <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
                   </svg>
                 </button>
               )}

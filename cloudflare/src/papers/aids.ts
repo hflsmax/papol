@@ -15,8 +15,8 @@
 //
 // A story also has a shape: the parts it is told in, and the few moments
 // it turns on. Each is a place in the text, a name and a line about it,
-// which the viewer draws over the pages seen small (StoryMap.jsx), with
-// where each character first comes in.
+// which the viewer draws along its bar and down the pages' margins
+// (viewer/src/storyMap.js), with where each character first comes in.
 //
 // The viewer is what reads a paper's text (the Worker never opens a PDF),
 // so a reader who asks for the aids sends the pages' running text with
@@ -198,7 +198,7 @@ Each background is explained once. A later passage that leans on a background al
 - who: two or three plain sentences saying who this person is, as someone who has just met them in the text needs to know it: their relation to the other people, their place in the world of the text, and what marks them out. It must be safe to read at the character's first appearance: say nothing of what happens to them or what they do later in the text, and nothing the text holds back as a surprise.
 A character's name is not also glossed.
 
-4. The shape of the story. A reader of a long story wants to see how it is built: the parts it is told in, and where it turns. The app draws this over a small picture of every page, as a map the reader can open at any time, before they have finished. Only a text that tells a story has a shape (fiction, a memoir, a history told as events): for any other text both lists are empty.
+4. The shape of the story. A reader of a long story wants to see how it is built: the parts it is told in, and where it turns. The app draws this as a map along a bar that stands for the whole text, and in the margins of the pages, which the reader sees from the first page, before they have finished. Only a text that tells a story has a shape (fiction, a memoir, a history told as events): for any other text both lists are empty.
 - parts: the story divided, from its first words to its last, into the stretches it is told in: a scene or a run of scenes in one place and time, a movement of the plot. A short story has three to eight; a book has at most about twenty-five. Where the text divides itself into chapters or numbered parts, follow them, grouping neighbours when there are more than that. Each part has a title, a few words naming it by its place, occasion or business ("The Saturday dance", "The quarrel upstairs"); a note, one plain sentence saying where we are, who is there and what the part is concerned with; and page and phrase, the first words of the part (about three to ten), copied from the page it begins on. The first part begins at the story's first words, and each part runs until the next begins.
 - turns: the few moments on which the story changes direction: what sets it going, the reversals, the crisis, the close. A short story has two to five; a book has at most about ten. Each has a title, a few words naming the moment ("The dare", "The first lie"); a note, one plain sentence saying what changes in the story's direction here; and page and phrase, the few words (about three to ten) on which it happens.
 The map is read by people who have not finished the text. So a title and a note say what a part or a moment is, never how it comes out: nothing of what follows from it, and nothing the text holds back as a surprise. A part's or a turn's phrase may overlap a gloss or a card: nothing is drawn on the words themselves.
