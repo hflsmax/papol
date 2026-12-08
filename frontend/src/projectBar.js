@@ -24,28 +24,13 @@ export function projectsOf(row, projects = []) {
 
 // The marks of a row's bar, top to bottom: its shelf's colour when the
 // member keeps the paper, then each of its projects' (`project: true`).
+// A shelf's is drawn whole and a project's as a column of dots
+// (`BarMarks` in NookDesk.jsx); a bar with no mark is one grey length.
 export function barMarks(row, shelf, projects = []) {
   return [
     row.kept && shelf?.color ? { color: shelf.color, project: false } : null,
     ...projectsOf(row, projects).map((project) => (project.color ? { color: project.color, project: true } : null)),
   ].filter(Boolean);
-}
-
-// A project's colour is laid in bands, a shelf's whole: on a bar a few
-// pixels wide, that is the one texture that can be told. The same bands
-// mark a project in the rail (`.desk-dot.is-project`).
-export const PROJECT_BANDS = (color) => `repeating-linear-gradient(to bottom, ${color} 0 3px, transparent 3px 5px)`;
-
-// The bar's paint, a `background`: one mark whole, or several in equal
-// lengths one under another with a hair of the row between them, each a
-// layer of its own. None is left to the stylesheet's own grey.
-export function barPaint(marks) {
-  if (!marks.length) return undefined;
-  const image = (mark) => (mark.project ? PROJECT_BANDS(mark.color) : `linear-gradient(${mark.color}, ${mark.color})`);
-  if (marks.length === 1) return marks[0].project ? image(marks[0]) : marks[0].color;
-  const n = marks.length;
-  const length = `calc((100% - ${(n - 1) * 2}px) / ${n})`;
-  return marks.map((mark, i) => `${image(mark)} 0 ${+((100 * i) / (n - 1)).toFixed(3)}% / 100% ${length} no-repeat`).join(', ');
 }
 
 // What the bar says under the pointer: where the paper is.

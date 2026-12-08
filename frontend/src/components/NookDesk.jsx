@@ -21,7 +21,7 @@ import { useNarrow } from '../useNarrow.js';
 import { carryPapers } from '../paperDrag.js';
 import { NOTHING_PICKED, papersTaken, pickPaper, togglesPick } from '../paperSelection.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
-import { barLabel, barMarks, barPaint, nookRows, projectsOf } from '../projectBar.js';
+import { barLabel, barMarks, nookRows, projectsOf } from '../projectBar.js';
 
 // The key that picks one more paper: Cmd on a Mac, Ctrl elsewhere.
 const MORE_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl';
@@ -38,6 +38,18 @@ const added = (at) => {
 const paperPlace = (sha256, { shelf = null, board = null, marked = false }) =>
   appPath(`${board ? `/board/${board}` : marked ? '/passing' : shelf ? `/shelf/${shelf}` : ''}/paper/${paperName(sha256)}`);
 
+
+// A paper's bar, inside its handle: its shelf's colour in one whole
+// length, then each of its projects' as a column of dots (projectBar.js).
+function BarMarks({ marks }) {
+  return (
+    <span className="bar-marks" aria-hidden="true">
+      {(marks.length ? marks : [{ color: undefined, project: false }]).map((mark, i) => (
+        <span key={i} className={mark.project ? 'bar-mark is-project' : 'bar-mark'} style={mark.color ? { color: mark.color } : undefined} />
+      ))}
+    </span>
+  );
+}
 
 // Who else is in a project, inside its card's link, the one way in.
 function Faces({ users, max }) {
@@ -242,7 +254,6 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
       className="jacket-grip"
       draggable="true"
       title={[barLabel(opened, openedShelf, nook.projects), 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
-      style={{ '--desk-bar': barPaint(barMarks(opened, openedShelf, nook.projects)) }}
       onDragStart={(event) => {
         carryPapers(event.dataTransfer, [opened]);
         // It goes under the pointer as its title.
@@ -253,7 +264,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
         event.dataTransfer.setDragImage(name, 12, 12);
         setTimeout(() => name.remove());
       }}
-    />
+    ><BarMarks marks={barMarks(opened, openedShelf, nook.projects)} /></span>
   );
   // The shelf the open paper is on, as the nook has it: its jacket reads
   // the paper again when a drop moved it.
@@ -545,12 +556,12 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 // the colour of each of their projects that holds it.
                 const itsShelf = shelfOf(paper.shelf_uuid);
                 const where = barLabel(paper, itsShelf, nook.projects);
+                const marks = barMarks(paper, itsShelf, nook.projects);
                 return (
                 <tr
                   key={paper.sha256}
                   className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ') || undefined}
                   title={readAgeLabel(paper.effort)}
-                  style={{ '--desk-bar': barPaint(barMarks(paper, itsShelf, nook.projects)) }}
                 >
                   <td className="desk-col-title">
                     {/* The row's bar is its handle: taken there, a paper
@@ -592,7 +603,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         setCarrying(new Set(taken.map((p) => p.sha256)));
                       }}
                       onDragEnd={() => setCarrying(null)}
-                    /> : <span className="desk-bar-tip" title={where} />}
+                    ><BarMarks marks={marks} /></span> : <span className="desk-bar-tip" title={where}><BarMarks marks={marks} /></span>}
                     {paper.kept && <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />}
                     <a
                       className="desk-title"
