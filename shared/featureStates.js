@@ -115,6 +115,15 @@ export const JACKET_TIP = {
   unsetLabel: 'Not shown',
 };
 
+export const FORBID_DOWNLOAD_TIP = {
+  key: 'papol_learn_forbid_download',
+  value: 'seen',
+  name: 'Forbid download tip',
+  description: 'The Learn Papol card under “Forbid download” on the upload form that says what the box does and what it is for, shown until the user dismisses it or ticks the box.',
+  setLabel: 'Shown',
+  unsetLabel: 'Not shown',
+};
+
 export const RETURN_PILL_HIDDEN = {
   key: 'papol_link_return_pill',
   value: 'hidden',
@@ -161,6 +170,7 @@ export const FEATURE_STATES = [
   LOUNGE_TIP,
   NOOK_TIP,
   JACKET_TIP,
+  FORBID_DOWNLOAD_TIP,
   RETURN_PILL_HIDDEN,
   ANNOTATION_STORAGE_NOTICE_HIDDEN,
   MAC_HANDOFF_RETIRED,

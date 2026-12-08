@@ -213,6 +213,16 @@ try {
     await choose();
     await browser.waitFor('document.querySelector("#upload-paper-title")');
     assert.match(await browser.text(), /Paper Metadata/);
+    // What "Forbid download" is for is said under the box the first time
+    // the form opens, and never again once it has been dismissed.
+    if (mode === 'web') {
+      await browser.waitFor('document.querySelector(".no-download-anchor .no-download-tip")', { what: 'the Forbid download tip' });
+      assert.match(await browser.text(), /nobody can download the file/);
+      await browser.evaluate('document.querySelector(".no-download-tip .learn-papol-close").click(); return true;');
+      await browser.waitFor('!document.querySelector(".no-download-tip")', { what: 'the tip to go when dismissed' });
+    } else {
+      assert.equal(await browser.evaluate('return !!document.querySelector(".no-download-tip");'), false, 'the tip dismissed once is not shown again');
+    }
     // The bytes went to the bucket by the address the server gave, with
     // the headers it listed and no credential; the server was then told,
     // with the arXiv id the browser read off the first page. On the Mac the
