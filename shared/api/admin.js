@@ -60,6 +60,12 @@ export function adminListPendingEmails() {
   return request('/admin/emails/pending');
 }
 
+// The Lounge's emails as they would be sent now, a chunk of users at a
+// time: asked again with the answer's `next` until it is null.
+export function adminListPendingLoungeEmails(after = '') {
+  return request(`/admin/emails/pending/lounge${after ? `?after=${encodeURIComponent(after)}` : ''}`);
+}
+
 export function adminGetEmail(id) {
   return request(`/admin/emails/${encodeURIComponent(id)}`);
 }

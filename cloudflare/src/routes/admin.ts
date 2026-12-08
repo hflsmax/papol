@@ -7,6 +7,7 @@ import { all, one, type Row } from "../db";
 import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
 import { HELD_SEEN, nextRun } from "../jobs/digests";
+import { loungeMails } from "../jobs/lounge";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
 import { queueAnnouncement, SEND_ANNOUNCEMENT, SEND_EMAIL } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -93,8 +94,8 @@ export function groupSends(emails: SentEmail[]): Send[] {
 // says when it goes, as far as can be told now. A held email goes with
 // the run its user's choice names, asked now as the job will ask it then;
 // one its user has since seen in Papol, or chose never to be sent, is not
-// sent, and the next run only lets it go. Friends' activity in the Lounge
-// is not here: that email is made when it is sent, never held.
+// sent, and the next run only lets it go. The Lounge's email is not held:
+// it is made when it is sent, and is listed by pendingLoungeEmails below.
 export interface PendingEmail {
   id: string;
   to: string;
@@ -160,6 +161,24 @@ export async function pendingEmails(db: D1Database, from = new Date()): Promise<
   const order = (email: PendingEmail) => (email.state === "queued" || email.state === "sending" ? 0 : email.state === "seen" || email.state === "never" ? 2 : 1);
   emails.sort((a, b) => order(a) - order(b) || a.at.localeCompare(b.at) || a.since.localeCompare(b.since));
   return { emails, total: (counts?.jobs ?? 0) + (counts?.held ?? 0) };
+}
+
+// The Lounge's email (jobs/lounge.ts) as it would be were its run now: to
+// each user who chose it daily or weekly and has something new, what the
+// job would send them. It is made as the job makes it, a chunk of users
+// to a request as there is a chunk to a job, so the page asks again from
+// `next` until there is none. Until the run, more may gather in one, and
+// one whose user opens the Lounge first is not sent.
+export async function pendingLoungeEmails(env: Env, after: string, from = new Date()): Promise<{ emails: PendingEmail[]; next: string | null }> {
+  const { mails, next } = await loungeMails(env, ["daily", "weekly"], after, from.toISOString());
+  return {
+    next,
+    emails: mails.map(({ user, since, mail }) => ({
+      id: `lounge:${user.uuid}`, to: user.email, name: user.display_name, kind: "lounge_activity",
+      subject: mail.subject, body: mail.body, recipients: 1, since,
+      state: user.often === "weekly" ? "weekly" as const : "daily" as const, at: nextRun(user.often === "weekly", from).toISOString(),
+    })),
+  };
 }
 
 // Who has been using Papol lately, and who has just come: the open
@@ -302,6 +321,12 @@ export function adminRoutes(router: Router) {
   router.on("GET", "/api/admin/emails/pending", async ({ request, env }) => {
     await requireAdmin(request, env);
     return json(await pendingEmails(env.DB));
+  });
+
+  // The Lounge's emails as they stand, a chunk of users at a time.
+  router.on("GET", "/api/admin/emails/pending/lounge", async ({ request, env, url }) => {
+    await requireAdmin(request, env);
+    return json(await pendingLoungeEmails(env, url.searchParams.get("after") ?? ""));
   });
 
   // What one email said.
