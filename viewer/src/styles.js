@@ -905,7 +905,7 @@ ${fileDropStyles}
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  font: var(--fs-sm)/1.45 var(--font-ui);
+  font: var(--fs-lg)/1.45 var(--font-ui);
   box-shadow: var(--shadow-md);
   pointer-events: auto;
   user-select: text;

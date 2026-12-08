@@ -40,6 +40,12 @@ const where = (words, nth = 0) => `
 const SHOTS = {
   // Glosses dotted, contexts tinted, and no name marked.
   page: {},
+  // A gloss's word under the pointer, and pressed on a phone: its note.
+  gloss: { hover: ['stags', 0], settled: '.aid-note' },
+  'gloss-long': { hover: ['high color', 0], settled: '.aid-note' },
+  'gloss-dark': { hover: ['stags', 0], settled: '.aid-note', dark: true },
+  'gloss-phone': { press: ['stags', 0], settled: '.aid-note', size: phone },
+  'gloss-long-phone': { press: ['high color', 0], settled: '.aid-note', size: phone },
   // A name pressed: who that is.
   who: { press: ['Bernice', 1], settled: '.aid-note' },
   'who-title': { press: ['Harvey', 2], settled: '.aid-note' },
