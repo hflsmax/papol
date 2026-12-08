@@ -21,7 +21,7 @@ import { useNarrow } from '../useNarrow.js';
 import { carryPapers } from '../paperDrag.js';
 import { NOTHING_PICKED, papersTaken, pickPaper, togglesPick } from '../paperSelection.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
-import { barColors, barLabel, barPaint, nookRows, projectsOf } from '../projectBar.js';
+import { barLabel, barMarks, barPaint, nookRows, projectsOf } from '../projectBar.js';
 
 // The key that picks one more paper: Cmd on a Mac, Ctrl elsewhere.
 const MORE_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl';
@@ -242,7 +242,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
       className="jacket-grip"
       draggable="true"
       title={[barLabel(opened, openedShelf, nook.projects), 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
-      style={{ '--desk-bar': barPaint(barColors(opened, openedShelf, nook.projects)) }}
+      style={{ '--desk-bar': barPaint(barMarks(opened, openedShelf, nook.projects)) }}
       onDragStart={(event) => {
         carryPapers(event.dataTransfer, [opened]);
         // It goes under the pointer as its title.
@@ -313,7 +313,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     >
                       {/* The member's own colour for it: what the papers of
                           theirs that it holds wear on their bars. */}
-                      <span className="desk-project-name"><span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}{p.new_count > 0 && <NewsDot />}</span>
+                      <span className="desk-project-name"><span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />{p.name}{p.new_count > 0 && <NewsDot />}</span>
                       <span className="desk-project-foot">
                         <Faces users={youFirst((p.members ?? []).map((m) => m.user), me)} max={4} />
                       </span>
@@ -421,7 +421,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   return (
                     <li key={p.uuid} className="desk-row-group">
                       <a className="desk-row desk-row-group-name" href={appPath(`/project/${p.uuid}`)}>
-                        <span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />
+                        <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />
                         <span className="desk-row-name">{p.name}</span>
                       </a>
                       <ul className="desk-rail-list" aria-label={`Boards in ${p.name}`}>
@@ -550,7 +550,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   key={paper.sha256}
                   className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ') || undefined}
                   title={readAgeLabel(paper.effort)}
-                  style={{ '--desk-bar': barPaint(barColors(paper, itsShelf, nook.projects)) }}
+                  style={{ '--desk-bar': barPaint(barMarks(paper, itsShelf, nook.projects)) }}
                 >
                   <td className="desk-col-title">
                     {/* The row's bar is its handle: taken there, a paper
@@ -607,7 +607,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       <span className="desk-row-projects">
                         {projectsOf(paper, nook.projects).map((p) => (
                           <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>
-                            <span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}
+                            <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />{p.name}
                           </a>
                         ))}
                       </span>

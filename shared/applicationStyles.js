@@ -6002,6 +6002,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
 .desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
+/* A project's mark is its colour in bands, a shelf's whole, so the two
+   are told apart by more than their place in the rail; a paper's bar
+   lays a project's length the same way (projectBar.js). */
+.desk-dot.is-project::before { height: 13px; background: repeating-linear-gradient(to bottom, currentColor 0 3px, transparent 3px 5px); }
+@supports (height: 1cap) { .desk-dot.is-project::before { margin-top: -13px; translate: 0 calc(6.5px - .5cap); } }
 /* The boards of a project listed in the nook: under the project's name,
    which wears its colour and leads to it, each set in by the width of a
    mark and its gap, so they read as the project's and not the member's.

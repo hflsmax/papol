@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { barColors, barLabel, barPaint, nookRows, projectsOf } from './projectBar.js';
+import { barLabel, barMarks, barPaint, nookRows, projectsOf } from './projectBar.js';
 
 const READING = { uuid: 's1', name: 'Reading', color: '#7ba26c' };
 const OPTICS = { uuid: 'p1', name: 'Adaptive optics control', color: '#c0623f' };
@@ -28,18 +28,24 @@ test('a row is in the projects the nook names, in the nook\'s order', () => {
 });
 
 test('the bar wears the shelf of a kept paper, then each of its projects', () => {
-  assert.deepEqual(barColors({ kept: true, project_uuids: [] }, READING, projects), ['#7ba26c']);
-  assert.deepEqual(barColors({ kept: true, project_uuids: ['p1', 'p2'] }, READING, projects), ['#7ba26c', '#c0623f', '#8463b8']);
-  assert.deepEqual(barColors({ kept: false, project_uuids: ['p2'] }, undefined, projects), ['#8463b8']);
-  assert.deepEqual(barColors({ kept: true }, undefined, projects), []);
+  const shelf = { color: '#7ba26c', project: false };
+  assert.deepEqual(barMarks({ kept: true, project_uuids: [] }, READING, projects), [shelf]);
+  assert.deepEqual(barMarks({ kept: true, project_uuids: ['p1', 'p2'] }, READING, projects),
+    [shelf, { color: '#c0623f', project: true }, { color: '#8463b8', project: true }]);
+  assert.deepEqual(barMarks({ kept: false, project_uuids: ['p2'] }, undefined, projects), [{ color: '#8463b8', project: true }]);
+  assert.deepEqual(barMarks({ kept: true }, undefined, projects), []);
 });
 
-test('one colour paints the bar whole, several share it in equal lengths', () => {
+test('a shelf paints its length whole and a project in bands, in equal lengths', () => {
+  const shelf = { color: '#7ba26c', project: false };
+  const project = { color: '#c0623f', project: true };
+  const bands = 'repeating-linear-gradient(to bottom, #c0623f 0 3px, transparent 3px 5px)';
   assert.equal(barPaint([]), undefined);
-  assert.equal(barPaint(['#7ba26c']), '#7ba26c');
-  assert.equal(barPaint(['#7ba26c', '#c0623f']),
-    'linear-gradient(to bottom, #7ba26c 0% calc(50% - 1px), transparent calc(50% - 1px) calc(50% + 1px), #c0623f calc(50% + 1px) 100%)');
-  assert.match(barPaint(['#111111', '#222222', '#333333']), /#222222 calc\(33\.333% \+ 1px\) calc\(66\.667% - 1px\)/);
+  assert.equal(barPaint([shelf]), '#7ba26c');
+  assert.equal(barPaint([project]), bands);
+  assert.equal(barPaint([shelf, project]),
+    `linear-gradient(#7ba26c, #7ba26c) 0 0% / 100% calc((100% - 2px) / 2) no-repeat, ${bands} 0 100% / 100% calc((100% - 2px) / 2) no-repeat`);
+  assert.match(barPaint([shelf, project, project]), / 0 50% \/ 100% calc\(\(100% - 4px\) \/ 3\) no-repeat/);
 });
 
 test('the bar says where the paper is', () => {

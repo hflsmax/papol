@@ -22,26 +22,30 @@ export function projectsOf(row, projects = []) {
   return projects.filter((project) => held.has(project.uuid));
 }
 
-// The colours of a row's bar, top to bottom: its shelf's when the member
-// keeps the paper, then each of its projects'.
-export function barColors(row, shelf, projects = []) {
-  return [row.kept ? shelf?.color : null, ...projectsOf(row, projects).map((project) => project.color)].filter(Boolean);
+// The marks of a row's bar, top to bottom: its shelf's colour when the
+// member keeps the paper, then each of its projects' (`project: true`).
+export function barMarks(row, shelf, projects = []) {
+  return [
+    row.kept && shelf?.color ? { color: shelf.color, project: false } : null,
+    ...projectsOf(row, projects).map((project) => (project.color ? { color: project.color, project: true } : null)),
+  ].filter(Boolean);
 }
 
-// The bar's paint: one colour whole, or several in equal lengths one
-// under another with a hair of the row between them. None is left to
-// the stylesheet's own grey.
-export function barPaint(colors) {
-  if (!colors.length) return undefined;
-  if (colors.length === 1) return colors[0];
-  const at = (n) => `${+((100 * n) / colors.length).toFixed(3)}%`;
-  const stops = colors.flatMap((color, i) => {
-    const from = i === 0 ? '0%' : `calc(${at(i)} + 1px)`;
-    const last = i === colors.length - 1;
-    const to = last ? '100%' : `calc(${at(i + 1)} - 1px)`;
-    return last ? [`${color} ${from} ${to}`] : [`${color} ${from} ${to}`, `transparent ${to} calc(${at(i + 1)} + 1px)`];
-  });
-  return `linear-gradient(to bottom, ${stops.join(', ')})`;
+// A project's colour is laid in bands, a shelf's whole: on a bar a few
+// pixels wide, that is the one texture that can be told. The same bands
+// mark a project in the rail (`.desk-dot.is-project`).
+export const PROJECT_BANDS = (color) => `repeating-linear-gradient(to bottom, ${color} 0 3px, transparent 3px 5px)`;
+
+// The bar's paint, a `background`: one mark whole, or several in equal
+// lengths one under another with a hair of the row between them, each a
+// layer of its own. None is left to the stylesheet's own grey.
+export function barPaint(marks) {
+  if (!marks.length) return undefined;
+  const image = (mark) => (mark.project ? PROJECT_BANDS(mark.color) : `linear-gradient(${mark.color}, ${mark.color})`);
+  if (marks.length === 1) return marks[0].project ? image(marks[0]) : marks[0].color;
+  const n = marks.length;
+  const length = `calc((100% - ${(n - 1) * 2}px) / ${n})`;
+  return marks.map((mark, i) => `${image(mark)} 0 ${+((100 * i) / (n - 1)).toFixed(3)}% / 100% ${length} no-repeat`).join(', ');
 }
 
 // What the bar says under the pointer: where the paper is.
