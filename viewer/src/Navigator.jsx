@@ -892,7 +892,11 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   key={kind}
                   type="button"
                   className="navigator-kind"
-                  aria-pressed={Boolean(aidsShown?.[kind])}
+                  // Nothing to show or hide until the aids are kept: the
+                  // kinds are named, greyed out, and answer once they are.
+                  disabled={aids.status !== 'ready'}
+                  title={aids.status !== 'ready' ? 'Comes with this paper’s aids' : undefined}
+                  aria-pressed={aids.status === 'ready' && Boolean(aidsShown?.[kind])}
                   onClick={() => showAidKind(kind)}
                 >
                   <AidGlyph kind={kind} />

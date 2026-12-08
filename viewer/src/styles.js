@@ -1003,7 +1003,7 @@ ${fileDropStyles}
    chip in the list all wear. */
 .viewer-bar .navigator-choices .navigator-story,
 .viewer-bar .navigator-choices .navigator-story:hover:not(:disabled) { color: var(--ink); }
-.viewer-bar .navigator-choices .navigator-story:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
+.viewer-bar .navigator-choices .navigator-aids .navigator-kind:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
 .navigator-story-open { width: 12px; height: 12px; margin-left: auto; color: var(--ink-faint); }
 
 .story-map {
