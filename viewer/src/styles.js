@@ -877,6 +877,8 @@ ${fileDropStyles}
   background: rgba(var(--aid-context-rgb), 0.16);
 }
 .aid-mark.is-context.is-open { background: rgba(var(--aid-context-rgb), 0.3); }
+/* A phrase with a card and a character's name answer a press, and the
+   pointer over them is a hand: all that says a name can be pressed. */
 .pdf-page[data-over-aid] .textLayer :is(span, br, .endOfContent) { cursor: pointer; }
 
 /* A mark's key, for the keyboard: nothing to see until it is focused. */

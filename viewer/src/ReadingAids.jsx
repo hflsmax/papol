@@ -61,7 +61,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   // gloss (a word underlined, its note under the pointer); a context (a
   // phrase tinted, a press opening its card where the reader is), at the
   // one place it is opened from; and a character's name, with
-  // nothing drawn and nothing under the pointer, where a press says who
+  // nothing drawn, the pointer a hand over it, where a press says who
   // it is.
   const marks = useMemo(() => {
     const part = (mark) => !slice || (slice.part === 'head' ? mark.boxes[0].y < slice.cut : mark.boxes[0].y >= slice.cut);
@@ -122,10 +122,12 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
       if (event.pointerType === 'touch' || event.buttons) return;
       if (event.target.closest?.('.aid-note')) return;
       const over = under(event);
-      if (over?.mark.kind === 'context') holder.dataset.overAid = 'context';
+      // What a press answers says so under the pointer: a hand over a
+      // context's phrase and over a character's name.
+      if (over?.mark.kind === 'context' || over?.mark.kind === 'person') holder.dataset.overAid = over.mark.kind;
       else delete holder.dataset.overAid;
       const showing = openNote.get();
-      // A character's name is as any other word under the pointer.
+      // A character's name shows its note at a press, not under the pointer.
       if (over?.mark.kind === 'person') {
         if (showing?.page === pageNumber && !showing.pinned) letGo();
         return;
