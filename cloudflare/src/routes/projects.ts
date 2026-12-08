@@ -1044,33 +1044,32 @@ export function projectRoutes(router: Router) {
   });
 }
 
-// What a member's projects hold, for their own nook: each paper once,
-// with every one of their projects that holds it, and each board with
-// its one project. Theirs alone: a project's contents are for its members.
-export function projectHoldingsStatements(env: Env, userUuid: string): D1PreparedStatement[] {
-  const mine = `JOIN project_members m ON m.project_uuid = pr.uuid AND m.user_uuid = ?`;
-  return [
-    statement(env.DB,
-      `SELECT pp.project_uuid, pp.paper_sha256, pp.added_at, p.title, p.authors, p.journal, p.year
-       FROM project_papers pp JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL ${mine}
-       JOIN papers p ON p.sha256 = pp.paper_sha256 AND p.deleted_at IS NULL
-       ORDER BY pp.added_at DESC, pp.uuid`, userUuid),
-    statement(env.DB,
-      `SELECT b.uuid, b.name, b.updated_at, pb.project_uuid,
-              (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
-       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine}
-       JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
-       ORDER BY b.updated_at DESC, b.uuid DESC`, userUuid),
-  ];
+// Which of a member's projects hold which papers, for their own nook:
+// a paper they keep says there which of their projects it is in. Theirs
+// alone: a project's contents are for its members.
+export function projectPapersStatement(env: Env, userUuid: string): D1PreparedStatement {
+  return statement(env.DB,
+    `SELECT pp.project_uuid, pp.paper_sha256
+     FROM project_papers pp JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL
+     JOIN project_members m ON m.project_uuid = pr.uuid AND m.user_uuid = ?
+     ORDER BY pp.added_at DESC, pp.uuid`, userUuid);
 }
 
-// The projects a user is in, as their nook lists them to anyone.
+// The projects a user is in, as their nook lists them to anyone, each
+// with how much in it is new to whoever reads the list.
 export async function projectsOfUser(env: Env, userUuid: string, me: User) {
   const projects = await all<Project>(env.DB,
     `SELECT p.* FROM projects p JOIN project_members m ON m.project_uuid = p.uuid
      WHERE m.user_uuid = ? AND p.deleted_at IS NULL ORDER BY lower(p.name), p.uuid`, userUuid);
-  const members = await membersOf(env, projects.map((p) => p.uuid));
-  return projects.map((p) => summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me));
+  // What is new to the reader in each of the projects they are in too:
+  // the gold dot on the project in their nook's rail. A project's papers
+  // and boards are not listed in a nook, so the dot is how the nook says
+  // something happened there.
+  const [members, counts] = await Promise.all([membersOf(env, projects.map((p) => p.uuid)), newCounts(env, me)]);
+  return projects.map((p) => {
+    const summary = summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me);
+    return { ...summary, new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
+  });
 }
 
 // A closing account's boards in projects that go on are handed to the

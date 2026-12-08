@@ -112,14 +112,14 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
           }}>Add another shelf</button>
         )}
         {nook.projects?.length > 0 && (
-          // The member's colour for each of their projects: what its papers
-          // and boards wear in their nook. Theirs alone; the other members
-          // each have their own.
+          // The member's colour for each of their projects: what the papers
+          // of theirs that it holds wear in their nook. Theirs alone; the
+          // other members each have their own.
           <section className="nook-manager-section" aria-labelledby="manage-projects-title">
             <div className="nook-manager-section-head">
               <div>
                 <h4 id="manage-projects-title">Project colors</h4>
-                <p>Marks a project's papers and boards in your nook. Only you see it.</p>
+                <p>Marks your papers that are in a project. Only you see it.</p>
               </div>
             </div>
             <div className="manage-project-list">

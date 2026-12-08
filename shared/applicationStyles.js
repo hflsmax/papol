@@ -5961,14 +5961,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
-/* A paper of one of the member's projects that they do not keep: its bar
-   wears the project's colour, and under its name the project is named, a
-   link to it. The bar is no handle there, only told about under the
-   pointer. */
-.desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
-.desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
-.desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
-.desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
 .desk-project-name .desk-dot { display: inline-block; margin-right: var(--space-2); }
 /* The bar is the handle of a paper in the member's own nook: under the
    pointer it thickens and the hand opens, and the row goes with it to a
