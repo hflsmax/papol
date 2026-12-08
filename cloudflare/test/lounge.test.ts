@@ -87,7 +87,7 @@ describe("the email of the Lounge", () => {
     // The paper, under its title, by its short name.
     expect(hers.text).toContain(`Attention at depth\n  Grace <b>Hopper</b> added it: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
     expect(hers.text).toContain("Catch up in the Lounge: https://papol.io/lounge");
-    expect(hers.text).toContain("You get this email once a day when there’s something new in the Lounge. Change how often, or turn it off, in your Preferences: https://papol.io/profile");
+    expect(hers.text).toContain("You get this email once a day when there’s something new in the Lounge. Change your email preference in your profile: https://papol.io/profile");
     // Other people's words are words in the HTML, never markup.
     expect(hers.html).toContain(`<a href="https://papol.io/thread/${thread}"`);
     expect(hers.html).toContain("Grace &lt;b&gt;Hopper&lt;/b&gt; replied");
