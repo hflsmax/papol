@@ -340,6 +340,14 @@ export default function Navigator({
     const edges = [0, ...segments.slice(1).map((segment) => segment.at), pages];
     const spans = edges.slice(1).map((edge, index) => edge - edges[index]);
 
+    // The story's parts are drawn to scale: a part twice as long is twice
+    // as wide, and nothing is evened out or given a floor. The map is
+    // there to show the story's shape, and a stretched part would lie
+    // about it.
+    if (segments[0].story) {
+      return { scale: barScale([0, pages], [1]), bounds: edges.map((edge) => edge / pages) };
+    }
+
     // The two ends of the paper take their width outright; see the widths
     // above. The front is a run rather than one segment: a paper can open
     // on Abstract, or on a Start that a named Summary follows, and either
