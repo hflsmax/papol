@@ -1030,15 +1030,14 @@ ${fileDropStyles}
   color: var(--ink);
 }
 
-/* On a page: a part's colour down the left edge, and the faintest wash
-   of it over the lines it runs. */
+/* On a page: a part's colour down the left edge of the lines it runs,
+   and nothing over the text itself. */
 .story-band {
   position: absolute;
   left: 0;
   right: 0;
   box-sizing: border-box;
   border-left: 5px solid var(--story);
-  background: color-mix(in srgb, var(--story) 5%, transparent);
 }
 
 /* What the map points out in the margins: a part's tab at the left
