@@ -5962,6 +5962,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
 .desk-project-name .desk-dot { display: inline-block; margin-right: var(--space-2); }
+/* What is new in a project is said right after its name. */
+.desk-project-name .news-dot { margin-left: var(--space-2); }
 /* The bar is the handle of a paper in the member's own nook: under the
    pointer it thickens and the hand opens, and the row goes with it to a
    shelf or a project in the rail, which lights while the paper is over it

@@ -112,7 +112,6 @@ function ProjectInvitations({ invitations, onChanged, onOpenProject }) {
         <li key={project.uuid} className="desk-invitation">
           <span className="desk-invitation-head">
             <a className="desk-project-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-            <NewsDot />
           </span>
           <span className="desk-invitation-by">{by.display_name} invites you</span>
           <span className="friend-button">
@@ -256,10 +255,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     >
                       {/* The member's own colour for it: what the papers of
                           theirs that it holds wear on their bars. */}
-                      <span className="desk-project-name"><span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}</span>
+                      <span className="desk-project-name"><span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}{p.new_count > 0 && <NewsDot />}</span>
                       <span className="desk-project-foot">
                         <Faces users={youFirst((p.members ?? []).map((m) => m.user), me)} max={4} />
-                        {p.new_count > 0 && <NewsDot />}
                       </span>
                     </a>
                   </li>
@@ -284,7 +282,14 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       aria-current={on ? 'page' : undefined}
                       {...(s.uuid ? dropProps({ kind: 'shelf', uuid: s.uuid, name: s.name }) : {})}
                     >
-                      <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" />
+                      {/* A dot is a shelf's, in the shelf's colour. All papers
+                          is no shelf: it wears sheets one on another. */}
+                      {s.uuid ? <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" /> : (
+                        <svg className="desk-mark" viewBox="0 0 16 16" aria-hidden="true">
+                          <rect x="5.5" y="2.5" width="8" height="9" rx="1" />
+                          <path d="M3 5v7.5a1 1 0 0 0 1 1h6.5" />
+                        </svg>
+                      )}
                       <span className="desk-row-name">{s.name}</span>
                       {!s.is_public && (
                         <svg className="desk-lock" viewBox="0 0 16 16" aria-label="Private">
