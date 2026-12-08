@@ -12,6 +12,10 @@ import Effort from './EffortPop';
 import { appPath } from '../base';
 import { formatAuthors, pinnedFirst } from '../paperFormat';
 import PinButton from './PinButton';
+import { deletePaper } from '../../../shared/api/papers.js';
+import { confirmAction } from '../../../shared/confirmAction';
+import { askEdit } from '../editAsked.js';
+import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { InWay } from './Way';
 import { readAge, readAgeLabel } from '../readAge';
@@ -49,6 +53,17 @@ function BarMarks({ marks }) {
       ))}
     </span>
   );
+}
+
+// The glyphs beside a row's pin, drawn as the pin is: a book to read the
+// paper, a pencil to edit its details, a bin to remove it.
+function RowGlyph({ name }) {
+  const paths = {
+    read: <><path d="M8 4.3C6.7 3.4 4.9 3.1 2.5 3.3v8.6c2.4-.2 4.2.1 5.5 1 1.3-.9 3.1-1.2 5.5-1V3.3c-2.4-.2-4.2.1-5.5 1z" /><path d="M8 4.3v8.6" /></>,
+    edit: <><path d="M3.2 12.8h2.7L12.8 5.9 10.1 3.2 3.2 10.1z" /><path d="M8.7 4.6l2.7 2.7" /></>,
+    remove: <><path d="M2.6 4h10.8" /><path d="M6.2 4V2.7h3.6V4" /><path d="M4.1 4l.5 9.1a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L11.9 4" /><path d="M6.7 6.6v5.2M9.3 6.6v5.2" /></>,
+  };
+  return <svg className="desk-tool-glyph" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
 // Who else is in a project, inside its card's link, the one way in.
@@ -243,6 +258,21 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // picked: a paper the filter took away does not go along unseen.
   const kept = useMemo(() => papers.filter((p) => p.kept), [papers]);
   const picked = useMemo(() => new Set(kept.filter((p) => selection.picked.has(p.sha256)).map((p) => p.sha256)), [kept, selection]);
+
+  // The bin on a row: asked first, in the words the jacket's bin asks in,
+  // then the paper leaves the nook and the list is read again.
+  const [removeError, setRemoveError] = useState(null);
+  const removePaper = async (paper) => {
+    if (!(await confirmAction(REMOVE_PAPER_ASK, { confirmLabel: 'Remove', destructive: true }))) return;
+    setRemoveError(null);
+    try {
+      await deletePaper(paper.sha256);
+    } catch (err) {
+      setRemoveError(err?.message || String(err));
+      return;
+    }
+    onChanged?.();
+  };
 
   // The paper open on its jacket, when the member keeps it: its jacket has
   // a handle that is the bar of its row, in the same colours, and carries
@@ -541,6 +571,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           </div>
           <div className="desk-actions">{adding}</div>
         </div>
+        {removeError && <div className="error" role="alert">{removeError}</div>}
         {rows.length > 0 && (
           <table className={papers.length ? 'desk-table' : 'desk-table is-empty'}>
             <thead>
@@ -604,7 +635,18 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       }}
                       onDragEnd={() => setCarrying(null)}
                     ><BarMarks marks={marks} /></span> : <span className="desk-bar-tip" title={where}><BarMarks marks={marks} /></span>}
-                    {paper.kept && <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />}
+                    {/* What can be done with a paper the member keeps, at the
+                        end of its row: read it, edit its details, remove
+                        it, pin it. The pin of a pinned paper stays; the
+                        rest are there under the pointer or with focus. */}
+                    {paper.kept && (
+                      <span className="desk-tools">
+                        <a className="desk-tool" href={appPath(`/viewer/?pdf=${paper.sha256}`)} data-document aria-label={`Read ${plainTitle(paper.title)}`} title="Read"><RowGlyph name="read" /></a>
+                        <a className="desk-tool" href={paperPlace(paper.sha256, { shelf })} aria-label={`Edit details of ${plainTitle(paper.title)}`} title="Edit details" onClick={() => askEdit(paper.sha256)}><RowGlyph name="edit" /></a>
+                        <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
+                        <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
+                      </span>
+                    )}
                     <a
                       className="desk-title"
                       href={paperPlace(paper.sha256, { shelf })}

@@ -339,6 +339,13 @@ const SHOTS = {
   // rests on a paper that is not, whose pin shows while it does.
   'nook-pinned': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
   'phone-nook-pinned': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", then: "document.querySelector('.desk-table').scrollIntoView({ block: 'start' }); return true;", size: phone },
+  // The glyphs beside the pin of the row under the pointer: read, edit
+  // details, remove. The pointer on the bin; the pencil pressed, which
+  // opens the jacket on its details; and the paper gone once the bin is
+  // pressed and the browser's own dialog answered Remove.
+  'nook-row-tools': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-tool.is-danger']], size: wide },
+  'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `${NO_LESSON} document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
+  'nook-row-removed': { path: '/?shell=web', ready: "document.querySelectorAll('.nook .desk-title').length === 7", then: "window.confirm = () => true; document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool.is-danger').click(); return true;", settled: "document.querySelectorAll('.nook .desk-title').length === 6", size: wide },
   // In the Mac shell a pinned paper is chosen: its pin is in its own pane.
   'mac-nook-pinned': { path: '/?shell=desktop', pins: PINNED, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-pin.is-on')", size: wide },
   // A paper's own pane on the web, pinned from there.
