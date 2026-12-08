@@ -166,7 +166,8 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const intro = "Here’s what your friends have been up to in the Lounge:";
   const rest = left > 0 ? `And ${left} more in the Lounge.` : "";
   const foot = `You get this email once a ${often === "weekly" ? "week" : "day"} when there’s something new in the Lounge.`;
-  const change = "Change your email preference in your profile:";
+  // The HTML makes "profile" the link; plain text has only the address to give.
+  const change = "Change your email preference in your";
   const said = (line: Item["lines"][number]) => `${line.who} ${line.did}${line.words ? `: “${line.words}”` : ""}`;
   const heading = (item: Item) => `${item.kind ? `${item.kind}: ` : ""}${item.title}`;
   const more = (item: Item) => (item.more > 0 ? `and ${item.more} more` : "");
@@ -182,7 +183,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     ]),
     ...(rest ? [rest, ""] : []),
     `Catch up in the Lounge: ${base}/lounge`, "", "— Papol", "",
-    `${foot} ${change} ${base}/profile`,
+    `${foot} ${change} profile: ${base}/profile`,
   ].join("\n");
 
   const link = (href: string, words: string) => `<a href="${escape(href)}" style="${STYLE.a}">${escape(words)}</a>`;
@@ -201,7 +202,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     + p(`${link(`${base}/lounge`, "Catch up in the Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
-    + p(`${escape(foot)} ${escape(change)} ${link(`${base}/profile`, `${base}/profile`)}`, small)
+    + p(`${escape(foot)} ${escape(change)} ${link(`${base}/profile`, "profile")}.`, small)
     + `</div></body></html>`;
 
   return { to: to.email, subject: subjectOf(shown), body, html };
