@@ -6005,8 +6005,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* A project's mark is its colour in dots, a shelf's whole, so the two
    are told apart by more than their place in the rail; a paper's bar
    lays a project's length the same way (.bar-mark). */
-.desk-dot.is-project::before { height: 13px; border-radius: 0; background: radial-gradient(circle closest-side, currentColor calc(100% - .5px), transparent) 0 0 / 100% 4.5px no-repeat round; }
-@supports (height: 1cap) { .desk-dot.is-project::before { margin-top: -13px; translate: 0 calc(6.5px - .5cap); } }
+.desk-dot.is-project::before { width: 4px; height: 14px; margin-inline: -.5px; border-radius: 0; background: radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0 / 100% 5px no-repeat round; }
+@supports (height: 1cap) { .desk-dot.is-project::before { margin-top: -14px; translate: 0 calc(7px - .5cap); } }
 /* The boards of a project listed in the nook: under the project's name,
    which wears its colour and leads to it, each set in by the width of a
    mark and its gap, so they read as the project's and not the member's.
@@ -6101,12 +6101,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    NookDesk.jsx): a shelf's colour in one whole length, then each
    project's as a column of dots, a hair of the row between them. It is
    3px wide at rest, 5px under the pointer and 7px when picked; a dot is
-   as wide as the bar. The cell's own bar stands only where there are no
+   a pixel wider than the bar. The cell's own bar stands only where there are no
    marks (Passing). */
 .desk-table td.desk-col-title:has(.bar-marks)::before { content: none; }
 .bar-marks { --bar-w: 3px; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: var(--bar-w); display: flex; flex-direction: column; gap: 2px; pointer-events: none; transition: width .12s ease, left .12s ease; }
 .bar-mark { flex: 1 1 0; min-height: 0; border-radius: 2px; background: currentColor; color: var(--line-strong); }
-.bar-mark.is-project { border-radius: 0; background: radial-gradient(circle closest-side, currentColor calc(100% - .5px), transparent) 0 0 / 100% calc(var(--bar-w) + 2px) no-repeat round; }
+/* A round dot reads thinner than a bar of its width, so a dot is a
+   pixel wider than the bar, half a pixel out on each side. */
+.bar-mark.is-project { margin: 0 -.5px; border-radius: 0; background: radial-gradient(circle closest-side, currentColor 94%, transparent) 0 0 / 100% calc(var(--bar-w) + 3px) no-repeat round; }
 .desk-table td.desk-col-title:has(.desk-grip:hover) .bar-marks, .desk-table tr.is-carried .bar-marks { --bar-w: 5px; left: calc(var(--space-2) - 1px); }
 .desk-table tr.is-picked .bar-marks, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover) .bar-marks { --bar-w: 7px; left: calc(var(--space-2) - 2px); }
 @media (prefers-reduced-motion: reduce) { .bar-marks { transition: none; } }
