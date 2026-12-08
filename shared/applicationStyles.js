@@ -6155,8 +6155,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
-.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 106px); }
-.desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 2px; }
+.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 136px); }
+.desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
 .desk-pin, .desk-tool { opacity: 0; }
 .desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
 @media (hover: none), (max-width: 760px) {
