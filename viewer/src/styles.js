@@ -1016,27 +1016,18 @@ ${fileDropStyles}
 
 .viewer-bar .navigator-choices .navigator-aids .navigator-kind:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
 
-/* On the bar: a part is a segment in its colour, named as a section is.
-   Where the paper has sections of its own, they keep the strip and the
-   parts run along its foot. */
+/* On the bar: a part is a segment filled with its colour, named as a
+   section is. With the story map on the parts are the bar's segments,
+   in place of the paper's own sections. */
 .viewer-bar .navigator-seg.story,
 .viewer-bar .navigator-seg.story.alt {
   border-top: 3px solid var(--story);
-  background: color-mix(in srgb, var(--story) 16%, var(--paper));
-  color: var(--ink-soft);
-}
-.viewer-bar .navigator-seg.story:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--story) 32%, var(--paper));
+  background: color-mix(in srgb, var(--story) 38%, var(--paper));
   color: var(--ink);
 }
-.navigator-part {
-  position: absolute;
-  bottom: 0;
-  height: 3px;
-  box-sizing: border-box;
-  border-left: 1px solid var(--card);
-  background: var(--story);
-  pointer-events: none;
+.viewer-bar .navigator-seg.story:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--story) 55%, var(--paper));
+  color: var(--ink);
 }
 
 /* On a page: a part's colour down the left edge, and the faintest wash

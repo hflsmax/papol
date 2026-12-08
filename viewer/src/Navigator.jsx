@@ -256,15 +256,13 @@ export default function Navigator({
   // Abstract is where the top of the paper is reached.
   const sectionSegments = useMemo(() => sectionStops(sections, pages), [sections, pages]);
 
-  // With the story map on, the story's parts are drawn on the bar. A
-  // story's file seldom names sections, and then the parts are the bar's
-  // segments, each in its colour. Where the file does name them (a book's
-  // chapters), the sections stay the segments and the parts run along the
-  // strip's foot as a band of their colours.
+  // With the story map on, the story's parts are the bar's segments, each
+  // filled with its colour and named. They take the bar from the file's
+  // own sections (a book's chapters) while it is on; with it off the
+  // sections are back.
   const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false) && Boolean(story);
   const partStops = useMemo(() => (storyOn ? storyStops(story.parts, pages) : []), [storyOn, story, pages]);
-  const segments = sectionSegments.length || !partStops.length ? sectionSegments : partStops;
-  const partBand = segments === partStops ? [] : partStops;
+  const segments = partStops.length ? partStops : sectionSegments;
 
   // The level below the sections: a tick standing on its section, and no
   // more. A subsection is detail within the shape, so it is drawn as detail
@@ -688,15 +686,6 @@ export default function Navigator({
               </button>
             );
           })}
-          {partBand.map((stop) => (
-            <span
-              key={stop.id}
-              className="navigator-part"
-              data-colour={stop.colour}
-              style={{ left: percent(stop.at), width: `${(scale.toBar(stop.at + stop.span) - scale.toBar(stop.at)) * 100}%` }}
-              aria-hidden="true"
-            />
-          ))}
         </div>
 
         {overs.length > 0 && (
