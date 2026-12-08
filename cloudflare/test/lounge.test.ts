@@ -87,7 +87,8 @@ describe("the email of the Lounge", () => {
     // The paper, under its title, by its short name.
     expect(hers.text).toContain(`Attention at depth\n  Grace <b>Hopper</b> added it: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
     expect(hers.text).toContain("Catch up in the Lounge: https://papol.io/lounge");
-    expect(hers.text).toContain("You get this email once a day when there’s something new in the Lounge. Change how often, or turn it off, in your Preferences: https://papol.io/profile");
+    expect(hers.text).not.toContain("You get this email");
+    expect(hers.text).toContain("\nChange your email preference in your profile: https://papol.io/profile");
     // Other people's words are words in the HTML, never markup.
     expect(hers.html).toContain(`<a href="https://papol.io/thread/${thread}"`);
     expect(hers.html).toContain("Grace &lt;b&gt;Hopper&lt;/b&gt; replied");
@@ -195,11 +196,10 @@ describe("the email of the Lounge", () => {
     emailApi();
     expect(await day()).toMatchObject({ result: JSON.stringify({ sent: true, users: 1, recipients: 0 }) });
     expect(sent()).toEqual([]);
-    // Sunday evening's writes to whoever chose every week, and says so.
+    // Sunday evening's writes to whoever chose every week.
     emailApi();
     await sunday();
     expect(sent().map((m) => m.to[0])).toEqual(["alan@example.test"]);
-    expect(sent()[0].text).toContain("You get this email once a week when there’s something new in the Lounge.");
     // Back to every day, Ada is told of the last day.
     await ok("PUT", "/api/auth/profile", { headers: ada.headers, json: { emails: { lounge_activity: "daily" } } });
     emailApi();

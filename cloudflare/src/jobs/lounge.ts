@@ -159,14 +159,14 @@ function subjectOf(items: Item[]): string {
 // One user's email, as text and as HTML. Names, titles and what was
 // written are other people's words: escaped into the HTML, and never
 // read as Markdown.
-export function loungeMail(to: { email: string; display_name: string }, items: Item[], site: string, often: Frequency = "daily"): Mail {
+export function loungeMail(to: { email: string; display_name: string }, items: Item[], site: string): Mail {
   const base = site.replace(/\/$/, "");
   const shown = items.slice(0, THINGS);
   const left = items.length - shown.length;
   const intro = "Here’s what your friends have been up to in the Lounge:";
   const rest = left > 0 ? `And ${left} more in the Lounge.` : "";
-  const foot = `You get this email once a ${often === "weekly" ? "week" : "day"} when there’s something new in the Lounge.`;
-  const off = "in your Preferences";
+  // The HTML makes "profile" the link; plain text has only the address to give.
+  const change = "Change your email preference in your";
   const said = (line: Item["lines"][number]) => `${line.who} ${line.did}${line.words ? `: “${line.words}”` : ""}`;
   const heading = (item: Item) => `${item.kind ? `${item.kind}: ` : ""}${item.title}`;
   const more = (item: Item) => (item.more > 0 ? `and ${item.more} more` : "");
@@ -182,7 +182,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     ]),
     ...(rest ? [rest, ""] : []),
     `Catch up in the Lounge: ${base}/lounge`, "", "— Papol", "",
-    `${foot} Change how often, or turn it off, ${off}: ${base}/profile`,
+    `${change} profile: ${base}/profile`,
   ].join("\n");
 
   const link = (href: string, words: string) => `<a href="${escape(href)}" style="${STYLE.a}">${escape(words)}</a>`;
@@ -201,7 +201,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     + p(`${link(`${base}/lounge`, "Catch up in the Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
-    + p(`${escape(foot)} Change how often, or turn it off, ${link(`${base}/profile`, off)}.`, small)
+    + p(`${escape(change)} ${link(`${base}/profile`, "profile")}.`, small)
     + `</div></body></html>`;
 
   return { to: to.email, subject: subjectOf(shown), body, html };
@@ -242,7 +242,7 @@ export async function loungeMails(env: Env, oftens: Frequency[], after: string, 
     const since = newsSince(user, user.often, Date.parse(at));
     const items = itemsOf((await latest(env, user, since)).rows, user.uuid, since,
       { thread_activity: SOON.includes(user.talk) });
-    if (items.length) mails.push({ user, since, mail: loungeMail(user, items, site, user.often) });
+    if (items.length) mails.push({ user, since, mail: loungeMail(user, items, site) });
   }
   // The uuid to ask after for the next chunk, if there may be one.
   return { users, mails, next: users.length === CHUNK ? users[users.length - 1].uuid : null };
