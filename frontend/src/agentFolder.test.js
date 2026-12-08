@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import {
   MANIFEST_NAME, agentInstructions, droppedFolder, filesFromPicker, filesInFolder, folderPath,
-  folderRows, identifierFor, importSummary, looseFiles, parseManifest, rowAddable, rowMetadata, rowStatus,
+  folderRows, identifierFor, importSummary, looseFiles, parseManifest, rowAddable, rowFields, rowFieldsEditable, rowMetadata, rowStatus,
   rowTitle, severalPdfs,
 } from './agentFolder.js';
 
@@ -108,6 +108,25 @@ test('the manifest fills what the reading did not find, and never a paper Papol 
   assert.deepEqual(rowMetadata({ path: 'x.pdf', entry, library, reading: { title: 'Read' } }), {
     title: 'Corrected by a reader', authors: '["B"]', journal: null, year: 2019, doi: '10.1000/held',
   });
+});
+
+test('a row shows what its PDF was read for, and saves what the user typed over it', () => {
+  const reading = { title: 'Read', authors: '["A. Author","B. Author"]', journal: 'J', year: 2020, doi: '10.1000/printed' };
+  const row = { path: 'x.pdf', state: 'ready', entry: { doi: '10.1000/manifest' }, reading };
+  assert.deepEqual(rowFields(row), { authors: 'A. Author, B. Author', journal: 'J', year: '2020', doi: '10.1000/printed' });
+  assert.deepEqual(rowFields({ ...row, reading: null }), { authors: '', journal: '', year: '', doi: '10.1000/manifest' });
+  const edited = { ...row, edited: { authors: 'C. Author, ', journal: '', year: '2021' } };
+  assert.deepEqual(rowFields(edited), { authors: 'C. Author, ', journal: '', year: '2021', doi: '10.1000/printed' });
+  assert.deepEqual(rowMetadata(edited), {
+    title: 'Read', authors: '["C. Author"]', journal: null, year: 2021, doi: '10.1000/printed',
+  });
+  // A paper Papol holds shows the details Papol has, and they are not the row's to change.
+  const library = { title: 'Held', authors: '["H"]', journal: 'K', year: 2019, doi: null };
+  assert.deepEqual(rowFields({ ...edited, library }), { authors: 'H', journal: 'K', year: '2019', doi: '' });
+  assert.equal(rowFieldsEditable(row), true);
+  assert.equal(rowFieldsEditable({ ...row, state: 'reading' }), true);
+  assert.equal(rowFieldsEditable({ ...row, library }), false);
+  assert.equal(rowFieldsEditable({ ...row, state: 'uploading' }), false);
 });
 
 test('the identifier sent is the printed one, else the manifest\'s', async () => {

@@ -11,7 +11,9 @@ import { createServer } from 'vite';
 // the review through it; letter-shots.mjs photographs it, with ?styled
 // (the application's styles, in the app's frame), ?box (the upload
 // box a folder is dropped on, in place of the review) and ?flow (the box,
-// then the review once window.dropFolder() is called).
+// then the review once window.dropFolder() is called). ?several is three
+// PDFs chosen together, each new and each read for different details —
+// the last one not read at all.
 const fixturePath = fileURLToPath(new URL('./attention.pdf', import.meta.url));
 const fixtureBytes = readFileSync(fixturePath);
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -32,6 +34,15 @@ function folderFixture(server) {
         window.__PAPOL_ENV__ = {runtime: 'web', surface: 'desk'};
         window.seen = [];
         window.readingDone = false;
+        // ?several: each PDF has its own job, named after its file.
+        const several = location.search.includes('several');
+        const names = {};
+        const readings = {
+          'attention.pdf': {doi: '10.48550/arXiv.1706.03762', title: 'Attention Is All You Need',
+            authors: '["Ashish Vaswani","Noam Shazeer","Niki Parmar"]', journal: 'NeurIPS', year: 2017},
+          'bert_naacl.pdf': {doi: '10.18653/v1/N19-1423', title: 'BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding',
+            authors: '["Jacob Devlin","Ming-Wei Chang","Kenton Lee","Kristina Toutanova"]', journal: 'NAACL', year: 2019},
+        };
         window.realFetch = window.fetch;
         window.fetch = async (url, options = {}) => {
           const path = String(url).split('?')[0];
@@ -39,19 +50,26 @@ function folderFixture(server) {
           const json = (value, status = 200) => new Response(JSON.stringify(value), {status});
           if (path.endsWith('/files/upload-address')) {
             window.seen.push({step: 'address', sha256: body.sha256, name: body.name});
+            names[body.sha256] = body.name;
             return json({stored: true, file_path: body.sha256 + '.pdf'});
           }
           if (path.endsWith('/papers/lookup')) return json({detail: 'No index knows this identifier'}, 404);
           if (path.endsWith('/papers/uploaded')) {
             window.seen.push({step: 'uploaded', body});
-            return json({job: 'j1', file_path: body.file_path, sha256: body.file_path.slice(0, 64)}, 202);
+            const sha256 = body.file_path.slice(0, 64);
+            return json({job: several ? 'n-' + names[sha256] : 'j1', file_path: body.file_path, sha256}, 202);
+          }
+          if (path.includes('/jobs/n-')) {
+            if (!window.readingDone) return json({status: 'running'});
+            const read = readings[decodeURIComponent(path.split('/jobs/n-')[1])];
+            return read ? json({status: 'done', result: read}) : json({status: 'failed', error: 'No text in this PDF'});
           }
           if (path.includes('/jobs/j1')) {
             if (!window.readingDone) return json({status: 'running'});
             return json({status: 'done', result: {doi: '10.48550/arXiv.1706.03762', title: 'Attention Is All You Need',
               authors: '["Ashish Vaswani"]', journal: 'NeurIPS', year: 2017, file_path: '${newDigest}.pdf'}});
           }
-          if (path.endsWith('/users/u-1/nook')) return json({papers: [{sha256: '${heldDigest}'}], shelves: [], boards: []});
+          if (path.endsWith('/users/u-1/nook')) return json({papers: several ? [] : [{sha256: '${heldDigest}'}], shelves: [], boards: []});
           if (path.endsWith('/shelves') && options.method === 'POST') {
             window.seen.push({step: 'shelf', body});
             return json({uuid: 's-new', name: body.name, is_public: false});
@@ -107,7 +125,9 @@ function folderFixture(server) {
           }) : React.createElement(FolderImport, {
             currentUser: {uuid: 'u-1'},
             // ?loose: two PDFs dropped together, with no folder around them.
-            incomingFolder: location.search.includes('loose')
+            incomingFolder: location.search.includes('several')
+              ? {uuid: 'drop-3', files: [pdf('attention.pdf'), pdf('bert_naacl.pdf', '\\n'), pdf('scan-0042.pdf', '\\n\\n')]}
+              : location.search.includes('loose')
               ? {uuid: 'drop-2', files: [pdf('attention.pdf'), pdf('mine.pdf', '\\n')]}
               : {uuid: 'drop-1', entry},
             onClose: () => { window.closed = true; },

@@ -14,7 +14,7 @@ import { readIdentifier } from '../pdfIdentifier.js';
 import { savedFile } from '../uploadReview.js';
 import {
   MANIFEST_NAME, agentInstructions, droppedFolder, filesFromPicker, filesInFolder, folderRows, looseFiles,
-  identifierFor, importSummary, parseManifest, rowAddable, rowMetadata, rowStatus,
+  identifierFor, importSummary, parseManifest, rowAddable, rowFields, rowFieldsEditable, rowMetadata, rowStatus,
   rowTitle,
 } from '../agentFolder.js';
 import TagPicker from './TagPicker';
@@ -27,7 +27,10 @@ import { Select } from '../../../shared/ui/Select';
 // what was added.
 //
 // Each PDF goes up as the one-paper upload sends it, as soon as the
-// folder is read, so the review fills in while the user looks at it.
+// folder is read, so the review fills in while the user looks at it:
+// each row shows what its PDF was read for — authors, journal, year,
+// DOI, under the title — in fields the user may correct, as the
+// one-paper form's are.
 // Nothing is saved until Add: a PDF sent and then left out is let go of,
 // as the one-paper form lets go of a cancelled upload.
 
@@ -103,8 +106,8 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
       if (signal.aborted) return;
       const known = read?.existing?.sha256 && read.existing.sha256 !== sha256 ? read.existing : null;
       update(row.key, (current) => (current.state === 'reading'
-        ? { state: 'ready', reading: read, known, useKnown: true }
-        : { reading: read }));
+        ? { state: 'ready', reading: read, unread: !read, known, useKnown: true }
+        : { reading: read, unread: !read }));
     } catch (failure) {
       if (signal.aborted) return;
       update(row.key, { state: 'failed', include: false, error: failure?.message || String(failure) });
@@ -301,6 +304,18 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
           const settled = row.state === 'added' || row.state === 'yours';
           const trouble = row.problem || row.state === 'failed';
           const identifier = row.entry?.doi || row.entry?.arxiv_id;
+          const locked = done || saving || settled;
+          // What the PDF was read for, once the reading is in: fields to
+          // correct while the review is open, a line of text after.
+          const fields = !trouble && row.file && ['ready', 'saving', 'added'].includes(row.state)
+            ? rowFields(row) : null;
+          const editable = fields && !locked && rowFieldsEditable(row);
+          const edit = (field) => (event) => {
+            const { value } = event.target;
+            update(row.key, (current) => ({ edited: { ...current.edited, [field]: value } }));
+          };
+          const details = fields && [fields.authors, [fields.journal, fields.year].filter(Boolean).join(', '), fields.doi]
+            .map((part) => part.trim()).filter(Boolean).join(' · ');
           return (
             <li key={row.key} className={`folder-row${trouble ? ' trouble' : ''}${!row.include ? ' left-out' : ''}`}>
               <input
@@ -321,8 +336,32 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                     onChange={(event) => update(row.key, { editedTitle: event.target.value })}
                   />
                 )}
+                {editable && (
+                  <div className="folder-row-fields">
+                    <input
+                      className="folder-row-field authors" aria-label="Authors" placeholder="Authors, comma-separated"
+                      value={fields.authors} onChange={edit('authors')}
+                    />
+                    <input
+                      className="folder-row-field journal" aria-label="Journal" placeholder="Journal"
+                      value={fields.journal} onChange={edit('journal')}
+                    />
+                    <input
+                      className="folder-row-field year" aria-label="Year" placeholder="Year" inputMode="numeric"
+                      value={fields.year} onChange={edit('year')}
+                    />
+                    <input
+                      className="folder-row-field doi" aria-label="DOI" placeholder="DOI"
+                      value={fields.doi} onChange={edit('doi')}
+                    />
+                  </div>
+                )}
+                {fields && !editable && details && <span className="folder-row-details">{details}</span>}
+                {editable && row.unread && (
+                  <span className="folder-row-unread" role="status">Papol could not read this PDF; fill in the details.</span>
+                )}
                 <span className="folder-row-meta">
-                  {[row.path, identifier].filter(Boolean).join(' · ')}
+                  {[row.path, fields ? null : identifier].filter(Boolean).join(' · ')}
                 </span>
                 {row.entry?.dig && <span className="folder-row-dig">{row.entry.dig}</span>}
                 {row.known && !done && row.state !== 'added' && (

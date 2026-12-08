@@ -34,6 +34,15 @@ try {
   await browser.evaluate('window.readingDone = true; return true;');
   await browser.waitFor('document.querySelector(".folder-row-title").value === "Attention Is All You Need"', { what: 'the reading to fill the title' });
 
+  // What the PDF was read for is shown under its title, the user's to
+  // correct; the rows with nothing to read show no fields.
+  const field = (name) => browser.evaluate(`return document.querySelector('.folder-row input[aria-label="${name}"]').value;`);
+  assert.deepEqual(
+    [await field('Authors'), await field('Journal'), await field('Year'), await field('DOI')],
+    ['Ashish Vaswani', 'NeurIPS', '2017', '10.48550/arXiv.1706.03762'],
+  );
+  assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-fields").length;'), 1);
+
   // The user files the batch: a new private shelf named after the folder,
   // and one of their tags.
   await browser.evaluate('document.querySelector("#folder-shelf").click(); return true;');
@@ -73,7 +82,38 @@ try {
   assert.equal(await browser.evaluate('return document.querySelector(".folder-import h3").textContent;'), 'Papers to add');
   assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row").length;'), 2);
   assert.equal(await browser.evaluate('return !!document.querySelector("details.folder-agent-hint:not([open]) pre");'), true);
-  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, and loose PDFs come through the same review with the prompt offered');
+  // Several PDFs chosen together: each row shows its own reading, and one
+  // that could not be read says so. A detail typed over is what is saved.
+  await browser.navigate(`http://127.0.0.1:${port}/__folder_test?several`);
+  await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].filter((s) => /Reading/.test(s.textContent)).length === 2', { what: 'two PDFs being read' });
+  assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-fields").length;'), 0, 'no details before a reading is in');
+  await browser.evaluate('window.readingDone = true; return true;');
+  await browser.waitFor('document.querySelectorAll(".folder-row-fields").length === 3', { what: 'every row\'s details' });
+  const details = await browser.evaluate(`return [...document.querySelectorAll('.folder-row')].map((row) => ({
+    fields: [...row.querySelectorAll('.folder-row-field')].map((input) => input.value),
+    unread: !!row.querySelector('.folder-row-unread'),
+  }));`);
+  assert.deepEqual(details, [
+    { fields: ['Ashish Vaswani, Noam Shazeer, Niki Parmar', 'NeurIPS', '2017', '10.48550/arXiv.1706.03762'], unread: false },
+    { fields: ['Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova', 'NAACL', '2019', '10.18653/v1/N19-1423'], unread: false },
+    { fields: ['', '', '', ''], unread: true },
+  ]);
+  await browser.evaluate(`
+    const input = document.querySelectorAll('.folder-row')[2].querySelector('input[aria-label="Authors"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Ada Lovelace, Charles Babbage');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;`);
+  await browser.waitFor('document.querySelector(".form-actions button.primary").textContent === "Add 3 papers"');
+  await browser.evaluate('document.querySelector(".form-actions button.primary").click(); return true;');
+  await browser.waitFor("document.body.innerText.includes('3 added.')", { what: 'the three saved' });
+  const saved = (await browser.evaluate('return window.seen;')).filter((step) => step.step === 'save').map((step) => step.body);
+  assert.deepEqual(saved.map((body) => [body.title, body.authors, body.journal, body.year, body.doi]), [
+    ['Attention Is All You Need', '["Ashish Vaswani","Noam Shazeer","Niki Parmar"]', 'NeurIPS', 2017, '10.48550/arXiv.1706.03762'],
+    ['BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding', '["Jacob Devlin","Ming-Wei Chang","Kenton Lee","Kristina Toutanova"]', 'NAACL', 2019, '10.18653/v1/N19-1423'],
+    ['Scan 0042', '["Ada Lovelace","Charles Babbage"]', null, null, null],
+  ]);
+  assert.match(await browser.text(), /Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova · NAACL, 2019 · 10\.18653/);
+  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, loose PDFs come through the same review with the prompt offered, and each PDF\'s reading is shown on its row, to correct');
 } catch (error) {
   await browser.capture('folder-smoke');
   throw error;
