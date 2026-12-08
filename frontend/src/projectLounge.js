@@ -1,40 +1,33 @@
 // A project's lounge: what its members did in the project, a paper, a
-// board, a member or a thread to a row, newest first. Nothing is kept for
+// board, a dig, a member or a thread to a row, newest first. Nothing is kept for
 // it but the threads (routes/threads.ts): the rest is read off what the
 // project already says (routes/projects.ts, projectOut), so a row is new
-// exactly when the thing it is about wears a dot in its own tab.
+// exactly when the thing it is about is new to its reader.
 //
-// The rows are the Lounge's own shapes (Room.jsx draws both), so a
-// paper's row gathers who added it and who dug on it, as a friend's does
-// there.
+// The rows are the Lounge's own shapes (Room.jsx draws both). A dig is a
+// row of its own here, as a thread is: the project's digs are read and
+// posted in from this list, which is the only list of them the desk has.
 
 const newest = (lines) => lines.reduce((at, line) => (line.at > at ? line.at : at), '');
 
-// Who dug on a paper and who last posted in that dig, as lines of the
-// paper's row.
-function digLines(dig) {
-  if (!dig.owner) return [];
-  const about = { uuid: dig.uuid, page: dig.subject.page ?? null, on: dig.subject.annotation_kind ?? null, owner: dig.owner, post_count: dig.post_count };
-  const lines = [{ user: dig.owner, did: 'dug', at: dig.created_at, words: dig.excerpt, dig: about }];
-  const last = dig.last_post;
-  if (dig.post_count > 0 && last?.user) {
-    lines.push({ user: last.user, did: 'posted', at: last.created_at, words: last.excerpt, dig: { uuid: dig.uuid, page: about.page, on: about.on, owner: dig.owner } });
+// A dig's row: its words, what it is about, and everyone who wrote in
+// it, its writer first. It is as late as the last thing written in it.
+function digRow(dig) {
+  const lines = [];
+  if (dig.owner) lines.push({ user: dig.owner, did: 'dug', said: 'Wrote the dig', at: dig.created_at });
+  for (const voice of dig.voices ?? []) {
+    if (!lines.some((line) => line.user.uuid === voice.uuid)) lines.push({ user: voice, did: 'posted', said: 'Posted in the dig', at: voice.uuid === dig.last_post?.user?.uuid ? dig.last_post.created_at : dig.updated_at ?? dig.created_at });
   }
-  return lines;
+  return { kind: 'dig', key: `dig:${dig.uuid}`, at: dig.news_through ?? dig.last_post?.created_at ?? dig.created_at, is_new: Boolean(dig.is_new), news_through: dig.news_through, dig, lines };
 }
 
 export function loungeRows(project) {
-  const digs = project.digs ?? [];
-  const rows = [];
+  const rows = (project.digs ?? []).map(digRow);
 
   for (const paper of project.papers ?? []) {
-    const about = digs.filter((dig) => dig.subject?.paper_sha256 === paper.sha256);
-    const lines = [
-      { user: paper.added_by, did: 'added', at: paper.added_at },
-      ...about.flatMap(digLines),
-    ].sort((a, b) => b.at.localeCompare(a.at));
+    const lines = [{ user: paper.added_by, did: 'added', at: paper.added_at }];
     rows.push({
-      kind: 'paper', key: paper.sha256, at: newest(lines), is_new: Boolean(paper.is_new) || about.some((dig) => dig.is_new),
+      kind: 'paper', key: paper.sha256, at: newest(lines), is_new: Boolean(paper.is_new),
       paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year }, lines,
     });
   }

@@ -5,8 +5,8 @@ import test from 'node:test';
 const page = readFileSync(new URL('./components/ProjectPage.jsx', import.meta.url), 'utf8');
 const api = readFileSync(new URL('../../shared/api/projects.js', import.meta.url), 'utf8');
 
-test('a project has a Manage tab, last after Papers, Boards, Digs and the Lounge', () => {
-  assert.match(page, /\['digs', 'Digs'\], \['lounge', 'Lounge'\], \['manage', 'Manage'\]\]/);
+test('a project has a Manage tab, last after Papers, Boards and the Lounge', () => {
+  assert.match(page, /\['boards', 'Boards'\], \['lounge', 'Lounge'\], \['manage', 'Manage'\]\]/);
   assert.match(page, /view === 'manage' && \(\s*<ProjectManage/);
 });
 

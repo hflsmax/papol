@@ -265,15 +265,14 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const boards = project.boards ?? [];
   const newPapers = project.papers.some((p) => p.is_new);
   const newTalk = talkedAbout.some((d) => d.is_new);
-  // The lounge's own news is its threads: a paper, a board or a dig in
-  // its rows is news in the tab it belongs to.
+  // The lounge's own news is its threads and the project's digs, which
+  // are read there: a paper or a board in its rows is news in its own tab.
   const threads = project.threads ?? [];
   const newThreads = threads.some((t) => t.is_new);
   const fresh = {
-    lounge: newThreads,
+    lounge: newThreads || newTalk,
     papers: project.papers.some((p) => p.is_new),
     boards: boards.some((b) => b.is_new),
-    digs: talkedAbout.some((d) => d.is_new),
     // Someone waits for the keeper's answer, in Manage.
     manage: project.asks?.length > 0,
   };
@@ -315,7 +314,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     <div className="project-tabs-row">
       <DeskTabs
         view={view} onView={setView}
-        counts={{ papers: project.papers.length, boards: boards.length, digs: talkedAbout.length }}
+        counts={{ papers: project.papers.length, boards: boards.length }}
         fresh={fresh}
       />
       {newPapers || boards.some((b) => b.is_new) || newTalk || newThreads ? (
@@ -444,11 +443,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             onOpenPaper={openPaper}
             onStarted={(started) => setProject((current) => withStarted(current, started))}
             onRead={(row) => { void readItem('thread', row.thread.uuid, row.news_through); }}
+            onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}
+            renderDig={(d) => <ProjectDig project={project} dig={d} currentUser={currentUser} onTalked={talked} onOpenPaper={openPaper} />}
             onChanged={talked}
           />
         )}
-        {view === 'digs' && <ProjectTalk project={project} currentUser={currentUser} onTalked={talked}
-          onRead={(d) => { if (d?.is_new) void readItem('dig', d.uuid, d.news_through); }} onOpenPaper={openPaper} />}
       </div>
     </div>
   );
@@ -862,7 +861,10 @@ function ManageField({ label, value, editable, required = false, long = false, m
   );
 }
 
-const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['digs', 'Digs'], ['lounge', 'Lounge'], ['manage', 'Manage']];
+const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
+// The project's digs had a tab of their own before its lounge listed
+// them: an address or a visit that still names it opens the lounge.
+const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
 
 // The desk shows one of its things at a time. The view is kept for
 // the visit, so coming back from the viewer or a board lands where you were.
@@ -871,9 +873,9 @@ function useView(projectUuid) {
   const [view, setView] = useState(() => {
     // An address that names a view (the viewer's tip leads to #manage)
     // opens on it.
-    const named = window.location.hash.slice(1);
+    const named = viewNamed(window.location.hash.slice(1));
     if (VIEWS.some(([v]) => v === named)) return named;
-    try { return sessionStorage.getItem(key) || 'papers'; } catch { return 'papers'; }
+    try { return viewNamed(sessionStorage.getItem(key)) || 'papers'; } catch { return 'papers'; }
   });
   const choose = (next) => {
     setView(next);
@@ -901,7 +903,7 @@ function usePicked(projectUuid) {
   return [picked, choose];
 }
 
-// Papers, Boards, Digs: each with its count, and the news dot when
+// Papers and Boards: each with its count, and the news dot when
 // something in it is new since the last visit. The Lounge has the dot and
 // no count: it is not a list of things the project holds. Manage, last,
 // has neither.
@@ -946,7 +948,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
 // Each paper is a row of a list, the way a bibliography reads: its title
 // and authors, where it appeared, who brought it in, and
 // what is unread about it. Picking a row shows the paper's brief: beside
-// the list on a wide window, as the Digs tab shows a dig, and under the
+// the list on a wide window, and under the
 // row on a narrow one.
 function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
@@ -1035,7 +1037,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
 
 // Every dig, latest first. Each is a card that opens its dig right there.
 export const SUBJECT_WORDS = { paper: 'Paper', card: 'Card', annotation: 'Annotation' };
-// How a dig's subject reads in the Digs tab: a small word for what it is,
+// How a dig's subject reads over the dig opened in the lounge: a small word for what it is,
 // then its name. A dig at a place in a paper is named by the paper, and
 // says its page (`place`) on the line with who and when, as a dig does in
 // a paper's brief and on its jacket.
@@ -1044,28 +1046,11 @@ function subjectWords(subject) {
   return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
 }
 
-function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
-  // Every dig the project sees, by latest writing, as the service lists them.
-  const discussions = project.digs ?? [];
-  const wide = useWide();
-  // A dig opens right here, never on a page of its own. On a wide window
-  // the list stays put and the dig opens beside it: on arrival the first
-  // unread one, else the latest. Narrower, it opens under its row, and a
-  // second press folds it. It is seen as soon as its open pane is rendered.
-  const [picked, setPicked] = useState(() => (wide ? (discussions.find((d) => d.is_new) ?? discussions[0])?.uuid ?? null : null));
-  const shown = discussions.find((d) => d.uuid === picked) ?? (wide ? discussions[0] : null) ?? null;
-  const pick = (uuid) => setPicked(wide || shown?.uuid !== uuid ? uuid : null);
-  useEffect(() => { if (shown) onRead(shown); }, [shown?.uuid, shown?.news_through]);
-  const move = (e) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!step || !shown) return;
-    e.preventDefault();
-    const at = discussions.findIndex((d) => d.uuid === shown.uuid);
-    const next = discussions[Math.max(0, Math.min(discussions.length - 1, at + step))];
-    pick(next.uuid);
-    e.currentTarget.querySelector(`[data-dig="${next.uuid}"]`)?.focus();
-  };
-  const pane = (d) => (
+// One dig, opened in the project's lounge (ProjectLounge.jsx): what it is
+// about, leading there, then the dig read as a conversation with the box
+// to post in.
+function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
+  return (
     <>
       <h3 className="project-talk-subject-line">
         <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
@@ -1090,43 +1075,6 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
         )}
       />
     </>
-  );
-  // A row is one dig: what it is about first, then whose it is.
-  const row = (d) => {
-    const kind = d.subject.kind;
-    return (
-      <>
-        <span className="project-talk-subject">
-          <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
-          <span className="project-talk-label"><PaperTitle title={subjectWords(d.subject).name} /></span>
-        </span>
-        <span className="project-talk-meta">
-          {d.owner && <Avatar user={d.owner} className="mini-avatar" />}
-          <span>{d.is_mine ? 'You' : d.owner?.display_name}</span>
-          <span>· {when(d.updated_at)}</span>
-          {subjectWords(d.subject).place && <span>· {subjectWords(d.subject).place}</span>}
-        </span>
-        {d.is_new && <NewsDot />}
-      </>
-    );
-  };
-  const item = (d) => (
-    <li key={d.uuid}>
-      <button
-        type="button" data-dig={d.uuid} aria-pressed={shown?.uuid === d.uuid}
-        className={`project-talk-item${shown?.uuid === d.uuid ? ' is-selected' : ''}`}
-        onClick={() => pick(d.uuid)}
-      >
-        {row(d)}
-      </button>
-      {!wide && shown?.uuid === d.uuid && <div className="project-talk-panel">{pane(d)}</div>}
-    </li>
-  );
-  return (
-    <section className={`project-talk${wide ? ' is-wide' : ''}`} aria-label="Digs">
-      {discussions.length > 0 && <ul className="project-talk-list" onKeyDown={wide ? move : undefined}>{discussions.map(item)}</ul>}
-      {wide && shown && <div className="project-talk-panel">{pane(shown)}</div>}
-    </section>
   );
 }
 

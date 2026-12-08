@@ -16,11 +16,11 @@ const project = {
   ],
   digs: [
     {
-      uuid: 'd1', owner: ana, created_at: day(4), excerpt: 'The loop delay is half ours.', is_new: true, post_count: 1,
+      uuid: 'd1', owner: ana, created_at: day(4), excerpt: 'The loop delay is half ours.', is_new: true, post_count: 1, news_through: day(5), voices: [ana, ben],
       subject: { kind: 'annotation', paper_sha256: 'a'.repeat(64), page: 4 },
       last_post: { user: ben, excerpt: 'Agreed.', created_at: day(5) },
     },
-    { uuid: 'd2', owner: dana, created_at: day(3), excerpt: 'On a card.', is_new: false, post_count: 0, subject: { kind: 'card', board_uuid: 'b1' }, last_post: { user: dana, excerpt: 'On a card.', created_at: day(3) } },
+    { uuid: 'd2', owner: dana, created_at: day(3), excerpt: 'On a card.', is_new: false, post_count: 0, news_through: day(3), voices: [dana], subject: { kind: 'card', board_uuid: 'b1' }, last_post: { user: dana, excerpt: 'On a card.', created_at: day(3) } },
   ],
   boards: [
     { uuid: 'b1', name: 'Plan', description: null, item_count: 3, owner: dana, created_at: day(2), is_new: false, latest_card: { added_by: ana, added_at: day(6) } },
@@ -31,23 +31,27 @@ const project = {
   ],
 };
 
-test("a project's lounge lists its threads, papers, boards and members, newest first", () => {
+test("a project's lounge lists its threads, digs, papers, boards and members, newest first", () => {
   const rows = loungeRows(project);
   assert.deepEqual(rows.map((row) => row.key), [
-    'thread:t1', 'board:b1', 'a'.repeat(64), 'b'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
+    'thread:t1', 'board:b1', 'dig:d1', 'b'.repeat(64), 'dig:d2', 'a'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
   ]);
 });
 
-test('a paper gathers who added it, who dug on it and who posted in that dig', () => {
-  const [paper] = loungeRows(project).filter((row) => row.key === 'a'.repeat(64));
-  assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did, line.at]), [
-    ['u-ben', 'posted', day(5)], ['u-ana', 'dug', day(4)], ['u-dana', 'added', day(2)],
+test('a dig is a row of its own, on a paper or a card, with everyone who wrote in it', () => {
+  const rows = loungeRows(project);
+  const dig = rows.find((row) => row.key === 'dig:d1');
+  assert.deepEqual(dig.lines.map((line) => [line.user.uuid, line.said, line.at]), [
+    ['u-ana', 'Wrote the dig', day(4)], ['u-ben', 'Posted in the dig', day(5)],
   ]);
-  assert.equal(paper.at, day(5));
-  // The dig is news, so its paper's row is.
-  assert.equal(paper.is_new, true);
-  assert.deepEqual(paper.lines[1].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
-  assert.equal(paper.lines[0].dig.owner, ana);
+  assert.equal(dig.at, day(5));
+  assert.equal(dig.is_new, true);
+  assert.equal(dig.news_through, day(5));
+  assert.equal(rows.find((row) => row.key === 'dig:d2').dig.subject.kind, 'card');
+  // A paper's own row says who added it; its digs are not said twice.
+  const paper = rows.find((row) => row.key === 'a'.repeat(64));
+  assert.deepEqual(paper.lines.map((line) => line.did), ['added']);
+  assert.equal(paper.is_new, false);
 });
 
 test('a board says who made it and who last added a card; members who started or joined', () => {
