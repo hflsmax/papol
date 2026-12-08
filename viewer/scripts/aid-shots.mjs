@@ -110,7 +110,7 @@ const SHOTS = {
   'story-off': { story: 'off' },
   // A pointer and a number rested on: what each is.
   'story-turn': { point: '.pdf-page[data-page="1"] .story-pin.is-turn', settled: '.story-pin.is-turn' },
-  'story-part': { point: '.pdf-page[data-page="1"] .story-pin.is-part', settled: '.story-pin.is-part' },
+  'story-part': { point: '.pdf-page[data-page="1"] .story-band', settled: '.story-band' },
   // A part on the bar under the pointer: its name.
   'story-bar': { point: '.navigator-seg.story[data-colour="4"]', settled: '.navigator-seg.story' },
   'story-gear': { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },

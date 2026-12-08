@@ -47,7 +47,6 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   const story = storyOn ? aids.story ?? null : null;
   const storyHere = useMemo(() => (!story ? null : {
     bands: story.bands[pageNumber - 1] || [],
-    starts: story.parts.filter((part) => part.page === pageNumber),
     turns: story.turns.filter((turn) => turn.page === pageNumber),
   }), [story, pageNumber]);
   const [found, setFound] = useState(NOTHING);
@@ -229,24 +228,14 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   return (
     <div className="aid-layer">
       {/* The story map on this page: each part's colour down the left
-          edge and faintly over its lines; in the left margin a tab
-          where a part begins, and in the right a pointer at each
-          moment the story turns on. A pointer or a tab, rested on or
-          pressed, says what it is. */}
+          edge, which says the part's name and line when rested on or
+          pressed; in the right margin a pointer at each moment the
+          story turns on, which says what it is the same way. */}
       {storyHere?.bands.map((band) => (
-        <span
-          key={`band-${band.part}`}
-          className="story-band"
-          data-colour={(band.part % PART_COLOURS) + 1}
-          style={{ top: `${band.from * 100}%`, height: `${(band.to - band.from) * 100}%` }}
-          aria-hidden="true"
-        />
-      ))}
-      {storyHere?.starts.map((part) => (
-        <StoryPin key={`part-${part.n}`} place={part} kind="part" colour={((part.n - 1) % PART_COLOURS) + 1} />
+        <StoryRail key={`band-${band.part}`} band={band} part={story.parts[band.part]} />
       ))}
       {storyHere?.turns.map((turn, index) => (
-        <StoryPin key={`turn-${index}`} place={turn} kind="turn" />
+        <StoryPin key={`turn-${index}`} place={turn} />
       ))}
       {marks.map((mark) => {
         const open = mark.kind === 'context' && sameCard(card, pageNumber, mark);
@@ -311,18 +300,52 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 }
 
 /**
- * A place the story map points out in a page's margin: where a part
- * begins, a tab in its colour at the left; a moment the story turns
- * on, a pointer at the right, aimed at its line. Resting on it, or
- * pressing it, shows its name and the line the aids say of it.
+ * A part of the story on one page: its colour down the page's left
+ * edge, for as far as the part runs there. Resting on the edge shows
+ * the part's name and the line the aids say of it, beside the pointer;
+ * so does a press, or the keyboard's focus (then at the top of it).
  */
-function StoryPin({ place, kind, colour }) {
-  const label = kind === 'part' ? `A new part: ${place.title}` : `Turning point: ${place.title}`;
+function StoryRail({ band, part }) {
+  const [at, setAt] = useState(null);
+  const along = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, event.clientY - box.top));
+  };
+  const label = `Part of the story: ${part.title}`;
   return (
     <button
       type="button"
-      className={`story-pin is-${kind}`}
-      data-colour={colour}
+      className="story-band"
+      data-colour={(band.part % PART_COLOURS) + 1}
+      style={{ top: `${band.from * 100}%`, height: `${(band.to - band.from) * 100}%` }}
+      aria-label={part.note ? `${label}. ${part.note}` : label}
+      onPointerMove={along}
+      onPointerLeave={() => setAt(null)}
+      onClick={(event) => { event.stopPropagation(); along(event); event.currentTarget.focus(); }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
+    >
+      <span className="story-pin-note" style={{ top: at ?? 0 }} aria-hidden="true">
+        <span className="story-pin-kind">Part of the story</span>
+        <strong>{part.title}</strong>
+        {part.note}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A moment the story turns on, pointed out in a page's right margin by
+ * a pointer aimed at its line. Resting on it, or pressing it, shows its
+ * name and the line the aids say of it.
+ */
+function StoryPin({ place }) {
+  const label = `Turning point: ${place.title}`;
+  return (
+    <button
+      type="button"
+      className="story-pin is-turn"
       style={{ top: `${(place.y + place.h / 2) * 100}%` }}
       aria-label={place.note ? `${label}. ${place.note}` : label}
       onClick={(event) => { event.stopPropagation(); event.currentTarget.focus(); }}
@@ -330,15 +353,11 @@ function StoryPin({ place, kind, colour }) {
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
     >
-      {kind === 'part' ? (
-        <svg viewBox="0 0 9 9" aria-hidden="true"><path fill="currentColor" d="M2.6 1.6 7.2 4.5 2.6 7.4Z" /></svg>
-      ) : (
-        <svg viewBox="0 0 9 9" aria-hidden="true">
-          <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />
-        </svg>
-      )}
+      <svg viewBox="0 0 9 9" aria-hidden="true">
+        <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />
+      </svg>
       <span className="story-pin-note" aria-hidden="true">
-        <span className="story-pin-kind">{kind === 'part' ? 'A new part' : 'Turning point'}</span>
+        <span className="story-pin-kind">Turning point</span>
         <strong>{place.title}</strong>
         {place.note}
       </span>

@@ -1021,29 +1021,45 @@ ${fileDropStyles}
    in place of the paper's own sections. */
 .viewer-bar .navigator-seg.story,
 .viewer-bar .navigator-seg.story.alt {
-  border-top: 3px solid var(--story);
+  /* No rule between two parts: their colours meet, and that is the edge. */
+  border-left: 0;
   background: color-mix(in srgb, var(--story) 38%, var(--paper));
   color: var(--ink);
 }
 .viewer-bar .navigator-seg.story:hover:not(:disabled) {
+  border-left: 0;
   background: color-mix(in srgb, var(--story) 55%, var(--paper));
   color: var(--ink);
 }
 
 /* On a page: a part's colour down the left edge of the lines it runs,
-   and nothing over the text itself. */
-.story-band {
+   and nothing over the text itself. The edge is wider to the pointer
+   than to the eye, and rested on or pressed it says which part this is. */
+.aid-layer .story-band,
+.aid-layer .story-band:hover:not(:disabled) {
   position: absolute;
   left: 0;
-  right: 0;
+  width: 14px;
+  min-height: 0;
   box-sizing: border-box;
+  padding: 0;
+  border: 0;
   border-left: 5px solid var(--story);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: auto;
 }
+.aid-layer .story-band:hover:not(:disabled) { border-left-width: 7px; }
+.story-band:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.story-band .story-pin-note { left: 14px; margin-top: -12px; }
+.story-band:hover .story-pin-note, .story-band:focus .story-pin-note { display: block; }
+.story-band .story-pin-kind { color: var(--story); }
 
-/* What the map points out in the margins: a part's tab at the left
-   where it begins, a pointer at the right aimed at a turning point's
-   line. Each is centred on its line, and says what it is when rested on
-   or pressed. */
+/* What the map points out in the right margin: a pointer aimed at a
+   turning point's line, centred on it, which says what it is when
+   rested on or pressed. */
 .aid-layer .story-pin,
 .aid-layer .story-pin:hover:not(:disabled) {
   position: absolute;
@@ -1061,11 +1077,6 @@ ${fileDropStyles}
   font: 700 12px/1 var(--font-ui);
   cursor: pointer;
   pointer-events: auto;
-}
-.aid-layer .story-pin.is-part, .aid-layer .story-pin.is-part:hover:not(:disabled) {
-  left: 12px;
-  border-radius: 5px;
-  background: var(--story);
 }
 .aid-layer .story-pin.is-turn, .aid-layer .story-pin.is-turn:hover:not(:disabled) {
   right: 10px;
@@ -1103,7 +1114,6 @@ ${fileDropStyles}
   white-space: normal;
   cursor: auto;
 }
-.story-pin.is-part .story-pin-note { left: 0; }
 .story-pin.is-turn .story-pin-note { right: 0; }
 .story-pin:hover .story-pin-note, .story-pin:focus .story-pin-note { display: block; }
 .story-pin-note strong { display: block; margin-bottom: 2px; color: var(--aid-ink); font-weight: 600; }
@@ -1115,10 +1125,8 @@ ${fileDropStyles}
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.story-pin.is-part .story-pin-kind { color: var(--story); }
 
 @media ${PHONE} {
-  .aid-layer .story-pin.is-part, .aid-layer .story-pin.is-part:hover:not(:disabled) { left: 7px; }
   .aid-layer .story-pin, .aid-layer .story-pin:hover:not(:disabled) { width: 18px; height: 18px; font-size: 10px; }
   .aid-layer .story-pin.is-turn, .aid-layer .story-pin.is-turn:hover:not(:disabled) { right: 4px; }
   .story-pin.is-turn::before { border-width: 9px; border-right-width: 7px; }
