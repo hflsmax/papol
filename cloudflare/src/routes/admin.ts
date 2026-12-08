@@ -6,10 +6,10 @@ import limits from "../../../config/app_limits.json";
 import { all, one, type Row } from "../db";
 import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
-import { HELD_SEEN, nextRun, SEND_DIGESTS } from "../jobs/digests";
-import { LOUNGE_NEWS, loungeMails } from "../jobs/lounge";
+import { HELD_SEEN, nextRun } from "../jobs/digests";
+import { loungeMails } from "../jobs/lounge";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
-import { queueAnnouncement, SEND_ANNOUNCEMENT, SEND_EMAIL } from "../jobs/notifications";
+import { queueAnnouncement } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
 import { SERVICES } from "../usage";
 import * as validate from "../validate";
@@ -90,12 +90,13 @@ export function groupSends(emails: SentEmail[]): Send[] {
 }
 
 // The email Papol has yet to send: what is held for the day's or the
-// week's email (jobs/digests.ts), and the sends still in the queue. Each
-// says when it goes, as far as can be told now. A held email goes with
-// the run its user's choice names, asked now as the job will ask it then;
-// one its user has since seen in Papol, or chose never to be sent, is not
-// sent, and the next run only lets it go. The Lounge's email is not held:
-// it is made when it is sent, and is listed by pendingLoungeEmails below.
+// week's email (jobs/digests.ts), each with the run it goes with. A held
+// email goes with the run its user's choice names, asked now as the job
+// will ask it then. One that will not go is left out: its user has since
+// seen it in Papol, or chose never to be sent it, and the next run only
+// lets it go. An email sent as it happens is not here either: it is in
+// the queue for seconds. The Lounge's email is not held: it is made when
+// it is sent, and is listed by pendingLoungeEmails below.
 export interface PendingEmail {
   id: string;
   to: string;
@@ -104,92 +105,35 @@ export interface PendingEmail {
   kind: string;
   subject: string;
   body: string;
-  // An announcement's copies are one job.
-  recipients: number;
+  // When it was held, or, of the Lounge's, when its news is counted from.
   since: string;
-  // "daily" and "weekly" wait for that run, "queued" for the queue and
-  // "sending" is being sent; "seen" and "never" will not be sent, and
-  // "failed" was tried and was not.
-  state: "daily" | "weekly" | "queued" | "sending" | "seen" | "never" | "failed";
-  // When it goes, or, unsent, when the run lets it go; failed, when it failed.
+  // The run it waits for.
+  state: "daily" | "weekly";
+  // When that run is.
   at: string;
-  // Why it was not sent, of one that failed.
-  error?: string;
 }
 
-// How far back a send that failed is still shown.
-const FAILED_DAYS = 7;
-const FAILED_ROWS = 100;
-const RUNS: Record<string, string> = { [SEND_DIGESTS]: "A run of the held emails", [LOUNGE_NEWS]: "A run of the Lounge’s emails" };
-
-export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[]; total: number; failed: PendingEmail[] }> {
-  const most = limits.counts.admin_table_rows;
+export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[] }> {
   const iso = (at: unknown) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(String(at)) ? String(at) : `${String(at).replace(" ", "T")}Z`).toISOString();
-  // What was tried lately and not sent: a send the email API refused or
-  // that was abandoned, and one skipped for want of an email API, which
-  // its job records as done. Such an email is not tried again. A run of
-  // the held emails or of the Lounge's that failed is here too: what it
-  // was to send is still listed above, and waits for the next run.
-  const failures = await all<Row>(db, `SELECT uuid, kind, payload, status, error, result, created_at, finished_at FROM jobs
-    WHERE kind IN (?, ?, ?, ?) AND (status = 'failed' OR (status = 'done' AND result LIKE '%"sent":false%'))
-      AND julianday(finished_at) >= julianday(?, ?) ORDER BY julianday(finished_at) DESC, uuid LIMIT ?`,
-    SEND_EMAIL, SEND_ANNOUNCEMENT, SEND_DIGESTS, LOUNGE_NEWS, from.toISOString(), `-${FAILED_DAYS} days`, FAILED_ROWS);
-  const [jobs, held, counts] = await Promise.all([
-    all<Row>(db, `SELECT uuid, kind, payload, status, run_at, created_at FROM jobs
-      WHERE kind IN (?, ?) AND status IN ('queued', 'running') ORDER BY run_at, created_at LIMIT ?`, SEND_EMAIL, SEND_ANNOUNCEMENT, most),
-    all<Row>(db, `SELECT h.uuid, h.kind, h.subject, h.body, h.created_at, u.email, u.display_name, ${HELD_SEEN} AS seen,
-        (SELECT p.frequency FROM email_preferences p WHERE p.user_uuid = h.user_uuid AND p.kind = h.kind) AS chosen
-      FROM email_held h JOIN users u ON u.uuid = h.user_uuid ORDER BY h.created_at, h.uuid LIMIT ?`, most),
-    one<{ jobs: number; held: number }>(db, `SELECT
-      (SELECT count(*) FROM jobs WHERE kind IN (?, ?) AND status IN ('queued', 'running')) AS jobs,
-      (SELECT count(*) FROM email_held) AS held`, SEND_EMAIL, SEND_ANNOUNCEMENT),
-  ]);
+  const held = await all<Row>(db, `SELECT h.uuid, h.kind, h.subject, h.body, h.created_at, u.email, u.display_name, ${HELD_SEEN} AS seen,
+      (SELECT p.frequency FROM email_preferences p WHERE p.user_uuid = h.user_uuid AND p.kind = h.kind) AS chosen
+    FROM email_held h JOIN users u ON u.uuid = h.user_uuid AND u.deleted_at IS NULL ORDER BY h.created_at, h.uuid LIMIT ?`, limits.counts.admin_table_rows);
   const daily = nextRun(false, from), weekly = nextRun(true, from);
-  const sooner = (daily < weekly ? daily : weekly).toISOString();
   const emails: PendingEmail[] = [];
-  const names = new Map<string, string>();
-  const addresses = [...new Set([...jobs, ...failures].flatMap((job) => [JSON.parse(String(job.payload || "{}")).to].flat().map(String)))].slice(0, 90);
-  if (addresses.length) {
-    for (const user of await all<{ email: string; display_name: string }>(db,
-      `SELECT email, display_name FROM users WHERE deleted_at IS NULL AND email IN (${addresses.map(() => "?").join(",")})`, ...addresses)) names.set(user.email, user.display_name);
-  }
-  for (const job of jobs) {
-    const payload = JSON.parse(String(job.payload || "{}"));
-    const to = [payload.to].flat().map(String);
-    emails.push({
-      id: String(job.uuid), to: to.length === 1 ? to[0] : "", name: to.length === 1 ? names.get(to[0]) ?? null : null,
-      // A send queued before the job carried its kind has none.
-      kind: job.kind === SEND_ANNOUNCEMENT ? "announcement" : String(payload.kind ?? ""), subject: String(payload.subject ?? ""), body: String(payload.body ?? ""),
-      recipients: to.length, since: iso(job.created_at), state: job.status === "running" ? "sending" : "queued", at: iso(job.run_at),
-    });
-  }
   for (const mail of held) {
     const kind = String(mail.kind);
     const often = isChosenKind(kind) ? frequencyOf(mail.chosen ? { [kind]: String(mail.chosen) } : {}, kind) : "never";
+    if (mail.seen || often === "never") continue;
     // What its user now wants as it happens goes with whichever run is next.
-    const state = mail.seen ? "seen" : often === "now" ? (daily < weekly ? "daily" : "weekly") : often;
+    const state = often === "now" ? (daily < weekly ? "daily" : "weekly") : often;
     emails.push({
       id: String(mail.uuid), to: String(mail.email), name: mail.display_name ? String(mail.display_name) : null, kind,
-      subject: String(mail.subject), body: String(mail.body), recipients: 1, since: iso(mail.created_at), state,
-      at: state === "daily" ? daily.toISOString() : state === "weekly" ? weekly.toISOString() : sooner,
+      subject: String(mail.subject), body: String(mail.body), since: iso(mail.created_at), state,
+      at: (state === "daily" ? daily : weekly).toISOString(),
     });
   }
-  // What the queue is about to send, then what is held, then what will not go.
-  const order = (email: PendingEmail) => (email.state === "queued" || email.state === "sending" ? 0 : email.state === "seen" || email.state === "never" ? 2 : 1);
-  emails.sort((a, b) => order(a) - order(b) || a.at.localeCompare(b.at) || a.since.localeCompare(b.since));
-  const failed = failures.map((job): PendingEmail => {
-    const payload = JSON.parse(String(job.payload || "{}"));
-    const run = RUNS[String(job.kind)];
-    const to = run ? [] : [payload.to].flat().map(String);
-    const skipped = job.status === "done" ? JSON.parse(String(job.result || "{}")).skipped : null;
-    return {
-      id: String(job.uuid), to: to.length === 1 ? to[0] : "", name: to.length === 1 ? names.get(to[0]) ?? null : null,
-      kind: run ? "run" : job.kind === SEND_ANNOUNCEMENT ? "announcement" : String(payload.kind ?? ""),
-      subject: run ?? String(payload.subject ?? ""), body: run ? "" : String(payload.body ?? ""), recipients: to.length,
-      since: iso(job.created_at), state: "failed", at: iso(job.finished_at), error: String(skipped ?? job.error ?? "Failed"),
-    };
-  });
-  return { emails, total: (counts?.jobs ?? 0) + (counts?.held ?? 0), failed };
+  emails.sort((a, b) => a.at.localeCompare(b.at) || a.since.localeCompare(b.since));
+  return { emails };
 }
 
 // The Lounge's email (jobs/lounge.ts) as it would be were its run now: to
@@ -204,7 +148,7 @@ export async function pendingLoungeEmails(env: Env, after: string, from = new Da
     next,
     emails: mails.map(({ user, since, mail }) => ({
       id: `lounge:${user.uuid}`, to: user.email, name: user.display_name, kind: "lounge_activity",
-      subject: mail.subject, body: mail.body, recipients: 1, since,
+      subject: mail.subject, body: mail.body, since,
       state: user.often === "weekly" ? "weekly" as const : "daily" as const, at: nextRun(user.often === "weekly", from).toISOString(),
     })),
   };

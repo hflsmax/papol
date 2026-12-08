@@ -35,7 +35,7 @@ export async function queueEmail(db: D1Database, kind: EmailKind, to: { email: s
   const often = kind === "password_reset" || kind === "announcement" ? "now" : await frequencyFor(db, to as Mailed, kind);
   if (often === "never") return null;
   if (often === "now") {
-    const job = enqueue(db, SEND_EMAIL, { to: to.email, subject, body, kind });
+    const job = enqueue(db, SEND_EMAIL, { to: to.email, subject, body });
     return { statement: job.statement, wake: [job.uuid] };
   }
   return { statement: insert(db, "email_held", { uuid: newUuid(), user_uuid: (to as Mailed).uuid, kind, subject, body, created_at: now(), notification_uuid: noticeUuid ?? null }), wake: [] };
