@@ -1,12 +1,14 @@
-// What a member's projects bring into their own nook (NookDesk.jsx): the
-// papers of their projects listed with their own, and the colours each
-// row's bar wears. A project's colour is the member's own for it
-// (`color` on a project in their nook), as a shelf's is.
+// What a member's projects bring into their own nook (NookDesk.jsx). A
+// paper they keep that a project of theirs holds says so on its bar, in
+// the member's own colour for that project (`color` on a project in
+// their nook), as a shelf's is. A project they chose to have listed in
+// their nook (`shows_in_nook`, set in the project's Manage) also brings
+// its other papers, listed with their own.
 
-// Every paper the nook lists: the member's own, then the papers of their
-// projects that they do not keep, each as a row the list can draw. Such
-// a paper is on no shelf, has none of their tags and cannot be pinned;
-// it counts as added when its first project took it.
+// Every paper the nook lists: the member's own, then the papers they do
+// not keep of the projects they chose to list. Such a paper is on no
+// shelf, has none of their tags and cannot be pinned; it counts as added
+// when the first of those projects took it.
 export function nookRows(nook) {
   const theirs = (nook.project_papers ?? []).map((paper) => ({
     ...paper, created_at: paper.added_at, shelf_uuid: null, tags: [], pinned: false, kept: false,

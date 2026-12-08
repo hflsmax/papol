@@ -44,6 +44,8 @@ export interface Member extends Row {
   shows_private_shelf: number;
   // The colour this member sees the project in, in their own nook.
   color: string;
+  // Whether the project's papers and boards are listed in their nook.
+  shows_in_nook: number;
   joined_at: string;
   seen_at: string;
 }
@@ -132,6 +134,8 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User) {
     members: members.map((member) => memberOut(member, Boolean(mine), me.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
     // The reader's own colour for it; none for a project they are not in.
     color: mine?.color ?? null,
+    // And whether they have its papers and boards listed in their nook.
+    shows_in_nook: Boolean(mine?.shows_in_nook),
   };
 }
 
@@ -326,6 +330,8 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
+    // And whether they have its papers and boards listed in their nook.
+    shows_in_nook: Boolean(member.shows_in_nook),
     ...(member.is_keeper ? { asks: await asksOf(env, project), invitations: await invitationsOf(env, project) } : {}),
     boards: boards.map((b) => ({
       uuid: b.uuid, name: b.name, description: b.description,
@@ -613,7 +619,7 @@ export function projectRoutes(router: Router) {
     const at = now();
     const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -880,20 +886,22 @@ export function projectRoutes(router: Router) {
   });
 
   // A member's own choices in the project: whether it reads their digs
-  // and ink on papers they keep on a private shelf, and the colour they
-  // see it in in their nook. One or both; nobody chooses either for
-  // another, the keeper included.
+  // and ink on papers they keep on a private shelf, the colour they see
+  // it in in their nook, and whether its papers and boards are listed
+  // there. Any of them; nobody chooses one for another, the keeper
+  // included.
   router.on("PUT", "/api/projects/:uuid/membership", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
     const mine = await membership(env, project, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
-    if (data.shows_private_shelf === undefined && data.color === undefined) refuse(422, "shows_private_shelf or color is required");
+    if (data.shows_private_shelf === undefined && data.color === undefined && data.shows_in_nook === undefined) refuse(422, "shows_private_shelf, shows_in_nook or color is required");
+    if (data.shows_in_nook !== undefined) mine.shows_in_nook = check.boolean("shows_in_nook", data.shows_in_nook) ? 1 : 0;
     if (data.shows_private_shelf !== undefined) mine.shows_private_shelf = check.boolean("shows_private_shelf", data.shows_private_shelf) ? 1 : 0;
     if (data.color !== undefined) mine.color = (check.string("color", data.color, { pattern: validate.COLOR }) ?? mine.color).toLowerCase();
     check.done();
-    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.color, mine.uuid)]);
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.color, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 
@@ -1044,33 +1052,44 @@ export function projectRoutes(router: Router) {
   });
 }
 
-// What a member's projects hold, for their own nook: each paper once,
-// with every one of their projects that holds it, and each board with
-// its one project. Theirs alone: a project's contents are for its members.
+// What a member's projects hold, for their own nook. Every paper says
+// which of their projects it is in, so one they keep wears those colours;
+// `shown` marks a project whose member chose to have it listed in their
+// nook (shows_in_nook), whose papers they do not keep and whose boards
+// are then listed there too. Theirs alone: a project's contents are for
+// its members.
 export function projectHoldingsStatements(env: Env, userUuid: string): D1PreparedStatement[] {
   const mine = `JOIN project_members m ON m.project_uuid = pr.uuid AND m.user_uuid = ?`;
   return [
     statement(env.DB,
-      `SELECT pp.project_uuid, pp.paper_sha256, pp.added_at, p.title, p.authors, p.journal, p.year
+      `SELECT pp.project_uuid, pp.paper_sha256, pp.added_at, m.shows_in_nook AS shown, p.title, p.authors, p.journal, p.year
        FROM project_papers pp JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL ${mine}
        JOIN papers p ON p.sha256 = pp.paper_sha256 AND p.deleted_at IS NULL
        ORDER BY pp.added_at DESC, pp.uuid`, userUuid),
     statement(env.DB,
       `SELECT b.uuid, b.name, b.updated_at, pb.project_uuid,
               (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
-       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine}
+       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine} AND m.shows_in_nook
        JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
        ORDER BY b.updated_at DESC, b.uuid DESC`, userUuid),
   ];
 }
 
-// The projects a user is in, as their nook lists them to anyone.
+// The projects a user is in, as their nook lists them to anyone, each
+// with how much in it is new to whoever reads the list.
 export async function projectsOfUser(env: Env, userUuid: string, me: User) {
   const projects = await all<Project>(env.DB,
     `SELECT p.* FROM projects p JOIN project_members m ON m.project_uuid = p.uuid
      WHERE m.user_uuid = ? AND p.deleted_at IS NULL ORDER BY lower(p.name), p.uuid`, userUuid);
-  const members = await membersOf(env, projects.map((p) => p.uuid));
-  return projects.map((p) => summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me));
+  // What is new to the reader in each of the projects they are in too:
+  // the gold dot on the project in their nook's rail. A project's papers
+  // and boards are not listed in a nook, so the dot is how the nook says
+  // something happened there.
+  const [members, counts] = await Promise.all([membersOf(env, projects.map((p) => p.uuid)), newCounts(env, me)]);
+  return projects.map((p) => {
+    const summary = summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me);
+    return { ...summary, new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
+  });
 }
 
 // A closing account's boards in projects that go on are handed to the

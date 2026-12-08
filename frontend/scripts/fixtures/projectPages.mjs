@@ -277,6 +277,9 @@ export const shelvedNow = new Map();
 // (attention.pdf, under the digest of its own bytes).
 export const holdsDropped = { yes: false };
 const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./attention.pdf', import.meta.url))).digest('hex');
+// Whether the member chose to have the fixture's project listed in their
+// nook: its papers they do not keep, and its boards.
+export const listedInNook = { yes: false };
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -813,12 +816,13 @@ function answer(method, path, search, sent = {}) {
       boards: NOOK_BOARDS,
       projects: [...(left ? [other] : [summary, other]), ...(invitationAnswer === 'accept' ? [invitedNow()] : [])],
       project_invitations: invitationWaits() ? [{ project: invitedTo, invited_by: leo, invited_at: hoursAgo(0.2) }] : [],
-      // What the project holds that the member does not keep, and its boards.
-      project_papers: left ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
+      // What the project holds that the member does not keep, and its
+      // boards, once they chose to have it listed here.
+      project_papers: left || !listedInNook.yes ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
         sha256: p.sha256, title: p.title, authors: p.authors, journal: p.journal, year: p.year,
         added_at: p.added_at, project_uuids: [PROJECT], effort: i ? null : { seconds: 1500, last_at: hoursAgo(30) },
       })),
-      project_boards: left ? [] : boards.map((b) => ({ uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: PROJECT })),
+      project_boards: left || !listedInNook.yes ? [] : boards.map((b) => ({ uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: PROJECT })),
     };
   }
   // Another member's nook, where their face leads: what they keep on

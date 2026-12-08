@@ -724,9 +724,13 @@ is a dig: one person's writing about one thing, under the one spade pin.
   `usePaperDrop.jsx`). The bar is also where a row says what it is in: a
   kept paper's shelf colour, then one equal length for the member's colour
   of each of their projects that holds it, a hair of the row between two
-  lengths (`--desk-bar`, `projectBar.js`). A project's paper the member
-  does not keep wears the project's colour alone, names the project under
-  its authors line, and its bar is no handle. Anything the chrome already offers
+  lengths (`--desk-bar`, `projectBar.js`). The nook lists only papers
+  the member keeps, unless they chose in a project's Manage to have it
+  listed there: then a paper of it they do not keep wears the project's
+  colour alone, names the project under its authors line, and its bar is
+  no handle. In the rail a shelf, a board and a project wear the same
+  short upright bar in their colour (`.desk-dot`); the one round mark is
+  the gold dot of news. Anything the chrome already offers
   leaves the page: the About link, the guest pitch (a signed-out window opens
   on Sign in), the floating Feedback button (now a sidebar row) and in-page
   `.back-btn` links. The unread count is a quiet trailing number, as in Mail,

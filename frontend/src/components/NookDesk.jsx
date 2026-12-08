@@ -112,7 +112,6 @@ function ProjectInvitations({ invitations, onChanged, onOpenProject }) {
         <li key={project.uuid} className="desk-invitation">
           <span className="desk-invitation-head">
             <a className="desk-project-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-            <NewsDot />
           </span>
           <span className="desk-invitation-by">{by.display_name} invites you</span>
           <span className="friend-button">
@@ -194,8 +193,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
 
   // The papers the member pinned lead whatever is listed: all their papers,
   // a shelf's, or what a tag or the filter leaves.
-  // The papers of the member's projects are listed with their own
-  // (projectBar.js): on no shelf, so under All papers alone.
+  // The papers of the projects the member chose to list in their nook
+  // stand with their own (projectBar.js): on no shelf, so under All
+  // papers alone.
   const rows = useMemo(() => nookRows(nook), [nook.papers, nook.project_papers]);
   const papers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -257,12 +257,11 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       aria-current={p.uuid === project ? 'page' : undefined}
                       {...dropProps({ kind: 'project', uuid: p.uuid, name: p.name })}
                     >
-                      {/* The member's own colour for it: what its papers and
-                          boards wear in the list beside the rail. */}
-                      <span className="desk-project-name"><span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}</span>
+                      {/* The member's own colour for it: what the papers of
+                          theirs that it holds wear on their bars. */}
+                      <span className="desk-project-name"><span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}{p.new_count > 0 && <NewsDot />}</span>
                       <span className="desk-project-foot">
                         <Faces users={youFirst((p.members ?? []).map((m) => m.user), me)} max={4} />
-                        {p.new_count > 0 && <NewsDot />}
                       </span>
                     </a>
                   </li>
@@ -287,7 +286,15 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       aria-current={on ? 'page' : undefined}
                       {...(s.uuid ? dropProps({ kind: 'shelf', uuid: s.uuid, name: s.name }) : {})}
                     >
-                      <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" />
+                      {/* A shelf wears a bar in its colour, as a project
+                          does. All papers is no shelf: it wears sheets
+                          one on another. */}
+                      {s.uuid ? <span className="desk-dot" style={s.color ? { color: s.color } : undefined} aria-hidden="true" /> : (
+                        <svg className="desk-mark" viewBox="0 0 16 16" aria-hidden="true">
+                          <rect x="5.5" y="2.5" width="8" height="9" rx="1" />
+                          <path d="M3 5v7.5a1 1 0 0 0 1 1h6.5" />
+                        </svg>
+                      )}
                       <span className="desk-row-name">{s.name}</span>
                       {!s.is_public && (
                         <svg className="desk-lock" viewBox="0 0 16 16" aria-label="Private">
@@ -350,17 +357,33 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     </a>
                   </li>
                 ))}
-                {/* The boards of the member's projects, after their own:
-                    each in its project's colour, opened in the project. */}
-                {(nook.project_boards ?? []).map((b) => {
-                  const its = nook.projects?.find((p) => p.uuid === b.project_uuid);
+                {/* The boards of the projects the member chose to list,
+                    after their own: under each project's name, in its
+                    colour, set in from the member's own. One opens on
+                    its jacket here, as the member's own do. */}
+                {(nook.projects ?? []).map((p) => {
+                  const its = (nook.project_boards ?? []).filter((b) => b.project_uuid === p.uuid);
+                  if (!its.length) return null;
                   return (
-                    <li key={b.uuid}>
-                      <a className="desk-row" href={appPath(`/project/${b.project_uuid}/board/${b.uuid}`)} title={its ? `In ${its.name}` : undefined}>
-                        <span className="desk-dot" style={{ color: its?.color }} aria-hidden="true" />
-                        <span className="desk-row-name">{b.name}</span>
-                        <span className="desk-count">{b.item_count}</span>
+                    <li key={p.uuid} className="desk-row-group">
+                      <a className="desk-row desk-row-group-name" href={appPath(`/project/${p.uuid}`)}>
+                        <span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />
+                        <span className="desk-row-name">{p.name}</span>
                       </a>
+                      <ul className="desk-rail-list" aria-label={`Boards in ${p.name}`}>
+                        {its.map((b) => (
+                          <li key={b.uuid}>
+                            <a
+                              className={b.uuid === board ? 'desk-row is-nested is-on' : 'desk-row is-nested'}
+                              href={appPath(`/board/${b.uuid}`)}
+                              aria-current={b.uuid === board ? 'page' : undefined}
+                            >
+                              <span className="desk-row-name">{b.name}</span>
+                              <span className="desk-count">{b.item_count}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                   );
                 })}
@@ -464,7 +487,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             </thead>
             <tbody>
               {papers.map((paper) => {
-                // The bar wears the shelf of a paper the member keeps and
+                // The bar wears the shelf of a paper the member keeps, then
                 // the colour of each of their projects that holds it.
                 const itsShelf = shelfOf(paper.shelf_uuid);
                 const where = barLabel(paper, itsShelf, nook.projects);
@@ -479,21 +502,19 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     {/* The row's bar is its handle: taken there, a paper
                         the member keeps goes to a shelf or a project in
                         the rail. A project's paper they do not keep stays. */}
-                    {paper.kept ? (
-                      <span
-                        className="desk-grip"
-                        draggable="true"
-                        title={[where, 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
-                        onDragStart={(event) => {
-                          carryPaper(event.dataTransfer, paper);
-                          const row = event.currentTarget.closest('tr');
-                          const box = row.getBoundingClientRect();
-                          event.dataTransfer.setDragImage(row, event.clientX - box.left, event.clientY - box.top);
-                          setCarrying(paper.sha256);
-                        }}
-                        onDragEnd={() => setCarrying(null)}
-                      />
-                    ) : <span className="desk-bar-tip" title={where} />}
+                    {paper.kept ? <span
+                      className="desk-grip"
+                      draggable="true"
+                      title={[where, 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
+                      onDragStart={(event) => {
+                        carryPaper(event.dataTransfer, paper);
+                        const row = event.currentTarget.closest('tr');
+                        const box = row.getBoundingClientRect();
+                        event.dataTransfer.setDragImage(row, event.clientX - box.left, event.clientY - box.top);
+                        setCarrying(paper.sha256);
+                      }}
+                      onDragEnd={() => setCarrying(null)}
+                    /> : <span className="desk-bar-tip" title={where} />}
                     {paper.kept && <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />}
                     <a
                       className="desk-title"

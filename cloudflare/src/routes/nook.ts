@@ -103,8 +103,11 @@ export function nookRoutes(router: Router) {
                ON t.user_uuid = c.user_uuid AND t.subject = c.paper_sha256
              WHERE c.user_uuid = ? AND (c.deleted_at IS NOT NULL OR NOT c.kept)
              ORDER BY coalesce(t.last_read_at, c.deleted_at, c.created_at) DESC, p.sha256`),
-        // What their projects hold, listed beside their own: the papers
-        // and the boards, each saying which of their projects it is in.
+        // What their projects hold: a paper they keep says which of
+        // their projects it is in, and a project they chose to have
+        // listed here (shows_in_nook) brings its other papers and its
+        // boards. Unless they chose so, a nook lists only what its user
+        // keeps.
         ...projectHoldingsStatements(env, user.uuid),
       ]),
     ];
@@ -112,13 +115,17 @@ export function nookRoutes(router: Router) {
     // theirs alone.
     const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
     const [copies, paperRows, boards, shelves, tags, effortRows, unkeptRows, heldRows, heldBoards] = results.map((r) => r.results);
-    // A paper in several of their projects is one paper, in all of them;
-    // it came to them when the first of those projects took it.
-    const held = new Map<string, { row: Row; projects: string[]; since: string }>();
+    // A paper in several of their projects is one paper, in all of them.
+    // Listed for a project that is shown here, it came to them when the
+    // first such project took it.
+    const held = new Map<string, { row: Row; projects: string[]; shown: string[]; since: string | null }>();
     for (const row of heldRows ?? []) {
-      const entry = held.get(row.paper_sha256 as string) ?? { row, projects: [], since: row.added_at as string };
+      const entry = held.get(row.paper_sha256 as string) ?? { row, projects: [], shown: [], since: null };
       entry.projects.push(row.project_uuid as string);
-      if ((row.added_at as string) < entry.since) entry.since = row.added_at as string;
+      if (row.shown) {
+        entry.shown.push(row.project_uuid as string);
+        if (entry.since == null || (row.added_at as string) < entry.since) entry.since = row.added_at as string;
+      }
       held.set(row.paper_sha256 as string, entry);
     }
     const kept = new Set(copies.map((c) => c.paper_sha256 as string));
@@ -152,11 +159,12 @@ export function nookRoutes(router: Router) {
       projects,
       ...(hidePrivate ? {} : {
         project_invitations: invitations,
-        // The papers of their projects that they do not keep themselves,
-        // and their projects' boards: in no shelf, each in its projects.
-        project_papers: [...held.entries()].filter(([sha256]) => !kept.has(sha256)).map(([sha256, { row, projects, since }]) => ({
+        // The papers they do not keep of the projects they chose to have
+        // listed here, and those projects' boards: on no shelf, each
+        // saying its projects.
+        project_papers: [...held.entries()].filter(([sha256, entry]) => entry.shown.length > 0 && !kept.has(sha256)).map(([sha256, { row, shown, since }]) => ({
           sha256, title: row.title, authors: row.authors, journal: row.journal, year: row.year,
-          added_at: since, project_uuids: projects, effort: effort?.get(sha256) ?? null,
+          added_at: since, project_uuids: shown, effort: effort?.get(sha256) ?? null,
         })),
         project_boards: (heldBoards ?? []).map((b) => ({
           uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: b.project_uuid,

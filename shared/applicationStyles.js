@@ -5428,6 +5428,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 /* The face's caps sit a little high in their line, so the box is raised to their middle. */
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
+.project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
@@ -5892,11 +5893,21 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-row:hover, .desk-row:focus-visible { background: var(--paper-sunken); color: var(--ink); }
 .desk-row.is-on { background: var(--accent-soft); font-weight: 600; }
 .desk-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A shelf's dot, in the shelf's colour: a line of its own beside the name,
-   the dot drawn at the middle of the name's capitals (.news-dot). */
-.desk-dot { flex: none; width: 8px; color: var(--line-strong); }
-.desk-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; }
-@supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -8px; translate: 0 calc(4px - .5cap); } }
+/* A shelf's or a project's mark, in its colour: a short upright bar, the
+   bar a paper's row wears (.desk-col-title::before), on a line of its own
+   beside the name and drawn at the middle of the name's capitals
+   (.news-dot). Round is left to the gold dot of news. */
+.desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
+.desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
+@supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
+/* The boards of a project listed in the nook: under the project's name,
+   which wears its colour and leads to it, each set in by the width of a
+   mark and its gap, so they read as the project's and not the member's.
+   The name is a row like any other, so the rail keeps one step from line
+   to line. */
+.desk-row-group { display: grid; gap: 2px; }
+.desk-row-group-name { color: var(--ink-soft); }
+.desk-row.is-nested { padding-left: calc(var(--space-2) * 3 + 8px); }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .desk-project {
@@ -5961,15 +5972,20 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
-/* A paper of one of the member's projects that they do not keep: its bar
-   wears the project's colour, and under its name the project is named, a
-   link to it. The bar is no handle there, only told about under the
-   pointer. */
+/* A paper the member does not keep, of a project they chose to list in
+   their nook: its bar wears the project's colour, and under its name the
+   project is named, a link to it. The bar is no handle there, only told
+   about under the pointer. */
 .desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
 .desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
 .desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
 .desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
-.desk-project-name .desk-dot { display: inline-block; margin-right: var(--space-2); }
+/* A project's card has a hairline border the rows below have not: its
+   mark steps back over it, so the marks stand in one column down the
+   rail and the names after them start on one line. */
+.desk-project-name .desk-dot { display: inline-block; margin: 0 var(--space-2) 0 -1px; }
+/* What is new in a project is said right after its name. */
+.desk-project-name .news-dot { margin-left: var(--space-2); }
 /* The bar is the handle of a paper in the member's own nook: under the
    pointer it thickens and the hand opens, and the row goes with it to a
    shelf or a project in the rail, which lights while the paper is over it
