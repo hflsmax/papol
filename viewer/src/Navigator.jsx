@@ -795,6 +795,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
       document.removeEventListener('keydown', escape);
     };
   }, [open]);
+  const storyReady = aids?.status === 'ready' && hasStory(aids.data);
   const toggle = (kind) => onShown(shown.includes(kind)
     ? shown.filter((k) => k !== kind)
     : NAV_KINDS.filter((k) => k === kind || shown.includes(k)));
@@ -902,11 +903,17 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                 </button>
               ))}
               {/* Not a kind shown on the pages or not, but a view of its
-                  own, opened from here: the story's shape over its pages. */}
-              {aids.status === 'ready' && onStoryMap && hasStory(aids.data) && (
+                  own, opened from here: the story's shape over its pages.
+                  Listed from the start, so a reader knows it comes with
+                  the aids; it answers once they are kept and say a shape. */}
+              {aids.status !== 'off' && onStoryMap && (
                 <button
                   type="button"
                   className="navigator-kind navigator-story"
+                  disabled={!storyReady}
+                  title={storyReady ? undefined
+                    : aids.status === 'ready' ? 'This paper’s aids found no story to map'
+                      : 'Comes with this paper’s aids, if it tells a story'}
                   onClick={() => { setOpen(false); onStoryMap(); }}
                 >
                   <svg viewBox="0 0 12 12" aria-hidden="true">

@@ -18,7 +18,8 @@ const { PAPER, viewerServer } = await import('./fixtures/projectViewer.mjs');
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 900)))";
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
-const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span') && document.querySelector('.aid-layer')";
+const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span')"
+  + (process.env.PAPOL_FIXTURE_AIDS === 'none' ? '' : " && document.querySelector('.aid-layer')");
 // Where the page prints some words, the nth time: the middle of them.
 const where = (words, nth = 0) => `
   const walker = document.createTreeWalker(document.querySelector('.pdf-page[data-page="1"] .textLayer'), NodeFilter.SHOW_TEXT);
