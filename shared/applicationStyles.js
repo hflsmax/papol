@@ -5900,6 +5900,12 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
 .desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
+/* The boards of a project listed in the nook: under the project's name,
+   which wears its colour and leads to it, each set in by the width of a
+   mark and its gap, so they read as the project's and not the member's. */
+.desk-row-group { display: grid; gap: 2px; margin-top: var(--space-2); }
+.desk-row-group-name { min-height: 24px; color: var(--ink-soft); font-size: var(--fs-xs); }
+.desk-row.is-nested { padding-left: calc(var(--space-2) * 3 + 8px); }
 .desk-lock { flex: none; width: 12px; height: 12px; fill: none; stroke: var(--ink-faint); stroke-width: 1.4; }
 .desk-count { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .desk-project {

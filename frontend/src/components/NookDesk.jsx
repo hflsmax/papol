@@ -358,17 +358,28 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   </li>
                 ))}
                 {/* The boards of the projects the member chose to list,
-                    after their own: each in its project's colour, opened
-                    in the project. */}
-                {(nook.project_boards ?? []).map((b) => {
-                  const its = nook.projects?.find((p) => p.uuid === b.project_uuid);
+                    after their own: under each project's name, in its
+                    colour, set in from the member's own and opened in
+                    the project. */}
+                {(nook.projects ?? []).map((p) => {
+                  const its = (nook.project_boards ?? []).filter((b) => b.project_uuid === p.uuid);
+                  if (!its.length) return null;
                   return (
-                    <li key={b.uuid}>
-                      <a className="desk-row" href={appPath(`/project/${b.project_uuid}/board/${b.uuid}`)} title={its ? `In ${its.name}` : undefined}>
-                        <span className="desk-dot" style={{ color: its?.color }} aria-hidden="true" />
-                        <span className="desk-row-name">{b.name}</span>
-                        <span className="desk-count">{b.item_count}</span>
+                    <li key={p.uuid} className="desk-row-group">
+                      <a className="desk-row desk-row-group-name" href={appPath(`/project/${p.uuid}`)}>
+                        <span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />
+                        <span className="desk-row-name">{p.name}</span>
                       </a>
+                      <ul className="desk-rail-list" aria-label={`Boards in ${p.name}`}>
+                        {its.map((b) => (
+                          <li key={b.uuid}>
+                            <a className="desk-row is-nested" href={appPath(`/project/${p.uuid}/board/${b.uuid}`)}>
+                              <span className="desk-row-name">{b.name}</span>
+                              <span className="desk-count">{b.item_count}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                   );
                 })}
