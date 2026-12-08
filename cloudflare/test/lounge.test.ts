@@ -73,7 +73,7 @@ describe("the email of the Lounge", () => {
     expect(lone.uuid).toBeTruthy();
 
     const hers = to(ada);
-    expect(hers).toMatchObject({ from: "papol@example.test", subject: "New in the Lounge from Alan and Grace <b>Hopper</b>" });
+    expect(hers).toMatchObject({ from: "papol@example.test", subject: "New in the Lounge" });
     expect(hers.text).toContain("Hi Ada,");
     // Her own thread, by what her friends said in it: not that she started it, nor her own reply.
     expect(hers.text).toContain([
@@ -98,7 +98,7 @@ describe("the email of the Lounge", () => {
     expect(hers.html).toContain('href="https://papol.io/profile"');
 
     // Grace hears of Ada's thread and the replies there, not of her own paper.
-    expect(to(grace).subject).toBe("New in the Lounge from Ada and Alan");
+    expect(to(grace).subject).toBe("New in the Lounge");
     expect(to(grace).text).toContain("  Ada started it\n  Alan replied");
     expect(to(grace).text).not.toContain("Attention at depth");
     // Alan is not Grace's friend: her paper is not his news, the thread is.
@@ -115,8 +115,8 @@ describe("the email of the Lounge", () => {
     emailApi();
     await day();
     expect(sent().map((m) => [m.to[0], m.subject]).sort()).toEqual([
-      ["ada@example.test", "New in the Lounge from Alan"],
-      ["grace@example.test", "New in the Lounge from Alan"],
+      ["ada@example.test", "New in the Lounge"],
+      ["grace@example.test", "New in the Lounge"],
     ]);
     expect(to(ada).text).toContain("  Alan replied: “Booked”");
     expect(to(ada).text).not.toContain("Count me in");
@@ -136,7 +136,7 @@ describe("the email of the Lounge", () => {
     emailApi();
     await day();
     const hers = to(ada);
-    expect(hers.subject).toBe("New in the Lounge from Grace");
+    expect(hers.subject).toBe("New in the Lounge");
     // An address in a thread's title is written short, as the Lounge writes it.
     expect(hers.text).toContain(`Thread: The talk is up: youtube.com/…, slides at the site.\n  Grace started it\n  https://papol.io/thread/${linked}`);
     expect(hers.text).toContain(`Thread: “The gain flattens beyond eight heads.”\n  Attention at depth, page 3\n  Grace started it\n  https://papol.io/thread/${thread}`);

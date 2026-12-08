@@ -146,15 +146,9 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
   return items;
 }
 
-// Who the email is about, each once, as its subject names them.
-function subjectOf(items: Item[]): string {
-  const people = [...new Set(items.flatMap((item) => item.lines.map((line) => line.who)))];
-  const others = people.length - 2;
-  const named = people.length === 1 ? people[0]
-    : people.length === 2 ? `${people[0]} and ${people[1]}`
-      : `${people[0]}, ${people[1]} and ${others} ${others === 1 ? "other" : "others"}`;
-  return `New in the Lounge from ${named}`;
-}
+// The subject names nobody: who did what is in the email itself, and a
+// friend's name is not shown on a lock screen or in a list of mail.
+const SUBJECT = "New in the Lounge";
 
 // One user's email, as text and as HTML. Names, titles and what was
 // written are other people's words: escaped into the HTML, and never
@@ -204,7 +198,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
     + p(`${escape(change)} ${link(`${base}/profile`, "profile")}.`, small)
     + `</div></body></html>`;
 
-  return { to: to.email, subject: subjectOf(shown), body, html };
+  return { to: to.email, subject: SUBJECT, body, html };
 }
 
 // The time a user's news is counted from, at a run at `at`.
