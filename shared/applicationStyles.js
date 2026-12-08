@@ -6002,10 +6002,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-dot { flex: none; width: 8px; color: var(--line-strong); text-align: center; }
 .desk-dot::before { content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px; background: currentColor; vertical-align: middle; }
 @supports (height: 1cap) { .desk-dot::before { vertical-align: baseline; margin-top: -12px; translate: 0 calc(6px - .5cap); } }
-/* A project's mark is a bar as a shelf's is, hatched in its colour, so
-   the two are told apart by more than their place in the rail; a
-   paper's bar lays a project's length the same way (.bar-mark). */
-.desk-dot.is-project::before { background: repeating-linear-gradient(135deg, currentColor 0 2px, color-mix(in srgb, currentColor 30%, transparent) 2px 4px); }
+/* A project's mark is a bar as a shelf's is, hollow: an edge of its
+   colour around a wash of it, so the two are told apart by more than
+   their place in the rail; a paper's bar lays a project's length the
+   same way (.bar-mark). */
+.desk-dot.is-project::before { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px currentColor; }
 /* The boards of a project listed in the nook: under the project's name,
    which wears its colour and leads to it, each set in by the width of a
    mark and its gap, so they read as the project's and not the member's.
@@ -6098,15 +6099,15 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    (paperDrag.js). The handle is wider than the bar, so it is easy to take. */
 /* The bar of a paper in the nook is drawn by its marks (BarMarks in
    NookDesk.jsx): a shelf's colour in one whole length, then each
-   project's hatched, a hair of the row between them. It is
+   project's hollow, a hair of the row between them. It is
    3px wide at rest, 5px under the pointer and 7px when picked;  The cell's own bar stands only where there are no
    marks (Passing). */
 .desk-table td.desk-col-title:has(.bar-marks)::before { content: none; }
 .bar-marks { --bar-w: 3px; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: var(--bar-w); display: flex; flex-direction: column; gap: 2px; pointer-events: none; transition: width .12s ease, left .12s ease; }
 .bar-mark { flex: 1 1 0; min-height: 0; border-radius: 2px; background: currentColor; color: var(--line-strong); }
-/* A project's length is a bar as a shelf's is, hatched: slanted stripes
-   of its colour over a wash of the same colour. */
-.bar-mark.is-project { background: repeating-linear-gradient(135deg, currentColor 0 2px, color-mix(in srgb, currentColor 30%, transparent) 2px 4px); }
+/* A project's length is a bar as a shelf's is, hollow: a thin edge of
+   its colour around a wash of the same colour. */
+.bar-mark.is-project { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px currentColor; }
 .desk-table td.desk-col-title:has(.desk-grip:hover) .bar-marks, .desk-table tr.is-carried .bar-marks { --bar-w: 5px; left: calc(var(--space-2) - 1px); }
 .desk-table tr.is-picked .bar-marks, .desk-table tr.is-picked td.desk-col-title:has(.desk-grip:hover) .bar-marks { --bar-w: 7px; left: calc(var(--space-2) - 2px); }
 @media (prefers-reduced-motion: reduce) { .bar-marks { transition: none; } }

@@ -40,7 +40,7 @@ const paperPlace = (sha256, { shelf = null, board = null, marked = false }) =>
 
 
 // A paper's bar, inside its handle: its shelf's colour in one whole
-// length, then each of its projects' hatched (projectBar.js).
+// length, then each of its projects' hollow (projectBar.js).
 function BarMarks({ marks }) {
   return (
     <span className="bar-marks" aria-hidden="true">

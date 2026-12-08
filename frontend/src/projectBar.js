@@ -24,7 +24,7 @@ export function projectsOf(row, projects = []) {
 
 // The marks of a row's bar, top to bottom: its shelf's colour when the
 // member keeps the paper, then each of its projects' (`project: true`).
-// A shelf's is drawn whole and a project's hatched
+// A shelf's is drawn whole and a project's hollow
 // (`BarMarks` in NookDesk.jsx); a bar with no mark is one grey length.
 export function barMarks(row, shelf, projects = []) {
   return [
