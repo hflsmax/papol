@@ -748,7 +748,7 @@ describe("a project in its members' nooks", () => {
     expect(freeColor([...PROJECT_COLORS, PROJECT_COLORS[0]])).toBe(PROJECT_COLORS[1]);
   });
 
-  it("marks the papers a member keeps with the projects that hold them, and lists nothing they do not keep", async () => {
+  it("marks the papers a member keeps with the projects that hold them, and lists a project's other papers and boards only when they chose so", async () => {
     const dana = await register(), ana = await register();
     const first = await start(dana, "Error dynamics"), second = await start(dana, "Reading group");
     await invite(dana, first, ana);
@@ -757,31 +757,52 @@ describe("a project in its members' nooks", () => {
     await ok("POST", `/api/projects/${first.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
     await ok("POST", `/api/projects/${second.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
     await ok("POST", `/api/projects/${second.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: B_PAPER } });
-    await ok("POST", `/api/projects/${first.uuid}/boards`, { headers: dana.headers, json: { name: "Open questions" } });
+    const board = await ok("POST", `/api/projects/${first.uuid}/boards`, { headers: dana.headers, json: { name: "Open questions" } });
+    const show = (who: Account, project: { uuid: string }, shows: boolean) =>
+      ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: who.headers, json: { shows_in_nook: shows } });
 
-    // Dana keeps both: each of her papers names its projects.
+    // Dana keeps both: each of her papers names its projects, chosen or not.
     const danas = await nookOf(dana);
     expect(Object.fromEntries(danas.papers.map((p: any) => [p.title, [...p.project_uuids].sort()]))).toEqual({
       "Loss Curves": [first.uuid, second.uuid].sort(), "Second Paper": [second.uuid],
     });
-    // A project's board is none of her own, and a nook lists only its user's own.
+    // A project's board is none of her own, and nothing is listed she did not ask for.
     expect(danas.boards).toEqual([]);
-    expect(danas).not.toHaveProperty("project_boards");
-    expect(danas).not.toHaveProperty("project_papers");
+    expect(danas.project_boards).toEqual([]);
+    expect(danas.project_papers).toEqual([]);
+    expect(danas.projects.map((p: any) => p.shows_in_nook)).toEqual([false, false]);
 
     // Ana is in the first project and keeps none of its papers: her nook has none.
+    expect(await nookOf(ana)).toMatchObject({ papers: [], project_papers: [], project_boards: [], stats: { papers: 0, displayed: 0 } });
+
+    // She chooses to have it listed: its paper and its board come, as the project's.
+    expect(await show(ana, first, true)).toMatchObject({ shows_in_nook: true, shows_private_shelf: false });
     const anas = await nookOf(ana);
     expect(anas.papers).toEqual([]);
-    expect(anas).not.toHaveProperty("project_papers");
+    expect(anas.project_papers).toMatchObject([{ sha256: A_PAPER, title: "Loss Curves", project_uuids: [first.uuid], effort: null }]);
+    expect(anas.project_boards).toMatchObject([{ uuid: board.uuid, name: "Open questions", item_count: 0, project_uuid: first.uuid }]);
+    expect(anas.projects.map((p: any) => p.shows_in_nook)).toEqual([true]);
     expect(anas.stats).toEqual({ papers: 0, displayed: 0 });
+    // Her choice is hers: Dana's nook is as it was.
+    expect((await nookOf(dana)).project_boards).toEqual([]);
+    expect((await ok("GET", `/api/projects/${first.uuid}`, { headers: dana.headers })).shows_in_nook).toBe(false);
 
-    // Once she keeps it, it is hers, and says the project it is in.
+    // Once she keeps the paper it is hers, not listed twice, and says its project.
     await copyOf(ana, A_PAPER, "Loss Curves");
-    expect((await nookOf(ana)).papers.map((p: any) => [p.sha256, p.project_uuids])).toEqual([[A_PAPER, [first.uuid]]]);
+    const hers = await nookOf(ana);
+    expect(hers.project_papers).toEqual([]);
+    expect(hers.papers.map((p: any) => [p.sha256, p.project_uuids])).toEqual([[A_PAPER, [first.uuid]]]);
 
-    // Nobody else is told which of her papers are in her projects.
+    // Nobody else is told any of it.
     const seen = await ok("GET", `/api/users/${ana.uuid}/nook`, { headers: dana.headers });
+    expect(seen).not.toHaveProperty("project_papers");
+    expect(seen).not.toHaveProperty("project_boards");
     expect(seen.papers[0]).not.toHaveProperty("project_uuids");
+
+    // Chosen off again, the board goes; a boolean is asked for.
+    await show(ana, first, false);
+    expect((await nookOf(ana)).project_boards).toEqual([]);
+    expect((await call("PUT", `/api/projects/${first.uuid}/membership`, { headers: ana.headers, json: { shows_in_nook: "yes" } })).status).toBe(422);
 
     // A project that is gone no longer marks a paper.
     await ok("DELETE", `/api/projects/${first.uuid}`, { headers: dana.headers });

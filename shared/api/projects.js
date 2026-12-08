@@ -117,6 +117,12 @@ export function showPrivateShelf(uuid, shows) {
   return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_private_shelf: shows });
 }
 
+// A member's own choice: whether this project's papers and boards are
+// listed in their nook beside what they keep.
+export function showInNook(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_in_nook: shows });
+}
+
 // A member's own colour for a project: what marks the papers of theirs
 // that it holds, in their nook.
 export function colorProject(uuid, color) {

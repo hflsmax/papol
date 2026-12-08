@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -236,6 +236,11 @@ const SHOTS = {
   'dig-tag-reword': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const go = () => { const e = document.querySelector('#your-dig .talk-post [aria-label=\"Edit\"]'); if (!e) return setTimeout(go, 100); e.click(); const type = () => { const f = document.querySelector('#your-dig .talk-post-edit .md-field'); if (!f) return setTimeout(type, 100); f.blur(); f.focus(); document.execCommand('insertText', false, ' #t'); }; type(); }; go(); return true;", settled: "document.querySelectorAll('.mention-list.is-tags li').length > 1 && document.querySelector('#your-dig .talk-post-edit .dig-tag-hint')", size: wide },
   'jacket-dig-tags': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); const show = () => { if (document.querySelectorAll('#your-dig .talk-post').length < 3) return setTimeout(show, 100); document.querySelector('#your-dig').scrollIntoView({ block: 'center' }); }; show(); return true;", settled: TAGS_READ, size: wide },
   nook: { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: wide },
+  // The nook of a member who chose, in a project's Manage, to have that
+  // project listed there: its papers they do not keep among their own,
+  // and its boards after theirs.
+  'nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: wide, listed: true },
+  'phone-nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: phone, listed: true },
   // Manage, opened from the rail: the shelves, the member's colour for
   // each of their projects, and their tags.
   'nook-manage': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-rail .desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager')", size: wide },
@@ -607,6 +612,7 @@ try {
     shelvedNow.clear();
     holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
+    listedInNook.yes = Boolean(shot.listed);
     undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);
     uploadReads.as = shot.reads ?? 'known';

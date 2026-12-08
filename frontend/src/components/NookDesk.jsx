@@ -19,7 +19,7 @@ import { projectsFolded, rememberProjectsFolded } from '../projectsFold.js';
 import { useNarrow } from '../useNarrow.js';
 import { carryPaper } from '../paperDrag.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
-import { barColors, barLabel, barPaint } from '../projectBar.js';
+import { barColors, barLabel, barPaint, nookRows, projectsOf } from '../projectBar.js';
 
 const added = (at) => {
   const day = new Date(at);
@@ -193,13 +193,17 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
 
   // The papers the member pinned lead whatever is listed: all their papers,
   // a shelf's, or what a tag or the filter leaves.
+  // The papers of the projects the member chose to list in their nook
+  // stand with their own (projectBar.js): on no shelf, so under All
+  // papers alone.
+  const rows = useMemo(() => nookRows(nook), [nook.papers, nook.project_papers]);
   const papers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return nook.papers.filter((p) =>
+    return rows.filter((p) =>
       (shelf == null || p.shelf_uuid === shelf) &&
       (tag == null || p.tags.some((t) => t.uuid === tag)) &&
       (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(pinnedFirst);
-  }, [nook.papers, shelf, tag, search]);
+  }, [rows, shelf, tag, search]);
 
   const chosen = shelfOf(shelf);
   // A paper brought in while a shelf is open starts on it (openShelf.js).
@@ -272,7 +276,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               <button type="button" className="desk-quiet" onClick={onManage}>Manage</button>
             </div>
             <ul className="desk-rail-list">
-              {[{ uuid: null, name: 'All papers', paper_count: nook.papers.length, is_public: true }, ...nook.shelves].map((s) => {
+              {[{ uuid: null, name: 'All papers', paper_count: rows.length, is_public: true }, ...nook.shelves].map((s) => {
                 const on = !board && !project && !marked && !digging && shelf === s.uuid;
                 return (
                   <li key={s.uuid ?? 'all'}>
@@ -338,7 +342,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 onCancel={() => setCreatingBoard(false)}
               />
             )}
-            {nook.boards.length > 0 && (
+            {(nook.boards.length > 0 || nook.project_boards?.length > 0) && (
               <ul className="desk-rail-list">
                 {nook.boards.map((b) => (
                   <li key={b.uuid}>
@@ -353,6 +357,21 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     </a>
                   </li>
                 ))}
+                {/* The boards of the projects the member chose to list,
+                    after their own: each in its project's colour, opened
+                    in the project. */}
+                {(nook.project_boards ?? []).map((b) => {
+                  const its = nook.projects?.find((p) => p.uuid === b.project_uuid);
+                  return (
+                    <li key={b.uuid}>
+                      <a className="desk-row" href={appPath(`/project/${b.project_uuid}/board/${b.uuid}`)} title={its ? `In ${its.name}` : undefined}>
+                        <span className="desk-dot" style={{ color: its?.color }} aria-hidden="true" />
+                        <span className="desk-row-name">{b.name}</span>
+                        <span className="desk-count">{b.item_count}</span>
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -419,7 +438,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           <InWay><h2 id="desk-papers" className="desk-main-title">{chosen ? chosen.name : 'Papers'}<span className="desk-count">{papers.length}</span></h2></InWay>
         )}
         <div ref={filterRef} className="desk-filter">
-          {nook.papers.length > 0 && (
+          {rows.length > 0 && (
             <input
               type="search"
               className="desk-search"
@@ -442,7 +461,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           </div>
           <div className="desk-actions">{adding}</div>
         </div>
-        {nook.papers.length > 0 && (
+        {rows.length > 0 && (
           <table className={papers.length ? 'desk-table' : 'desk-table is-empty'}>
             <thead>
               <tr>
@@ -453,21 +472,22 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             </thead>
             <tbody>
               {papers.map((paper) => {
-                // The bar wears the paper's shelf, then the colour of each
-                // of the member's projects that holds it.
+                // The bar wears the shelf of a paper the member keeps, then
+                // the colour of each of their projects that holds it.
                 const itsShelf = shelfOf(paper.shelf_uuid);
                 const where = barLabel(paper, itsShelf, nook.projects);
                 return (
                 <tr
                   key={paper.sha256}
-                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', carrying === paper.sha256 && 'is-carried'].filter(Boolean).join(' ') || undefined}
+                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying === paper.sha256 && 'is-carried'].filter(Boolean).join(' ') || undefined}
                   title={readAgeLabel(paper.effort)}
                   style={{ '--desk-bar': barPaint(barColors(paper, itsShelf, nook.projects)) }}
                 >
                   <td className="desk-col-title">
-                    {/* The row's bar is its handle: taken there, the paper
-                        goes to a shelf or a project in the rail. */}
-                    <span
+                    {/* The row's bar is its handle: taken there, a paper
+                        the member keeps goes to a shelf or a project in
+                        the rail. A project's paper they do not keep stays. */}
+                    {paper.kept ? <span
                       className="desk-grip"
                       draggable="true"
                       title={[where, 'Drag to a shelf or a project'].filter(Boolean).join('\n')}
@@ -479,8 +499,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         setCarrying(paper.sha256);
                       }}
                       onDragEnd={() => setCarrying(null)}
-                    />
-                    <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
+                    /> : <span className="desk-bar-tip" title={where} />}
+                    {paper.kept && <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />}
                     <a
                       className="desk-title"
                       href={paperPlace(paper.sha256, { shelf })}
@@ -489,6 +509,16 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
                       {paper.journal && ` · ${paper.journal}`}
                     </span>
+                    {/* Why a paper the member does not keep is here. */}
+                    {!paper.kept && (
+                      <span className="desk-row-projects">
+                        {projectsOf(paper, nook.projects).map((p) => (
+                          <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>
+                            <span className="desk-dot" style={{ color: p.color }} aria-hidden="true" />{p.name}
+                          </a>
+                        ))}
+                      </span>
+                    )}
                     {paper.tags.length > 0 && (
                       <span className="desk-row-tags">
                         {paper.tags.map((t) => (

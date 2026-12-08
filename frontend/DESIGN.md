@@ -725,7 +725,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
   kept paper's shelf colour, then one equal length for the member's colour
   of each of their projects that holds it, a hair of the row between two
   lengths (`--desk-bar`, `projectBar.js`). The nook lists only papers
-  the member keeps: a project's other papers stay in the project. Anything the chrome already offers
+  the member keeps, unless they chose in a project's Manage to have it
+  listed there: then a paper of it they do not keep wears the project's
+  colour alone, names the project under its authors line, and its bar is
+  no handle. In the rail a shelf, a board and a project wear the same
+  short upright bar in their colour (`.desk-dot`); the one round mark is
+  the gold dot of news. Anything the chrome already offers
   leaves the page: the About link, the guest pitch (a signed-out window opens
   on Sign in), the floating Feedback button (now a sidebar row) and in-page
   `.back-btn` links. The unread count is a quiet trailing number, as in Mail,

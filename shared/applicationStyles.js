@@ -5428,6 +5428,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 /* The face's caps sit a little high in their line, so the box is raised to their middle. */
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
+.project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
@@ -5963,6 +5964,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .nook.is-arriving { animation: none; } }
 .desk-table td.desk-col-title { position: relative; padding-left: calc(var(--space-3) + 6px); }
 .desk-table td.desk-col-title::before { content: ""; position: absolute; left: var(--space-2); top: var(--space-2); bottom: var(--space-2); width: 3px; border-radius: 2px; background: var(--desk-bar, var(--shelf-color, var(--line-strong))); }
+/* A paper the member does not keep, of a project they chose to list in
+   their nook: its bar wears the project's colour, and under its name the
+   project is named, a link to it. The bar is no handle there, only told
+   about under the pointer. */
+.desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
+.desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
+.desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
+.desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
 /* A project's card has a hairline border the rows below have not: its
    mark steps back over it, so the marks stand in one column down the
    rail and the names after them start on one line. */
