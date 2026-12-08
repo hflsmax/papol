@@ -21,7 +21,7 @@
 // another tab.
 
 import { createValueStore } from './valueStore.js';
-import { itemBox, lineBoxes } from './references.js';
+import { itemBox, itemFamily, lineBoxes } from './references.js';
 import { linkPieces, runningText } from './textLinks.js';
 
 export const AID_KINDS = Object.freeze(['glosses', 'cards', 'characters']);
@@ -303,12 +303,12 @@ export async function pageAids(doc, pageNumber, aids) {
   if (!glosses.length && !cards.length && !characters.length) return { glosses: [], contexts: [], people: [] };
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
-  const items = (await page.getTextContent()).items || [];
+  const { items = [], styles } = await page.getTextContent();
   const { text, from } = runningText(items);
   const fold = foldAidText(text);
   const boxesAt = ({ index, length }) => lineBoxes(linkPieces(from, index, length)
     .filter((piece) => Array.isArray(items[piece.itemIndex].transform))
-    .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end)));
+    .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end, itemFamily(styles, items[piece.itemIndex]))));
   const lines = linesOf(items
     .filter((item) => typeof item?.str === 'string' && item.str.trim() && Array.isArray(item.transform))
     .map((item) => itemBox(item, viewport, 0, item.str.length)));

@@ -2,6 +2,7 @@ import { destinationHeight } from './sections.js';
 import { findTextLinks, linkPieces, runningText } from './textLinks.js';
 import { ruleName, sharedNames } from './sameNamedRules.js';
 import { findTerms, termSpot } from './definedTerms.js';
+import { glyphEdges } from './glyphEdges.js';
 /**
  * What is clickable on a page: the citations, and the PDF's own links.
  *
@@ -175,30 +176,37 @@ export async function pageOverlays(doc, pageNumber, analysis, terms = []) {
 }
 
 // Where characters [start, end) of a text item sit, in fractions of the
-// page from its top-left corner. The item's width is shared out evenly
-// between its characters: close enough to put a box over the words.
-export function itemBox(item, viewport, start, end) {
+// page from its top-left corner. Each character is where the item's font
+// family puts it (glyphEdges.js); where text cannot be measured, the
+// item's width is shared out evenly between its characters.
+export function itemBox(item, viewport, start, end, family = null) {
   const transform = multiply(viewport.transform, item.transform);
   const height = Math.max(1, Math.hypot(transform[2], transform[3]));
   const fullWidth = Math.max(1, item.width * viewport.scale);
+  const edges = glyphEdges(item, family);
+  const left = edges ? edges[start] : start / item.str.length;
+  const right = edges ? edges[end] : end / item.str.length;
   return {
-    x: (transform[4] + fullWidth * (start / item.str.length)) / viewport.width,
+    x: (transform[4] + fullWidth * left) / viewport.width,
     y: (transform[5] - height) / viewport.height,
-    w: Math.max(3, fullWidth * ((end - start) / item.str.length)) / viewport.width,
+    w: Math.max(3, fullWidth * (right - left)) / viewport.width,
     h: height / viewport.height,
   };
 }
+
+/** The font a page's text layer sets an item in, by pdf.js's reading of its styles. */
+export const itemFamily = (styles, item) => styles?.[item?.fontName]?.fontFamily || null;
 
 /** Addresses printed on a page, as links: a box for each line one covers. */
 async function textLinks(doc, pageNumber) {
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
-  const items = (await page.getTextContent()).items || [];
+  const { items = [], styles } = await page.getTextContent();
   const { text, from } = runningText(items);
   return findTextLinks(text).flatMap(({ href, index, length }) => (
     linkPieces(from, index, length)
       .filter((piece) => Array.isArray(items[piece.itemIndex].transform))
-      .map((piece) => ({ href, ...itemBox(items[piece.itemIndex], viewport, piece.start, piece.end) }))
+      .map((piece) => ({ href, ...itemBox(items[piece.itemIndex], viewport, piece.start, piece.end, itemFamily(styles, items[piece.itemIndex])) }))
   ));
 }
 
@@ -210,7 +218,7 @@ async function textLinks(doc, pageNumber) {
 async function termLinks(doc, pageNumber, terms) {
   const page = await doc.getPage(pageNumber);
   const viewport = page.getViewport({ scale: 1 });
-  const items = (await page.getTextContent()).items || [];
+  const { items = [], styles } = await page.getTextContent();
   const { text, from } = runningText(items);
   const spots = new Map();
   const spotOf = (term) => {
@@ -224,7 +232,7 @@ async function termLinks(doc, pageNumber, terms) {
   return findTerms(text, terms).flatMap(({ term, index, length }) => (
     lineBoxes(linkPieces(from, index, length)
       .filter((piece) => Array.isArray(items[piece.itemIndex].transform))
-      .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end)))
+      .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end, itemFamily(styles, items[piece.itemIndex]))))
       .map((box) => ({ kind: 'term', label: term.term, defined: term.label, spot: spotOf(term), ...box }))
       .filter((link) => !(term.page === pageNumber && inside(link, term.box)))
   ));
