@@ -120,7 +120,7 @@ export default function Effort({ effort, subject, compact = false }) {
         onClick={(event) => { event.stopPropagation(); setOpen(!open); }}
       >
         {!compact && <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.75" /><path d="M6 3.4V6l1.8 1.2" /></svg>}
-        {compact ? formatDurationShort(effort.seconds) : formatDuration(effort.seconds)}
+        <span className="nook-effort-time">{compact ? formatDurationShort(effort.seconds) : formatDuration(effort.seconds)}</span>
       </button>
       {open && (
         <div className="effort-pop" role="dialog" aria-label="Time reading this paper" onClick={(event) => event.stopPropagation()}>

@@ -36,6 +36,8 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import { takeEditAsked } from '../editAsked.js';
+import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import { Select } from '../../../shared/ui/Select';
 
 // Whether the window is as narrow as a phone's: the width the stylesheet
@@ -247,6 +249,13 @@ export default function PaperJacket({
     if (filed && paper?.copy_uuid && paper.shelf_uuid !== filed) loadPaper();
   }, [filed]);
 
+  // Asked for from the pencil on the paper's row in the nook
+  // (editAsked.js): once the paper is read, a kept one opens on its details.
+  useEffect(() => {
+    const hasEntry = currentUser != null && paper?.copy_uuid != null;
+    if (hasEntry && takeEditAsked(paper.sha256)) startMetadataEdit();
+  }, [paper?.sha256, paper?.copy_uuid]);
+
   // The paper is its PDF, and the content hash is what names that PDF in
   // a viewer URL.
   const viewerHref = () => {
@@ -427,7 +436,7 @@ export default function PaperJacket({
   };
 
   const handleDelete = async () => {
-    if (!(await confirmAction('Remove this paper from your nook? Your annotations will be deleted. This cannot be undone.', { confirmLabel: 'Remove', destructive: true }))) return;
+    if (!(await confirmAction(REMOVE_PAPER_ASK, { confirmLabel: 'Remove', destructive: true }))) return;
     try {
       await deletePaper(paper.sha256);
     } catch (err) {

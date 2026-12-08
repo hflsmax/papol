@@ -3582,6 +3582,13 @@ ${inDark([[
 }
 
 .nook-effort.is-compact { padding: 1px 7px; }
+/* The time is digits and short letters, nothing below the line: set in a
+   line box it sits high in the pill. Where the line can be trimmed to its
+   capitals it is, and what was trimmed comes back as equal room over and
+   under, so the pill keeps its height and the time stands in its middle. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
+  .nook-effort-time { padding-block: calc((1lh - 1cap) / 2); text-box: trim-both cap alphabetic; }
+}
 
 .nook-effort:hover,
 .nook-effort[aria-expanded='true'] { box-shadow: 0 0 0 1px var(--accent); }
@@ -6145,16 +6152,26 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-row.is-drop, .desk-project.is-drop { background: var(--accent); color: var(--ink-inverse); }
 .desk-row.is-drop .desk-count, .desk-row.is-drop .desk-lock { color: inherit; stroke: currentColor; }
 @media (hover: none) { .desk-grip { pointer-events: none; } }
-/* A paper's pin, at the end of its title cell: there for a pinned paper,
-   and for any row under the pointer or holding focus. Where nothing
-   hovers, it is always there, faint. */
-.pin-button { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.pin-button:hover:not(:disabled), .pin-button:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
+/* What can be done with a paper, at the end of its title cell (.desk-tools):
+   read it, edit its details, remove it, pin it, each a glyph drawn and
+   lit as the pin is. The pin is there for a pinned paper; all four are
+   there for a row under the pointer or holding focus. Where nothing
+   hovers the pin alone is there, faint, and the rest are on the jacket. */
+.pin-button, .desk-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
+.desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
+.desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
-.desk-pin { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); opacity: 0; }
-.desk-table tr:hover .desk-pin, .desk-pin:focus-visible, .desk-pin.is-on { opacity: 1; }
-@media (hover: none) { .desk-pin { opacity: .55; } }
+.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 136px); }
+.desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
+.desk-pin, .desk-tool { opacity: 0; }
+.desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
+@media (hover: none), (max-width: 760px) {
+  .desk-pin:not(.is-on) { opacity: .55; }
+  .desk-tool { display: none; }
+  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 28px); }
+}
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
 .desk-meta { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
