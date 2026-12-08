@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
+import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClick.js';
 
 const bare = { tool: 'arrow', button: 0, pointerType: 'mouse', bare: true, nearText: false, overReference: false };
 
-test('a double-click with the arrow on bare paper drops an anchor', () => {
-  assert.equal(doubleClickDropsAnchor(bare), true);
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: 'pen' }), true);
+test('a double-click with the arrow on bare paper marks the place', () => {
+  assert.equal(doubleClickMarksPlace(bare), true);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: 'pen' }), true);
   // No pointer seen before the click (a synthetic or keyboard-free path).
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: undefined }), true);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: undefined }), true);
 });
 
 test('every other double-click keeps what it meant', () => {
   for (const tool of ['brush', 'eraser', 'anchor', 'clipper', 'cow']) {
-    assert.equal(doubleClickDropsAnchor({ ...bare, tool }), false, tool);
+    assert.equal(doubleClickMarksPlace({ ...bare, tool }), false, tool);
   }
-  assert.equal(doubleClickDropsAnchor({ ...bare, button: 2 }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, pointerType: 'touch' }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, bare: false }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, nearText: true }), false);
-  assert.equal(doubleClickDropsAnchor({ ...bare, overReference: true }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, button: 2 }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, pointerType: 'touch' }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, bare: false }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, nearText: true }), false);
+  assert.equal(doubleClickMarksPlace({ ...bare, overReference: true }), false);
 });
 
 // Just enough of an element for the test: classes, a tag, a parent.

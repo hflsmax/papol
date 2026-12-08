@@ -17,7 +17,7 @@ import { keepSelectionSteady } from './selectionEnd.js';
 import { ocrTextContent } from '../../shared/ocrText.js';
 import { selectLineOnTripleClick } from './lineSelection.js';
 import { withinSpan } from './selectionInk.js';
-import { doubleClickDropsAnchor, nearText, onBareGround } from './blankDoubleClick.js';
+import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClick.js';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import { memberInk } from './project.js';
 import { darkShown, subscribeTheme } from '../../shared/theme.js';
@@ -646,7 +646,7 @@ function PdfPage({
   onRemoveAnchor,
   onHover,
   onDropAnchor,
-  onPlaceAnchor,
+  onMarkPlace,
   clips = [],
   onCreateClip,
   onUpdateClip,
@@ -1367,8 +1367,9 @@ function PdfPage({
   }, [doc, pageNumber, near, analysis, terms]);
 
   // Anchors are placed with the explicit tool, at a spot the user can see
-  // before committing to it, or by a double-click on bare paper with the
-  // arrow (blankDoubleClick.js). A double-click on words still selects them.
+  // before committing to it. A double-click on bare paper with the arrow
+  // marks the place to come back to with [ and drops nothing
+  // (blankDoubleClick.js). A double-click on words still selects them.
   // What pressed last, since a double-click does not say whether it was a
   // mouse or a finger.
   const pressedWithRef = useRef(null);
@@ -2201,15 +2202,15 @@ function PdfPage({
     onSelectAnchor(pin.uuid);
   };
 
-  // Whether a double-click here is one that drops an anchor
+  // Whether a double-click here is one that marks the place
   // (blankDoubleClick.js). Where it landed decides, not what it selected.
-  const dropsAnchorAt = (e) => {
-    if (tool !== 'arrow' || !onPlaceAnchor) return false;
+  const marksPlaceAt = (e) => {
+    if (tool !== 'arrow' || !onMarkPlace) return false;
     const box = holderRef.current?.getBoundingClientRect();
     if (!box?.width || !box.height) return false;
     const x = (e.clientX - box.left) / box.width;
     const y = (e.clientY - box.top) / box.height;
-    return doubleClickDropsAnchor({
+    return doubleClickMarksPlace({
       tool,
       button: e.button,
       pointerType: pressedWithRef.current,
@@ -2280,10 +2281,13 @@ function PdfPage({
       onDoubleClick={(e) => {
         // The browser keeps its presses: on the text layer's bare ground it
         // selects something of its own on the way (a line break in Chrome,
-        // the whole page in WebKit), and placeAnchor puts that away rather
+        // the whole page in WebKit), and markPlace puts that away rather
         // than the page holding the second press back from the browser.
-        if (!dropsAnchorAt(e)) return;
-        onPlaceAnchor({ page: pageNumber, anchor: anchorAt(e.clientX, e.clientY) });
+        if (!marksPlaceAt(e)) return;
+        // As a followed link's press is kept: a fraction of the page from
+        // its top left, where the ripple is drawn.
+        const box = holderRef.current.getBoundingClientRect();
+        onMarkPlace({ page: pageNumber, x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height });
       }}
       onClick={(e) => {
         if (tool !== 'arrow' || e.button !== 0 || !e.target.closest?.('.textLayer')) return;
@@ -2650,7 +2654,9 @@ function PdfPage({
             />
           ))}
           {/* Back from a followed link: a ripple from where the link was
-              pressed, so the eye lands on the line it left. */}
+              pressed, so the eye lands on the line it left. The same at a
+              place marked by a double-click, as it is marked and on the
+              way back to it. */}
           {linkRipple && (
             <span
               key={linkRipple.key}

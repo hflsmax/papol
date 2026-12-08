@@ -2,14 +2,15 @@ import { writeFile } from 'node:fs/promises';
 import { Browser, checker } from '../../scripts/share-e2e/cdp.mjs';
 import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 
-// A double-click with the arrow on bare paper drops an anchor there, the
-// same one the anchor tool drops; a double-click on words still selects a
-// word and drops nothing. Driven with real mouse events, so what is
+// A double-click with the arrow on bare paper marks the place (a location
+// point): no anchor is dropped, and [ comes back to it from wherever the
+// reader went, with the ripple on the spot. A double-click on words still
+// selects a word and marks nothing. Driven with real mouse events, so what is
 // checked is what the browser hands the page: its own word selection, its
 // own dblclick.
 //
-//   node scripts/anchor-dblclick-smoke.mjs
-//   PAPOL_SHOTS=dir node scripts/anchor-dblclick-smoke.mjs   (keeps screenshots)
+//   node scripts/mark-place-smoke.mjs
+//   PAPOL_SHOTS=dir node scripts/mark-place-smoke.mjs   (keeps screenshots)
 const shots = process.env.PAPOL_SHOTS;
 const server = await viewerServer();
 const browser = new Browser();
@@ -38,6 +39,10 @@ const shoot = async (name, ring = null) => {
   await browser.evaluate("document.getElementById('smoke-ring')?.remove(); document.getElementById('smoke-label')?.remove(); return true;");
   await writeFile(`${shots}/${name}.png`, Buffer.from(data, 'base64'));
 };
+// Whether the return pill offers a way back.
+const pill = () => browser.evaluate("return !!document.querySelector('.link-return-button');");
+// Every animation held at one moment, so a picture is the same each time.
+const hold = (ms) => `for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${ms}; } return true;`;
 const pins = () => browser.evaluate("return document.querySelectorAll('.pdf-page[data-page=\"1\"] .pin').length;");
 
 try {
@@ -80,42 +85,71 @@ try {
   // Between two lines of a paragraph is a reader a pixel off a word.
   await mouse(at.gap.x, at.gap.y, 2);
   await new Promise((r) => setTimeout(r, 300));
-  check('a double-click between two lines drops no anchor', (await pins()) === before);
+  check('a double-click between two lines marks no place', !(await pill()));
+
+  // On an anchor: it is a control, not paper.
+  const pin = await browser.evaluate(`
+    const pin = document.querySelector('.pdf-page[data-page="1"] .pin')?.getBoundingClientRect();
+    return pin && { x: pin.left + pin.width / 2, y: pin.bottom - 8 };`);
+  if (pin) {
+    await mouse(pin.x, pin.y, 2);
+    await new Promise((r) => setTimeout(r, 300));
+    check('a double-click on an anchor marks no place', !(await pill()));
+    await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await mouse(at.bare.x + 200, at.bare.y, 1);
+    await new Promise((r) => setTimeout(r, 300));
+  } else {
+    check('the fixture has an anchor to double-click', false);
+  }
 
   await mouse(at.bare.x, at.bare.y, 1);
   await mouse(at.bare.x, at.bare.y, 2);
+  // The ripple says the place is marked, on the spot.
+  const marked = await browser.waitFor("document.querySelector('.link-ripple')", { timeout: 2000, what: 'the ripple' })
+    .then(() => browser.evaluate("const r = document.querySelector('.link-ripple').getBoundingClientRect(); return { x: r.left, y: r.top };"))
+    .catch(() => null);
+  check('a double-click on bare paper marks the place, with a ripple on the spot',
+    marked && Math.abs(marked.x - at.bare.x) < 3 && Math.abs(marked.y - at.bare.y) < 3, JSON.stringify({ marked, at: at.bare }));
+  if (shots) {
+    await browser.evaluate(hold(540));
+    await shoot('double-click-bare', at.bare);
+    await browser.evaluate('for (const a of document.getAnimations()) a.play(); return true;');
+  }
   // Whatever the browser selected on the way (the whole page, in WebKit)
   // is put away, highlight and actions with it.
   await new Promise((r) => setTimeout(r, 300));
   const left = await browser.evaluate("return { text: String(getSelection()), actions: !!document.querySelector('.selection-actions') };");
-  check('a double-click on bare paper leaves nothing selected', !left.text.trim() && !left.actions, JSON.stringify(left));
-  await browser.waitFor(`document.querySelectorAll('.pdf-page[data-page="1"] .pin').length > ${before}`, { timeout: 4000, what: 'an anchor' }).catch(() => {});
-  const placed = await browser.evaluate(`
-    const pins = [...document.querySelectorAll('.pdf-page[data-page="1"] .pin')];
-    const pin = pins[pins.length - 1]?.getBoundingClientRect();
-    return { count: pins.length, pin: pin && { x: pin.left + pin.width / 2, bottom: pin.bottom } };`);
-  check('a double-click on bare paper drops an anchor', placed.count === before + 1, JSON.stringify(placed));
-  check('where it was double-clicked', placed.pin && Math.abs(placed.pin.x - at.bare.x) < 30, JSON.stringify({ placed, at: at.bare }));
-  await new Promise((r) => setTimeout(r, 1200));
-  await shoot('double-click-bare', at.bare);
-  // The dig of the anchor opens to be written where the anchor was
-  // dropped, not off in the margin (the fixture's paper has one).
-  const box = await browser.evaluate(`
-    const card = document.querySelector('.talk-card')?.getBoundingClientRect();
-    return { margin: !!document.querySelector('.dig-margin-line'), inMargin: !!document.querySelector('.dig-margin-card'),
-             card: card && { left: card.left, right: card.right, top: card.top, bottom: card.bottom },
-             writing: !!document.activeElement?.closest('.talk-card') };`);
-  check('its dig opens to be written', box.card && box.writing, JSON.stringify(box));
-  check('at the anchor, with a margin shown', box.margin && !box.inMargin && box.card
-    && box.card.left - 40 <= placed.pin.x && placed.pin.x <= box.card.right && Math.abs(box.card.top - placed.pin.bottom) < 80,
-    JSON.stringify({ box, pin: placed.pin }));
+  check('and leaves nothing selected', !left.text.trim() && !left.actions, JSON.stringify(left));
+  await new Promise((r) => setTimeout(r, 1500));
+  check('it drops no anchor', (await pins()) === before);
+  check('and opens no dig', !(await browser.evaluate("return !!document.querySelector('.talk-card');")));
+  check('the way back is offered', await pill());
+  check('the ripple is gone when it has played', !(await browser.evaluate("return !!document.querySelector('.link-ripple');")));
 
-  // Twice on the new pin: it is a control, not paper.
-  if (placed.pin) {
-    await mouse(placed.pin.x, placed.pin.bottom - 8, 2);
-    await new Promise((r) => setTimeout(r, 300));
-    check('a double-click on an anchor drops no second one', (await pins()) === before + 1);
+  // Off to read elsewhere, and back with [.
+  const scroller = `(() => { let el = document.querySelector('.pdf-page'); while (el && !(el.scrollHeight > el.clientHeight + 4 && getComputedStyle(el).overflowY !== 'visible')) el = el.parentElement; return el; })()`;
+  const from = await browser.evaluate(`return ${scroller}.scrollTop;`);
+  await browser.evaluate(`${scroller}.scrollTo({ top: ${scroller}.scrollTop + 2600, behavior: 'auto' }); return true;`);
+  await new Promise((r) => setTimeout(r, 500));
+  const away = await browser.evaluate(`return ${scroller}.scrollTop;`);
+  check('the reader goes off elsewhere', away > from + 2000, JSON.stringify({ from, away }));
+  await shoot('read-elsewhere');
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: '[', code: 'BracketLeft', windowsVirtualKeyCode: 219 });
+  await browser.send('Input.dispatchKeyEvent', { type: 'keyUp', key: '[', code: 'BracketLeft', windowsVirtualKeyCode: 219 });
+  await browser.waitFor("document.querySelector('.link-ripple')", { timeout: 2000, what: 'the ripple on the way back' }).catch(() => {});
+  const back = await browser.evaluate(`
+    const r = document.querySelector('.link-ripple')?.getBoundingClientRect();
+    return { top: ${scroller}.scrollTop, ripple: r && { x: r.left, y: r.top } };`);
+  check('[ comes back to the place', Math.abs(back.top - from) < 2, JSON.stringify({ from, back }));
+  check('with the ripple on the spot that was double-clicked',
+    back.ripple && Math.abs(back.ripple.x - at.bare.x) < 3 && Math.abs(back.ripple.y - at.bare.y) < 3, JSON.stringify({ back, at: at.bare }));
+  if (shots) {
+    await browser.evaluate(hold(540));
+    await shoot('back-with-bracket', at.bare);
+    await browser.evaluate('for (const a of document.getAnimations()) a.play(); return true;');
   }
+  check('still no anchor', (await pins()) === before);
 
   // A citation over words shows the hand, as a link does; the words
   // beside it keep their I-beam.
@@ -146,7 +180,7 @@ try {
   // WebKit (Safari, the Mac app) selects the whole text layer on the second
   // press over bare ground, and the viewer takes that into its highlight as
   // the press lifts. Played here by selecting the layer as the second press
-  // lifts: the anchor still drops, and the page is left with nothing
+  // lifts: the place is still marked, and the page is left with nothing
   // selected.
   {
     await browser.evaluate(`document.querySelector('.pdf-page[data-page="1"]').scrollIntoView({ block: 'start' }); return true;`);
@@ -168,7 +202,8 @@ try {
     await mouse(spot.x, spot.y, 2);
     await new Promise((r) => setTimeout(r, 400));
     const left = await browser.evaluate("return { text: String(getSelection()).length, actions: !!document.querySelector('.selection-actions') };");
-    check('with the whole page selected on the way (WebKit), the anchor still drops', (await pins()) === count + 1);
+    check('with the whole page selected on the way (WebKit), the place is still marked',
+      (await pins()) === count && await browser.evaluate("return !!document.querySelector('.link-ripple');"));
     check('and the page is left with nothing selected', !left.text && !left.actions, JSON.stringify(left));
   }
 

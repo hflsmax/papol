@@ -1,5 +1,7 @@
-// A double-click with the arrow on bare paper drops an anchor there, as the
-// anchor tool would. Everything else a double-click already means keeps
+// A double-click with the arrow on bare paper marks that place: a location
+// point, kept for this visit in the paper's own history, that [ comes back
+// to (App.jsx, markPlace). It writes nothing on the paper; an anchor is
+// what the anchor tool drops. Everything else a double-click already means keeps
 // meaning it, so "bare" is decided narrowly: the pointer is on the page's
 // own drawing or the empty ground of its text layer, and on nothing laid
 // over them.
@@ -16,18 +18,18 @@ export function onBareGround(target, holder) {
   return GROUND.some((name) => target.classList?.contains(name));
 }
 
-// Whether this double-click is one that should drop an anchor.
+// Whether this double-click is one that should mark the place.
 //  - Only with the arrow: every other tool has its own business with a
-//    press, and the anchor tool already drops one on the first.
+//    press.
 //  - Only a mouse, trackpad or pen. A double tap on a phone or tablet is
-//    too easily a reach for zoom, and the anchor tool is there for touch.
+//    too easily a reach for zoom.
 //  - Not on a line of text, nor in the narrow gap between two lines: that
 //    is a reader aiming at a word and landing a pixel off. The viewer takes
 //    the browser's selection into its own highlight as the second press
 //    lifts, so by the time the double-click arrives the selection may
 //    already be gone; where the words are is the dependable test.
 //  - Not on a citation or a link, which a click already opens.
-export function doubleClickDropsAnchor({ tool, button, pointerType, bare, nearText, overReference }) {
+export function doubleClickMarksPlace({ tool, button, pointerType, bare, nearText, overReference }) {
   return tool === 'arrow'
     && button === 0
     && pointerType !== 'touch'

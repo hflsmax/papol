@@ -7,7 +7,8 @@ const pageName = (view) => (view.page ? `Page ${view.page}` : 'Previous place');
  * Where a followed link ("see Section 3") left the user: a pill over the
  * pages naming the page to go back to, like a user app's "Back to page 4".
  * It is the document's own history, kept apart from the bar's navigation,
- * and exists only while there is somewhere to return to. The user can hide
+ * and exists only while there is somewhere to return to. A place marked
+ * by a double-click on bare paper (a location point) is such a place too. The user can hide
  * it for good; a tip card then says [ and ] still do its job.
  *
  * returnView / onwardView: the views Back and Forward lead to, or null.
@@ -32,7 +33,7 @@ export default function ReturnPill({
               type="button"
               className="link-return-button"
               onClick={onBack}
-              title="Return to where the link was followed ([)"
+              title={returnView.marked ? 'Return to the place you marked ([)' : 'Return to where the link was followed ([)'}
             >
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.25 5.25 8 10 12.75" /></svg>
               <span>{onwardView ? pageName(returnView) : `Back to ${pageName(returnView).toLowerCase()}`}</span>
@@ -45,7 +46,7 @@ export default function ReturnPill({
               type="button"
               className="link-return-button"
               onClick={onForward}
-              title="Go forward to the link's destination again (])"
+              title={onwardView.marked ? 'Go forward to where you came back from (])' : "Go forward to the link's destination again (])"}
             >
               <kbd aria-hidden="true">]</kbd>
               <span>{returnView ? pageName(onwardView) : `Forward to ${pageName(onwardView).toLowerCase()}`}</span>
