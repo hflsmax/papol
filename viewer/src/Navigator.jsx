@@ -12,6 +12,7 @@ import { chooseTheme, darkShown, subscribeTheme } from '../../shared/theme.js';
 import { chooseDebug, debugShown, subscribeDebug } from './debugMode.js';
 import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
+import { hasStory } from './storyMap.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 import { useHintsKnown } from '../../shared/useHintsKnown.js';
@@ -204,6 +205,8 @@ export default function Navigator({
   // to offer.
   aids = null,
   onPrepareAids,
+  // Opens the story map (StoryMap.jsx), where the aids say the story's shape.
+  onStoryMap = null,
   onRemoveTerm,
   onTerm,
   hint = true,
@@ -718,7 +721,7 @@ export default function Navigator({
         <span className="navigator-here" aria-hidden="true" />
         <span className="navigator-tip" ref={tipRef} role="presentation" hidden />
       </div>
-      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} aids={aids} onPrepareAids={onPrepareAids} />
+      <MarkChoices shown={kinds} onShown={onShown} debug={debug} hint={hint} terms={terms} onRemoveTerm={onRemoveTerm} onTerm={onTerm} aids={aids} onPrepareAids={onPrepareAids} onStoryMap={onStoryMap} />
     </div>
   );
 }
@@ -753,7 +756,7 @@ function AidGlyph({ kind }) {
 // terms the reader defined in this paper, each gone to by a press on it and
 // removed by the cross beside it. Open in one step, under the gear; a press
 // outside or Escape puts it away.
-function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids }) {
+function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemoveTerm, onTerm, aids = null, onPrepareAids, onStoryMap = null }) {
   const aidsShown = useSyncExternalStore(subscribeAidKinds, aidKinds, () => null);
   const [open, setOpen] = useState(false);
   const debugging = useSyncExternalStore(subscribeDebug, debugShown, () => false);
@@ -898,9 +901,27 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   </svg>
                 </button>
               ))}
+              {/* Not a kind shown on the pages or not, but a view of its
+                  own, opened from here: the story's shape over its pages. */}
+              {aids.status === 'ready' && onStoryMap && hasStory(aids.data) && (
+                <button
+                  type="button"
+                  className="navigator-kind navigator-story"
+                  onClick={() => { setOpen(false); onStoryMap(); }}
+                >
+                  <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path fill="currentColor" opacity="0.45" d="M1 2.5h2.6v7H1zM8.400 2.500H11v7H8.400z" />
+                    <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M1 2.5h2.6v7H1zM4.700 2.500h2.600v7H4.700zM8.400 2.500H11v7H8.400z" />
+                  </svg>
+                  <span className="navigator-kind-name">Story map</span>
+                  <svg className="navigator-story-open" viewBox="0 0 12 12" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" d="m4.500 2.500 3.500 3.500-3.500 3.500" />
+                  </svg>
+                </button>
+              )}
               {aids.status === 'ready' && (
                 <p className="navigator-aids-note">
-                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper.
+                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper{hasStory(aids.data) ? `, and its story in ${aids.data.structure.parts.length} parts` : ''}.
                 </p>
               )}
               {aids.status === 'pending' && (

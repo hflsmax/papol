@@ -16,6 +16,9 @@
 // name on the page: wherever the text prints one, a press on it shows who
 // that is, in a note like a gloss's.
 //
+// A story's shape, its parts and the moments it turns on, is not laid over
+// the words at all: it is drawn over the pages seen small (storyMap.js).
+//
 // The reader chooses which of the three kinds they have: each is shown or
 // not on its own. Kept on this device, as dark mode is, and followed from
 // another tab.
@@ -286,6 +289,26 @@ export async function paperText(doc) {
 }
 
 /**
+ * A page's words, as a phrase is found among them and its place on the
+ * page told: the folded text, a box for every line a found stretch
+ * covers (fractions of the page), and the page's lines.
+ */
+export async function pageWords(doc, pageNumber) {
+  const page = await doc.getPage(pageNumber);
+  const viewport = page.getViewport({ scale: 1 });
+  const { items = [], styles } = await page.getTextContent();
+  const { text, from } = runningText(items);
+  const fold = foldAidText(text);
+  const boxesAt = ({ index, length }) => lineBoxes(linkPieces(from, index, length)
+    .filter((piece) => Array.isArray(items[piece.itemIndex].transform))
+    .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end, itemFamily(styles, items[piece.itemIndex]))));
+  const lines = linesOf(items
+    .filter((item) => typeof item?.str === 'string' && item.str.trim() && Array.isArray(item.transform))
+    .map((item) => itemBox(item, viewport, 0, item.str.length)));
+  return { fold, boxesAt, lines };
+}
+
+/**
  * The aids printed on a page: each gloss and each card opened from it,
  * with a box for every line its phrase covers. A context also carries `cut`,
  * how far down the page its card opens: right under the line the phrase
@@ -301,18 +324,7 @@ export async function pageAids(doc, pageNumber, aids) {
   const cards = (aids?.cards || []).filter((card) => card.page === pageNumber);
   const characters = aids?.characters || [];
   if (!glosses.length && !cards.length && !characters.length) return { glosses: [], contexts: [], people: [] };
-  const page = await doc.getPage(pageNumber);
-  const viewport = page.getViewport({ scale: 1 });
-  const { items = [], styles } = await page.getTextContent();
-  const { text, from } = runningText(items);
-  const fold = foldAidText(text);
-  const boxesAt = ({ index, length }) => lineBoxes(linkPieces(from, index, length)
-    .filter((piece) => Array.isArray(items[piece.itemIndex].transform))
-    .map((piece) => itemBox(items[piece.itemIndex], viewport, piece.start, piece.end, itemFamily(styles, items[piece.itemIndex]))));
-  const lines = linesOf(items
-    .filter((item) => typeof item?.str === 'string' && item.str.trim() && Array.isArray(item.transform))
-    .map((item) => itemBox(item, viewport, 0, item.str.length)));
-  const aspect = viewport.width / viewport.height;
+  const { fold, boxesAt, lines } = await pageWords(doc, pageNumber);
 
   // A card's phrase first: a gloss never lies inside one.
   const taken = [];

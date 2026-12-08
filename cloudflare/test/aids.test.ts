@@ -55,6 +55,18 @@ const WRITTEN = {
     // Printed only as the start of another word: not kept.
     { name: "Tom", names: ["Tom"], who: "Nobody in this story." },
   ],
+  parts: [
+    // Out of order, as written: kept in the order the story is read.
+    { title: "After the music", note: "The dance breaks up.", page: 2, phrase: "When the music stopped" },
+    { title: "Along the wall", note: "The dance, and who is not dancing.", page: 1, phrase: "The stags lined the walls" },
+    // A second part at the first's own words: one to a place.
+    { title: "The dance", note: "Said twice.", page: 1, phrase: "The stags lined" },
+    // Nothing of it is printed: not kept.
+    { title: "The drive home", note: "Not in these pages.", page: 2, phrase: "In the car" },
+  ],
+  turns: [
+    { title: "What she knew", note: "She sees how she stands.", page: 1, phrase: "she knew what that meant" },
+  ],
 };
 
 interface Sent { model: string; system: string; text: string; betas: string | null; body: Json }
@@ -140,10 +152,15 @@ describe("a paper's reading aids", () => {
   });
 
   it("keeps only what its page prints", () => {
-    const { glosses, cards, characters } = kept(WRITTEN, PAGES);
+    const { glosses, cards, characters, structure } = kept(WRITTEN, PAGES);
+    expect(structure.parts.map((part) => [part.page, part.title])).toEqual([[1, "Along the wall"], [2, "After the music"]]);
+    expect(structure.turns).toEqual([WRITTEN.turns[0]]);
+    // A text with no parts has no shape, whatever moments were written for it.
+    expect(kept({ ...WRITTEN, parts: [WRITTEN.parts[0]] }, PAGES).structure).toEqual({ parts: [], turns: [] });
+    expect(kept({ glosses: [] }, PAGES).structure).toEqual({ parts: [], turns: [] });
     expect(characters).toEqual([
-      { id: "bernice", name: "Bernice", names: ["Bernice"], who: "Marjorie's cousin, visiting for the summer." },
-      { id: "marjorie-harvey", name: "Marjorie Harvey", names: ["Marjorie"], who: "Bernice's cousin and hostess." },
+      { id: "bernice", name: "Bernice", names: ["Bernice"], who: "Marjorie's cousin, visiting for the summer.", page: 1 },
+      { id: "marjorie-harvey", name: "Marjorie Harvey", names: ["Marjorie"], who: "Bernice's cousin and hostess.", page: 1 },
     ]);
     expect(glosses.map((g) => [g.page, g.phrase])).toEqual([[1, "stags"], [2, "chaperons"]]);
     // In reading order, whatever order they were written in, each
@@ -180,7 +197,7 @@ describe("a paper's reading aids", () => {
       const sent: Sent[] = [];
       claude(sent);
       await woken(jobs.results[0].uuid);
-      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 2, characters: 2 }) });
+      expect(await row<Json>("SELECT status, result, error FROM jobs WHERE uuid = ?", jobs.results[0].uuid)).toMatchObject({ status: "done", result: JSON.stringify({ glosses: 2, cards: 2, characters: 2, parts: 2 }) });
 
       expect(sent.length).toBe(1);
       expect(sent[0].model).toBe("claude-opus-5-5");

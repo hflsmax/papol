@@ -136,7 +136,9 @@
     "note_chars_max": 320,
     "characters_max": 80,
     "character_names_max": 8,
-    "who_chars_max": 480
+    "who_chars_max": 480,
+    "parts_max": 40,
+    "turns_max": 16
   },
   "user_state": {
     "changes_per_request": 200,

@@ -994,6 +994,282 @@ ${fileDropStyles}
   .aid-card-body { padding-left: 12px; }
 }
 
+/* ---------- The story map ---------- */
+
+/* The story's shape over its pages seen small (StoryMap.jsx). A wide
+   sheet: the pages in reading order on the left, what is drawn on them
+   named on the right. Each part of the story has one of six colours,
+   which its band on the pages, its number at the page's edge and its
+   chip in the list all wear. */
+.viewer-bar .navigator-choices .navigator-story,
+.viewer-bar .navigator-choices .navigator-story:hover:not(:disabled) { color: var(--ink); }
+.navigator-story-open { width: 12px; height: 12px; margin-left: auto; color: var(--ink-faint); }
+
+.story-map {
+  --story-1: #2f6db3;
+  --story-2: #b25a1c;
+  --story-3: #2e7d4f;
+  --story-4: #7a4fb0;
+  --story-5: #1b7f8c;
+  --story-6: #b23a62;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  height: min(780px, 100%);
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+[data-colour='1'] { --story: var(--story-1); }
+[data-colour='2'] { --story: var(--story-2); }
+[data-colour='3'] { --story: var(--story-3); }
+[data-colour='4'] { --story: var(--story-4); }
+[data-colour='5'] { --story: var(--story-5); }
+[data-colour='6'] { --story: var(--story-6); }
+
+.story-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet.story-map h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.story-lede { margin: 0; color: var(--ink-soft); font-size: var(--fs-sm); }
+.sheet .story-close,
+.sheet .story-close:hover:not(:disabled) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.sheet .story-close:hover:not(:disabled) { background: var(--paper-sunken); color: var(--ink); }
+.story-close svg { width: 13px; height: 13px; }
+
+.story-body { display: flex; flex: 1; min-height: 0; }
+
+/* The pages, in rows, each with a gutter either side for its marks. */
+.story-pages {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 18px 8px;
+  min-width: 0;
+  padding: 22px 20px 24px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper-sunken);
+}
+.story-page {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 21px;
+}
+.story-page-n {
+  display: block;
+  margin-top: 5px;
+  color: var(--ink-faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.story-page.is-here .story-page-n { color: var(--ink); font-weight: 600; }
+
+.sheet .story-thumb,
+.sheet .story-thumb:hover:not(:disabled) {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08));
+  overflow: hidden;
+  cursor: pointer;
+}
+.sheet .story-thumb:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-md); }
+.story-thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.story-sheet-paper { display: block; width: 100%; }
+.story-sheet-paper canvas { display: block; width: 100%; height: 100%; }
+:root[data-pdf-pages='dark'] .story-sheet-paper canvas { filter: invert(0.9) hue-rotate(180deg); }
+:root[data-pdf-pages='dark'] .sheet .story-thumb { background: #1a1a1a; }
+
+/* A part, on a page: a wash of its colour and a rule down the left edge. */
+.story-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border-left: 4px solid var(--story);
+  background: color-mix(in srgb, var(--story) 20%, transparent);
+  pointer-events: none;
+  transition: background-color var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out);
+}
+.story-band.is-hot { background: color-mix(in srgb, var(--story) 32%, transparent); }
+.story-band.is-back { opacity: 0.3; }
+
+/* Where the reader is: a line across the page, said in words over it. */
+.story-here {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 2px solid var(--ink);
+  pointer-events: none;
+}
+.story-here span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 5px 0;
+  border-radius: 3px 0 0 0;
+  background: var(--ink);
+  color: var(--ink-inverse);
+  font: 600 9px/1.5 var(--font-ui);
+  white-space: nowrap;
+}
+
+/* The marks in the gutters: a part's number on the left, where it
+   begins; on the right the moments the story turns on and the characters
+   coming in. Each is centred on its place down the page. */
+.sheet .story-start, .sheet .story-start:hover:not(:disabled),
+.sheet .story-mark, .sheet .story-mark:hover:not(:disabled) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin-top: -8px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  font: 700 9px/1 var(--font-ui);
+  cursor: pointer;
+}
+.sheet .story-start, .sheet .story-start:hover:not(:disabled) {
+  left: 3px;
+  border-radius: 4px;
+  background: var(--story);
+  color: #fff;
+}
+.sheet .story-mark, .sheet .story-mark:hover:not(:disabled) { right: 2px; background: none; color: var(--ink); }
+.sheet .story-mark.is-person, .sheet .story-mark.is-person:hover:not(:disabled) {
+  border: 1.2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 7px;
+  letter-spacing: -0.03em;
+}
+.story-mark.is-turn svg { width: 12px; height: 12px; }
+.sheet .story-start:hover:not(:disabled), .sheet .story-mark:hover:not(:disabled) { transform: scale(1.2); }
+:is(.story-start, .story-mark):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* The same things by name. */
+.story-key {
+  flex: none;
+  width: 348px;
+  box-sizing: border-box;
+  padding: 16px 12px 20px;
+  border-left: 1px solid var(--line);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.story-key h4 {
+  margin: 0 8px 4px;
+  color: var(--ink-faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.story-key section + section { margin-top: 16px; }
+.story-key ol { margin: 0; padding: 0; list-style: none; }
+.story-note { margin: 0 8px 12px; color: var(--ink-faint); font-size: var(--fs-sm); }
+.sheet .story-entry,
+.sheet .story-entry:hover:not(:disabled) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: var(--fs-sm)/1.4 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.sheet .story-entry:hover:not(:disabled), .sheet .story-entry.is-hot { background: var(--paper-sunken); }
+.story-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.story-entry-words { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.story-entry-words strong { font-weight: 600; }
+.story-entry-note { flex-basis: 100%; color: var(--ink-soft); font-size: var(--fs-xs); }
+.story-entry-here {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--ink-inverse);
+  font-size: 10px;
+  font-weight: 600;
+}
+.story-entry-page { flex: none; color: var(--ink-faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.story-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 4px;
+  background: var(--story);
+  color: #fff;
+  font: 700 10px/1 var(--font-ui);
+}
+.story-chip.is-turn { background: none; color: var(--ink); }
+.story-chip.is-turn svg { width: 12px; height: 12px; }
+.story-chip.is-person {
+  box-sizing: border-box;
+  border: 1.2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  font-size: 7.5px;
+  letter-spacing: -0.03em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-band { transition: none; }
+  .sheet .story-start:hover:not(:disabled), .sheet .story-mark:hover:not(:disabled) { transform: none; }
+}
+
+/* A narrow window: the pages over their names, the sheet the window's size. */
+@media (max-width: 760px) {
+  .story-back { padding: 0; }
+  .story-map { width: 100%; height: 100%; border-radius: 0; }
+  .story-body { flex-direction: column; }
+  .story-pages { flex: none; max-height: 46%; padding: 16px 10px 18px; }
+  .story-key { flex: 1; width: auto; border-left: 0; border-top: 1px solid var(--line); }
+}
+
 /* ---------- The phone's strip ---------- */
 
 /* The sections by name, in a row, where the bar would be (see SectionStrip).

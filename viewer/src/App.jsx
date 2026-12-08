@@ -61,6 +61,7 @@ import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from '.
 import { KEPT_FLOAT, telescopeFrame } from './telescope.js';
 import { definableTerm, definitionsIn, termKey, termSpot } from './definedTerms.js';
 import { AidedPage } from './ReadingAids.jsx';
+import StoryMap from './StoryMap.jsx';
 import { openCard, openNote, paperText } from './readingAids.js';
 import DefinitionPicture from './DefinitionPicture.jsx';
 import TermBoxer from './TermBoxer.jsx';
@@ -1080,6 +1081,8 @@ export default function App() {
     }
   };
   // What a page is given of them, once they are ready.
+  // The story map (StoryMap.jsx): the story's shape over its pages seen small.
+  const [storyMapOpen, setStoryMapOpen] = useState(false);
   const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc ? { data: aids.data } : null), [aids, doc]);
   // The term being defined: the words, while the reader chooses which of
   // the paper's definitions is theirs.
@@ -4948,6 +4951,7 @@ export default function App() {
           terms={source?.terms ? terms : null}
           aids={source?.aids ? (aidsPreparing ? { status: 'pending' } : aids) : null}
           onPrepareAids={prepareAids}
+          onStoryMap={() => setStoryMapOpen(true)}
           onRemoveTerm={removeTerm}
           onTerm={(term) => followLink(termSpot(term))}
           // The gear's own tip stands where the paper's cards and the
@@ -6064,6 +6068,18 @@ export default function App() {
               </div>
             </div>
           </div>
+        )}
+
+        {storyMapOpen && aids?.status === 'ready' && doc && (
+          <StoryMap
+            doc={doc}
+            aids={aids.data}
+            title={paper?.title ? plainTitle(paper.title) : ''}
+            scrollerRef={scrollerRef}
+            // A going by the map is a jump, as a link is: [ comes back from it.
+            onGo={(place) => followLink(place)}
+            onClose={() => setStoryMapOpen(false)}
+          />
         )}
 
         {boxing && (

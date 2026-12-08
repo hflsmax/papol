@@ -57,6 +57,10 @@ const drawPointer = (at) => `
   document.body.append(drawn, label);
   return asked;`;
 
+const OPEN_MAP = "document.querySelector('.navigator-gear').click(); return new Promise((done) => setTimeout(() => { document.querySelector('.navigator-story').click(); done(true); }, 200));";
+// Every page drawn, and every place found on its page.
+const MAP_DRAWN = ".story-map .story-start";
+
 const SHOTS = {
   // Glosses dotted, contexts tinted, and no name marked.
   page: {},
@@ -89,6 +93,17 @@ const SHOTS = {
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   gear: { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  // The story map, opened from the gear: the story's parts over its
+  // pages seen small, with its turning points and where each character
+  // comes in. Opened from part way through, and with the pointer on a part.
+  map: { then: OPEN_MAP, settled: MAP_DRAWN },
+  'map-dark': { then: OPEN_MAP, settled: MAP_DRAWN, dark: true },
+  'map-part': { then: OPEN_MAP, settled: MAP_DRAWN, after: "document.querySelectorAll('.story-key .story-entry')[3].focus(); return true;" },
+  'map-narrow': { then: OPEN_MAP, settled: MAP_DRAWN, size: { width: 700, height: 900 } },
+  // Last: where the reader was is kept, and the next opening would begin there.
+  'map-reading': { before: "document.querySelector('.pdf-page[data-page=\"4\"]').scrollIntoView({ block: 'center' }); return new Promise((done) => setTimeout(done, 900));", then: OPEN_MAP, settled: MAP_DRAWN },
+  // A part pressed in the list: the map is put away and the story is at that part.
+  'map-go': { then: OPEN_MAP, settled: MAP_DRAWN, after: "document.querySelectorAll('.story-key .story-entry')[3].click(); return new Promise((done) => setTimeout(done, 1500));" },
 };
 
 const [outDir, ...asked] = process.argv.slice(2);
@@ -120,6 +135,7 @@ try {
     await browser.navigate(origin + path);
     await browser.waitFor(ready, { timeout: 60_000, what: `${name} to be ready` });
     await browser.evaluate(`return ${settled};`);
+    if (shot.before) await browser.evaluate(shot.before);
     if (shot.then) await browser.evaluate(shot.then);
     for (const [kind, type] of [['hover', ['mouseMoved']], ['press', ['mouseMoved', 'mousePressed', 'mouseReleased']]]) {
       if (!shot[kind]) continue;
@@ -144,6 +160,7 @@ try {
     if (shot.settled && !(process.env.AID_SHOTS_BEFORE === '1' && shot.settled === '.aid-note')) {
       await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to settle` });
     }
+    if (shot.after) await browser.evaluate(shot.after);
     await browser.evaluate(`return ${settled};`);
     let clip;
     if (shot.pointer) {

@@ -1,10 +1,22 @@
 {
-  "version": 7,
+  "version": 8,
   "model": "fixture",
   "glosses": [
-    { "page": 1, "phrase": "stags", "note": "Young men who came to a dance without a partner, and stood by to cut in on the couples." },
-    { "page": 1, "phrase": "high color", "note": "A naturally rosy face." },
-    { "page": 1, "phrase": "her card", "note": "A dance card: a small booklet in which a girl's partners wrote their names against each dance beforehand." }
+    {
+      "page": 1,
+      "phrase": "stags",
+      "note": "Young men who came to a dance without a partner, and stood by to cut in on the couples."
+    },
+    {
+      "page": 1,
+      "phrase": "high color",
+      "note": "A naturally rosy face."
+    },
+    {
+      "page": 1,
+      "phrase": "her card",
+      "note": "A dance card: a small booklet in which a girl's partners wrote their names against each dance beforehand."
+    }
   ],
   "cards": [
     {
@@ -29,10 +41,135 @@
     }
   ],
   "characters": [
-    { "id": "warren-mcintyre", "name": "Warren McIntyre", "names": ["Warren McIntyre", "Warren"], "who": "A young man of the town, home from Yale for the summer. He is in love with Marjorie Harvey, who keeps him waiting." },
-    { "id": "marjorie-harvey", "name": "Marjorie Harvey", "names": ["Marjorie Harvey", "Marjorie", "Miss Harvey"], "who": "The most sought-after girl at the club's dances, and the daughter of the house Bernice is staying in. Bernice is her cousin." },
-    { "id": "bernice", "name": "Bernice", "names": ["Bernice"], "who": "Marjorie's cousin from Eau Claire, spending August with the Harveys. She is pretty, and the young men of the town find her hard to talk to." },
-    { "id": "otis-ormonde", "name": "Otis Ormonde", "names": ["Otis Ormonde", "Otis"], "who": "A boy of sixteen, one of the youngest at the dances, who gets left with the girls nobody else asks." },
-    { "id": "mrs-harvey", "name": "Mrs. Harvey", "names": ["Mrs. Harvey"], "who": "Marjorie's mother and Bernice's aunt, who watches the dances from the veranda with the other older ladies." }
-  ]
+    {
+      "id": "warren-mcintyre",
+      "name": "Warren McIntyre",
+      "names": [
+        "Warren McIntyre",
+        "Warren"
+      ],
+      "who": "A young man of the town, home from Yale for the summer. He is in love with Marjorie Harvey, who keeps him waiting.",
+      "page": 1
+    },
+    {
+      "id": "marjorie-harvey",
+      "name": "Marjorie Harvey",
+      "names": [
+        "Marjorie Harvey",
+        "Marjorie",
+        "Miss Harvey"
+      ],
+      "who": "The most sought-after girl at the club's dances, and the daughter of the house Bernice is staying in. Bernice is her cousin.",
+      "page": 1
+    },
+    {
+      "id": "bernice",
+      "name": "Bernice",
+      "names": [
+        "Bernice"
+      ],
+      "who": "Marjorie's cousin from Eau Claire, spending August with the Harveys. She is pretty, and the young men of the town find her hard to talk to.",
+      "page": 1
+    },
+    {
+      "id": "otis-ormonde",
+      "name": "Otis Ormonde",
+      "names": [
+        "Otis Ormonde",
+        "Otis"
+      ],
+      "who": "A boy of sixteen, one of the youngest at the dances, who gets left with the girls nobody else asks.",
+      "page": 1
+    },
+    {
+      "id": "mrs-harvey",
+      "name": "Mrs. Harvey",
+      "names": [
+        "Mrs. Harvey"
+      ],
+      "who": "Marjorie's mother and Bernice's aunt, who watches the dances from the veranda with the other older ladies.",
+      "page": 1
+    },
+    {
+      "id": "tom-hallett",
+      "name": "Tom Hallett",
+      "names": [
+        "Tom Hallett"
+      ],
+      "who": "A young man of twenty from one of the town's families, who thinks himself a judge of girls.",
+      "page": 3
+    }
+  ],
+  "structure": {
+    "parts": [
+      {
+        "title": "The Saturday dance",
+        "note": "At the country club, where Marjorie is the girl everyone cuts in on and her cousin Bernice is not.",
+        "page": 1,
+        "phrase": "After dark on Saturday night"
+      },
+      {
+        "title": "The drive home",
+        "note": "Mrs. Harvey takes the two girls home after the dance, and Bernice comes back downstairs for her book.",
+        "page": 2,
+        "phrase": "The dance ended at midnight"
+      },
+      {
+        "title": "Breakfast",
+        "note": "Bernice and Marjorie alone at the table the morning after.",
+        "page": 3,
+        "phrase": "At breakfast the doctor had gone"
+      },
+      {
+        "title": "The lessons",
+        "note": "Nine days on the side porch, with Marjorie teaching and Bernice writing it down.",
+        "page": 4,
+        "phrase": "The lessons began that afternoon"
+      },
+      {
+        "title": "Dinner at the Halletts'",
+        "note": "A dinner for fourteen, where Bernice is seated beside Tom Hallett.",
+        "page": 5,
+        "phrase": "The test came on Wednesday"
+      },
+      {
+        "title": "The next Saturday",
+        "note": "The country club again, a week on, with the same windows and the same stags.",
+        "page": 6,
+        "phrase": "The next Saturday the windows"
+      }
+    ],
+    "turns": [
+      {
+        "title": "Sent to dance",
+        "note": "Marjorie sends Warren across the room, which sets the two cousins side by side.",
+        "page": 1,
+        "phrase": "You might dance with Bernice"
+      },
+      {
+        "title": "The open door",
+        "note": "Bernice hears how she is spoken of in the house she is staying in.",
+        "page": 2,
+        "phrase": "The door of the sewing room"
+      },
+      {
+        "title": "The bargain",
+        "note": "Bernice is offered a choice between going home and doing as she is told.",
+        "page": 4,
+        "phrase": "Or you can stay"
+      },
+      {
+        "title": "The line",
+        "note": "Bernice says something at table that a girl of the town does not say.",
+        "page": 5,
+        "phrase": "I am thinking of having my hair bobbed"
+      },
+      {
+        "title": "The wrong cousin",
+        "note": "Warren finds his attention is not where it has been all summer.",
+        "page": 6,
+        "phrase": "watching the wrong cousin"
+      }
+    ]
+  }
 }

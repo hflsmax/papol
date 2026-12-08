@@ -13,6 +13,11 @@
 // few plain sentences on who they are. The viewer finds every printing
 // of those names itself and marks none of them: a press on one says who.
 //
+// A story also has a shape: the parts it is told in, and the few moments
+// it turns on. Each is a place in the text, a name and a line about it,
+// which the viewer draws over the pages seen small (StoryMap.jsx), with
+// where each character first comes in.
+//
 // The viewer is what reads a paper's text (the Worker never opens a PDF),
 // so a reader who asks for the aids sends the pages' running text with
 // the asking: `POST /api/papers/:name/aids`. The text is kept as
@@ -43,7 +48,7 @@ export const KIND = "reading_aids";
 // The shape and the asking of the aids. Aids written by an earlier
 // version are not shown: they are kept under another name, and the paper
 // can have its aids prepared again.
-export const VERSION = 7;
+export const VERSION = 8;
 // The model that writes the aids. Its thinking adapts to the text; the
 // effort is said outright, since the model's own default is lower.
 export const MODEL = "claude-opus-5-5";
@@ -55,6 +60,7 @@ const {
   papers_per_user_per_day: PER_USER_PER_DAY, papers_per_month: PER_MONTH,
   phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX,
   characters_max: CHARACTERS_MAX, character_names_max: NAMES_MAX, who_chars_max: WHO_MAX,
+  parts_max: PARTS_MAX, turns_max: TURNS_MAX,
 } = limits.reading_aids;
 
 export const aidsKey = (sha256: string): string => `${UPLOADS}${sha256}.aids.v${VERSION}.json`;
@@ -159,14 +165,22 @@ export interface Card { id: string; title: string; body: string[]; page: number;
 // `name` is what the character is best known by; `names` is every form
 // the text prints for them and for nobody else, `name` among them when
 // the text prints it.
-export interface Character { id: string; name: string; names: string[]; who: string }
-export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[]; characters: Character[] }
+// `page` is the first page that prints one of the names: where the
+// character comes in.
+export interface Character { id: string; name: string; names: string[]; who: string; page: number }
+// A part of a story, from the words it begins on (`page`, `phrase`) to
+// where the next begins; and a moment the story turns on, at its words.
+export interface Part { title: string; note: string; page: number; phrase: string }
+export interface Turn { title: string; note: string; page: number; phrase: string }
+// A story's shape, in reading order. Both empty for a text that tells none.
+export interface Structure { parts: Part[]; turns: Turn[] }
+export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[]; characters: Character[]; structure: Structure }
 
 const SYSTEM = `You prepare reading aids for a general reader, shown inside a reading app. The reader is a capable adult who does not share the cultural and historical background the text takes for granted: they may come from another country, another language, another generation or another walk of life than the people the author wrote for. The text may be of any kind and any time. Such a reader gets stuck on two things: words and references they do not know, and customs, institutions or events that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the text, so each one is short, plain and exact, and there are no more of them than the text needs.
 
 Judge what needs an aid by what an intelligent outsider to the text's world would miss, not by how old the text is: a recent text set in a particular country, community, profession or subculture can need as many as a hundred-year-old one, and a text that asks for no background of its reader needs none.
 
-You write three kinds of aid.
+You write four kinds of aid.
 
 1. Word glosses. A gloss marks a word or short phrase (one to four words) that such a reader is likely not to know, or would take in the wrong sense: slang of a time, place or group; regional, dated or specialised words; a rare literary word; a foreign phrase; an idiom whose sense cannot be guessed from its words; a passing reference to a person, place, brand, institution, work or event that the author expects the reader to recognise. The note says in a sentence or two what it means in this sentence, without repeating the word. Example: for "stags" in a story about a 1920 dance, the note is "A young man at a dance without a date, expected to ask many girls to dance."
 The phrase of a gloss is only the words the note explains, because exactly those words are underlined for the reader: "butterflies", not "butterflies with whom"; "bum time", not "She has a bum time". Each gloss also has "within": when the phrase is printed more than once on its page, the few words around the use you mean, copied from the page and containing the phrase, so that the right one is underlined; otherwise an empty string.
@@ -184,18 +198,34 @@ Each background is explained once. A later passage that leans on a background al
 - who: two or three plain sentences saying who this person is, as someone who has just met them in the text needs to know it: their relation to the other people, their place in the world of the text, and what marks them out. It must be safe to read at the character's first appearance: say nothing of what happens to them or what they do later in the text, and nothing the text holds back as a surprise.
 A character's name is not also glossed.
 
+4. The shape of the story. A reader of a long story wants to see how it is built: the parts it is told in, and where it turns. The app draws this over a small picture of every page, as a map the reader can open at any time, before they have finished. Only a text that tells a story has a shape (fiction, a memoir, a history told as events): for any other text both lists are empty.
+- parts: the story divided, from its first words to its last, into the stretches it is told in: a scene or a run of scenes in one place and time, a movement of the plot. A short story has three to eight; a book has at most about twenty-five. Where the text divides itself into chapters or numbered parts, follow them, grouping neighbours when there are more than that. Each part has a title, a few words naming it by its place, occasion or business ("The Saturday dance", "The quarrel upstairs"); a note, one plain sentence saying where we are, who is there and what the part is concerned with; and page and phrase, the first words of the part (about three to ten), copied from the page it begins on. The first part begins at the story's first words, and each part runs until the next begins.
+- turns: the few moments on which the story changes direction: what sets it going, the reversals, the crisis, the close. A short story has two to five; a book has at most about ten. Each has a title, a few words naming the moment ("The dare", "The first lie"); a note, one plain sentence saying what changes in the story's direction here; and page and phrase, the few words (about three to ten) on which it happens.
+The map is read by people who have not finished the text. So a title and a note say what a part or a moment is, never how it comes out: nothing of what follows from it, and nothing the text holds back as a surprise. A part's or a turn's phrase may overlap a gloss or a card: nothing is drawn on the words themselves.
+
 Rules for every phrase you mark, gloss or place:
 - It is copied character for character from one page of the text, with the same spelling, punctuation and capitals, and it lies wholly on the page you name. If a sentence runs over a page break, mark only the part on one page.
 - A card's phrase is found once on its page: lengthen it by a word or two if it would not be. A gloss is never lengthened for that: its "within" says which use is meant.
 - A gloss phrase and a card phrase never overlap.
+- The phrase a part or a turn begins on is found once on its page: lengthen it by a word or two if it would not be.
 
 Explain a culture's attitudes as they were, plainly and without either excusing or lecturing. Write in plain, modern English. Do not summarise the text and do not give away what happens later than the place being explained.`;
+
+// A part of the story or a moment it turns on: a place, named.
+const PLACE = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "note", "page", "phrase"],
+  properties: { title: { type: "string" }, note: { type: "string" }, page: { type: "integer" }, phrase: { type: "string" } },
+};
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["glosses", "cards", "characters"],
+  required: ["glosses", "cards", "characters", "parts", "turns"],
   properties: {
+    parts: { type: "array", items: PLACE },
+    turns: { type: "array", items: PLACE },
     characters: {
       type: "array",
       items: {
@@ -232,7 +262,7 @@ const SCHEMA = {
 };
 
 const userTurn = (pages: PageText[]): string => [
-  "Here is the text, page by page. Prepare its word glosses, its context cards and its characters.",
+  "Here is the text, page by page. Prepare its word glosses, its context cards, its characters and, if it tells a story, the story's shape.",
   "",
   ...pages.map(({ page, text }) => `<page number="${page}">\n${text}\n</page>`),
 ].join("\n");
@@ -241,6 +271,8 @@ interface Written {
   glosses?: { page?: unknown; phrase?: unknown; within?: unknown; note?: unknown }[];
   cards?: { title?: unknown; body?: unknown; page?: unknown; phrase?: unknown }[];
   characters?: { name?: unknown; names?: unknown; who?: unknown }[];
+  parts?: { title?: unknown; note?: unknown; page?: unknown; phrase?: unknown }[];
+  turns?: { title?: unknown; note?: unknown; page?: unknown; phrase?: unknown }[];
 }
 
 // What Claude answered, as the JSON the format asks for. Streamed, since
@@ -305,8 +337,9 @@ const slug = (title: string): string => title.normalize("NFKD").toLowerCase().re
 // background is explained once. Cards are kept in reading order. Nor is
 // a character none of whose
 // names the text prints as a word of its own; a name is one character's,
-// the first to claim it.
-export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: Card[]; characters: Character[] } {
+// the first to claim it. A part or a turn is kept where its page prints
+// the words it begins on, in reading order, one to a place.
+export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; cards: Card[]; characters: Character[]; structure: Structure } {
   const printed = new Map(pages.map(({ page, text }) => [page, plain(text)]));
   const prints = (page: unknown, phrase: string): page is number =>
     typeof page === "number" && phrase.length > 0 && Boolean(printed.get(page)?.includes(plain(phrase)));
@@ -342,15 +375,17 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     ids.add(id);
     cards.push({ id, title, body, page: card.page, phrase });
   }
-  const whole = [...printed.values()].join(" \n ");
-  // Printed as a word or words of its own: "Tom", not the start of "Tomorrow".
-  const named = (name: string): boolean => {
+  // The first page that prints a name as a word or words of its own
+  // ("Tom", not the start of "Tomorrow"); 0 where none does.
+  const named = (name: string): number => {
     const wanted = plain(name);
-    if (!/[\p{L}\p{N}]/u.test(wanted)) return false;
-    for (let at = whole.indexOf(wanted); at >= 0; at = whole.indexOf(wanted, at + 1)) {
-      if (!/[\p{L}\p{N}]/u.test(whole[at - 1] ?? " ") && !/[\p{L}\p{N}]/u.test(whole[at + wanted.length] ?? " ")) return true;
+    if (!/[\p{L}\p{N}]/u.test(wanted)) return 0;
+    for (const [page, text] of printed) {
+      for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) {
+        if (!/[\p{L}\p{N}]/u.test(text[at - 1] ?? " ") && !/[\p{L}\p{N}]/u.test(text[at + wanted.length] ?? " ")) return page;
+      }
     }
-    return false;
+    return 0;
   };
   const characters: Character[] = [];
   const claimed = new Set<string>();
@@ -360,31 +395,49 @@ export function kept(written: Written, pages: PageText[]): { glosses: Gloss[]; c
     const who = line(character?.who, WHO_MAX);
     if (!name || !who) continue;
     const names: string[] = [];
+    let page = 0;
     for (const given of [name, ...(Array.isArray(character?.names) ? character.names : [])]) {
       const form = line(given, PHRASE_MAX);
-      if (names.length >= NAMES_MAX || !form || claimed.has(plain(form)) || !named(form)) continue;
+      const first = names.length >= NAMES_MAX || !form || claimed.has(plain(form)) ? 0 : named(form);
+      if (!first) continue;
       claimed.add(plain(form));
       names.push(form);
+      page = page ? Math.min(page, first) : first;
     }
     if (!names.length) continue;
     let id = slug(name);
     for (let n = 2; ids.has(id); n += 1) id = `${slug(name)}-${n}`;
     ids.add(id);
-    characters.push({ id, name, names, who });
+    characters.push({ id, name, names, who, page });
   }
-  return { glosses, cards, characters };
+  const places = (given: unknown, max: number): Part[] => {
+    const found: (Part & { at: number })[] = [];
+    for (const place of Array.isArray(given) ? given : []) {
+      const title = line(place?.title, 80);
+      const phrase = line(place?.phrase, 240);
+      if (!title || !prints(place?.page, phrase)) continue;
+      const at = printed.get(place.page)!.indexOf(plain(phrase));
+      if (found.some((other) => other.page === place.page && other.at === at)) continue;
+      found.push({ title, note: line(place?.note, NOTE_MAX), page: place.page, phrase, at });
+    }
+    return found.sort((a, b) => a.page - b.page || a.at - b.at).slice(0, max).map(({ at, ...place }) => place);
+  };
+  const parts = places(written.parts, PARTS_MAX);
+  // One part is no division, and moments with no parts have no map to stand on.
+  const structure: Structure = parts.length > 1 ? { parts, turns: places(written.turns, TURNS_MAX) } : { parts: [], turns: [] };
+  return { glosses, cards, characters, structure };
 }
 
-export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses: number; cards: number; characters: number }> {
+export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses: number; cards: number; characters: number; parts: number }> {
   const sha256 = String(payload.sha256 ?? "");
-  if (await env.FILES.head(aidsKey(sha256))) return { glosses: 0, cards: 0, characters: 0 };
+  if (await env.FILES.head(aidsKey(sha256))) return { glosses: 0, cards: 0, characters: 0, parts: 0 };
   if (!configured(env)) throw new JobError("Reading aids are not set up");
   const source = await env.FILES.get(sourceKey(sha256));
   const pages = pagesGiven(source ? (await source.json<{ pages?: unknown }>().catch(() => null))?.pages : null);
   if (!pages) throw new JobError("The paper's text was not kept to be read");
-  const { glosses, cards, characters } = kept(await ask(env, pages), pages);
-  const aids: Aids = { version: VERSION, model: MODEL, glosses, cards, characters };
+  const { glosses, cards, characters, structure } = kept(await ask(env, pages), pages);
+  const aids: Aids = { version: VERSION, model: MODEL, glosses, cards, characters, structure };
   await env.FILES.put(aidsKey(sha256), JSON.stringify(aids), { httpMetadata: { contentType: "application/json" } });
   await env.FILES.delete(sourceKey(sha256));
-  return { glosses: glosses.length, cards: cards.length, characters: characters.length };
+  return { glosses: glosses.length, cards: cards.length, characters: characters.length, parts: structure.parts.length };
 }
