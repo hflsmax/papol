@@ -265,7 +265,13 @@ function viewerFixture(server) {
   // The paper's reading aids, kept and ready (PAPOL_FIXTURE_AIDS names
   // the JSON as the Worker keeps it): word glosses, context cards and
   // who each character is (aid-shots.mjs).
-  if (process.env.PAPOL_FIXTURE_AIDS) {
+  // PAPOL_FIXTURE_AIDS=none: none kept yet, and the reader may have them prepared.
+  if (process.env.PAPOL_FIXTURE_AIDS === 'none') {
+    server.middlewares.use(`/api/papers/${PAPER.slice(0, 32)}/aids`, (req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ status: 'none', can_prepare: true }));
+    });
+  } else if (process.env.PAPOL_FIXTURE_AIDS) {
     const aids = readFileSync(process.env.PAPOL_FIXTURE_AIDS);
     server.middlewares.use('/reading-aids.json', (req, res) => { res.setHeader('Content-Type', 'application/json'); res.end(aids); });
     server.middlewares.use(`/api/papers/${PAPER.slice(0, 32)}/aids`, (req, res) => {

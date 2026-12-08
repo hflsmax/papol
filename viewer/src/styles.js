@@ -994,6 +994,144 @@ ${fileDropStyles}
   .aid-card-body { padding-left: 12px; }
 }
 
+/* ---------- The story map ---------- */
+
+/* A story's shape (storyMap.js), on the bar and down the pages. Each part
+   of the story has one of six colours, which its segment on the bar, its
+   edge down the pages and its tab in the margin all wear. */
+:root {
+  --story-1: #2f6db3;
+  --story-2: #b25a1c;
+  --story-3: #2e7d4f;
+  --story-4: #7a4fb0;
+  --story-5: #1b7f8c;
+  --story-6: #b23a62;
+}
+[data-colour='1'] { --story: var(--story-1); }
+[data-colour='2'] { --story: var(--story-2); }
+[data-colour='3'] { --story: var(--story-3); }
+[data-colour='4'] { --story: var(--story-4); }
+[data-colour='5'] { --story: var(--story-5); }
+[data-colour='6'] { --story: var(--story-6); }
+
+.viewer-bar .navigator-choices .navigator-aids .navigator-kind:disabled { color: var(--ink-faint); cursor: default; opacity: 0.7; }
+
+/* On the bar: a part is a segment filled with its colour, named as a
+   section is. With the story map on the parts are the bar's segments,
+   in place of the paper's own sections. */
+.viewer-bar .navigator-seg.story,
+.viewer-bar .navigator-seg.story.alt {
+  /* No rule between two parts: their colours meet, and that is the edge. */
+  border-left: 0;
+  background: color-mix(in srgb, var(--story) 38%, var(--paper));
+  color: var(--ink);
+}
+.viewer-bar .navigator-seg.story:hover:not(:disabled) {
+  border-left: 0;
+  background: color-mix(in srgb, var(--story) 55%, var(--paper));
+  color: var(--ink);
+}
+
+/* On a page: a part's colour down the left edge of the lines it runs,
+   and nothing over the text itself. The edge is wider to the pointer
+   than to the eye, and rested on or pressed it says which part this is. */
+.aid-layer .story-band,
+.aid-layer .story-band:hover:not(:disabled) {
+  position: absolute;
+  left: 0;
+  width: 14px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-left: 5px solid var(--story);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: default;
+  pointer-events: auto;
+}
+.aid-layer .story-band:hover:not(:disabled) { border-left-width: 7px; }
+.story-band:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.story-band .story-pin-note { left: 14px; margin-top: -12px; }
+.story-band:hover .story-pin-note, .story-band:focus .story-pin-note { display: block; }
+.story-band .story-pin-kind { color: var(--story); }
+
+/* What the map points out in the right margin: a pointer aimed at a
+   turning point's line, centred on it, which says what it is when
+   rested on or pressed. */
+.aid-layer .story-pin,
+.aid-layer .story-pin:hover:not(:disabled) {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  transform: translateY(-50%);
+  color: #fff;
+  font: 700 12px/1 var(--font-ui);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.aid-layer .story-pin.is-turn, .aid-layer .story-pin.is-turn:hover:not(:disabled) {
+  right: 10px;
+  border-radius: 0 5px 5px 0;
+  background: var(--aid-ink);
+  color: var(--aid-sheet);
+}
+/* The pointer's point, toward the line. */
+.story-pin.is-turn::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 0;
+  border: 11px solid transparent;
+  border-right: 9px solid var(--aid-ink);
+  border-left: 0;
+}
+.story-pin svg { width: 13px; height: 13px; }
+.story-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.story-pin-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 8;
+  display: none;
+  width: max-content;
+  max-width: min(300px, 60vw);
+  padding: 8px 11px 9px;
+  border: 1px solid var(--aid-rule);
+  border-radius: 6px;
+  background: var(--aid-sheet);
+  box-shadow: var(--shadow-md);
+  color: var(--aid-ink-soft);
+  font: 400 0.84rem/1.45 var(--font-ui);
+  text-align: left;
+  white-space: normal;
+  cursor: auto;
+}
+.story-pin.is-turn .story-pin-note { right: 0; }
+.story-pin:hover .story-pin-note, .story-pin:focus .story-pin-note { display: block; }
+.story-pin-note strong { display: block; margin-bottom: 2px; color: var(--aid-ink); font-weight: 600; }
+.story-pin-kind {
+  display: block;
+  color: var(--aid-ink-soft);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media ${PHONE} {
+  .aid-layer .story-pin, .aid-layer .story-pin:hover:not(:disabled) { width: 18px; height: 18px; font-size: 10px; }
+  .aid-layer .story-pin.is-turn, .aid-layer .story-pin.is-turn:hover:not(:disabled) { right: 4px; }
+  .story-pin.is-turn::before { border-width: 9px; border-right-width: 7px; }
+}
+
 /* ---------- The phone's strip ---------- */
 
 /* The sections by name, in a row, where the bar would be (see SectionStrip).

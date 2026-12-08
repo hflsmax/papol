@@ -18,7 +18,8 @@ const { PAPER, viewerServer } = await import('./fixtures/projectViewer.mjs');
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 900)))";
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
-const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span') && document.querySelector('.aid-layer')";
+const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span')"
+  + (process.env.PAPOL_FIXTURE_AIDS === 'none' ? '' : " && document.querySelector('.aid-layer')");
 // Where the page prints some words, the nth time: the middle of them.
 const where = (words, nth = 0) => `
   const walker = document.createTreeWalker(document.querySelector('.pdf-page[data-page="1"] .textLayer'), NodeFilter.SHOW_TEXT);
@@ -57,6 +58,16 @@ const drawPointer = (at) => `
   document.body.append(drawn, label);
   return asked;`;
 
+// The middle of the first thing a selector finds, once it is on screen.
+const middleOf = (selector) => `
+  const found = document.querySelector(${JSON.stringify(selector)});
+  if (!found) return null;
+  found.scrollIntoView({ block: 'center' });
+  return new Promise((done) => setTimeout(() => {
+    const box = found.getBoundingClientRect();
+    done({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+  }, 900));`;
+
 const SHOTS = {
   // Glosses dotted, contexts tinted, and no name marked.
   page: {},
@@ -89,6 +100,24 @@ const SHOTS = {
   'gear-characters': { kinds: 'characters', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'gear-no-characters': { kinds: 'glosses,cards', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   gear: { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  // The story map (storyMap.js), on: the story's parts along the bar in
+  // their colours, with a mark at each turning point and coming-in; each
+  // page wearing its part's colour, a part's number in the left margin
+  // where it begins and a pointer in the right at each turning point.
+  story: {},
+  'story-dark': { dark: true },
+  // Off: the bar and the page as they are without it.
+  'story-off': { story: 'off' },
+  // A pointer and a number rested on: what each is.
+  'story-turn': { point: '.pdf-page[data-page="1"] .story-pin.is-turn', settled: '.story-pin.is-turn' },
+  'story-part': { point: '.pdf-page[data-page="1"] .story-band', settled: '.story-band' },
+  // A part on the bar under the pointer: its name.
+  'story-bar': { point: '.navigator-seg.story[data-colour="4"]', settled: '.navigator-seg.story' },
+  'story-gear': { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  'story-phone': { size: phone },
+  // Last: where the reader was is kept, and the next opening would begin there.
+  // Further on, where one part ends and the next begins in the middle of a page.
+  'story-change': { before: "document.querySelector('.pdf-page[data-page=\"4\"]').scrollIntoView({ block: 'center' }); return new Promise((done) => setTimeout(done, 1500));" },
 };
 
 const [outDir, ...asked] = process.argv.slice(2);
@@ -114,12 +143,16 @@ try {
       localStorage.setItem('papol_learn_dark_pages', 'seen');
       localStorage.removeItem('papol_reading_aids');
       localStorage.removeItem('papol_reading_aid_kinds');
+      ${shot.story === 'off' ? "localStorage.setItem('papol_story_map', 'off');" : "localStorage.removeItem('papol_story_map');"}
       ${shot.kinds ? `localStorage.setItem('papol_reading_aid_kinds', '${shot.kinds}');` : ''}
       ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);
     await browser.navigate(origin + path);
     await browser.waitFor(ready, { timeout: 60_000, what: `${name} to be ready` });
     await browser.evaluate(`return ${settled};`);
+    // A tip of the bar's would stand over the right margin, where the story's pointers are.
+    if (name.startsWith('story')) await browser.evaluate("document.querySelectorAll('.learn-papol .learn-papol-close').forEach((close) => close.click()); return true;");
+    if (shot.before) await browser.evaluate(shot.before);
     if (shot.then) await browser.evaluate(shot.then);
     for (const [kind, type] of [['hover', ['mouseMoved']], ['press', ['mouseMoved', 'mousePressed', 'mouseReleased']]]) {
       if (!shot[kind]) continue;
@@ -128,6 +161,12 @@ try {
       for (const each of type) {
         await browser.send('Input.dispatchMouseEvent', { type: each, x: at.x, y: at.y, button: each === 'mouseMoved' ? 'none' : 'left', clickCount: each === 'mouseMoved' ? 0 : 1 });
       }
+    }
+    if (shot.point) {
+      await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to draw the story` });
+      const at = await browser.evaluate(middleOf(shot.point));
+      if (!at) throw new Error(`${name}: nothing matches ${shot.point}`);
+      await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y, button: 'none', clickCount: 0 });
     }
     if (shot.away) {
       await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to open` });
@@ -144,6 +183,7 @@ try {
     if (shot.settled && !(process.env.AID_SHOTS_BEFORE === '1' && shot.settled === '.aid-note')) {
       await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to settle` });
     }
+    if (shot.after) await browser.evaluate(shot.after);
     await browser.evaluate(`return ${settled};`);
     let clip;
     if (shot.pointer) {

@@ -61,6 +61,7 @@ import { fitsFloat, floatScroll, floatZoom, sectionScroll, sectionZoom } from '.
 import { KEPT_FLOAT, telescopeFrame } from './telescope.js';
 import { definableTerm, definitionsIn, termKey, termSpot } from './definedTerms.js';
 import { AidedPage } from './ReadingAids.jsx';
+import { hasStory, storyPlaces } from './storyMap.js';
 import { openCard, openNote, paperText } from './readingAids.js';
 import DefinitionPicture from './DefinitionPicture.jsx';
 import TermBoxer from './TermBoxer.jsx';
@@ -1080,7 +1081,18 @@ export default function App() {
     }
   };
   // What a page is given of them, once they are ready.
-  const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc ? { data: aids.data } : null), [aids, doc]);
+  // The story map (storyMap.js): where the aids say the story's shape, its
+  // parts and turning points as places on these pages, for the bar and
+  // the pages to draw.
+  const [story, setStory] = useState(null);
+  useEffect(() => {
+    setStory(null);
+    if (aids?.status !== 'ready' || !doc || !hasStory(aids.data)) return undefined;
+    let gone = false;
+    storyPlaces(doc, aids.data).then((places) => { if (!gone && places.parts.length > 1) setStory(places); }).catch(() => {});
+    return () => { gone = true; };
+  }, [aids, doc]);
+  const pageAidsProp = useMemo(() => (aids?.status === 'ready' && doc ? { data: aids.data, story } : null), [aids, doc, story]);
   // The term being defined: the words, while the reader chooses which of
   // the paper's definitions is theirs.
   const [defining, setDefining] = useState(null);
@@ -4948,6 +4960,7 @@ export default function App() {
           terms={source?.terms ? terms : null}
           aids={source?.aids ? (aidsPreparing ? { status: 'pending' } : aids) : null}
           onPrepareAids={prepareAids}
+          story={story}
           onRemoveTerm={removeTerm}
           onTerm={(term) => followLink(termSpot(term))}
           // The gear's own tip stands where the paper's cards and the

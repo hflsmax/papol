@@ -3,6 +3,7 @@ import {
   aidKinds, anyAidKind, subscribeAidKinds, openNote, openCard,
   pageAids, markHolds,
 } from './readingAids.js';
+import { PART_COLOURS, storyShown, subscribeStory } from './storyMap.js';
 
 /**
  * The reading aids on one page (readingAids.js): the marks under its
@@ -40,6 +41,14 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
   const kinds = useSyncExternalStore(subscribeAidKinds, aidKinds, () => NO_KINDS);
   const note = useSyncExternalStore(openNote.subscribe, openNote.get, () => null);
   const card = useSyncExternalStore(openCard.subscribe, openCard.get, () => null);
+  // The story map (storyMap.js), where the reader has it on and the aids
+  // say a shape: what of it is on this page.
+  const storyOn = useSyncExternalStore(subscribeStory, storyShown, () => false);
+  const story = storyOn ? aids.story ?? null : null;
+  const storyHere = useMemo(() => (!story ? null : {
+    bands: story.bands[pageNumber - 1] || [],
+    turns: story.turns.filter((turn) => turn.page === pageNumber),
+  }), [story, pageNumber]);
   const [found, setFound] = useState(NOTHING);
   const foundFor = useRef(null);
   const wanted = anyAidKind(kinds) && (near || card?.page === pageNumber);
@@ -199,7 +208,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
     };
   }, [Boolean(shown), pageNumber, holderRef]);
 
-  if (!marks.length) return null;
+  if (!marks.length && !(storyHere?.bands.length || storyHere?.turns.length)) return null;
 
   const noteId = `aid-note-${pageNumber}`;
   // Beside the line the pointer is on, and under the phrase's last line:
@@ -218,6 +227,16 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
 
   return (
     <div className="aid-layer">
+      {/* The story map on this page: each part's colour down the left
+          edge, which says the part's name and line when rested on or
+          pressed; in the right margin a pointer at each moment the
+          story turns on, which says what it is the same way. */}
+      {storyHere?.bands.map((band) => (
+        <StoryRail key={`band-${band.part}`} band={band} part={story.parts[band.part]} />
+      ))}
+      {storyHere?.turns.map((turn, index) => (
+        <StoryPin key={`turn-${index}`} place={turn} />
+      ))}
       {marks.map((mark) => {
         const open = mark.kind === 'context' && sameCard(card, pageNumber, mark);
         return (
@@ -277,6 +296,72 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * A part of the story on one page: its colour down the page's left
+ * edge, for as far as the part runs there. Resting on the edge shows
+ * the part's name and the line the aids say of it, beside the pointer;
+ * so does a press, or the keyboard's focus (then at the top of it).
+ */
+function StoryRail({ band, part }) {
+  const [at, setAt] = useState(null);
+  const along = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    setAt(Math.max(0, event.clientY - box.top));
+  };
+  const label = `Part of the story: ${part.title}`;
+  return (
+    <button
+      type="button"
+      className="story-band"
+      data-colour={(band.part % PART_COLOURS) + 1}
+      style={{ top: `${band.from * 100}%`, height: `${(band.to - band.from) * 100}%` }}
+      aria-label={part.note ? `${label}. ${part.note}` : label}
+      onPointerMove={along}
+      onPointerLeave={() => setAt(null)}
+      onClick={(event) => { event.stopPropagation(); along(event); event.currentTarget.focus(); }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
+    >
+      <span className="story-pin-note" style={{ top: at ?? 0 }} aria-hidden="true">
+        <span className="story-pin-kind">Part of the story</span>
+        <strong>{part.title}</strong>
+        {part.note}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A moment the story turns on, pointed out in a page's right margin by
+ * a pointer aimed at its line. Resting on it, or pressing it, shows its
+ * name and the line the aids say of it.
+ */
+function StoryPin({ place }) {
+  const label = `Turning point: ${place.title}`;
+  return (
+    <button
+      type="button"
+      className="story-pin is-turn"
+      style={{ top: `${(place.y + place.h / 2) * 100}%` }}
+      aria-label={place.note ? `${label}. ${place.note}` : label}
+      onClick={(event) => { event.stopPropagation(); event.currentTarget.focus(); }}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur(); }}
+    >
+      <svg viewBox="0 0 9 9" aria-hidden="true">
+        <path fill="currentColor" d="M4.5 0.4 5.6 3.4 8.6 4.5 5.6 5.6 4.5 8.6 3.4 5.6 0.4 4.5 3.4 3.4Z" />
+      </svg>
+      <span className="story-pin-note" aria-hidden="true">
+        <span className="story-pin-kind">Turning point</span>
+        <strong>{place.title}</strong>
+        {place.note}
+      </span>
+    </button>
   );
 }
 
