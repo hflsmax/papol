@@ -44,18 +44,21 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   const what = subject.kind === 'card' ? 'Card' : 'Paper';
   const where = subject.kind === 'card' ? <>On the card “<PaperTitle title={subject.label} />”</>
     : subject.kind === 'annotation' && subject.page ? `On page ${subject.page}` : 'On the paper';
+  // Opened, the dig says its own words and what it is on just below, so
+  // the row does not say them a second time: it names whose dig it is.
+  const whose = dig.is_mine ? 'Your dig' : dig.owner ? `${dig.owner.display_name}’s dig` : 'A dig';
   return (
     <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
             <span className="room-kind">Dig</span>
-            <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>
+            <span className="desk-title room-title room-thread-about">{open ? whose : dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>
             {row.is_new && <NewsDot />}
           </a>
           <span className="desk-meta room-meta">
-            {dig.post_count > 0 && `${dig.post_count} ${dig.post_count === 1 ? 'post' : 'posts'} · `}
-            {under ? where : <>{what}: <PaperTitle title={about} />{place}</>}
+            {dig.post_count > 0 && `${dig.post_count} ${dig.post_count === 1 ? 'post' : 'posts'}${open ? '' : ' · '}`}
+            {!open && (under ? where : <>{what}: <PaperTitle title={about} />{place}</>)}
           </span>
         </div>
         <span className="room-faces">
