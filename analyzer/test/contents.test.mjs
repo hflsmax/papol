@@ -179,6 +179,95 @@ test("a contents on the title page lists the headings; the headings are where th
   assert.deepEqual(headings.map((h) => [h.number, h.page]), [["1", 2], ["2", 2], ["3", 3]]);
 });
 
+// A paper as dvips set it before Type 1 Computer Modern: the text in
+// Helvetica, and every other face a Type 3 font, its glyphs drawn as
+// pictures (here, boxes) and named nowhere. Each line is a string, in the
+// text's face, or [text, face]: "H" the headings' Type 3 font, "C" the
+// code's. A "\f" or "\r" in a Type 3 line is the glyph TeX keeps "fi" or
+// "fl" at ("\x0b", "ff"), which the font maps to no letter. { at, text, face } is set on
+// the line before, further right.
+function type3Pdf(lines) {
+  const hex = (text) => `<${Array.from(text, (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("")}>`;
+  const faces = { H: "T1", C: "T2" };
+  let y = 770;
+  const ops = [];
+  for (const line of lines) {
+    if (line && typeof line === "object" && !Array.isArray(line)) {
+      ops.push(`BT /${faces[line.face] ?? "F1"} 10 Tf ${line.at} ${y + 12} Td ${hex(line.text)} Tj ET`);
+      continue;
+    }
+    const [text, face] = typeof line === "string" ? [line] : line;
+    if (face === "H") y -= 8;
+    ops.push(`BT /${faces[face] ?? "F1"} 10 Tf 60 ${y} Td ${hex(text)} Tj ET`);
+    y -= 12;
+  }
+  const content = ops.join("\n");
+  const glyph = "<< /Length 30 >>\nstream\n500 0 d0 50 0 400 600 re f     \nendstream";
+  // Codes 32 to 126 by their own names, so the text layer reads them; 11,
+  // 12 and 13 by names that say nothing.
+  const names = ["space", "exclam", "quotedbl", "numbersign", "dollar", "percent", "ampersand", "quotesingle", "parenleft", "parenright", "asterisk", "plus", "comma", "hyphen", "period", "slash",
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "colon", "semicolon", "less", "equal", "greater", "question", "at",
+    ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "bracketleft", "backslash", "bracketright", "asciicircum", "underscore", "grave", ..."abcdefghijklmnopqrstuvwxyz", "braceleft", "bar", "braceright", "asciitilde"];
+  const type3 = `<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 11 /LastChar 126 /Widths [${Array.from({ length: 116 }, () => 500).join(" ")}]`
+    + ` /Encoding << /Type /Encoding /Differences [11 /g11 /g12 /g13 32 ${names.map((n) => `/${n}`).join(" ")}] >>`
+    + ` /CharProcs << /g11 6 0 R /g12 6 0 R /g13 6 0 R ${names.map((n) => `/${n} 6 0 R`).join(" ")} >> >>`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [7 0 R] /Count 1 >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    type3,
+    type3,
+    glyph,
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 8 0 R /Resources << /Font << /F1 3 0 R /T1 4 0 R /T2 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => { const at = pdf.length; pdf += `${i + 1} 0 obj\n${body}\nendobj\n`; return at; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(pdf);
+}
+async function type3ContentsOf(lines) {
+  const doc = await getDocumentProxy(type3Pdf(lines), { fontExtraProperties: true });
+  try {
+    return await readContents(doc, OPS);
+  } finally {
+    await doc.destroy?.();
+  }
+}
+const code = (count) => Array.from({ length: count }, () => ["if (x) throw new E(); else return y;", "C"]);
+
+test("headings in a Type 3 font of their own are set apart from the paper's other Type 3 fonts (layout.type3)", async () => {
+  const headings = await type3ContentsOf([
+    ["Abstract", "H"], ...text(6), ["1 Introduction", "H"], ...text(8), ...code(2), ["2 Language overview", "H"], ...text(8), ...code(2),
+    ["2.1 Labels", "H"], ...text(8), ["3 Related work", "H"], ...text(8), ["A Grammar extensions", "H"], ...text(6), ["References", "H"], ...text(2),
+  ]);
+  assert.deepEqual(named(headings), [
+    ["", "Abstract", 0, 1],
+    ["1", "Introduction", 0, 1],
+    ["2", "Language overview", 0, 1],
+    ["2.1", "Labels", 1, 1],
+    ["3", "Related work", 0, 1],
+    ["A", "Grammar extensions", 0, 1],
+    ["", "References", 0, 1],
+  ]);
+});
+
+test("a Type 3 font's ligatures are read into the words they are set in (layout.type3-ligature)", async () => {
+  const headings = await type3ContentsOf([
+    ["1 Implicit \rows", "H"], ...text(12), ...code(3), ["2 Authority and declassi\fcation", "H"], ...text(12), ["3 Proof sta\x0b", "H"], ...text(12),
+  ]);
+  assert.deepEqual(headings.map((h) => h.title), ["Implicit flows", "Authority and declassification", "Proof staff"]);
+});
+
+test("a numbered heading's title goes on along its row in another face (section.title-row)", async () => {
+  const headings = await type3ContentsOf([
+    ["1 Introduction", "H"], ...text(12), ...code(3), ["2 Example:", "H"], { at: 115, text: "passwordFile", face: "C" }, ...text(12), ["3 Related work", "H"], ...text(12),
+  ]);
+  assert.deepEqual(headings.map((h) => h.title), ["Introduction", "Example: passwordFile", "Related work"]);
+});
+
 test("reading stops between pages once cancelled, and gives way before each", async () => {
   let pauses = 0;
   const pages = [[["1 Introduction", 12, true], ...text(10)], [["2 Method", 12, true], ...text(10)]];

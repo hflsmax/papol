@@ -41,9 +41,28 @@ export function sectionStops(sections, pages) {
     .filter((section) => (section.level ?? 0) === top)
     .map((section) => ({ ...section, at: positionOf(section.page, section.y) }))
     .filter((section) => section.at >= 0 && section.at <= pages)
-    // The outline keeps the author's order; a list keeps the paper's.
-    .sort((a, b) => a.at - b.at);
+    // The outline keeps the author's order; a list keeps the paper's: page
+    // by page. Within a page the order given is kept, since that is the
+    // order the page is read in, which its heights alone do not say.
+    .map((section, index) => ({ section, index }))
+    .sort((a, b) => Math.floor(a.section.at) - Math.floor(b.section.at) || a.index - b.index)
+    .map(({ section }) => section);
   if (!marks.length) return [];
+  // A page set in two columns reads down the left and then down the
+  // right, so the next section can open at the top of the right column,
+  // higher on the page than the one before it. Down the one axis the bar
+  // has, it would stand first: "5 Conclusions" before "4 Related work".
+  // It is kept after, and what is left of the page from the earlier
+  // heading down is halved between the two, the earlier one's column and
+  // then the later one's. `goes` is where its heading really is, for a
+  // press that means to bring the heading into view.
+  for (let index = 1; index < marks.length; index += 1) {
+    const before = marks[index - 1], mark = marks[index];
+    if (mark.at >= before.at) continue;
+    const later = marks.slice(index + 1).find((other) => other.at > before.at);
+    const limit = Math.min(Math.floor(before.at) + 1, pages, later ? later.at : Infinity);
+    marks[index] = { ...mark, goes: mark.goes ?? mark.at, at: before.at + (limit - before.at) / 2 };
+  }
   const out = marks.map((mark, index) => ({
     ...mark,
     span: Math.max(0, (index + 1 < marks.length ? marks[index + 1].at : pages) - mark.at),

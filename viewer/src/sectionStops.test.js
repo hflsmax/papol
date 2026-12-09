@@ -49,6 +49,29 @@ test('the outline\'s order gives way to the paper\'s', () => {
   assert.deepEqual(sectionStops(shuffled, 4).map(stopName), ['Start', '1 Introduction', '2 Method', '3 Results']);
 });
 
+test('on a page set in two columns, a section opening the right column stays after the one before it', () => {
+  // Page 2: "2 Related work" a little way down the left column, and
+  // "3 Conclusions" at the top of the right, higher on the page.
+  const columns = [
+    { id: 'a', level: 0, number: '1', title: 'Introduction', page: 1, y: 1 },
+    { id: 'b', level: 0, number: '2', title: 'Related work', page: 2, y: 0.8 },
+    { id: 'c', level: 0, number: '3', title: 'Conclusions', page: 2, y: 0.9 },
+    { id: 'd', level: 0, title: 'References', page: 3, y: 0.5 },
+  ];
+  const stops = sectionStops(columns, 3);
+  assert.deepEqual(stops.map(stopName), ['1 Introduction', '2 Related work', '3 Conclusions', 'References']);
+  // What is left of page 2 from "Related work" down is halved between them.
+  assert.deepEqual(stops.map((stop) => rounded(stop.at)), [0, 1.2, 1.6, 2.5]);
+  assert.deepEqual(stops.map((stop) => rounded(stop.span)), [1.2, 0.4, 0.9, 0.5]);
+  // And the heading is still found where it is printed.
+  assert.equal(rounded(stops[2].goes), 1.1);
+  assert.equal(stops[1].goes, undefined);
+  // A third heading lower in the right column, but still above the first:
+  // it shares what is left with the one before it.
+  const three = [...columns.slice(0, 3), { id: 'e', level: 0, number: '4', title: 'Thanks', page: 2, y: 0.85 }, columns[3]];
+  assert.deepEqual(sectionStops(three, 3).map((stop) => rounded(stop.at)), [0, 1.2, 1.6, 1.8, 2.5]);
+});
+
 test('the front of the paper is not added twice', () => {
   // A first heading at the very top of page one is the start already.
   const topped = [{ ...outline[0], y: 1 }, outline[1]];

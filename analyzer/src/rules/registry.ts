@@ -131,6 +131,16 @@ export const LAYOUT_FONTS = rule({
   summary: "A run whose own font's glyphs do not spell it is placed by every font's glyphs in the order drawn: pdf.js names one font for text drawn in several.",
   why: "\"(uniqe)\" is reported in its brackets' font while the name is drawn in small capitals: the other font's widths put small-capital mentions a letter left, clipping their last letter, and left the ligature unread.",
 });
+export const LAYOUT_TYPE3 = rule({
+  id: "layout.type3", stage: "layout",
+  summary: "A Type 3 font — glyphs drawn as pictures, with no name of its own — is named apart from every other Type 3 font of the paper, by the number pdf.js loaded it under.",
+  why: "dvips set every Computer Modern face as a Type 3 font until the late 1990s, and pdf.js calls each one \"Type3\": JFlow's headings, its code and its mathematics read as one face, a tenth of the paper, so no heading was in a face of its own and the paper had no sections.",
+});
+export const LAYOUT_TYPE3_LIGATURE = rule({
+  id: "layout.type3-ligature", stage: "layout",
+  summary: "In a Type 3 font, a glyph at one of the codes TeX's text fonts keep their ligatures at (11 to 15: ff, fi, fl, ffi, ffl), which the font maps to no letter, set hard against a small letter, is read as that ligature and joined to the word it is set in.",
+  why: "The text layer leaves a blank for a glyph it cannot name: \"Implicit ows\", \"Authority and declassi cation\". A mathematics font keeps Greek at the same codes, so only a glyph inside a word is taken.",
+});
 export const LAYOUT_BLANKS = rule({
   id: "layout.blanks", stage: "layout",
   summary: "A run's glyphs keep their widths at the size drawn and its blanks take what is left of its width, unless a blank would shrink under half its own width; then the whole is stretched evenly.",
@@ -553,6 +563,11 @@ export const SECTION_TITLE_WRAPS = rule({
   id: "section.title-wraps", stage: "section",
   summary: "For the contents, a numbered heading's title carries on into the line straight below it when that line is in the heading's column, set in its font and size, starts where the title starts or where the heading does, and the heading itself does not end at a stop.",
   why: "A heading too long for its column wraps; its title was read off its first line alone, and the bar showed \"D Go\" for \"D Go Concurrency and Call Graph Enrichment\".",
+});
+export const SECTION_TITLE_ROW = rule({
+  id: "section.title-row", stage: "section",
+  summary: "For the contents, a numbered heading's title carries on into the one line level with it that begins within a word space of its end, in a size within a point of its own, the two no wider than the measure together.",
+  why: "A title that names code sets the name in the code's face and size, and the layout reads the two sizes as two lines: \"2.9 Example:\" for \"2.9 Example: passwordFile\".",
 });
 // What opens a line set like a heading and is not one, in any case.
 const anyCase = (word: string) => word.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`);

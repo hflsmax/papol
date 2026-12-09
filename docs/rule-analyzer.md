@@ -39,6 +39,11 @@ kind, puts a kind away at a press, and says what is under the pointer.
 - `page.ts` — the PDF's text as positioned runs, through pdf.js (in the
   browser, the page's own; `pdf.ts` opens a file with unpdf for the scripts):
   each run's box, font size, and whether its font's name says bold or italic.
+  A Type 3 font has no name (dvips set every Computer Modern face as one
+  until the late 1990s, and pdf.js calls them all "Type3"), so each is
+  named apart, "Type3/8", and a paper's headings are in a face of their
+  own again (`layout.type3`); the ligatures such a font maps to no letter
+  are read by the codes TeX keeps them at (`layout.type3-ligature`).
 - `layout.ts` — runs into lines (clustered by baseline, then cut at gutters;
   superscripts and subscripts joined to their line; list labels set in a
   margin column joined to their text), page furniture set aside, and reading
