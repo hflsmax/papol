@@ -6420,7 +6420,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.room-digs .room-row-open { padding: var(--space-3); }
+.room-digs .room-row-open { padding: 6px var(--space-3); }
 .room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
