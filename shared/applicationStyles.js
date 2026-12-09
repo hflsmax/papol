@@ -5579,7 +5579,20 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-head > .project-tabs-row { flex-basis: 100%; }
 .project-tabs-row { flex-wrap: nowrap; }
 .project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: 999px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
-.project-mark-all .news-dot { margin: 0; }
+/* Mark all as seen's dot, at the middle of its words' capitals: a line
+   of its own beside the words, the dot drawn in it (.desk-fold, .news-dot). */
+.project-mark-all > .news-dot { width: auto; height: auto; margin: 0; border-radius: 0; background: none; }
+.project-mark-all > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
+@supports (height: 1cap) {
+  .project-mark-all > .news-dot::before { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
+/* A tab's dot is set as its words are: a line of the tab's own letters,
+   trimmed to their capitals, with the dot drawn at the middle of them, so
+   it is placed from the same baseline the words are drawn on. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .project-tab > .news-dot { display: block; width: auto; height: auto; border-radius: 0; background: none; text-box: trim-both cap alphabetic; }
+  .project-tab > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
   .project-tabs-row > .project-mark-all { padding: 6px; margin-right: calc(-1 * 6px); }
@@ -5590,6 +5603,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
   .project-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .project-tabs .project-tab { flex: none; gap: 4px; padding: 5px 7px; }
   .project-mark-all-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* With its words out of sight the dot stands level with the tabs' dots. */
+  .project-tabs-row > .project-mark-all > .news-dot::before { translate: 0 calc(4px - .5cap); }
 }
 /* A pill's words are centred by their capitals, not by the font's own
    line box, which differs from one system font to the next: where the
