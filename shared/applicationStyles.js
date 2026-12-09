@@ -5579,6 +5579,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-head > .project-tabs-row { flex-basis: 100%; }
 .project-tabs-row { flex-wrap: nowrap; }
 .project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: 999px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
+.project-mark-all .news-dot { margin: 0; }
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
   .project-tabs-row > .project-mark-all { padding: 6px; margin-right: calc(-1 * 6px); }

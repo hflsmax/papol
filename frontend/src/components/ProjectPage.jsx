@@ -326,7 +326,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
         <button type="button" className="project-quiet project-mark-all" disabled={markingAll} aria-busy={markingAll}
           title="Clear every news dot in this project" aria-label={markingAll ? 'Marking all as seen' : 'Mark all as seen'}
           onClick={markAll}>
-          <ActionGlyph name="seen" />
+          {/* The same dot the news wears: pressed, every one of them goes,
+              and this button with them. */}
+          <NewsDot />
           <span className="project-mark-all-label">{markingAll ? 'Marking as seen…' : 'Mark all as seen'}</span>
         </button>
       ) : null}
