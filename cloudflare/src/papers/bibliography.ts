@@ -112,21 +112,22 @@ function eventAcronym(event: any): string | null {
 // else, calls that its publication. But it is in "Proceedings. 1998
 // IEEE Symposium on Security and Privacy", and that says when. A name
 // may give the year in full or as "LICS' 05"; two digits are of the
-// latest century that is not after the record was filed. A name that
-// gives two different years says nothing.
+// latest century that fits the record's filing, which may come a few
+// weeks before the conference (POPL '17 was filed in December 2016). A
+// name that gives two different years says nothing.
 export function yearNamed(item: Record<string, any>): number | null {
-  const filed: number = item.created?.["date-parts"]?.[0]?.[0] ?? new Date().getUTCFullYear();
+  const latest: number = (item.created?.["date-parts"]?.[0]?.[0] ?? new Date().getUTCFullYear()) + 1;
   const years = new Set<number>();
   for (const name of [item.event?.name, item["container-title"]?.[0]]) {
     const text = unescapeHtml(String(name ?? ""));
     for (const match of text.matchAll(/(?<![\d.])(?:19|20)\d{2}(?![\d.])/g)) years.add(Number(match[0]));
     for (const match of text.matchAll(/\p{L}\s*['’‘`]\s*(\d{2})(?!\d)/gu)) {
       const year = 2000 + Number(match[1]);
-      years.add(year > filed ? year - 100 : year);
+      years.add(year > latest ? year - 100 : year);
     }
   }
   const [year] = years;
-  return years.size === 1 && year <= filed ? year : null;
+  return years.size === 1 && year <= latest ? year : null;
 }
 
 // A CrossRef item as the viewer's popup wants it. Thinner than

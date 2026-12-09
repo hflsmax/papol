@@ -125,7 +125,8 @@ describe("resolving a reference", () => {
     // Two digits after a name, of the century the filing allows.
     expect(yearNamed({ created: { "date-parts": [[2006, 10, 11]] }, event: { name: "20th Annual IEEE Symposium on Logic in Computer Science (LICS' 05)" } })).toBe(2005);
     expect(yearNamed({ created: { "date-parts": [[2002]] }, "container-title": ["Proceedings of POPL ’87"] })).toBe(1987);
-    // No year, two years, a year after the filing, a catalogue or version number: nothing.
+    expect(yearNamed({ created: { "date-parts": [[2016, 12, 22]] }, event: { name: "POPL '17: The 44th Annual ACM SIGPLAN Symposium on Principles of Programming Languages" } })).toBe(2017);
+    // No year, two years, a year well after the filing, a catalogue or version number: nothing.
     expect(yearNamed({ ...undated, "container-title": ["IEEE Symposium on Security and Privacy (Cat. No.98CB36186)"] })).toBeNull();
     expect(yearNamed({ ...undated, event: { name: "Selected papers, 1996" }, "container-title": ["Proceedings 1998"] })).toBeNull();
     expect(yearNamed({ ...undated, event: { name: "Visions of 2020" } })).toBeNull();
