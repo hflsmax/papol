@@ -9,7 +9,7 @@
 // polite pool, and an OpenAlex key raises its daily allowance.
 
 import limits from "../../../config/app_limits.json";
-import { answered, meter } from "../usage";
+import { answered, askingFor, meter } from "../usage";
 
 const TIMEOUT_MS = limits.timeouts_ms.bibliography_http;
 
@@ -43,9 +43,11 @@ function userAgent(env: Env): string {
   return `Papol/1.0 (Paper Reading App${contact})`;
 }
 
-// One request of an index, counted (usage.ts): a lookup that finds
-// nothing was still answered.
-async function ask(service: string, operation: "lookup" | "search", url: string, init: RequestInit): Promise<Response> {
+// One request of an index, counted (usage.ts) by what it was for, as
+// "citation_search" or "paper_lookup": a lookup that finds nothing was
+// still answered.
+async function ask(service: string, kind: "lookup" | "search", url: string, init: RequestInit): Promise<Response> {
+  const operation = `${askingFor()}_${kind}`;
   let response: Response;
   try {
     response = await fetch(url, init);

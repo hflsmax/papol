@@ -138,6 +138,15 @@ export function meter(service: string, operation: string, what: Metered = {}): v
   });
 }
 
+// What an index is being asked for: a citation a reader opened, or else a
+// paper's own details (when it is added, viewed, or its venue refreshed).
+// Said around the work (`asking`), and read where the request is made, so
+// that a user's citation lookups are counted apart from the rest.
+export type Purpose = "citation" | "paper";
+const purposes = new AsyncLocalStorage<Purpose>();
+export const asking = <T>(purpose: Purpose, work: () => Promise<T>): Promise<T> => purposes.run(purpose, work);
+export const askingFor = (): Purpose => purposes.getStore() ?? "paper";
+
 // Whoever the work turned out to be for: the signed-in user a route found.
 export function noteUser(uuid: string): void {
   const scope = scopes.getStore();
