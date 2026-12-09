@@ -3004,6 +3004,10 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   cursor: grab;
 }
 
+/* A pointer that is already selecting words keeps selecting them across
+   ink: the handles stand aside until it lets go (selectionEnd.js). */
+.selecting-text .ink-layer :is(.ink-grab, .cow-grab) { pointer-events: none; }
+
 .ink-layer g.carrying { cursor: grabbing; opacity: 0.85; }
 .ink-layer g.carrying .ink-grab { cursor: grabbing; }
 
