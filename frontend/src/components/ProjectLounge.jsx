@@ -44,6 +44,22 @@ const foldOn = (fold) => (event) => {
   fold();
 };
 
+// A dig opened under its row. It folds back to its row from the mark in
+// its corner, which says so, and from its own ground.
+function OpenDig({ className = '', onFold, children }) {
+  return (
+    <li className={`room-row-open${className}`}>
+      <div className="project-talk-panel is-folding" onClick={foldOn(onFold)}>
+        {children}
+        {/* Last, so that the dig is still the panel's first thing. */}
+        <button type="button" className="room-fold" aria-label="Fold this dig" title="Fold" onClick={onFold}>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" /></svg>
+        </button>
+      </div>
+    </li>
+  );
+}
+
 function DigRow({ row, onOpenDig, open = false, under = false }) {
   const { dig } = row;
   const { subject } = dig;
@@ -230,7 +246,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                           {row.digs.map((each) => (
                             <React.Fragment key={each.key}>
                               <DigRow row={each} under onOpenDig={openDig} open={each.dig.uuid === dig?.uuid} />
-                              {each.dig.uuid === dig?.uuid && <li className={`room-row-open${row.kind === 'paper' ? ' of-paper' : ''}`}><div className="project-talk-panel is-folding" onClick={foldOn(() => openDig(dig.uuid))}>{renderDig(dig)}</div></li>}
+                              {each.dig.uuid === dig?.uuid && <OpenDig className={row.kind === 'paper' ? ' of-paper' : ''} onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
                             </React.Fragment>
                           ))}
                         </ul>
@@ -244,7 +260,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                         />
                       </li>
                     )}
-                    {openedDig && <li className="room-row-open"><div className="project-talk-panel is-folding" onClick={foldOn(() => openDig(dig.uuid))}>{renderDig(dig)}</div></li>}
+                    {openedDig && <OpenDig onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
                   </React.Fragment>
                 );
               })}
