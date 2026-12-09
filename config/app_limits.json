@@ -28,7 +28,8 @@
     "ocr_pages_per_month": 1000
   },
   "retention_days": {
-    "replay_cache": 90
+    "replay_cache": 90,
+    "finished_jobs": 90
   },
   "text": {
     "email": 254,

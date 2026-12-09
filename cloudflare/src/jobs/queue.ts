@@ -13,6 +13,7 @@
 // job at a time through the partial unique index; a second enqueue under
 // a live key inserts nothing, and its wake-up finds nothing to claim.
 
+import limits from "../../../config/app_limits.json";
 import { newUuid, now, one, statement, type Row } from "../db";
 
 // A job running longer than this was abandoned by its consumer — nothing
@@ -141,6 +142,16 @@ export async function finish(db: D1Database, uuid: string, result: unknown): Pro
 
 export async function fail(db: D1Database, uuid: string, error: string): Promise<void> {
   await statement(db, "UPDATE jobs SET status = 'failed', error = ?, finished_at = ? WHERE uuid = ?", error, now(), uuid).run();
+}
+
+// Let go of the jobs that ended long ago. A job's row is its outcome, and
+// what asks after it looks no further back than a month (the pages read
+// this month, papers/ocr.ts) or a day (a try that failed), so the table
+// holds what is still asked about and not every job there ever was.
+export async function forgetFinished(db: D1Database): Promise<number> {
+  const before = new Date(Date.now() - limits.retention_days.finished_jobs * 24 * 60 * 60 * 1000).toISOString();
+  const { meta } = await statement(db, "DELETE FROM jobs WHERE status IN ('done', 'failed') AND finished_at < ?", before).run();
+  return meta.changes ?? 0;
 }
 
 export function payloadOf(job: Job): Row {
