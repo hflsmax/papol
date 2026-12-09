@@ -91,7 +91,7 @@ type TextItem = { str: string; transform: number[]; width: number; height: numbe
 // `differences` and `defaultEncoding` are the glyph names a simple font
 // draws each code with; pdf.js hands them over only when the document is
 // opened with fontExtraProperties.
-type FontData = { name?: string; loadedName?: string; differences?: (string | undefined)[]; defaultEncoding?: (string | undefined)[]; fontMatrix?: number[] };
+type FontData = { name?: string; loadedName?: string; isType3Font?: boolean; differences?: (string | undefined)[]; defaultEncoding?: (string | undefined)[]; fontMatrix?: number[] };
 
 // What a ligature's glyph name spells: its parts joined by "_", each the
 // name of a letter with any suffix after a period ("q.sc_u.sc", "f_f_i",
@@ -227,7 +227,16 @@ function drawnOn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<s
 // 2048 to the size (fontMatrix 1/2048) gives a digit 1024, which beside
 // the 250 a space pdf.js inserted is put at twice its width (a superscript
 // "1 " before "Consider"). `scale` turns a font's units into thousandths.
-export type Glyph = { unicode?: string; width?: number; originalCharCode?: number; spelled?: string; small?: boolean; color?: string };
+export type Glyph = { unicode?: string; width?: number; originalCharCode?: number; spelled?: string; small?: boolean; color?: string;
+  // A ligature of a nameless Type 3 text font, by TeX's own encoding
+  // (layout.type3-ligature): what it spells, and whether a small letter
+  // stands hard against it before and after. `used` once a run has it.
+  tex?: string; before?: boolean; after?: boolean; used?: boolean };
+// Where TeX's text fonts keep their ligatures. A Type 3 font names no
+// glyph and maps none to a letter, so pdf.js reads these codes as the
+// control characters they are and the text layer leaves a blank for each:
+// "Implicit ows", "declassi cation".
+const TEX_LIGATURES: Record<number, string> = { 11: "ff", 12: "fi", 13: "fl", 14: "ffi", 15: "ffl" };
 const SMALL_CAPITAL_GLYPH = /^[A-Za-z]\.(?:sc|smcp|c2sc)(?:$|[._])|^[A-Z]small$|(?:^|_)[a-z]\.sc(?:$|_)/;
 // A font set wholly in small capitals: Computer Modern's cmcsc, and the
 // fonts that say so in their name.
@@ -243,7 +252,7 @@ function inkOf(args: unknown[] | null): string | undefined {
   return hex === "#000000" ? undefined : hex;
 }
 type Glyphs = { widths: Map<string, Map<string, number>>; glyphs: Map<string, Glyph[]>; all: Glyph[] };
-function glyphsDrawn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>, names: (id: string) => ((code: number) => string | undefined) | undefined = () => undefined, scale: (id: string) => number = () => 1): Glyphs {
+function glyphsDrawn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>, names: (id: string) => ((code: number) => string | undefined) | undefined = () => undefined, scale: (id: string) => number = () => 1, type3: (id: string) => boolean = () => false): Glyphs {
   const widths = new Map<string, Map<string, number>>();
   const glyphs = new Map<string, Glyph[]>();
   const all: Glyph[] = [];
@@ -251,6 +260,7 @@ function glyphsDrawn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Reco
   let drawn: Glyph[] | null = null;
   let named: ((code: number) => string | undefined) | undefined;
   let thousandths = 1;
+  let nameless = false;
   // The colour text is filled with, as pdf.js hands it over ("#rrggbb",
   // whatever colour space the page names it in): part of the graphics
   // state a save keeps and a restore brings back. Black is no colour.
@@ -269,9 +279,32 @@ function glyphsDrawn(ops: { fnArray: number[]; argsArray: unknown[] }, OPS: Reco
       glyphs.set(id, drawn);
       named = names(id);
       thousandths = scale(id);
+      nameless = type3(id);
     } else if (fn === OPS.showText && font && drawn && Array.isArray(args?.[0])) {
-      for (const glyph of args[0] as (Glyph | number)[]) {
+      const shown = args[0] as (Glyph | number)[];
+      // The glyph set hard against this one on a side: the next along, or
+      // the one past a kern (a move of less than a quarter of this glyph's
+      // width; a word space is more).
+      const beside = (k: number, step: 1 | -1, width: number) => {
+        const move = shown[k + step];
+        return typeof move === "number" ? (Math.abs(move) < 0.25 * width ? shown[k + 2 * step] : undefined) : move;
+      };
+      const smallLetter = (g: Glyph | number | undefined) => typeof g === "object" && /^[a-z]$/.test(g?.unicode ?? "");
+      for (let k = 0; k < shown.length; k += 1) {
+        const glyph = shown[k];
         if (typeof glyph !== "object" || !glyph?.unicode || !Number.isFinite(glyph.width)) continue;
+        const tex = nameless && glyph.originalCharCode !== undefined && glyph.unicode === String.fromCharCode(glyph.originalCharCode) ? TEX_LIGATURES[glyph.originalCharCode] : undefined;
+        if (tex) {
+          const before = smallLetter(beside(k, -1, glyph.width! * thousandths)), after = smallLetter(beside(k, 1, glyph.width! * thousandths));
+          // (A mathematics font keeps Greek at these codes: only one set
+          // in a word, against a small letter, is a ligature.)
+          if (before || after) {
+            const kept = { ...glyph, width: glyph.width! * thousandths, tex, before, after, ...(fill ? { color: fill } : {}) };
+            drawn.push(kept);
+            all.push(kept);
+            continue;
+          }
+        }
         const name = named && glyph.originalCharCode !== undefined ? named(glyph.originalCharCode) : undefined;
         const ligature = ligatureSpelling(name);
         const letters = letterSpelling(name);
@@ -329,6 +362,7 @@ export function offsetsAlong(text: string, width: number, glyphs: Glyph[], from:
   const small: boolean[] = [];
   const colors: (string | undefined)[] = [];
   let i = 0, j = from, spelled = "", gap = false;
+  const taken: Glyph[] = [];
   while (i < text.length) {
     const glyph = glyphs[j], unicode = glyph?.unicode ?? "";
     if (unicode && text.startsWith(unicode, i)) {
@@ -337,12 +371,21 @@ export function offsetsAlong(text: string, width: number, glyphs: Glyph[], from:
       for (let k = 0; k < letters.length; k += 1) { widths.push(glyph!.width! / letters.length); small.push(Boolean(glyph!.small)); colors.push(glyph!.color); }
       spelled += letters;
       i += unicode.length; j += 1;
+    } else if (text[i] === " " && glyph?.tex && !glyph.used) {
+      // The blank the text layer left for a Type 3 ligature: its letters,
+      // with a blank on the side no letter stands against it.
+      const letters = `${glyph.before ? "" : " "}${glyph.tex}${glyph.after ? "" : " "}`;
+      for (let k = 0; k < letters.length; k += 1) { widths.push(glyph.width! / letters.length); small.push(false); colors.push(glyph.color); }
+      spelled += letters;
+      taken.push(glyph);
+      i += 1; j += 1;
     } else if (text[i] === " " && /^\s$/.test(unicode)) { widths.push(glyph!.width!); small.push(false); colors.push(glyph!.color); spelled += " "; i += 1; j += 1; }
     else if (text[i] === " ") { widths.push(250); small.push(false); colors.push(undefined); spelled += " "; i += 1; gap = i === text.length; }
     else return undefined;
   }
   const sum = widths.reduce((s, w) => s + w, 0);
   if (!(sum > 0)) return undefined;
+  for (const glyph of taken) glyph.used = true;
   const offsets = [0];
   let at = 0;
   // Where the glyphs at the size drawn (`scale`, the font size across) (layout.blanks)
@@ -401,6 +444,41 @@ export function offsetsOf(text: string, width: number, font: Map<string, number>
   return offsets;
 }
 
+// A run with the Type 3 ligatures set against it (layout.type3-ligature).
+// The text layer leaves a ligature out of the words on either side of it:
+// "declassi" and "cation", "Implicit" and "ows". The one drawn hard after
+// the run's last letter is put on its end, and the one hard before its
+// first letter — and against nothing before that — on its front, each as
+// wide as it was drawn at this size (`scale`, the font size across).
+type Spelled = { offsets?: number[]; text: string; small?: boolean[]; colors?: (string | undefined)[]; glyphs?: Glyph[]; from?: number; next?: number };
+function withLigatures(spelled: Spelled, x: number, width: number, scale: number): Spelled & { x: number; width: number } {
+  let { text, offsets, small, colors } = spelled;
+  const { glyphs, from, next } = spelled;
+  if (!glyphs || from === undefined || next === undefined || !offsets) return { ...spelled, x, width };
+  const wide = (g: Glyph) => (g.width! * scale) / 1000;
+  const steps = (g: Glyph, start: number) => Array.from(g.tex!, (_, k) => start + ((k + 1) * wide(g)) / g.tex!.length);
+  const tail = glyphs[next];
+  if (tail?.tex && tail.before && !tail.used && /[a-z]$/.test(text)) {
+    tail.used = true;
+    offsets = [...offsets, ...steps(tail, width)];
+    small = small && [...small, ...Array.from(tail.tex, () => false)];
+    colors = colors && [...colors, ...Array.from(tail.tex, () => tail.color)];
+    text += tail.tex;
+    width += wide(tail);
+  }
+  const lead = glyphs[from - 1];
+  if (lead?.tex && lead.after && !lead.before && !lead.used && /^[a-z]/.test(text)) {
+    lead.used = true;
+    offsets = [0, ...steps(lead, 0), ...offsets.slice(1).map((o) => o + wide(lead))];
+    small = small && [...Array.from(lead.tex, () => false), ...small];
+    colors = colors && [...Array.from(lead.tex, () => lead.color), ...colors];
+    text = lead.tex + text;
+    x -= wide(lead);
+    width += wide(lead);
+  }
+  return { text, offsets, small, colors, x, width };
+}
+
 // One page of a pdf.js document as runs and drawings. Takes pdf.js's page
 // and its OPS table from whichever build the caller runs, so the viewer can
 // read the page it has already opened (see contents.ts) and the host its own.
@@ -437,13 +515,14 @@ export async function readPage(page: PdfPage, number: number, OPS: Record<string
     return (code: number) => font.differences?.[code] || font.defaultEncoding?.[code] || undefined;
   };
   const thousandths = (id: string) => { const m = fontData(id)?.fontMatrix?.[0]; return m && m > 0 ? m * 1000 : 1; };
-  const { widths, glyphs, all } = glyphsDrawn(operators, OPS, glyphNames, thousandths);
+  const type3 = (id: string) => { const font = fontData(id); return Boolean(font?.isType3Font || font?.name === "Type3"); };
+  const { widths, glyphs, all } = glyphsDrawn(operators, OPS, glyphNames, thousandths, type3);
   const cursors = new Map<string, number>();
   let cursor = 0; // in `all`: just past the last run found there
   const along = (text: string, width: number, drawn: Glyph[], at: number, to: number, scale: number) => {
     for (let from = at; from < Math.min(drawn.length, to); from += 1) {
       const found = offsetsAlong(text, width, drawn, from, scale);
-      if (found) return found;
+      if (found) return { ...found, glyphs: drawn, from };
     }
     return undefined;
   };
@@ -457,7 +536,7 @@ export async function readPage(page: PdfPage, number: number, OPS: Record<string
   // font's widths put a small-capital name a letter off where it is printed
   // (layout.fonts).
   // The run as its glyphs spell it comes back with them.
-  const offsetsFor = (id: string, text: string, width: number, scale: number): { offsets?: number[]; text: string; small?: boolean[]; colors?: (string | undefined)[] } => {
+  const offsetsFor = (id: string, text: string, width: number, scale: number): { offsets?: number[]; text: string; small?: boolean[]; colors?: (string | undefined)[]; glyphs?: Glyph[]; from?: number; next?: number } => {
     const drawn = glyphs.get(id);
     if (drawn?.length) {
       const at = cursors.get(id) ?? 0;
@@ -471,9 +550,16 @@ export async function readPage(page: PdfPage, number: number, OPS: Record<string
   const fonts = new Map<string, string>();
   const fontName = (id: string) => {
     if (!fonts.has(id)) {
-      let name = "";
-      name = fontData(id)?.name ?? "";
-      fonts.set(id, name.replace(/^[A-Z]{6}\+/, ""));
+      const data = fontData(id);
+      const name = (data?.name ?? "").replace(/^[A-Z]{6}\+/, "");
+      // A Type 3 font — glyphs drawn as pictures, as dvips set every
+      // Computer Modern face until the late 1990s — has no name: pdf.js
+      // calls each one "Type3". Named so, a paper's headings, its code
+      // and its mathematics are all one face, and nothing sets a heading
+      // apart. Each is told from the next by the number pdf.js loaded it
+      // under, the same on every page for as long as the document is
+      // open (layout.type3).
+      fonts.set(id, name === "Type3" || (!name && data?.isType3Font) ? `Type3/${/(\d+)$/.exec(data?.loadedName ?? id)?.[1] ?? id}` : name);
     }
     return fonts.get(id)!;
   };
@@ -487,15 +573,16 @@ export async function readPage(page: PdfPage, number: number, OPS: Record<string
     const size = Math.hypot(c, d) || raw.height;
     const font = fontName(raw.fontName);
     const spelled = offsetsFor(raw.fontName, raw.str, raw.width, a);
-    const smallCaps = SMALL_CAPITAL_FONT.test(font) ? Array.from(spelled.text, () => true) : spelled.small;
+    const joined = withLigatures(spelled, e - left, raw.width, a);
+    const smallCaps = SMALL_CAPITAL_FONT.test(font) ? Array.from(joined.text, () => true) : joined.small;
     runs.push({
-      text: spelled.text,
-      x: e - left,
+      text: joined.text,
+      x: joined.x,
       baseline: top - f,
-      width: raw.width,
-      offsets: spelled.offsets,
+      width: joined.width,
+      offsets: joined.offsets,
       ...(smallCaps?.some(Boolean) ? { smallCaps } : {}),
-      ...(spelled.colors?.some(Boolean) ? { colors: spelled.colors } : {}),
+      ...(joined.colors?.some(Boolean) ? { colors: joined.colors } : {}),
       size,
       font,
       bold: BOLD.test(font),

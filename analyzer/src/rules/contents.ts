@@ -14,7 +14,7 @@ import { findFloats, typeOf, type Found } from "./floats";
 import { layout as layOut, scannedPage, type Layout, type Line } from "./layout";
 import { readPages, type Page as PdfText, type PdfDocument, type ReadOptions } from "./page";
 import { findSections, scannedTitle } from "./sections";
-import { SECTION_CONTENTS_PAGE, SECTION_IN_SEQUENCE, SECTION_RUN_IN_FACE, SECTION_TITLE_WRAPS, SECTION_UNNUMBERED_NAME, SECTION_UNNUMBERED_STYLE } from "./registry";
+import { SECTION_CONTENTS_PAGE, SECTION_IN_SEQUENCE, SECTION_RUN_IN_FACE, SECTION_TITLE_ROW, SECTION_TITLE_WRAPS, SECTION_UNNUMBERED_NAME, SECTION_UNNUMBERED_STYLE } from "./registry";
 import { Trace } from "./trace";
 
 export interface Heading {
@@ -100,7 +100,7 @@ export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<F
     const lead = /^(.{2,80}?[^\s.])[.:]\s+\p{Lu}/u.exec(title);
     if (runIn) { title = runIn; trace.add(SECTION_RUN_IN_FACE.id, s.page, text.slice(0, 80), []); }
     else if (lead && title.split(/\s+/).length > 8) title = lead[1];
-    else title = [title, ...wrapped(layout.pages[s.page - 1], line, headingLines, trace)].join(" ");
+    else title = [title, ...besideIt(layout.pages[s.page - 1], line, type.measure, trace), ...wrapped(layout.pages[s.page - 1], line, headingLines, trace)].join(" ");
     out.push({ number: s.label, title, level: levelOf(s.label), page: s.page, top: s.y, line });
   }
   const numberedSections = out.filter((h) => h.level === 0).length;
@@ -198,6 +198,19 @@ function boldLead(line: Line): string | undefined {
   if (!/[^\s.][.:]$/.test(lead) || clean(line.text.slice(at)).split(" ").length < 2) return undefined;
   const title = lead.replace(/^\S+\s*/, "").replace(/^[.)]\s*/, "").replace(/[.:]$/, "");
   return title || undefined;
+}
+
+// What a numbered heading's title goes on to on its own row in another
+// face: "2.9 Example:" in the heading's and "passwordFile" in the code's,
+// which the layout reads as two lines for their two sizes. The line level
+// with the heading and a word space from its end, no further — a gutter
+// is wider (section.title-row).
+function besideIt(page: Page, heading: Line, measure: number, trace: Trace): string[] {
+  const next = page.lines.filter((l) => l !== heading && !l.furniture && Math.abs(l.baseline - heading.baseline) <= 1
+    && l.x0 >= heading.x1 && l.x0 - heading.x1 <= 0.8 * heading.size && Math.abs(l.size - heading.size) <= 1);
+  if (next.length !== 1 || !/\p{L}/u.test(next[0].text) || next[0].x1 - heading.x0 > measure + 1) return [];
+  trace.add(SECTION_TITLE_ROW.id, page.number, clean(heading.text).slice(0, 80), []);
+  return [clean(next[0].text)];
 }
 
 // The lines a numbered heading's title wraps onto: each straight below the

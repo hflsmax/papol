@@ -173,7 +173,7 @@ export function findSections(layout: Layout, skip: Set<Line>, floats: Iterable<F
       if (!match?.groups || isContents(match.groups.title) || runningHead(line, page)) continue;
       const number = match.groups.number;
       if (known(number)) continue;
-      const set = letters(line.runs.filter((r) => r.bold)) > letters(line.runs) / 2 || line.size > layout.bodySize + 0.5;
+      const set = letters(line.runs.filter((r) => r.bold)) > letters(line.runs) / 2 || line.size > layout.bodySize + 0.5 || Boolean(setApart?.(line));
       if (!set || !headingStyle(line, depthOf(number))) continue;
       const floated = inFloat(line, page);
       if (/^[A-Z]$/.test(number)) {
