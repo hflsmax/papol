@@ -6412,14 +6412,15 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
 .room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
-.room-digs .room-row-open { padding-top: var(--space-2); border-bottom: 1px solid var(--line); }
+.room-digs .room-row-open { border-bottom: 1px solid var(--line); }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: 0; }
 .room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
 .room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.room-digs .room-row-open { padding: 0 var(--space-3) var(--space-2); }
+.room-digs .room-row-open { padding: var(--space-3); }
 .room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
