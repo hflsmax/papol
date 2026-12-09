@@ -268,13 +268,16 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const boards = project.boards ?? [];
   const newPapers = project.papers.some((p) => p.is_new);
   const newTalk = talkedAbout.some((d) => d.is_new);
-  // The lounge is where the project's news is said, all of it: a new
-  // paper or board wears its dot on its row there, and the Papers and
-  // Boards tabs, and the lists in them, wear none.
+  // The lounge is where the project's news is said, all of it. A paper
+  // or a board that is itself new also wears the dot in its own tab, on
+  // the tab and on its row; what was dug or said about one is news in
+  // the lounge alone.
   const threads = project.threads ?? [];
   const newThreads = threads.some((t) => t.is_new);
   const fresh = {
     lounge: newThreads || newTalk || newPapers || boards.some((b) => b.is_new),
+    papers: newPapers,
+    boards: boards.some((b) => b.is_new),
     // Someone waits for the keeper's answer, in Manage.
     manage: project.asks?.length > 0,
   };
@@ -965,10 +968,10 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
   const papers = project.papers;
-  // Beside the list there is always a brief: the one picked, else the
-  // top one. Under a row it is only the one picked.
+  // Beside the list there is always a brief: the one picked, else the first
+  // new paper, else the top one. Under a row it is only the one picked.
   const chosen = papers.find((p) => p.sha256 === picked)
-    ?? (wide ? papers[0] : null);
+    ?? (wide ? papers.find((p) => p.is_new) ?? papers[0] : null);
   // With no papers yet, the way to add them, and what it will hold.
   if (!project.papers.length) {
     return (
@@ -1032,6 +1035,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
+                  {paper.is_new && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
@@ -1131,7 +1135,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board)
-    ?? (wide ? boards[0] : null);
+    ?? (wide ? boards.find((b) => b.is_new) ?? boards[0] : null);
   useEffect(() => {
     if (board && loaded.current.has(board) && chosen?.uuid === board) onViewed(chosen);
   }, [board, chosen?.uuid, chosen?.news_through]);
@@ -1189,6 +1193,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
                   {b.description && <p className="project-card-authors project-board-description">{b.description}</p>}
                 </div>
                 <span className="project-row-end">
+                  {b.is_new && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-board-open">{jacket(b)}</li>}
