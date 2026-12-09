@@ -410,6 +410,21 @@ function leadingTitle(rest: string): string | null {
   return cleanTitle(quoted ? quoted[1] : after.slice(0, sentenceEnd(after)));
 }
 
+// Is there more than names in what stands before the year? A sentence
+// that ends on a word in small letters and another begun after it, or
+// one that opens "In": then the year does not end the authors. The entry
+// gives its year later and has a note or a place after it. "Luca
+// Cardelli. Typeful programming. In E. J. Neuhold and M. Paul, editors,
+// Formal Description of Programming Concepts. Springer-Verlag, 1991. An
+// earlier version appeared as … Report #45, February 1989." was read as
+// by four authors, the first "Luca Cardelli. Typeful programming. In E.
+// J. Neuhold", and titled by its note. A name's own stops ("T.B.
+// Overvelde", "Ryan St. Pierre", "Md. Farhan", "et al.") follow capitals
+// or two letters and are not it.
+function moreThanNames(text: string): boolean {
+  return /(?<![\p{L}\p{N}])\p{Ll}[\p{Ll}-]{3,}[.?!][”"’]?\s+[“"‘]?[\p{Lu}\d]|[.?!][”"’]?\s+In:?\s/u.test(text);
+}
+
 // Names surname first with given names in full, as some author–year lists
 // print them: "Fredkin, Edward, and Toffoli, Tommaso", "Reif, John H".
 // Each name is a surname, a comma and given names; names part at "and" or
@@ -551,7 +566,7 @@ export function parseEntry(printed: string): Pick<Entry, "title" | "authors" | "
     rules.push(FIELD_AUTHORS_INVERTED.id);
     authors = [...inverted.groups.authors.matchAll(/([\p{Lu}][\p{L}'’-]+(?:\s[\p{Lu}][\p{L}'’-]+)?),\s((?:[\p{Lu}]\.\s?-?)+)/gu)].map((m) => `${m[2].trim()} ${m[1]}`);
     title = leadingTitle(inverted.groups.rest);
-  } else if (yearFirst?.groups && yearFirst.groups.authors.length < 400 && yearFirst.groups.authors.length < 0.6 * raw.length) {
+  } else if (yearFirst?.groups && yearFirst.groups.authors.length < 400 && yearFirst.groups.authors.length < 0.6 * raw.length && !moreThanNames(yearFirst.groups.authors)) {
     rules.push(FIELD_AUTHORS_YEAR_FIRST.id);
     authors = invertedGivenNames(yearFirst.groups.authors.trim())
       ?? yearFirst.groups.authors.split(/,\s(?:and\s)?|\sand\s|\s&\s/).map((a) => a.trim()).filter((a) => a && !/^et al\.?$/.test(a));
