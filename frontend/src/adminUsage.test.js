@@ -37,13 +37,15 @@ const USAGE = [
   row('crossref', 'search', { calls: 30 }),
   row('openalex', 'search', { calls: 6, failures: 2, throttled: 2 }),
   row('datacite', 'lookup', { calls: 2 }),
+  row('crossref', 'citation_search', { calls: 9 }),
+  row('openalex', 'citation_lookup', { calls: 4 }),
   row('link_preview', 'YouTube', { calls: 7 }),
 ];
 
 test('usage sums into the columns the panel shows', () => {
   assert.deepEqual(usageSums(USAGE), {
     tokens: 49_000, input_tokens: 40_000, output_tokens: 9_000, ocr_pages: 24, browser_ms: 21_000, captures: 3, emails: 5,
-    lookups: 38, previews: 7, calls: 55, failures: 3, throttled: 3, cost_micros: 376_525,
+    lookups: 51, citations: 13, previews: 7, calls: 68, failures: 3, throttled: 3, cost_micros: 376_525,
   });
 });
 

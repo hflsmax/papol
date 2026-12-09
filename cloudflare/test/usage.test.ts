@@ -71,7 +71,24 @@ describe("usage", () => {
     await ok("GET", `/api/viewer/${digest}/info`, { headers: reader.headers });
     await ok("GET", `/api/viewer/${digest}/info`);
     const searches = await used("service = 'crossref'");
-    expect(searches.map((u) => [u.user_uuid, u.operation, u.calls, u.failures])).toEqual([[null, "search", 1, 0], [reader.uuid, "search", 1, 0]]);
+    expect(searches.map((u) => [u.user_uuid, u.operation, u.calls, u.failures])).toEqual([[null, "paper_search", 1, 0], [reader.uuid, "paper_search", 1, 0]]);
+  });
+
+  it("of an index says what it was for: a citation a reader opened is counted apart from a paper's own details", async () => {
+    const reader = await register();
+    const digest = await sha256(`%PDF-1.4 ${uuid()}`);
+    await paperWithCopy(reader, digest, "Attention Is All You Need");
+    hosts({ "api.crossref.org": () => Response.json({ message: { items: [] } }), "api.openalex.org": () => Response.json({ results: [] }) });
+    const cited = { key: "b1", index: 1, raw: "Knuth D. The art of computer programming. Addison-Wesley, 1968." };
+    await ok("POST", `/api/viewer-references/${digest}/resolve`, { headers: reader.headers, json: cited });
+    // Looked up once for everyone: opening it again asks no index.
+    await ok("POST", `/api/viewer-references/${digest}/resolve`, { headers: reader.headers, json: cited });
+    await ok("GET", `/api/viewer/${digest}/info`, { headers: reader.headers });
+    const asked = await used("service IN ('crossref', 'openalex') AND user_uuid = ?", reader.uuid);
+    expect(asked.map((u) => [u.service, u.operation, u.calls])).toEqual([
+      ["crossref", "citation_search", 1], ["crossref", "paper_search", 1],
+      ["openalex", "citation_search", 1], ["openalex", "paper_search", 1],
+    ]);
   });
 
   it("of a job is the user's it was queued for: Claude's tokens and what they cost", async () => {

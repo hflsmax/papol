@@ -937,7 +937,9 @@ const USAGE_USER_COLUMNS = [
     <>{seconds(u.browser_ms)}<small>{u.captures ? `${count(u.captures)} ${u.captures === 1 ? 'page' : 'pages'}` : ''}</small></>
   ) },
   { key: 'emails', label: 'Emails', title: 'Emails sent to them', number: true, cell: (u) => count(u.emails) },
-  { key: 'lookups', label: 'Lookups', title: 'Requests to CrossRef, OpenAlex and DataCite', number: true, cell: (u) => count(u.lookups) },
+  { key: 'lookups', label: 'Lookups', title: 'Requests to CrossRef, OpenAlex and DataCite, and how many of those requests looked up a citation the user opened', number: true, cell: (u) => (
+    <>{count(u.lookups)}<small>{u.citations ? `${count(u.citations)} citations` : ''}</small></>
+  ) },
   { key: 'previews', label: 'Previews', title: 'Link and video pages read', number: true, cell: (u) => count(u.previews) },
   { key: 'throttled', label: 'Limited', title: 'Requests turned away for asking too often', number: true, cell: (u) => count(u.throttled) },
   { key: 'cost_micros', label: 'Cost', title: 'Estimated at list prices', number: true, cell: (u) => money(u.cost_micros) },

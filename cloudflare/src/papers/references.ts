@@ -8,6 +8,7 @@ import { refuse } from "../http";
 import { type Summary } from "./bibliography";
 import { type Paper } from "./detail";
 import { extractArxivId } from "./identifiers";
+import { asking } from "../usage";
 import { resolve, type Printed } from "./resolve";
 
 export interface Reference extends Row, Printed {
@@ -135,7 +136,7 @@ export function bibliographyCard(reference: Reference) {
 export async function openReference(env: Env, reference: Reference) {
   if (reference.resolved_status === null || reference.resolved_status === undefined) {
     let outcome;
-    try { outcome = await resolve(env, reference); } catch (error) {
+    try { outcome = await asking("citation", () => resolve(env, reference)); } catch (error) {
       console.warn(`Could not resolve reference ${reference.uuid}: ${(error as Error).message}`);
       outcome = { status: "error" as const, summary: null };
     }

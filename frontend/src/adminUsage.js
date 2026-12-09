@@ -33,6 +33,8 @@ export function seconds(ms) {
 
 const of = (rows, service, operation) => rows.filter((row) => row.service === service && (!operation || row.operation === operation));
 
+const cited = (row) => row.operation.startsWith('citation_');
+
 // What a list of usage rows comes to, in the columns the panel shows.
 // Emails are counted where they were sent, apart from the requests that
 // sent them.
@@ -47,6 +49,10 @@ export function usageSums(rows) {
     captures: sum(of(rows, 'browser'), 'calls'),
     emails: sum(of(rows, 'resend', 'email'), 'units'),
     lookups: sum(lookups, 'calls'),
+    // Those of them that asked about a citation a reader opened
+    // ("citation_search"), apart from a paper's own details. What was asked
+    // before the two were told apart ("search", "lookup") is not among them.
+    citations: sum(lookups.filter(cited), 'calls'),
     previews: sum(of(rows, 'link_preview'), 'calls'),
     calls: sum(rows, 'calls'),
     failures: sum(rows, 'failures'),
