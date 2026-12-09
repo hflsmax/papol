@@ -19,5 +19,5 @@ of your nook, and press a tag to narrow them.
 
 The Papol team
 
-P.S. If you have not tried it yet: in the PDF viewer, press A and place
+P.S. If you don't already know: in the PDF viewer, press A and place
 an anchor to start a dig.
