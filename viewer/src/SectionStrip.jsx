@@ -104,7 +104,7 @@ export default function SectionStrip({
     // there, a little way in from the bar.
     const scroller = scrollerRef?.current;
     if (!scroller) return;
-    const top = Math.max(0, lineAtPosition(laidOut(scroller), stop.at) - 8);
+    const top = Math.max(0, lineAtPosition(laidOut(scroller), stop.goes ?? stop.at) - 8);
     const far = Math.abs(top - scroller.scrollTop) > scroller.clientHeight * FAR;
     scroller.scrollTo({ top, behavior: far ? 'auto' : 'smooth' });
   };
