@@ -6405,11 +6405,11 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
 .room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
-/* An opened dig's row: one quiet line over the dig, which says the rest. */
-.room-row.is-dig.is-open .room-thread-open { align-items: baseline; }
-.room-row.is-dig.is-open .room-dig-folds { margin: 0; }
-.room-row.is-dig.is-open { min-height: 0; padding-bottom: var(--space-1); }
-.room-row.is-dig.is-open .room-faces .mini-avatar { width: 20px; height: 20px; font-size: 10px; }
+/* An opened dig has no row over it: its own ground folds it. */
+.room-row-open .project-talk-panel.is-folding { cursor: pointer; }
+.room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
+.room-digs .room-row-open { padding-top: var(--space-2); border-bottom: 1px solid var(--line); }
+.room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
 .room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }

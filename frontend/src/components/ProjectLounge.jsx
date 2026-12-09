@@ -36,6 +36,14 @@ import ThreadJacket from './ThreadJacket';
 //
 // Under its paper's row or its board's (`under`) it does not name them
 // again: it says where in the paper it is, or which card it is on.
+// An opened dig folds when its own ground is pressed: not a link, a
+// button or a box to write in, and not at the end of selecting words.
+const foldOn = (fold) => (event) => {
+  if (event.target.closest('a, button, input, textarea, select, label, summary, [contenteditable], [role="button"], .talk-reply-box, img')) return;
+  if (String(window.getSelection?.() ?? '')) return;
+  fold();
+};
+
 function DigRow({ row, onOpenDig, open = false, under = false }) {
   const { dig } = row;
   const { subject } = dig;
@@ -45,10 +53,11 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   const where = subject.kind === 'card' ? <>On the card “<PaperTitle title={subject.label} />”</>
     : subject.kind === 'annotation' && subject.page ? `On page ${subject.page}` : 'On the paper';
   // Opened, the dig says its own words and what it is on just below, so
-  // the row does not say them a second time: it is one quiet line, the
-  // kind, that folds the dig when pressed.
+  // the row is not drawn over it: it stays only for the keyboard and for
+  // readers of the page aloud, and the dig folds when its own ground is
+  // pressed (foldOn).
   return (
-    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
@@ -224,7 +233,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                           {row.digs.map((each) => (
                             <React.Fragment key={each.key}>
                               <DigRow row={each} under onOpenDig={openDig} open={each.dig.uuid === dig?.uuid} />
-                              {each.dig.uuid === dig?.uuid && <li className={`room-row-open${row.kind === 'paper' ? ' of-paper' : ''}`}><div className="project-talk-panel">{renderDig(dig)}</div></li>}
+                              {each.dig.uuid === dig?.uuid && <li className={`room-row-open${row.kind === 'paper' ? ' of-paper' : ''}`}><div className="project-talk-panel is-folding" onClick={foldOn(() => openDig(dig.uuid))}>{renderDig(dig)}</div></li>}
                             </React.Fragment>
                           ))}
                         </ul>
@@ -238,7 +247,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                         />
                       </li>
                     )}
-                    {openedDig && <li className="room-row-open"><div className="project-talk-panel">{renderDig(dig)}</div></li>}
+                    {openedDig && <li className="room-row-open"><div className="project-talk-panel is-folding" onClick={foldOn(() => openDig(dig.uuid))}>{renderDig(dig)}</div></li>}
                   </React.Fragment>
                 );
               })}
