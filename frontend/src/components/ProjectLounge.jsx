@@ -46,9 +46,7 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
     : subject.kind === 'annotation' && subject.page ? `On page ${subject.page}` : 'On the paper';
   // Opened, the dig says its own words and what it is on just below, so
   // the row does not say them a second time: it is one quiet line, the
-  // kind, that folds the dig when pressed. Folded, it counts what was
-  // written back under the dig, in the words a thread's row uses.
-  const posts = dig.post_count > 0 ? `${dig.post_count} ${dig.post_count === 1 ? 'reply' : 'replies'}` : '';
+  // kind, that folds the dig when pressed.
   return (
     <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
@@ -60,7 +58,6 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
           </a>
           {!open && (
             <span className="desk-meta room-meta">
-              {posts && `${posts} · `}
               {under ? where : <>{what}: <PaperTitle title={about} />{place}</>}
             </span>
           )}
