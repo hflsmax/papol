@@ -46,17 +46,16 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
     : subject.kind === 'annotation' && subject.page ? `On page ${subject.page}` : 'On the paper';
   // Opened, the dig says its own words and what it is on just below, so
   // the row does not say them a second time: it is one quiet line, the
-  // kind and how many posts, that folds the dig when pressed.
-  const posts = dig.post_count > 0 ? `${dig.post_count} ${dig.post_count === 1 ? 'post' : 'posts'}` : '';
+  // kind, that folds the dig when pressed. Folded, it counts what was
+  // written back under the dig, in the words a thread's row uses.
+  const posts = dig.post_count > 0 ? `${dig.post_count} ${dig.post_count === 1 ? 'reply' : 'replies'}` : '';
   return (
     <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
             <span className="room-kind">Dig</span>
-            {open
-              ? <span className="desk-meta room-meta room-dig-folds">{posts || 'No replies yet'}</span>
-              : <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>}
+            {!open && <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>}
             {row.is_new && <NewsDot />}
           </a>
           {!open && (
