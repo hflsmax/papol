@@ -3216,12 +3216,9 @@ export default function App() {
     return entries.map((entry) => ({ uuid: entry.uuid, groupUuid }));
   };
 
-  // Paint: the selected words are painted, and the paint is picked out
-  // with its bar, so what can be done with it is at hand at once.
-  const paintSelection = async () => {
-    const [first] = await inkSelection();
-    if (first) setSelectedInk(first);
-  };
+  // Paint only paints: the paint is not picked out, so no bar shows over
+  // it until the reader presses it.
+  const paintSelection = async () => { await inkSelection(); };
 
   // Dig: the selected words are painted, and the paint is picked out with
   // its dig open beside it, ready to be written.
