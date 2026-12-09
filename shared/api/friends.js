@@ -78,8 +78,11 @@ export function getThreadLinkPreviews(threadUuid) {
 // digest ({ sha256, name, mime, size }). `mentions` are the uuids of the
 // friends the words name ("@Ana Reyes"); the service keeps those the
 // words do name and who will see the thread, and tells each.
-export function startThread(words, files = [], mentions = []) {
-  return jsonRequest('/threads', 'POST', { words, files, mentions });
+//
+// With `projectUuid` the thread is started in that project's lounge: its
+// members see it, and nobody else; `mentions` then name members.
+export function startThread(words, files = [], mentions = [], projectUuid = null) {
+  return jsonRequest('/threads', 'POST', { words, files, mentions, ...(projectUuid ? { project_uuid: projectUuid } : {}) });
 }
 
 // A reply: words, pictures and files, or both, and whom the words name.

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
   findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
@@ -21,8 +21,20 @@ import { useNarrow } from '../useNarrow.js';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
+import { inLounge } from '../projectLounge.js';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
+
+// Where a row's things open, each as what its link is given. From the
+// Lounge they open on their own jackets. A project's lounge
+// (ProjectLounge.jsx) draws the same rows and leads into the project
+// instead: its paper's brief, its board and its thread in its own frame.
+export const RoomLinks = createContext({
+  paper: (sha256) => ({ href: appPath(`/paper/${paperName(sha256)}`) }),
+  dig: (sha256, dig) => ({ href: appPath(`/paper/${paperName(sha256)}#dig-${dig.uuid}`) }),
+  board: (uuid) => ({ href: appPath(`/board/${uuid}`) }),
+  thread: (uuid) => ({ href: appPath(`/thread/${uuid}`) }),
+});
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
 
 // What someone did with a paper, in a line: their face, the act, their
@@ -30,6 +42,7 @@ const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journ
 // dig on the paper's jacket, where it is read whole and posted in; the
 // card a face brings out says what was done and holds no dig.
 function Line({ line, paper, currentUser }) {
+  const links = useContext(RoomLinks);
   const whose = line.dig?.owner?.uuid === currentUser.uuid ? 'your' : line.dig?.owner?.uuid === line.user.uuid ? 'their' : `${first(line.dig?.owner)}’s`;
   const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
   const did = line.did === 'added' ? 'added it'
@@ -44,7 +57,7 @@ function Line({ line, paper, currentUser }) {
         <span className="room-did">{did[0].toUpperCase() + did.slice(1)}</span>
         <time dateTime={line.at} title={when(line.at, { time: true })}>{when(line.at)}</time>
         {line.dig ? (
-          <a className="room-dig-open" href={appPath(`/paper/${paperName(paper.sha256)}#dig-${line.dig.uuid}`)}>
+          <a className="room-dig-open" {...links.dig(paper.sha256, line.dig)}>
             {words}
             {line.dig.post_count > 0 && <span className="room-posts">{line.dig.post_count} {line.dig.post_count === 1 ? 'post' : 'posts'}</span>}
           </a>
@@ -57,7 +70,7 @@ function Line({ line, paper, currentUser }) {
 // A face in a row leads to its person's nook, and resting on it brings up
 // what they did. Where nothing can rest, the first press brings that up
 // and the next one leads.
-function Who({ user, children }) {
+export function Who({ user, children }) {
   const shown = useRef(false);
   const press = (event) => {
     if (shown.current || !window.matchMedia?.('(hover: none)').matches) return;
@@ -85,7 +98,7 @@ function Who({ user, children }) {
 }
 
 // One plain line of what someone did, for a row that is not a paper.
-function Said({ at, children }) {
+export function Said({ at, children }) {
   return (
     <div className="room-line">
       <span className="room-said">
@@ -118,14 +131,17 @@ function byPerson(lines) {
   return [...people.values()];
 }
 
-function PaperRow({ row, currentUser }) {
+// In a project's lounge a row says how many digs are gathered under it and
+// unfolds them (`tail`, `open`).
+export function PaperRow({ row, currentUser, tail = null, open = false }) {
+  const links = useContext(RoomLinks);
   return (
-    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <a className="desk-title room-title" href={appPath(`/paper/${paperName(row.paper.sha256)}`)}><PaperTitle title={row.paper.title} /></a>
+          <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
           {row.is_new && <NewsDot />}
-          <span className="desk-meta room-meta">{metaOf(row.paper)}</span>
+          <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
         <span className="room-faces">
           {byPerson(row.lines).map(({ user, lines }) => (
@@ -138,20 +154,29 @@ function PaperRow({ row, currentUser }) {
   );
 }
 
-function BoardRow({ row }) {
+// A board says who put it on a public shelf; in a project's lounge its row
+// carries lines of its own (`said`): who made it and who last added a card.
+export function BoardRow({ row, tail = null, open = false }) {
+  const links = useContext(RoomLinks);
   return (
-    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
           <span className="room-kind">Board</span>
-          <a className="desk-title room-title" href={appPath(`/board/${row.board.uuid}`)}>{row.board.name}</a>
+          <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
           {row.is_new && <NewsDot />}
-          <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}</span>
+          <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}{tail}</span>
         </div>
         <span className="room-faces">
-          <Who user={row.user}>
-            <Said at={row.at}>Put a board on a public shelf</Said>
-          </Who>
+          {row.lines ? byPerson(row.lines).map(({ user, lines }) => (
+            <Who key={user.uuid} user={user}>
+              {lines.map((line) => <Said key={`${line.did}:${line.at}`} at={line.at}>{line.said}</Said>)}
+            </Who>
+          )) : (
+            <Who user={row.user}>
+              <Said at={row.at}>Put a board on a public shelf</Said>
+            </Who>
+          )}
         </span>
         <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
       </div>
@@ -191,7 +216,9 @@ function ProjectRow({ row }) {
 // and what was replied to it. The row says what it is about, in the
 // sender's words if they wrote any, and leads to the thread's jacket,
 // where it is read and replied in.
-function ThreadRow({ row }) {
+// In a project's lounge the row opens its thread under itself (`open`).
+export function ThreadRow({ row, open = false, tail = null }) {
+  const links = useContext(RoomLinks);
   const { thread, paper } = row;
   const replies = thread.replies.length;
   // The starter's words are Markdown; the row is one plain line of them.
@@ -201,10 +228,10 @@ function ThreadRow({ row }) {
   const carried = attached.length === 0 ? '' : attached.length === 1 ? attached[0].name
     : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : `${attached.length} files`;
   return (
-    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <a className="room-thread-open" href={appPath(`/thread/${thread.uuid}`)}>
+          <a className="room-thread-open" {...links.thread(thread.uuid)}>
             <span className="room-kind">Thread</span>
             <span className={`desk-title room-title room-thread-about${thread.words ? '' : ' is-quote'}`}>
               {about ? (thread.words ? about : `“${about}”`) : (carried || 'A clip')}
@@ -216,6 +243,7 @@ function ThreadRow({ row }) {
             {paper ? <><PaperTitle title={paper.title} />, page {thread.page}</> : [replies > 0 ? null : 'No replies yet', about && carried].filter(Boolean).join(' · ')}
             {/* The emoji set on the thread itself, to read; they are set on its jacket. */}
             <ReactionTally reactions={thread.reactions} className="room-reactions" />
+            {tail}
           </span>
         </div>
         <span className="room-faces">
@@ -457,6 +485,30 @@ function Requests({ requests }) {
 
 const ROWS = { paper: PaperRow, board: BoardRow, project: ProjectRow, thread: ThreadRow };
 
+// A row from a project the member listed in their Lounge (the project's
+// Manage; projectLounge.js, inLounge): drawn as the project's own lounge
+// draws it, saying which project, and leading into that project.
+function InProject({ row, currentUser }) {
+  const { project } = row;
+  const here = `/project/${project.uuid}`;
+  const links = useMemo(() => ({
+    paper: (sha256) => ({ href: appPath(`${here}/paper/${paperName(sha256)}`) }),
+    dig: () => ({ href: appPath(`${here}#lounge`) }),
+    board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
+    thread: (uuid) => ({ href: appPath(`${here}/thread/${uuid}`) }),
+  }), [here]);
+  const Row = ROWS[row.kind];
+  const digs = row.digs?.length ?? 0;
+  const tail = (
+    <>
+      {digs > 0 && ` · ${digs} ${digs === 1 ? 'dig' : 'digs'}`}
+      {' · '}
+      <a className="room-in-project" href={appPath(`${here}#lounge`)}>in {project.name}</a>
+    </>
+  );
+  return <RoomLinks.Provider value={links}><Row row={row} currentUser={currentUser} tail={tail} /></RoomLinks.Provider>;
+}
+
 // How many rows the room shows before Show more.
 const PAGE = 50;
 
@@ -535,7 +587,13 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     setRoom(changed);
   };
 
-  const rows = room?.rows ?? [];
+  // The friends' news, and with it what was done in each project the
+  // member listed here, in one order.
+  const rows = useMemo(() => {
+    const own = room?.rows ?? [];
+    const theirs = (room?.projects ?? []).flatMap((project) => inLounge(project, room?.since ?? ''));
+    return theirs.length ? [...own, ...theirs].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)) : own;
+  }, [room]);
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to. The
@@ -665,6 +723,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                   <ul className="room-rows">
                     {shown.slice(0, upTo).map((row) => {
                       const Row = ROWS[row.kind];
+                      if (row.project && row.kind !== 'project') return <InProject key={row.key} row={row} currentUser={currentUser} />;
                       return Row ? <Row key={row.key} row={row} currentUser={currentUser} /> : null;
                     })}
                   </ul>

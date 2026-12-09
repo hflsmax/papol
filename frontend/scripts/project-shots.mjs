@@ -24,6 +24,10 @@ const desk = (tab, settled, then = null, search = '') => ({
   then: `document.getElementById('project-tab-${tab}').click(); ${then ?? 'return true;'}`,
   settled: `document.querySelector('${settled}')`,
 });
+// A dig opened in the project's lounge, where the project's digs are
+// listed: the first, or the one named.
+const OPEN_DIG = (uuid = null) => `const openDig = () => { const fold = document.querySelector('.project-lounge ${uuid ? `.room-digs-toggle[data-digs~="${uuid}"]` : '.room-digs-toggle'}'); const d = document.querySelector('.project-lounge ${uuid ? `[data-dig="${uuid}"]` : '[data-dig]'}'); if (d) return d.click(); if (fold && fold.getAttribute('aria-expanded') !== 'true') fold.click(); setTimeout(openDig, 100); }; openDig();`;
+const dig = (settled, then = null, search = '', uuid = null) => desk('lounge', settled, `${OPEN_DIG(uuid)} ${then ?? 'return true;'}`, search);
 // A board's jacket opened in the Boards tab, beside its row or under it.
 const boardOpen = "document.querySelector('.project-page .project-boards-view .board-jacket-heading') && location.pathname.includes('/board/')";
 // Add papers opened, and words typed in its search.
@@ -100,6 +104,11 @@ const SHOTS = {
   // named, words made bold, a picture and a file attached; and the reply
   // sent, the friend's name leading to their nook. And a friend asked for
   // in the Lounge's own box.
+  // The Lounge with a project listed in it (the project's Manage): its
+  // rows among the friends' news, each saying which project.
+  'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
+  'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
+  'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },
   'room-thread-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT), settled: "document.querySelector('.mention-list li')", size: wide },
   'room-thread-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP), settled: REPLY_STORED, size: wide },
   'room-thread-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP, REPLY_SEND), settled: "document.querySelectorAll('.thread-jacket .talk-post').length === 5 && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .thread-attached img') && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .md-mention')", size: wide },
@@ -129,6 +138,18 @@ const SHOTS = {
   'forgot-password': { path: '/signin?shell=web', ready: "document.querySelector('.auth-card')", then: "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Forgot password?').click(); return true;", settled: "document.querySelector('.auth-card h2')?.textContent === 'Reset password'", size: wide },
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
+  // The project's lounge: what its members did in it and the threads they
+  // start there, in the Lounge's own card; a thread opened on its jacket in
+  // the rows' place; and a member asked for with "@" in the lounge's box.
+  // A paper's digs unfolded under its row, none of them opened.
+  'desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-digs-toggle')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
+  'phone-desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-digs-toggle')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: wide },
+  'mac-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=desktop'), size: wide },
+  'phone-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: phone },
+  'desk-lounge-thread': { ...desk('lounge', '.project-lounge .room-row-open .thread-jacket .talk-post', "const go = () => { const t = document.querySelector('.project-lounge .room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
+  'phone-desk-lounge-thread': { ...desk('lounge', '.project-lounge .room-row-open .thread-jacket .talk-post', "const go = () => { const t = document.querySelector('.project-lounge .room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'desk-lounge-mention': { ...desk('lounge', '.mention-list li', "const type = () => { const f = document.querySelector('.project-lounge .thread-composer .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('.project-lounge .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Telemetry from the 14th is uploaded. @m'); }; type(); return true;", '?shell=web'), size: wide },
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
   // The Boards tab: a row per board, the latest's jacket beside them.
@@ -137,13 +158,13 @@ const SHOTS = {
   'phone-desk-boards': { ...desk('boards', '.project-board', null, '?shell=web'), size: phone },
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
-  'desk-digs': { ...desk('digs', '.project-talk-item'), size: wide },
+  'desk-digs': { ...dig('.project-talk-panel .talk-post'), size: wide },
   // A dig on ink and a dig on a clip, opened: each shows the piece of the
   // page it is on, under the line that says who wrote it.
-  'desk-digs-ink': { ...desk('digs', '.project-talk-panel .dig-shown canvas', "const go = () => { const d = document.querySelector('[data-dig=d9000000-0000-4000-8000-000000000002]'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
-  'desk-digs-clip': { ...desk('digs', '.project-talk-panel .dig-shown canvas', "const go = () => { const d = document.querySelector('[data-dig=d9000000-0000-4000-8000-000000000003]'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
-  'phone-desk-digs-ink': { ...desk('digs', '.project-talk-panel .dig-shown canvas', "const go = () => { const d = document.querySelector('[data-dig=d9000000-0000-4000-8000-000000000002]'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
-  'phone-desk-digs-clip': { ...desk('digs', '.project-talk-panel .dig-shown canvas', "const go = () => { const d = document.querySelector('[data-dig=d9000000-0000-4000-8000-000000000003]'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'desk-digs-ink': { ...dig('.project-talk-panel .dig-shown canvas', null, '', 'd9000000-0000-4000-8000-000000000002'), size: wide },
+  'desk-digs-clip': { ...dig('.project-talk-panel .dig-shown canvas', null, '', 'd9000000-0000-4000-8000-000000000003'), size: wide },
+  'phone-desk-digs-ink': { ...dig('.project-talk-panel .dig-shown canvas', null, '?shell=web', 'd9000000-0000-4000-8000-000000000002'), size: phone },
+  'phone-desk-digs-clip': { ...dig('.project-talk-panel .dig-shown canvas', null, '?shell=web', 'd9000000-0000-4000-8000-000000000003'), size: phone },
   // A board picked in the Boards tab, and where it leads: its jacket.
   'board-click': { ...desk('boards', '.project-board', "const go = () => { const b = document.querySelectorAll('.project-board .project-row-open')[1]; if (b) b.click(); else setTimeout(go, 100); }; go(); return true;"), settled: boardOpen, size: wide },
   'mac-board-click': { ...desk('boards', '.project-board', "const go = () => { const b = document.querySelectorAll('.project-board .project-row-open')[1]; if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=desktop'), settled: boardOpen, size: wide },
@@ -151,11 +172,11 @@ const SHOTS = {
   // A post in the open dig, written as a reply in a thread is: someone
   // asked for with "@"; the words with a mark from the bar, a picture and a
   // file attached; and the post as it reads once sent.
-  'desk-digs-mention': { ...desk('digs', '.mention-list li', `${DIG_AT(DIG_BOX)} return true;`), size: wide },
-  'desk-digs-reply-rich': { ...desk('digs', '.project-talk-item', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`), settled: DIG_STORED(DIG_BOX), size: wide },
-  'desk-digs-replied-rich': { ...desk('digs', '.project-talk-item', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img') && document.querySelector('.project-talk-panel .talk-post .md-mention')", size: wide },
-  'phone-digs-reply-rich': { ...desk('digs', '.project-talk-item', `const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); ${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`, '?shell=web'), settled: DIG_STORED(DIG_BOX), size: phone },
-  'phone-digs-replied-rich': { ...desk('digs', '.project-talk-item', `const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); ${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`, '?shell=web'), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img')", size: phone },
+  'desk-digs-mention': { ...dig('.mention-list li', `${DIG_AT(DIG_BOX)} return true;`), size: wide },
+  'desk-digs-reply-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`), settled: DIG_STORED(DIG_BOX), size: wide },
+  'desk-digs-replied-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img') && document.querySelector('.project-talk-panel .talk-post .md-mention')", size: wide },
+  'phone-digs-reply-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`, '?shell=web'), settled: DIG_STORED(DIG_BOX), size: phone },
+  'phone-digs-replied-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`, '?shell=web'), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img')", size: phone },
   // The same in a friend's dig on a paper's jacket: Reply pressed and a post written, then sent.
   'paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: wide },
   'paper-friend-dig-replied-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} ${DIG_SEND(JACKET_DIG_BOX)} const show = () => { const last = document.querySelector('.paper-friend-digs .talk-post .thread-attached img'); if (!last) return setTimeout(show, 100); document.activeElement.blur(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: "document.querySelector('.paper-friend-digs .talk-post .thread-attached img') && document.querySelector('.paper-friend-digs .talk-post .md-mention')", size: wide },
@@ -209,13 +230,13 @@ const SHOTS = {
   'face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
   'mac-face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`, '?shell=desktop'), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
   'mac-desk-papers': { ...desk('papers', '.project-paper', null, '?shell=desktop'), size: wide },
-  'mac-desk-digs': { ...desk('digs', '.project-talk-item', null, '?shell=desktop'), size: wide },
+  'mac-desk-digs': { ...dig('.project-talk-panel .talk-post', null, '?shell=desktop'), size: wide },
   'mac-desk-paper': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`, '?shell=desktop'), size: wide },
   'phone-desk': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
   // The Digs tab on a phone, its first dig opened under its row.
-  'phone-desk-digs': { ...desk('digs', '.project-talk-panel .talk-post', "const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'phone-desk-digs': { ...dig('.project-talk-panel .talk-post', null, '?shell=web'), size: phone },
   // A dig opened under its row on a phone.
-  'phone-digs': { ...desk('digs', '.project-talk-panel .talk-post', "const go = () => { const d = document.querySelector('.project-talk-item'); if (d) d.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  'phone-digs': { ...dig('.project-talk-panel .talk-post', null, '?shell=web'), size: phone },
   // A path no page answers: the report is offered over the nook.
   'unknown-page': { path: '/nowhere?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('[role=dialog]') && location.pathname === '/'", size: wide },
   // A link in the app to such a path: the report, and the page stays put.

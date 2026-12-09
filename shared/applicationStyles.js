@@ -5579,6 +5579,20 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-head > .project-tabs-row { flex-basis: 100%; }
 .project-tabs-row { flex-wrap: nowrap; }
 .project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: 999px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
+/* Mark all as seen's dot, at the middle of its words' capitals: a line
+   of its own beside the words, the dot drawn in it (.desk-fold, .news-dot). */
+.project-mark-all > .news-dot { width: auto; height: auto; margin: 0; border-radius: 0; background: none; }
+.project-mark-all > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
+@supports (height: 1cap) {
+  .project-mark-all > .news-dot::before { vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
+/* A tab's dot is set as its words are: a line of the tab's own letters,
+   trimmed to their capitals, with the dot drawn at the middle of them, so
+   it is placed from the same baseline the words are drawn on. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .project-tab > .news-dot { display: block; width: auto; height: auto; border-radius: 0; background: none; text-box: trim-both cap alphabetic; }
+  .project-tab > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
   .project-tabs-row > .project-mark-all { padding: 6px; margin-right: calc(-1 * 6px); }
@@ -5589,6 +5603,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
   .project-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .project-tabs .project-tab { flex: none; gap: 4px; padding: 5px 7px; }
   .project-mark-all-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* With its words out of sight the dot stands level with the tabs' dots. */
+  .project-tabs-row > .project-mark-all > .news-dot::before { translate: 0 calc(4px - .5cap); }
 }
 /* A pill's words are centred by their capitals, not by the font's own
    line box, which differs from one system font to the next: where the
@@ -5827,6 +5843,10 @@ ${talkStyles}
   :is(.paper-brief-dig, .project-talk-panel) .talk-post-head .friend-dig-focus::before { margin-right: 2px; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
+/* A card's dig says its card by name: the name is cut, its writer's is not. */
+.project-talk-panel .talk-post-head:has(.friend-dig-focus.is-card) > b { flex: none; }
+.project-talk-panel .friend-dig-focus.is-card { flex: 0 10 auto; }
+.project-talk-panel .friend-dig-focus.is-card .friend-dig-focus-on { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
 
 /* In the Mac app a project's pages keep their header in the window's
@@ -6392,6 +6412,33 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+/* In a project's lounge a thread or a dig opens under its own row: the row
+   stays as its heading, and the two read as one tinted band of the card. */
+.room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
+.room-row.is-open { border-bottom-color: transparent; }
+.room-row-open { min-width: 0; padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); }
+.room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
+/* The digs gathered under a paper's row or a board's: said in the row's
+   own line, and unfolded as a list of their own inside the band. */
+.room-digs-toggle { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-soft); font: inherit; font-weight: 600; cursor: pointer; }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
+.room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
+/* An opened dig has no row over it: its own ground folds it. */
+.room-row-open .project-talk-panel.is-folding { cursor: pointer; }
+.room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
+.room-digs .room-row-open { border-bottom: 1px solid var(--line); }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: 0; }
+.room-digs .room-row-open:last-child { border-bottom: 0; }
+/* Under its paper's row a dig need not name the paper again. */
+.room-row-open.of-paper .project-talk-subject-line { display: none; }
+.room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
+.room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.room-digs .room-row-open { padding: 6px var(--space-3); }
+.room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
+.room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
 .room-faces { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 4px; width: 6rem; }

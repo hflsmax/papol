@@ -123,6 +123,12 @@ export function showInNook(uuid, shows) {
   return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_in_nook: shows });
 }
 
+// A member's own choice: whether what is done in this project is also
+// listed in their own Lounge.
+export function showInLounge(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_in_lounge: shows });
+}
+
 // A member's own colour for a project: what marks the papers of theirs
 // that it holds, in their nook.
 export function colorProject(uuid, color) {

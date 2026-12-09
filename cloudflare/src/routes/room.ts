@@ -23,7 +23,7 @@ import { json, type Router } from "../http";
 import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
-import { excerpt, onPublicShelf } from "./projects";
+import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
 import { threadRows } from "./threads";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -222,7 +222,9 @@ export function roomRoutes(router: Router) {
     const mine = userLiteral(me.uuid);
     const friendCount = (await statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>())?.n ?? 0;
     const feed = await latest(env, me, undefined, true);
-    return json({ friend_count: friendCount, seen_at: me.room_seen_at ?? null, ...feed });
+    // And the projects the member asked to read here too, whole: their
+    // rows are composed by the page, as in the project's own lounge.
+    return json({ friend_count: friendCount, seen_at: me.room_seen_at ?? null, ...feed, projects: await projectsInLounge(env, me) });
   });
 
   // The room was opened: what is in it now is no longer new.

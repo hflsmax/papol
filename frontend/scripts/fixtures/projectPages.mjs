@@ -218,6 +218,9 @@ const project = {
   boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
 };
 
+// The project's lounge: its threads as rows, the first of them news.
+Object.defineProperty(project, 'threads', { enumerable: true, get: () => projectThreadsNow.map((thread, at) => ({ ...threadRow(thread, at === 0 && !thread.is_mine), news_through: thread.replies.at(-1)?.created_at ?? thread.created_at })) });
+
 const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3, color: '#c0623f' };
 const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
 // A project the member is not in, as the Projects page lists it.
@@ -466,6 +469,29 @@ const threadState = () => [
   },
 ];
 let threadsNow = threadState();
+// The threads of the project's own lounge: started there by its members,
+// seen by them alone. The first is news to the member.
+const projectThreadState = () => [
+  {
+    uuid: 'e2b2c3d4-0000-4000-8000-000000000060', user: ana, is_mine: false, project_uuid: PROJECT, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null,
+    words: 'Bench time is ours on the **14th and 15th**. Which loop delay do we fit first: the one from the survey, or our own from last month?', created_at: hoursAgo(7),
+    reactions: [reaction('👍', ['Ben Hall', 'Dana Okafor'], true)],
+    replies: [
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000061', user: ben, body: 'Ours. The survey assumes half the delay we measured, so its fit tells us little about this bench.', created_at: hoursAgo(4), is_mine: false, reactions: [] },
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000062', user: mia, body: '@Dana Okafor can you bring last month\u2019s telemetry? I will have the predictor ready to run against it.', created_at: hoursAgo(2), is_mine: false, mentions: [{ uuid: ME, name: 'Dana Okafor' }], reactions: [] },
+    ],
+  },
+  {
+    uuid: 'e2b2c3d4-0000-4000-8000-000000000064', user: me, is_mine: true, project_uuid: PROJECT, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null,
+    words: 'Draft outline for the group meeting is on the Plan board. Tell me what is missing before Friday.', created_at: daysAgo(3),
+    reactions: [], replies: [
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000065', user: ana, body: 'A slide on why the integrator saturates would help the newcomers.', created_at: daysAgo(2.5), is_mine: false, reactions: [] },
+    ],
+  },
+];
+let projectThreadsNow = projectThreadState();
+const everyThread = () => [...threadsNow, ...projectThreadsNow];
+const inProject = (thread) => (thread?.project_uuid ? { project: { uuid: PROJECT, name: 'Adaptive optics control' }, mentionable: [ana, ben, mia] } : {});
 const threadRow = (thread, isNew) => {
   const lines = [{ user: thread.user, did: 'started', at: thread.created_at }];
   for (const reply of thread.replies) {
@@ -523,7 +549,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -557,16 +583,17 @@ function answer(method, path, search, sent = {}) {
   // A thread started in the Lounge itself, from no paper, with what was attached.
   if (method === 'POST' && path === '/threads') {
     const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP }));
-    const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, mentions: namedIn(sent.words, sent.mentions), replies: [] };
-    threadsNow = [thread, ...threadsNow];
-    return { ...thread, paper: null };
+    const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, project_uuid: sent.project_uuid ?? null, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, mentions: namedIn(sent.words, sent.mentions), replies: [] };
+    if (sent.project_uuid) projectThreadsNow = [thread, ...projectThreadsNow];
+    else threadsNow = [thread, ...threadsNow];
+    return { ...thread, paper: null, ...inProject(thread) };
   }
   // An emoji set on a thread, a reply, a dig or a post, or the member's own taken back.
   const reacting = (method === 'PUT' || method === 'DELETE') && path.match(/^\/reactions\/(thread|reply|dig|post)\/([0-9a-f-]{36})$/);
   if (reacting) {
     const uuid = reacting[2];
     const emoji = method === 'PUT' ? sent.emoji : search.get('emoji');
-    const held = [...threadsNow, ...threadsNow.flatMap((t) => t.replies), friendDig, ...friendDig.posts].find((x) => x.uuid === uuid);
+    const held = [...everyThread(), ...everyThread().flatMap((t) => t.replies), friendDig, ...friendDig.posts].find((x) => x.uuid === uuid);
     const was = held ? held.reactions ?? [] : reactionsAt(uuid);
     const at = was.find((r) => r.emoji === emoji);
     const next = method === 'PUT'
@@ -578,14 +605,14 @@ function answer(method, path, search, sent = {}) {
   // A thread read for its jacket, with its paper.
   const read = method === 'GET' && path.match(/^\/threads\/([0-9a-f-]{36})$/);
   if (read) {
-    const thread = threadsNow.find((t) => t.uuid === read[1]);
-    return thread ? { ...thread, paper: thread.paper_sha256 ? paperOut(papers.find((p) => p.sha256 === thread.paper_sha256)) : null, mentionable: [ana, ben] } : undefined;
+    const thread = everyThread().find((t) => t.uuid === read[1]);
+    return thread ? { ...thread, paper: thread.paper_sha256 ? paperOut(papers.find((p) => p.sha256 === thread.paper_sha256)) : null, mentionable: [ana, ben], ...inProject(thread) } : undefined;
   }
   // The links in what was said in a thread, as their pages describe themselves.
   const linked = method === 'GET' && path.match(/^\/threads\/([0-9a-f-]{36})\/link-previews$/);
   if (linked) {
     const previews = {};
-    for (const said of [threadsNow.find((t) => t.uuid === linked[1]), ...(threadsNow.find((t) => t.uuid === linked[1])?.replies ?? [])]) {
+    for (const said of [everyThread().find((t) => t.uuid === linked[1]), ...(everyThread().find((t) => t.uuid === linked[1])?.replies ?? [])]) {
       const found = LINKS.filter((link) => (said?.words ?? said?.body ?? '').includes(link.url));
       if (found.length) previews[said.uuid] = found;
     }
@@ -594,7 +621,7 @@ function answer(method, path, search, sent = {}) {
   // A reply in a thread, a reply taken back, a thread removed.
   const replying = method === 'POST' && path.match(/^\/threads\/([0-9a-f-]{36})\/replies$/);
   if (replying) {
-    const thread = threadsNow.find((t) => t.uuid === replying[1]);
+    const thread = everyThread().find((t) => t.uuid === replying[1]);
     thread.replies.push({ uuid: `e2b2c3d4-0000-4000-8000-0000000000${90 + thread.replies.length}`, user: me, body: sent.body, created_at: hoursAgo(0), is_mine: true, mentions: namedIn(sent.body, sent.mentions),
       files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP })) });
     return thread;
@@ -602,29 +629,31 @@ function answer(method, path, search, sent = {}) {
   // A thread's own words reworded, and a reply.
   const reworded = method === 'PUT' && path.match(/^\/threads\/([0-9a-f-]{36})$/);
   if (reworded) {
-    const thread = threadsNow.find((t) => t.uuid === reworded[1]);
+    const thread = everyThread().find((t) => t.uuid === reworded[1]);
     Object.assign(thread, { words: sent.words || null, edited_at: hoursAgo(0), mentions: namedIn(sent.words, sent.mentions) });
     return thread;
   }
   const resaid = method === 'PUT' && path.match(/^\/thread-replies\/([0-9a-f-]{36})$/);
   if (resaid) {
-    const thread = threadsNow.find((t) => t.replies.some((r) => r.uuid === resaid[1]));
+    const thread = everyThread().find((t) => t.replies.some((r) => r.uuid === resaid[1]));
     Object.assign(thread.replies.find((r) => r.uuid === resaid[1]), { body: sent.body, edited_at: hoursAgo(0), mentions: namedIn(sent.body, sent.mentions) });
     return thread;
   }
   const unsaid = method === 'DELETE' && path.match(/^\/thread-replies\/([0-9a-f-]{36})$/);
   if (unsaid) {
-    const thread = threadsNow.find((t) => t.replies.some((r) => r.uuid === unsaid[1]));
+    const thread = everyThread().find((t) => t.replies.some((r) => r.uuid === unsaid[1]));
     thread.replies = thread.replies.filter((r) => r.uuid !== unsaid[1]);
     return thread;
   }
   const dropped = method === 'DELETE' && path.match(/^\/threads\/([0-9a-f-]{36})$/);
-  if (dropped) { threadsNow = threadsNow.filter((t) => t.uuid !== dropped[1]); return { message: 'Thread removed' }; }
+  if (dropped) { threadsNow = threadsNow.filter((t) => t.uuid !== dropped[1]); projectThreadsNow = projectThreadsNow.filter((t) => t.uuid !== dropped[1]); return { message: 'Thread removed' }; }
   if (path === '/room/news') return { news: true };
   if (path === '/room') {
     return {
       friend_count: friendsNow.friends.length, seen_at: daysAgo(1), since: daysAgo(28),
       rows: roomRows(),
+      // The project, when the member listed it in their Lounge (Manage).
+      projects: project.shows_in_lounge ? [project] : [],
     };
   }
   if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
@@ -758,12 +787,18 @@ function answer(method, path, search, sent = {}) {
     const asked = (search?.get('q') ?? '').toLowerCase();
     return asked ? outsiders.filter((u) => u.display_name.toLowerCase().includes(asked) && !project.invitations.some((i) => i.user.uuid === u.uuid)) : [];
   }
+  // The member's own choices for the project, set in Manage.
+  if (path === `/projects/${PROJECT}/membership` && method === 'PUT') {
+    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) project[key] = Boolean(sent[key]);
+    return project;
+  }
   // A dig written in the pictures: the member's own, kept for the visit.
   if (path === `/projects/${PROJECT}/digs` && method === 'POST') {
     const at = new Date().toISOString();
     const made = { uuid: `d9100000-0000-4000-8000-${String(digs.length).padStart(12, '0')}`, owner: me, is_mine: true, text: sent.text, subject: { key: sent.subject, kind: sent.subject.split(':')[0], label: 'A thing' }, post_count: 0, unread: 0, is_new: false, voices: [me], updated_at: at, created_at: at, last_post: { user: me, excerpt: sent.text, created_at: at } };
     const paperOf = Object.values(subject).find((x) => x.key === sent.subject);
     if (paperOf) made.subject = paperOf;
+    else if (made.subject.kind === 'paper') made.subject.paper_sha256 = sent.subject.slice('paper:'.length);
     digs.push(made);
     return digOf(made.uuid);
   }

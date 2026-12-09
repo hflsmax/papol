@@ -4,7 +4,10 @@
 // the Lounge itself with words alone, and their friends reply under it.
 //
 // One audience and one rule: a thread is seen by its starter and by the
-// starter's friends, and whoever sees it can reply. Nothing is voted on
+// starter's friends, and whoever sees it can reply. A thread started in a
+// project's lounge (it names the project) is seen instead by that
+// project's members, and by nobody else: its starter's friends who are
+// not in the project never see it, and a member who leaves stops seeing it. Nothing is voted on
 // or counted for approval; an emoji set on a thread or a reply (reactions.ts)
 // is not a reply: it is kept apart (thread_reactions) and drawn under what
 // it is on. A thread never marks the paper it came from:
@@ -40,10 +43,13 @@ const { thread_excerpt: EXCERPT_MAX, thread_words: WORDS_MAX, thread_place: PLAC
 const PLACE = /^[A-Za-z0-9+/=_-]+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Whether thread `t` is the reader's to see: their own, or a friend's.
-// `reader` is an SQL expression for the reader's uuid.
+// Whether thread `t` is the reader's to see: their own, or a friend's;
+// or, for one started in a project's lounge, a thread of a project the
+// reader is in. `reader` is an SQL expression for the reader's uuid.
 export function seesThread(reader: string): string {
-  return `(t.user_uuid = ${reader} OR t.user_uuid IN ${friendsOf(reader)})`;
+  return `(CASE WHEN t.project_uuid IS NULL THEN (t.user_uuid = ${reader} OR t.user_uuid IN ${friendsOf(reader)})
+    ELSE EXISTS (SELECT 1 FROM project_members seat JOIN projects held ON held.uuid = seat.project_uuid AND held.deleted_at IS NULL
+      WHERE seat.project_uuid = t.project_uuid AND seat.user_uuid = ${reader}) END)`;
 }
 
 // Where a thread's picture is fetched from: the Worker's route for that
@@ -109,8 +115,14 @@ async function mentionsOf(env: Env, threadUuids: string[]): Promise<Map<string, 
 
 // The writer's friends who see thread `t`: whom they can name in it.
 // Before a thread is started its starter's friends are all who will see it.
+// In a project's lounge it is the project's other members, friends or not.
 async function mentionable(env: Env, me: User, thread: Row | null): Promise<Row[]> {
   const mine = userLiteral(me.uuid);
+  if (thread?.project_uuid) {
+    return all<Row>(env.DB,
+      `SELECT ${PERSON} FROM users u JOIN project_members seat ON seat.user_uuid = u.uuid AND seat.project_uuid = ?
+       WHERE u.deleted_at IS NULL AND u.uuid != ${mine} ORDER BY lower(u.display_name), u.uuid`, String(thread.project_uuid));
+  }
   const starter = thread ? userLiteral(String(thread.user_uuid)) : mine;
   return all<Row>(env.DB,
     `SELECT ${PERSON} FROM users u WHERE u.deleted_at IS NULL AND u.uuid IN ${friendsOf(mine)}
@@ -241,14 +253,18 @@ function threadOut(env: Env, thread: Row, replies: Row[], me: User, reacted: Rea
     uuid: thread.thread_uuid, user: userPublic({ ...thread, uuid: thread.user_uuid }), is_mine: thread.user_uuid === me.uuid,
     paper_sha256: thread.paper_sha256, page: thread.page, y: thread.y, mark: thread.mark ?? null, box: thread.box ?? null,
     excerpt: thread.excerpt ?? null, picture_url: pictureUrl(env, thread), words: thread.words ?? null,
+    // The project whose lounge it was started in; none for the Lounge's own.
+    project_uuid: thread.project_uuid ?? null,
     created_at: thread.created_at, edited_at: thread.edited_at ?? null, files: (attached?.get(String(thread.thread_uuid)) ?? []).map((f) => fileOut(env, f)),
     mentions: named?.get(String(thread.thread_uuid)) ?? [],
     reactions: reacted?.get("") ?? [], replies: replies.map((r) => replyOut(env, r, me, reacted, attached, named)),
   };
 }
 
-const THREAD = `t.uuid AS thread_uuid, t.user_uuid, t.paper_sha256, t.page, t.y, t.mark, t.box, t.excerpt, t.picture_sha256, t.words, t.created_at, t.edited_at, ${PERSON}`;
-const REPLY = `r.uuid AS reply_uuid, r.thread_uuid, r.user_uuid, r.body, r.created_at, r.edited_at, ${PERSON}`;
+// Said when asked, not as the module is read: friends.ts, which PERSON is
+// from, reads projects.ts, which reads this file for a project's lounge.
+const THREAD = () => `t.uuid AS thread_uuid, t.user_uuid, t.project_uuid, t.paper_sha256, t.page, t.y, t.mark, t.box, t.excerpt, t.picture_sha256, t.words, t.created_at, t.edited_at, ${PERSON}`;
+const REPLY = () => `r.uuid AS reply_uuid, r.thread_uuid, r.user_uuid, r.body, r.created_at, r.edited_at, ${PERSON}`;
 
 // The paper a thread came from, for the thread's jacket and its Lounge
 // row to name. A thread outlives a paper taken out of Papol, and then
@@ -260,7 +276,7 @@ async function repliesOf(env: Env, threadUuids: string[]): Promise<Map<string, R
   const found = new Map<string, Row[]>();
   if (!threadUuids.length) return found;
   const rows = await all<Row>(env.DB,
-    `SELECT ${REPLY} FROM thread_replies r JOIN users u ON u.uuid = r.user_uuid
+    `SELECT ${REPLY()} FROM thread_replies r JOIN users u ON u.uuid = r.user_uuid
      WHERE r.thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY r.created_at, r.uuid`, ...threadUuids);
   for (const row of rows) found.set(String(row.thread_uuid), [...(found.get(String(row.thread_uuid)) ?? []), row]);
   return found;
@@ -269,7 +285,7 @@ async function repliesOf(env: Env, threadUuids: string[]): Promise<Map<string, R
 // The thread a route was asked about, if the reader sees it.
 async function seenThread(env: Env, uuid: string, me: User): Promise<Row> {
   const thread = UUID.test(uuid) ? await one<Row>(env.DB,
-    `SELECT ${THREAD}, ${PAPER} FROM threads t JOIN users u ON u.uuid = t.user_uuid LEFT JOIN papers p ON p.sha256 = t.paper_sha256 AND p.deleted_at IS NULL
+    `SELECT ${THREAD()}, ${PAPER} FROM threads t JOIN users u ON u.uuid = t.user_uuid LEFT JOIN papers p ON p.sha256 = t.paper_sha256 AND p.deleted_at IS NULL
      WHERE t.uuid = ? AND ${seesThread(userLiteral(me.uuid))}`, uuid.toLowerCase()) : null;
   return thread ?? refuse(404, "Thread not found");
 }
@@ -278,23 +294,34 @@ async function answer(env: Env, uuid: string, me: User) {
   const thread = await seenThread(env, uuid, me);
   const uuids = [String(thread.thread_uuid)];
   const said = await repliesOf(env, uuids);
-  // Read on its own, a thread says whom the reader can name in it.
+  // Read on its own, a thread says whom the reader can name in it, and
+  // the project whose lounge it is in, which is where it is read.
+  const project = thread.project_uuid ? await one<Row>(env.DB, "SELECT uuid, name FROM projects WHERE uuid = ?", String(thread.project_uuid)) : null;
   return json({
     ...threadOut(env, thread, said.get(uuids[0]) ?? [], me, (await reactionsIn(env, "thread", uuids, me)).get(uuids[0]), await filesOf(env, uuids), await mentionsOf(env, uuids)),
     paper: paperOut(thread), mentionable: (await mentionable(env, me, thread)).map(userPublic),
+    project: project ? { uuid: project.uuid, name: project.name } : null,
   });
 }
 
 // The Lounge's thread rows: every thread the reader sees that was started
 // or replied in since `since`, with its paper. A thread is new to the
 // reader when someone else started it or replied in it after `seen`.
-export async function threadRows(env: Env, me: User, since: string, seen: string) {
+//
+// With `projectUuid`, a project's lounge instead: the threads started in
+// it, all of them, each new by what its reader last saw of that thread
+// (project_member_reads, kind 'thread') and, before they saw any of it,
+// of the project (`seen`). The Lounge itself holds no project's thread.
+export async function threadRows(env: Env, me: User, since: string, seen: string, projectUuid?: string, memberUuid?: string) {
   const mine = userLiteral(me.uuid);
   const threads = await all<Row>(env.DB,
-    `SELECT ${THREAD}, ${PAPER}
+    `SELECT ${THREAD()}, ${PAPER}${projectUuid ? ", coalesce(seen.seen_at, ?3) AS read_at" : ""}
      FROM threads t JOIN users u ON u.uuid = t.user_uuid LEFT JOIN papers p ON p.sha256 = t.paper_sha256 AND p.deleted_at IS NULL
+     ${projectUuid ? "LEFT JOIN project_member_reads seen ON seen.member_uuid = ?4 AND seen.item_kind = 'thread' AND seen.item_uuid = t.uuid" : ""}
      WHERE ${seesThread(mine)} AND (t.paper_sha256 IS NULL OR p.sha256 IS NOT NULL)
-       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1))`, since);
+       AND ${projectUuid ? "t.project_uuid = ?2" : "t.project_uuid IS NULL"}
+       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1))`,
+    since, ...(projectUuid ? [projectUuid, seen, memberUuid ?? ""] : []));
   const replies = await repliesOf(env, threads.map((t) => String(t.thread_uuid)));
   const attached = await filesOf(env, threads.map((t) => String(t.thread_uuid)));
   const reacted = await reactionsIn(env, "thread", threads.map((t) => String(t.thread_uuid)), me);
@@ -311,8 +338,11 @@ export async function threadRows(env: Env, me: User, since: string, seen: string
     }
     const times = [{ at: String(t.created_at), by: t.user_uuid }, ...said.map((r) => ({ at: String(r.created_at), by: r.user_uuid }))];
     const at = times.reduce((latest, x) => (x.at > latest ? x.at : latest), "");
+    const readAt = projectUuid ? String(t.read_at) : seen;
     return {
-      kind: "thread", key: `thread:${t.thread_uuid}`, at, is_new: times.some((x) => x.by !== me.uuid && x.at > seen),
+      kind: "thread", key: `thread:${t.thread_uuid}`, at, is_new: times.some((x) => x.by !== me.uuid && x.at > readAt),
+      // How far a project's member has read once they open it (routes/projects.ts, reads).
+      ...(projectUuid ? { news_through: at } : {}),
       thread: out, paper: paperOut(t), lines,
     };
   });
@@ -345,7 +375,14 @@ export function threadRoutes(router: Router) {
     if (fromPaper && attached.length) check.fail("files are attached to a thread started in the Lounge");
     const wanted = asked(check, data.mentions);
     if (!fromPaper && !words && !attached.length) check.fail("a thread started in the Lounge needs words or a file");
+    // Started in a project's lounge, it names the project, which only a
+    // member does.
+    const inProject = data.project_uuid == null ? null : check.string("project_uuid", data.project_uuid, { pattern: UUID })?.toLowerCase() ?? null;
     check.done();
+    if (inProject && !(await one(env.DB,
+      "SELECT 1 FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.project_uuid = ? AND m.user_uuid = ?", inProject, me.uuid))) {
+      refuse(403, "Only members start a thread in a project's lounge");
+    }
     for (const file of attached) {
       if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
     }
@@ -356,9 +393,9 @@ export function threadRoutes(router: Router) {
     if (picture && !(await stored(env, boardFileKey(blobKey(picture))))) refuse(409, "The picture has not been uploaded");
     const uuid = newUuid();
     const at = now();
-    const told = await naming(env, me, { uuid, user_uuid: me.uuid }, null, words, wanted, at, true);
+    const told = await naming(env, me, { uuid, user_uuid: me.uuid, project_uuid: inProject }, null, words, wanted, at, true);
     await batch(env.DB, [insert(env.DB, "threads", {
-      uuid, user_uuid: me.uuid, paper_sha256: digest, page, y, mark: mark ?? null, box: box ?? null,
+      uuid, user_uuid: me.uuid, project_uuid: inProject, paper_sha256: digest, page, y, mark: mark ?? null, box: box ?? null,
       excerpt, picture_sha256: picture ?? null, words, created_at: at,
     }), ...attached.map((file, position) => insert(env.DB, "thread_files", { uuid: newUuid(), thread_uuid: uuid, ...file, position })), ...told.statements]);
     await wake(env, told.wake);

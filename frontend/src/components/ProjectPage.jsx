@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInNook, showPrivateShelf, withdrawInvitation,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -29,6 +29,8 @@ import PaperBrief from './PaperBrief';
 import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
+import ProjectLounge from './ProjectLounge';
+import { withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -52,6 +54,7 @@ const settled = (project) => (project.papers ? {
   papers: project.papers.map((paper) => ({ ...paper, is_new: false })),
   boards: (project.boards ?? []).map((board) => ({ ...board, is_new: false })),
   digs: (project.digs ?? []).map((d) => ({ ...d, unread: 0, is_new: false })),
+  threads: (project.threads ?? []).map((t) => ({ ...t, is_new: false })),
 } : project);
 
 // Overlapping faces, a few then a count: who is here without a row of
@@ -69,7 +72,7 @@ export function Faces({ users, max = 4 }) {
 
 // One project. Its members see its papers, discussions and boards; anyone
 // else sees who is in it, and whom to ask to be let in.
-export default function ProjectPage({ projectUuid, board = null, paper = null, currentUser, onBack, backHref, onChanged, onLeft, onRead, onOpenBoard, onOpenPaper, onOpenCanvas }) {
+export default function ProjectPage({ projectUuid, board = null, paper = null, thread = null, onOpenThread, currentUser, onBack, backHref, onChanged, onLeft, onRead, onOpenBoard, onOpenPaper, onOpenCanvas }) {
   const [project, setProject] = useState(() => lastSeen(projectUuid));
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -77,11 +80,12 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   const [markingAll, setMarkingAll] = useState(false);
   const acknowledging = useRef(new Set());
   const [chosenView, chooseView] = useView(projectUuid);
-  // A board's jacket opens in the Boards tab; another tab leaves it for
-  // the project's own address.
-  const view = board ? 'boards' : paper ? 'papers' : chosenView;
+  // A board's jacket opens in the Boards tab, and a thread's in the
+  // Lounge tab; another tab leaves it for the project's own address.
+  const view = board ? 'boards' : paper ? 'papers' : thread ? 'lounge' : chosenView;
   const setView = (next) => {
     chooseView(next);
+    if (thread && next !== 'lounge') onOpenThread?.(null, { replace: true });
     if (board && next !== 'boards') onOpenBoard(null, { replace: true });
     if (paper && next !== 'papers') onOpenPaper(null, { replace: true });
   };
@@ -228,6 +232,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     pick(sha256);
     chooseView('papers');
     onOpenPaper?.(sha256);
+    // Opened from its row in the lounge, where its news is said: read.
+    const opened = project.papers.find((x) => x.sha256 === sha256);
+    if (opened?.is_new) void readItem('paper', sha256, opened.news_through);
   };
   // Anything new in the project, a new paper or a dig someone else moved
   // on, is the one news dot on whatever it concerns.
@@ -242,6 +249,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
         papers: kind === 'paper' ? p.papers.map((x) => (x.sha256 === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.papers,
         boards: kind === 'board' ? p.boards.map((x) => (x.uuid === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.boards,
         digs: kind === 'dig' ? p.digs.map((x) => (x.uuid === item && x.news_through <= through ? { ...x, unread: 0, is_new: false } : x)) : p.digs,
+        threads: kind === 'thread' ? (p.threads ?? []).map((x) => (x.thread.uuid === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.threads,
       }));
       onChanged?.();
     } catch {
@@ -260,10 +268,16 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
   const boards = project.boards ?? [];
   const newPapers = project.papers.some((p) => p.is_new);
   const newTalk = talkedAbout.some((d) => d.is_new);
+  // The lounge is where the project's news is said, all of it. A paper
+  // or a board that is itself new also wears the dot in its own tab, on
+  // the tab and on its row; what was dug or said about one is news in
+  // the lounge alone.
+  const threads = project.threads ?? [];
+  const newThreads = threads.some((t) => t.is_new);
   const fresh = {
-    papers: project.papers.some((p) => p.is_new),
+    lounge: newThreads || newTalk || newPapers || boards.some((b) => b.is_new),
+    papers: newPapers,
     boards: boards.some((b) => b.is_new),
-    digs: talkedAbout.some((d) => d.is_new),
     // Someone waits for the keeper's answer, in Manage.
     manage: project.asks?.length > 0,
   };
@@ -272,6 +286,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
       ...project.papers.filter((x) => x.is_new).map((x) => ({ kind: 'paper', item: x.sha256, through: x.news_through })),
       ...boards.filter((x) => x.is_new).map((x) => ({ kind: 'board', item: x.uuid, through: x.news_through })),
       ...talkedAbout.filter((x) => x.is_new).map((x) => ({ kind: 'dig', item: x.uuid, through: x.news_through })),
+      ...threads.filter((x) => x.is_new).map((x) => ({ kind: 'thread', item: x.thread.uuid, through: x.news_through })),
     ];
     setMarkingAll(true);
     setNotice(null);
@@ -284,6 +299,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
         papers: current.papers.map((x) => x.news_through <= through.get(`paper:${x.sha256}`) ? { ...x, is_new: false } : x),
         boards: current.boards.map((x) => x.news_through <= through.get(`board:${x.uuid}`) ? { ...x, is_new: false } : x),
         digs: current.digs.map((x) => x.news_through <= through.get(`dig:${x.uuid}`) ? { ...x, unread: 0, is_new: false } : x),
+        threads: (current.threads ?? []).map((x) => x.news_through <= through.get(`thread:${x.thread.uuid}`) ? { ...x, is_new: false } : x),
       }));
       setReadStatus('All project news marked as seen.');
       onChanged?.();
@@ -303,14 +319,16 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
     <div className="project-tabs-row">
       <DeskTabs
         view={view} onView={setView}
-        counts={{ papers: project.papers.length, boards: boards.length, digs: talkedAbout.length }}
+        counts={{ papers: project.papers.length, boards: boards.length }}
         fresh={fresh}
       />
-      {newPapers || boards.some((b) => b.is_new) || newTalk ? (
+      {newPapers || boards.some((b) => b.is_new) || newTalk || newThreads ? (
         <button type="button" className="project-quiet project-mark-all" disabled={markingAll} aria-busy={markingAll}
           title="Clear every news dot in this project" aria-label={markingAll ? 'Marking all as seen' : 'Mark all as seen'}
           onClick={markAll}>
-          <ActionGlyph name="seen" />
+          {/* The same dot the news wears: pressed, every one of them goes,
+              and this button with them. */}
+          <NewsDot />
           <span className="project-mark-all-label">{markingAll ? 'Marking as seen…' : 'Mark all as seen'}</span>
         </button>
       ) : null}
@@ -425,8 +443,18 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, c
             onDeleted={() => { onChanged?.(); onLeft?.(); }}
           />
         )}
-        {view === 'digs' && <ProjectTalk project={project} currentUser={currentUser} onTalked={talked}
-          onRead={(d) => { if (d?.is_new) void readItem('dig', d.uuid, d.news_through); }} onOpenPaper={openPaper} />}
+        {view === 'lounge' && (
+          <ProjectLounge
+            project={project} currentUser={currentUser} thread={thread}
+            onOpenThread={(uuid, options) => { chooseView('lounge'); onOpenThread?.(uuid, options); }}
+            onOpenPaper={openPaper}
+            onStarted={(started) => setProject((current) => withStarted(current, started))}
+            onRead={(row) => { void readItem('thread', row.thread.uuid, row.news_through); }}
+            onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}
+            renderDig={(d) => <ProjectDig project={project} dig={d} currentUser={currentUser} onTalked={talked} onOpenPaper={openPaper} />}
+            onChanged={talked}
+          />
+        )}
       </div>
     </div>
   );
@@ -765,7 +793,9 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
       </section>
       {/* Each member's own choices, for this project alone. Whether its
           papers and boards are listed in their nook beside what they
-          keep: off until they say so. And a private shelf keeps what
+          keep: off until they say so. Whether what is done in it is
+          listed in their own Lounge too: the same, and only they see it
+          there. And a private shelf keeps what
           they wrote on a paper from the project unless they say here
           that it reads it; their friends are kept out either way. */}
       <section className="project-manage-section" aria-labelledby="project-manage-yours">
@@ -776,6 +806,13 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
           <strong>Show this project&rsquo;s papers and boards in my nook</strong>
+        </label>
+        <label className="project-manage-choice">
+          <input
+            type="checkbox" checked={Boolean(project.shows_in_lounge)}
+            onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
+          />
+          <strong>Show this project&rsquo;s activity in my Lounge</strong>
         </label>
         <label className="project-manage-choice">
           <input
@@ -840,18 +877,21 @@ function ManageField({ label, value, editable, required = false, long = false, m
   );
 }
 
-const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['digs', 'Digs'], ['manage', 'Manage']];
+const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
+// The project's digs had a tab of their own before its lounge listed
+// them: an address or a visit that still names it opens the lounge.
+const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
 
-// The desk shows one of its three things at a time. The view is kept for
+// The desk shows one of its things at a time. The view is kept for
 // the visit, so coming back from the viewer or a board lands where you were.
 function useView(projectUuid) {
   const key = `papol:project-view:${projectUuid}`;
   const [view, setView] = useState(() => {
     // An address that names a view (the viewer's tip leads to #manage)
     // opens on it.
-    const named = window.location.hash.slice(1);
+    const named = viewNamed(window.location.hash.slice(1));
     if (VIEWS.some(([v]) => v === named)) return named;
-    try { return sessionStorage.getItem(key) || 'papers'; } catch { return 'papers'; }
+    try { return viewNamed(sessionStorage.getItem(key)) || 'papers'; } catch { return 'papers'; }
   });
   const choose = (next) => {
     setView(next);
@@ -879,8 +919,10 @@ function usePicked(projectUuid) {
   return [picked, choose];
 }
 
-// Papers, Boards, Digs: each with its count, and the news dot when
-// something in it is new since the last visit. Manage, last, has neither.
+// Papers and Boards: each with its count, and the news dot when
+// something in it is new since the last visit. The Lounge has the dot and
+// no count: it is not a list of things the project holds. Manage, last,
+// has neither.
 function DeskTabs({ view, onView, counts, fresh }) {
   const move = (e) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -890,13 +932,23 @@ function DeskTabs({ view, onView, counts, fresh }) {
     onView(next);
     e.currentTarget.parentElement.querySelector(`#project-tab-${next}`)?.focus();
   };
+  // On a phone the tabs are wider than the page and scroll sideways: the
+  // one that is on is brought into the strip, wherever it was chosen from.
+  const strip = useRef(null);
+  useEffect(() => {
+    const nav = strip.current;
+    const tab = nav?.querySelector(`#project-tab-${view}`);
+    if (!tab || nav.scrollWidth <= nav.clientWidth) return;
+    if (tab.offsetLeft < nav.scrollLeft) nav.scrollLeft = tab.offsetLeft;
+    else if (tab.offsetLeft + tab.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = tab.offsetLeft + tab.offsetWidth - nav.clientWidth;
+  }, [view]);
   return (
-    <nav className="project-tabs" role="tablist" aria-label="Project">
+    <nav className="project-tabs" role="tablist" aria-label="Project" ref={strip}>
       {VIEWS.map(([v, label]) => (
         <button
           key={v} type="button" role="tab" id={`project-tab-${v}`} aria-controls="project-view"
           aria-selected={view === v} tabIndex={view === v ? 0 : -1}
-          aria-label={v in counts ? `${label}, ${fresh[v] ? 'new activity, ' : ''}${counts[v]} total` : v === 'manage' && fresh[v] ? `${label}, someone asks to join` : label}
+          aria-label={v in counts ? `${label}, ${fresh[v] ? 'new activity, ' : ''}${counts[v]} total` : v === 'manage' && fresh[v] ? `${label}, someone asks to join` : fresh[v] ? `${label}, new activity` : label}
           className={`project-tab${view === v ? ' is-on' : ''}${v === 'manage' ? ' project-tab-manage' : ''}`}
           onClick={() => onView(v)} onKeyDown={move}
         >
@@ -912,7 +964,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
 // Each paper is a row of a list, the way a bibliography reads: its title
 // and authors, where it appeared, who brought it in, and
 // what is unread about it. Picking a row shows the paper's brief: beside
-// the list on a wide window, as the Digs tab shows a dig, and under the
+// the list on a wide window, and under the
 // row on a narrow one.
 function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
@@ -985,7 +1037,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
-                  {(paper.is_new || hasNews((subject) => subject.paper_sha256 === paper.sha256 && !(selected && subject.kind === 'paper'))) && <NewsDot />}
+                  {paper.is_new && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
@@ -1001,7 +1053,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
 
 // Every dig, latest first. Each is a card that opens its dig right there.
 export const SUBJECT_WORDS = { paper: 'Paper', card: 'Card', annotation: 'Annotation' };
-// How a dig's subject reads in the Digs tab: a small word for what it is,
+// How a dig's subject reads over the dig opened in the lounge: a small word for what it is,
 // then its name. A dig at a place in a paper is named by the paper, and
 // says its page (`place`) on the line with who and when, as a dig does in
 // a paper's brief and on its jacket.
@@ -1010,30 +1062,17 @@ function subjectWords(subject) {
   return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
 }
 
-function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
-  // Every dig the project sees, by latest writing, as the service lists them.
-  const discussions = project.digs ?? [];
-  const wide = useWide();
-  // A dig opens right here, never on a page of its own. On a wide window
-  // the list stays put and the dig opens beside it: on arrival the first
-  // unread one, else the latest. Narrower, it opens under its row, and a
-  // second press folds it. It is seen as soon as its open pane is rendered.
-  const [picked, setPicked] = useState(() => (wide ? (discussions.find((d) => d.is_new) ?? discussions[0])?.uuid ?? null : null));
-  const shown = discussions.find((d) => d.uuid === picked) ?? (wide ? discussions[0] : null) ?? null;
-  const pick = (uuid) => setPicked(wide || shown?.uuid !== uuid ? uuid : null);
-  useEffect(() => { if (shown) onRead(shown); }, [shown?.uuid, shown?.news_through]);
-  const move = (e) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!step || !shown) return;
-    e.preventDefault();
-    const at = discussions.findIndex((d) => d.uuid === shown.uuid);
-    const next = discussions[Math.max(0, Math.min(discussions.length - 1, at + step))];
-    pick(next.uuid);
-    e.currentTarget.querySelector(`[data-dig="${next.uuid}"]`)?.focus();
-  };
-  const pane = (d) => (
+// One dig, opened in the project's lounge (ProjectLounge.jsx): what it is
+// about, leading there, then the dig read as a conversation with the box
+// to post in.
+function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
+  // A card's dig says its card beside who wrote it, "on …", as a mark's
+  // dig says its page, in place of a line of its own.
+  const card = d.subject.kind === 'card';
+  const home = subjectHome(project, d.subject, d.uuid);
+  return (
     <>
-      <h3 className="project-talk-subject-line">
+      {!card && <h3 className="project-talk-subject-line">
         <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
         {d.subject.kind === 'paper' ? (
           <button type="button" className="project-talk-subject-open" onClick={() => onOpenPaper(d.subject.paper_sha256)}>
@@ -1042,11 +1081,17 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
         ) : subjectHome(project, d.subject, d.uuid)
           ? <a href={appPath(subjectHome(project, d.subject, d.uuid))} data-document={d.subject.kind === 'annotation' || undefined}><PaperTitle title={subjectWords(d.subject).name} /></a>
           : <span><PaperTitle title={subjectWords(d.subject).name} /></span>}
-      </h3>
+      </h3>}
       <DigThread
         key={d.uuid}
         projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} dig={d.uuid} currentUser={currentUser} onChanged={onTalked}
-        about={subjectWords(d.subject).place && (
+        about={card ? (
+          <span className="friend-dig-focus is-card">
+            {home
+              ? <a className="friend-dig-focus-on" href={appPath(home)}>on <PaperTitle title={d.subject.label} /></a>
+              : <span className="friend-dig-focus-on">on <PaperTitle title={d.subject.label} /></span>}
+          </span>
+        ) : subjectWords(d.subject).place && (
           <span className="friend-dig-focus is-page">
             <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
           </span>
@@ -1056,43 +1101,6 @@ function ProjectTalk({ project, currentUser, onTalked, onRead, onOpenPaper }) {
         )}
       />
     </>
-  );
-  // A row is one dig: what it is about first, then whose it is.
-  const row = (d) => {
-    const kind = d.subject.kind;
-    return (
-      <>
-        <span className="project-talk-subject">
-          <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
-          <span className="project-talk-label"><PaperTitle title={subjectWords(d.subject).name} /></span>
-        </span>
-        <span className="project-talk-meta">
-          {d.owner && <Avatar user={d.owner} className="mini-avatar" />}
-          <span>{d.is_mine ? 'You' : d.owner?.display_name}</span>
-          <span>· {when(d.updated_at)}</span>
-          {subjectWords(d.subject).place && <span>· {subjectWords(d.subject).place}</span>}
-        </span>
-        {d.is_new && <NewsDot />}
-      </>
-    );
-  };
-  const item = (d) => (
-    <li key={d.uuid}>
-      <button
-        type="button" data-dig={d.uuid} aria-pressed={shown?.uuid === d.uuid}
-        className={`project-talk-item${shown?.uuid === d.uuid ? ' is-selected' : ''}`}
-        onClick={() => pick(d.uuid)}
-      >
-        {row(d)}
-      </button>
-      {!wide && shown?.uuid === d.uuid && <div className="project-talk-panel">{pane(d)}</div>}
-    </li>
-  );
-  return (
-    <section className={`project-talk${wide ? ' is-wide' : ''}`} aria-label="Digs">
-      {discussions.length > 0 && <ul className="project-talk-list" onKeyDown={wide ? move : undefined}>{discussions.map(item)}</ul>}
-      {wide && shown && <div className="project-talk-panel">{pane(shown)}</div>}
-    </section>
   );
 }
 
@@ -1187,7 +1195,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
                   {b.description && <p className="project-card-authors project-board-description">{b.description}</p>}
                 </div>
                 <span className="project-row-end">
-                  {(b.is_new || hasNews((subject) => subject.board_uuid === b.uuid)) && <NewsDot />}
+                  {b.is_new && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-board-open">{jacket(b)}</li>}

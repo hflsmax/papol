@@ -156,6 +156,11 @@ function openBoard(uuid) {
 const openProjectBoard = (projectUuid) => (boardUuid, options) => {
   navigate(boardUuid ? `/project/${projectUuid}/board/${boardUuid}` : `/project/${projectUuid}`, options);
 };
+// A thread picked in a project's lounge opens its jacket there; none
+// picked is the project's lounge again.
+const openProjectThread = (projectUuid) => (threadUuid, options) => {
+  navigate(threadUuid ? `/project/${projectUuid}/thread/${threadUuid}` : `/project/${projectUuid}`, options);
+};
 const openProjectPaper = (projectUuid) => (paper, options) => {
   navigate(paper ? `/project/${projectUuid}/paper/${paperName(paper)}` : `/project/${projectUuid}`, options);
 };
@@ -818,6 +823,8 @@ export default function App({ startupUser = null, startupError = null }) {
     if (window.history.state?.papolBackHref === mountedPath(ROOM_PATH)) window.history.back();
     else navigate(ROOM_PATH);
   };
+  // One started in a project's lounge is read there, in the project's frame.
+  const toProjectThread = (thread) => navigate(`/project/${thread.project.uuid}/thread/${thread.uuid}`, { replace: true });
   const threadFrom = { path: ROOM_PATH, label: ROOM, href: mountedPath(ROOM_PATH), onBack: goBackFromThread };
   const jacketFrom = route.page === 'thread' && user ? threadFrom
     : onJacket && user && jacketBack.path !== '/'
@@ -963,6 +970,8 @@ export default function App({ startupUser = null, startupError = null }) {
                 key={uuid}
                 projectUuid={uuid}
                 board={route.board ?? null}
+                thread={route.thread ?? null}
+                onOpenThread={openProjectThread(uuid)}
                 currentUser={user}
                 onChanged={() => setProjectsRevision((r) => r + 1)}
                 // The nook lists the projects its member is in: asked again
@@ -1041,6 +1050,7 @@ export default function App({ startupUser = null, startupError = null }) {
           backHref={mountedPath(ROOM_PATH)}
           backLabel={ROOM}
           onRemoved={() => navigate(ROOM_PATH, { replace: true })}
+          onProject={toProjectThread}
         />
       )}
       {(route.page === 'room' || inLounge) && (
@@ -1057,6 +1067,7 @@ export default function App({ startupUser = null, startupError = null }) {
               hideBack
               onBack={goBackFromThread}
               onRemoved={() => navigate(ROOM_PATH, { replace: true })}
+              onProject={toProjectThread}
             />
           ) : route.page === 'paper' ? (
             <PaperJacket
@@ -1092,6 +1103,8 @@ export default function App({ startupUser = null, startupError = null }) {
           projectUuid={route.uuid}
           board={route.board ?? null}
           paper={route.paper ?? null}
+          thread={route.thread ?? null}
+          onOpenThread={openProjectThread(route.uuid)}
           currentUser={user}
           onBack={goBack}
           backHref={backHref}
