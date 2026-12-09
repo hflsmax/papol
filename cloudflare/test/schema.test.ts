@@ -2,6 +2,11 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
+import { register } from "./helpers";
+
+// A column as an index or a constraint names it: its name alone.
+const column = (named: string) => named.trim().replace(/\s+(ASC|DESC|COLLATE\s+\w+)\b/gi, "").replace(/"/g, "");
+
 describe("the schema", () => {
   // What each table's own constraints index: SQLite keeps an index for a
   // primary key and for every UNIQUE constraint, and D1 refuses
@@ -12,20 +17,27 @@ describe("the schema", () => {
       `SELECT name AS tbl, sql FROM sqlite_master
        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name != 'd1_migrations'`,
     ).all<{ tbl: string; sql: string }>();
-    return results.flatMap(({ tbl, sql }) => [
-      ...[...sql.matchAll(/(?:PRIMARY KEY|UNIQUE)\s*\(([^()]+)\)/g)].map((m) => m[1].split(",").map((c) => c.trim().replace(/"/g, ""))),
-      ...[...sql.matchAll(/^\s*"?(\w+)"?\s[^,\n]*\bPRIMARY KEY\b/gm)].map((m) => [m[1]]),
-    ].map((columns) => ({ tbl, columns })));
+    return results.flatMap(({ tbl, sql }) => {
+      // The columns and constraints, one to a line, without the comments
+      // sqlite_master keeps or the CREATE TABLE they are wrapped in.
+      const body = sql.replace(/--.*$/gm, "").replace(/^[^(]*\(/, "");
+      return [
+        ...[...body.matchAll(/(?:PRIMARY KEY|UNIQUE)\s*\(([^()]+)\)/gi)].map((m) => m[1].split(",").map(column)),
+        ...[...body.matchAll(/(?:^|,)\s*"?(\w+)"?\s[^,\n]*\b(?:PRIMARY KEY|UNIQUE)\b(?!\s*\()/gim)]
+          .filter((m) => !/^(CONSTRAINT|PRIMARY|UNIQUE|FOREIGN|CHECK)$/i.test(m[1])).map((m) => [m[1]]),
+      ].map((columns) => ({ tbl, columns }));
+    });
   }
 
-  // The plain indexes: each CREATE INDEX that is neither UNIQUE nor
-  // partial, as its columns in order. One on an expression is left out.
-  async function plainIndexes(): Promise<{ tbl: string; name: string; columns: string[] }[]> {
+  // The indexes made with CREATE INDEX that hold every row, each as its
+  // columns in order. A partial one answers only for its own rows, and one
+  // on an expression names no column: both are left out.
+  async function wholeIndexes(): Promise<{ tbl: string; name: string; unique: boolean; columns: string[] }[]> {
     const { results } = await env.DB.prepare(
       "SELECT tbl_name AS tbl, name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL",
     ).all<{ tbl: string; name: string; sql: string }>();
-    return results.filter((row) => !/^CREATE UNIQUE|\)\s*WHERE\b/i.test(row.sql))
-      .map((row) => ({ tbl: row.tbl, name: row.name, columns: row.sql.match(/\(([^()]+)\)\s*$/)?.[1].split(",").map((c) => c.trim().replace(/"/g, "")) ?? [] }))
+    return results.filter((row) => !/\)\s*WHERE\b/i.test(row.sql))
+      .map((row) => ({ tbl: row.tbl, name: row.name, unique: /^CREATE\s+UNIQUE/i.test(row.sql), columns: row.sql.match(/\(([^()]+)\)\s*$/)?.[1].split(",").map(column) ?? [] }))
       .filter((row) => row.columns.length);
   }
 
@@ -54,24 +66,52 @@ describe("the schema", () => {
   // are the first columns of a primary key, a UNIQUE constraint or a
   // longer index answers nothing that one does not (migration 0073).
   it("keeps no index that another already is", async () => {
-    const plain = await plainIndexes();
-    const others = [...(await constraints()).map((c) => ({ ...c, name: "a constraint" })), ...plain];
+    const made = await wholeIndexes();
+    const plain = made.filter((index) => !index.unique);
+    const others = [...(await constraints()).map((c) => ({ ...c, name: "", unique: true })), ...made];
     const again = plain.filter((index) => others.some((other) => other !== index && other.tbl === index.tbl
-      && other.columns.length >= index.columns.length && index.columns.every((column, i) => other.columns[i] === column)
-      && (other.columns.length > index.columns.length || other.name === "a constraint" || other.name < index.name)));
+      && other.columns.length >= index.columns.length && index.columns.every((name, i) => other.columns[i] === name)
+      && (other.columns.length > index.columns.length || other.unique || other.name < index.name)));
     expect(plain.length).toBeGreaterThan(40);
     expect(again.map((index) => `${index.tbl}.${index.name}`)).toEqual([]);
   });
 
-  // Times sort as text only when they are all written one way (migration
-  // 0074): whatever form a row held, it is the same instant in the form
-  // the Worker writes.
+  // Times sort as text only when they are all written one way. Migration
+  // 0074 writes again, as the same instant in the Worker's form, whatever
+  // form a row held, and leaves alone what was never a time.
   it("writes every time in one form", async () => {
-    const forms = ["2026-03-04 05:06:07", "2026-03-04T05:06:07", "2026-03-04T05:06:07.891234", "2026-03-04T05:06:07.891234+00:00", "2026-03-04T05:06:07.891Z"];
+    const forms: [string | number, string | number][] = [
+      ["2026-03-04 05:06:07", "2026-03-04T05:06:07.000Z"],
+      ["2026-03-04T05:06:07", "2026-03-04T05:06:07.000Z"],
+      ["2026-03-04 05:06:07.891234", "2026-03-04T05:06:07.891Z"],
+      ["2026-03-04T07:06:07.891234+02:00", "2026-03-04T05:06:07.891Z"],
+      ["2026-03-04T05:06:07.891Z", "2026-03-04T05:06:07.891Z"],
+      ["now", "now"], ["05:06:07", "05:06:07"], ["", ""], ["not a time", "not a time"], [2460000.5, 2460000.5],
+    ];
+    const reader = await register();
+    const tokens = forms.map(() => crypto.randomUUID());
+    await env.DB.batch(forms.map(([held], i) => env.DB.prepare(
+      "INSERT INTO password_resets (token_hash, user_uuid, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(tokens[i], reader.uuid, held, held)));
+    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0074_"))!;
+    await env.DB.batch(migration.queries.filter((q) => /^UPDATE password_resets\b/.test(q)).map((q) => env.DB.prepare(q)));
     const { results } = await env.DB.prepare(
-      `SELECT ${forms.map((_, i) => `strftime('%Y-%m-%dT%H:%M:%fZ', ?${i + 1}) AS f${i}`).join(", ")}`,
-    ).bind(...forms).all<Record<string, string>>();
-    expect(Object.values(results[0])).toEqual(["2026-03-04T05:06:07.000Z", "2026-03-04T05:06:07.000Z", "2026-03-04T05:06:07.891Z", "2026-03-04T05:06:07.891Z", "2026-03-04T05:06:07.891Z"]);
-    expect(new Date(Date.parse("2026-03-04T05:06:07.891Z")).toISOString()).toBe(results[0].f4);
+      `SELECT token_hash, created_at, expires_at FROM password_resets WHERE token_hash IN (${tokens.map(() => "?").join(",")})`,
+    ).bind(...tokens).all<{ token_hash: string; created_at: string | number; expires_at: string | number }>();
+    const after = new Map(results.map((r) => [r.token_hash, r]));
+    expect(tokens.map((t) => after.get(t)!.created_at)).toEqual(forms.map(([, written]) => written));
+    expect(tokens.map((t) => after.get(t)!.expires_at)).toEqual(forms.map(([, written]) => written));
+    await env.DB.prepare(`DELETE FROM password_resets WHERE token_hash IN (${tokens.map(() => "?").join(",")})`).bind(...tokens).run();
+  });
+
+  // And every DATETIME column is one the migration writes again.
+  it("leaves no column of times out of that", async () => {
+    const { results } = await env.DB.prepare(
+      `SELECT m.name AS tbl, p.name AS col FROM sqlite_master m JOIN pragma_table_info(m.name) p
+       WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' AND m.name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND m.name != 'd1_migrations'
+         AND upper(p.type) IN ('DATETIME', 'TIMESTAMP')`,
+    ).all<{ tbl: string; col: string }>();
+    const written = new Set(env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0074_"))!.queries.map((q) => q.match(/^UPDATE (\w+) SET "?(\w+)/)?.slice(1).join(".")));
+    expect(results.length).toBeGreaterThan(80);
+    expect(results.map((r) => `${r.tbl}.${r.col}`).filter((name) => !written.has(name))).toEqual([]);
   });
 });

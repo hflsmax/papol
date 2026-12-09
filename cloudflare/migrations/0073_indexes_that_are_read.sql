@@ -24,11 +24,22 @@ CREATE INDEX ix_jobs_kind ON jobs (kind, created_at);
 DROP INDEX ix_notifications_user_uuid;
 CREATE INDEX ix_notifications_user_uuid ON notifications (user_uuid, created_at, uuid);
 
--- The Lounge is what was done in the last month (routes/room.ts), and it
--- is asked again for every dot: the digs since a day, where every dig was
--- read. A dig's posts are asked for since a day too, and counted since
--- its reader last looked (routes/digs.ts, routes/projects.ts).
-CREATE INDEX ix_digs_created_at ON digs (created_at);
+-- A dig is on a card, in a project or on a mark only sometimes, and most
+-- digs name none of them. An index on such a column held every dig under
+-- NULL, and SQLite took "board_item_uuid IS NULL" for something to look up
+-- in it: the Lounge (routes/room.ts), asked again for every dot, read
+-- nearly every dig that way. Holding only the digs that name one, each
+-- still answers its foreign key and "= ?", and the Lounge starts from the
+-- reader's friends.
+DROP INDEX ix_digs_board_item_uuid;
+CREATE INDEX ix_digs_board_item_uuid ON digs (board_item_uuid) WHERE board_item_uuid IS NOT NULL;
+DROP INDEX ix_digs_project_uuid;
+CREATE INDEX ix_digs_project_uuid ON digs (project_uuid) WHERE project_uuid IS NOT NULL;
+DROP INDEX ix_digs_annotation_uuid;
+CREATE INDEX ix_digs_annotation_uuid ON digs (annotation_uuid) WHERE annotation_uuid IS NOT NULL;
+
+-- A dig's posts are asked for since a day, and counted since its reader
+-- last looked (routes/room.ts, routes/digs.ts, routes/projects.ts).
 DROP INDEX ix_dig_posts_dig_uuid;
 CREATE INDEX ix_dig_posts_dig_uuid ON dig_posts (dig_uuid, created_at);
 

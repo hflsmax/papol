@@ -147,10 +147,12 @@ export async function fail(db: D1Database, uuid: string, error: string): Promise
 // Let go of the jobs that ended long ago. A job's row is its outcome, and
 // what asks after it looks no further back than a month (the pages read
 // this month, papers/ocr.ts) or a day (a try that failed), so the table
-// holds what is still asked about and not every job there ever was.
+// holds what is still asked about and not every job there ever was. A job
+// ends after it was due, so the ones due before that day are all that is
+// read (ix_jobs_due).
 export async function forgetFinished(db: D1Database): Promise<number> {
   const before = new Date(Date.now() - limits.retention_days.finished_jobs * 24 * 60 * 60 * 1000).toISOString();
-  const { meta } = await statement(db, "DELETE FROM jobs WHERE status IN ('done', 'failed') AND finished_at < ?", before).run();
+  const { meta } = await statement(db, "DELETE FROM jobs WHERE status IN ('done', 'failed') AND run_at < ?1 AND finished_at < ?1", before).run();
   return meta.changes ?? 0;
 }
 

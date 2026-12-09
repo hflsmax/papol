@@ -678,10 +678,13 @@ export function projectRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const kind = String(data.kind ?? "");
     const item = String(data.item ?? "");
-    const through = String(data.through ?? "");
-    if (!['paper', 'board', 'dig', 'thread'].includes(kind) || !item || !through || Number.isNaN(Date.parse(through))) {
+    const given = String(data.through ?? "");
+    if (!['paper', 'board', 'dig', 'thread'].includes(kind) || !item || !given || Number.isNaN(Date.parse(given))) {
       refuse(422, "kind, item and through are required");
     }
+    // Kept in the one form every time is written in, whatever form it came
+    // in: it is compared, as text, with the times of what it has seen.
+    const through = new Date(Date.parse(given)).toISOString();
     const belongs = kind === 'paper'
       ? await one(env.DB, "SELECT added_at AS latest FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, item)
       : kind === 'board'

@@ -132,6 +132,22 @@ describe("the queue", () => {
     await woken(theirs.uuid);
     expect((await ok("GET", `/api/jobs/${theirs.uuid}`, { headers: account.headers })).status).toBe("done");
   });
+
+  it("lets go of the jobs that ended long ago, and of no other", async () => {
+    const days = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+    const made = async (status: string, finished: string | null) => {
+      const queued = enqueue(env.DB, "old.job", {});
+      await queued.statement.run();
+      await exec("UPDATE jobs SET status = ?, finished_at = ?, run_at = ?, created_at = ? WHERE uuid = ?", status, finished, finished ?? days(200), days(200), queued.uuid);
+      return queued.uuid;
+    };
+    const done = await made("done", days(91)), failed = await made("failed", days(120));
+    const recent = await made("done", days(89)), waiting = await made("queued", null), running = await made("running", null);
+    expect(await forgetFinished(env.DB)).toBeGreaterThanOrEqual(2);
+    expect(await job(done)).toBeNull();
+    expect(await job(failed)).toBeNull();
+    for (const kept of [recent, waiting, running]) expect(await job(kept)).not.toBeNull();
+  });
 });
 
 describe("mail", () => {
@@ -209,21 +225,5 @@ describe("mail", () => {
     });
     expect((await sentEmails({ ...env, ...configured } as Env)).map((e) => e.id)).toEqual(["1", "2", "3"]);
     expect(urls).toEqual(["https://mail.example.test/emails?limit=100", "https://mail.example.test/emails?limit=100&after=2"]);
-  });
-
-  it("lets go of the jobs that ended long ago, and of no other", async () => {
-    const days = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
-    const made = async (status: string, finished: string | null) => {
-      const queued = enqueue(env.DB, "old.job", {});
-      await queued.statement.run();
-      await exec("UPDATE jobs SET status = ?, finished_at = ?, created_at = ? WHERE uuid = ?", status, finished, days(200), queued.uuid);
-      return queued.uuid;
-    };
-    const done = await made("done", days(91)), failed = await made("failed", days(120));
-    const recent = await made("done", days(89)), waiting = await made("queued", null), running = await made("running", null);
-    expect(await forgetFinished(env.DB)).toBeGreaterThanOrEqual(2);
-    expect(await job(done)).toBeNull();
-    expect(await job(failed)).toBeNull();
-    for (const kept of [recent, waiting, running]) expect(await job(kept)).not.toBeNull();
   });
 });
