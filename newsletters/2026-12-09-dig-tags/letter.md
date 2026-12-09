@@ -4,16 +4,17 @@
 
 Hello,
 
-In Papol, the dig is a central concept. It is a way to raise and store
-ideas. We believe the core purpose of reading is to find ideas, and we
-make it easy to navigate ideas in Papol.
+Digs are at the heart of Papol. A dig is where you raise an idea and keep
+it. We believe reading is for finding ideas, and Papol is built to help
+you find your way among them.
 
-Today, you can organize your digs with tags. You may use tags to organize
-questions, insights and todos. Simply type # while writing a dig.
+You can now organize your digs with tags: one for questions, one for
+insights, one for todos, or whatever suits you. Type # as you write a dig
+and choose a tag.
 
 ![Typing # in a dig lists your tags under the caret](https://papol.io/assets/letters/dig-tags.png)
 
-[Digs](https://papol.io/digs) appears in the left rail of your nook, and
-can be filtered by tag.
+Open [Digs](https://papol.io/digs) in the left rail of your nook and
+press a tag to see the digs with it.
 
 The Papol team
