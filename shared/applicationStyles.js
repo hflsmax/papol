@@ -5827,6 +5827,10 @@ ${talkStyles}
   :is(.paper-brief-dig, .project-talk-panel) .talk-post-head .friend-dig-focus::before { margin-right: 2px; }
 }
 .paper-brief-dig a.friend-dig-focus-on { overflow: hidden; text-overflow: ellipsis; }
+/* A card's dig says its card by name: the name is cut, its writer's is not. */
+.project-talk-panel .talk-post-head:has(.friend-dig-focus.is-card) > b { flex: none; }
+.project-talk-panel .friend-dig-focus.is-card { flex: 0 10 auto; }
+.project-talk-panel .friend-dig-focus.is-card .friend-dig-focus-on { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paper-brief-dig-owner { color: var(--ink-soft); font-weight: 600; }
 
 /* In the Mac app a project's pages keep their header in the window's

@@ -1050,9 +1050,13 @@ function subjectWords(subject) {
 // about, leading there, then the dig read as a conversation with the box
 // to post in.
 function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
+  // A card's dig says its card beside who wrote it, "on …", as a mark's
+  // dig says its page, in place of a line of its own.
+  const card = d.subject.kind === 'card';
+  const home = subjectHome(project, d.subject, d.uuid);
   return (
     <>
-      <h3 className="project-talk-subject-line">
+      {!card && <h3 className="project-talk-subject-line">
         <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
         {d.subject.kind === 'paper' ? (
           <button type="button" className="project-talk-subject-open" onClick={() => onOpenPaper(d.subject.paper_sha256)}>
@@ -1061,11 +1065,17 @@ function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
         ) : subjectHome(project, d.subject, d.uuid)
           ? <a href={appPath(subjectHome(project, d.subject, d.uuid))} data-document={d.subject.kind === 'annotation' || undefined}><PaperTitle title={subjectWords(d.subject).name} /></a>
           : <span><PaperTitle title={subjectWords(d.subject).name} /></span>}
-      </h3>
+      </h3>}
       <DigThread
         key={d.uuid}
         projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} dig={d.uuid} currentUser={currentUser} onChanged={onTalked}
-        about={subjectWords(d.subject).place && (
+        about={card ? (
+          <span className="friend-dig-focus is-card">
+            {home
+              ? <a className="friend-dig-focus-on" href={appPath(home)}>on <PaperTitle title={d.subject.label} /></a>
+              : <span className="friend-dig-focus-on">on <PaperTitle title={d.subject.label} /></span>}
+          </span>
+        ) : subjectWords(d.subject).place && (
           <span className="friend-dig-focus is-page">
             <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
           </span>
