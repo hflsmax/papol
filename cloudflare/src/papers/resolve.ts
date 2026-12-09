@@ -17,6 +17,14 @@
 // one nearer the printed year is meant. It never rejects, being the
 // field most easily misread ("June 1992. TR 92-1852." was once of 1852).
 //
+// The year shown is the printed one all the same, when the index's is
+// near it. An index dates a work by whatever its publisher deposited: the
+// month it went online, the year before its conference met, or nothing at
+// all, and then OpenAlex makes do with the day the record was filed —
+// Myers and Liskov's 1998 Oakland paper was "2002" so. The bibliography
+// says when the work appeared as its citers knew it. A printed year far
+// from the index's is taken for a misreading and the index's stands.
+//
 // CrossRef is free and the better matcher, so it goes first. An OpenAlex
 // search is metered, so one is spent only when CrossRef has nothing of
 // the printed year. Looking up by DOI costs nothing, so enrichment is
@@ -36,6 +44,11 @@ const SHORT_TITLE = 4;
 // What an unknown year counts as when ranking: worse than agreeing,
 // better than disagreeing.
 const YEAR_UNKNOWN = 1.5;
+// How far the printed year may be from the index's and still be believed.
+// A preprint and its publication, a workshop and its proceedings, a paper
+// and the filing of its record are years apart; a report number read as
+// the year is decades off.
+const YEAR_MISREAD = 10;
 
 export interface Printed {
   raw: string | null;
@@ -99,7 +112,7 @@ export async function resolve(env: Env, reference: Printed): Promise<Outcome> {
   // An identifier the reference prints, first: a DOI or an arXiv number is the work.
   for (const [identifier, lookup] of [[reference.doi, openalexByDoi], [reference.arxiv_id || extractArxivId(context.raw), openalexByArxiv]] as const) {
     const work = identifier ? await ask(`Lookup of ${identifier}`, null, () => lookup(env, identifier)) : null;
-    if (work && isTheWork(context, summarizeOpenalex(work))) return { status: "ok", summary: summarizeOpenalex(work) };
+    if (work && isTheWork(context, summarizeOpenalex(work))) return { status: "ok", summary: asPrinted(summarizeOpenalex(work), context) };
   }
 
   const found = candidates(context.raw ? (await ask("CrossRef search", [], () => crossrefMatch(env, context.raw))).map(summarizeCrossref) : [], "crossref", context);
@@ -110,7 +123,14 @@ export async function resolve(env: Env, reference: Printed): Promise<Outcome> {
   }
   const best = found.sort(order)[0];
   if (!best) return { status: unavailable ? "error" : "miss", summary: null };
-  return { status: "ok", summary: await enriched(env, best, context) };
+  return { status: "ok", summary: asPrinted(await enriched(env, best, context), context) };
+}
+
+// The work, dated as the reference prints it, unless the printed year
+// looks misread.
+export function asPrinted(summary: Summary, context: Context): Summary {
+  if (!sane(context.year) || (sane(summary.year) && Math.abs(summary.year - context.year) > YEAR_MISREAD)) return summary;
+  return { ...summary, year: context.year };
 }
 
 export function candidates(summaries: Summary[], provider: "crossref" | "openalex", context: Context): Candidate[] {

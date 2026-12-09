@@ -95,9 +95,9 @@ describe("resolving a reference", () => {
     // Someone else's work of the same title is not it.
     answering(by("Higher-order concurrency", 1992, "Someone Else"));
     expect((await resolve(env, printed(reppy))).status).toBe("miss");
-    // Of two that are, the one nearer the printed year.
-    answering(by("Higher-order concurrency", 2007, "John H. Reppy"), by("Higher-order concurrency", 1993, "John H. Reppy"));
-    expect((await resolve(env, printed({ ...reppy, year: 1992 }))).summary).toMatchObject({ year: 1993 });
+    // Of two that are, the one nearer the printed year, dated as printed.
+    answering({ ...by("Higher-order concurrency", 2007, "John H. Reppy"), doi: "https://doi.org/10.1/later" }, { ...by("Higher-order concurrency", 1993, "John H. Reppy"), doi: "https://doi.org/10.1/nearer" });
+    expect((await resolve(env, printed({ ...reppy, year: 1992 }))).summary).toMatchObject({ doi: "10.1/nearer", year: 1992 });
 
     const context = contextOf({ raw: "[Genesereth and Bj¨ornsson, 2013] Michael Genesereth and Yngvi Bj¨ornsson. The international general game playing competition. AI Magazine, 34(2):107–111, 2013.", title: "The international general game playing competition", year: 2013 });
     const summary = (authors: string[]) => ({ title: "The International General Game Playing Competition", authors, year: 2013, venue: null, abstract: null, citations: null, doi: null, url: null, pdf_url: null, source: "openalex" as const });
@@ -106,6 +106,24 @@ describe("resolving a reference", () => {
     // A record that names nobody (a proceedings volume, a masthead) is not it.
     expect(isTheWork(context, summary([]))).toBe(false);
     expect(isTheWork(context, summary(["Stephan Schiffel", "Michael Thielscher"]))).toBe(false);
+  });
+
+  it("dates a work as the reference prints it, not by when its record was filed", async () => {
+    // CrossRef has no date for the 1998 Oakland paper, and OpenAlex gives the year IEEE deposited it.
+    const myers = { raw: "Andrew C. Myers and Barbara Liskov. Complete, safe information flow with decentralized labels. In Proc. IEEE Symposium on Security and Privacy, Oakland, CA, USA, May 1998.", title: "Complete, safe information flow with decentralized labels", year: 1998 };
+    const authorships = [{ author: { display_name: "Andrew C. Myers" } }, { author: { display_name: "Barbara H. Liskov" } }];
+    const filed = openalexWork(myers.title, 2002, { doi: "https://doi.org/10.1109/secpri.1998.674834", authorships, cited_by_count: 141 });
+    hosts({
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1109/secpri.1998.674834", title: [myers.title], author: [{ given: "A.C.", family: "Myers" }, { given: "B.", family: "Liskov" }], issued: { "date-parts": [[null]] } }),
+      "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: [filed] }) : jsonResponse(filed),
+    });
+    expect((await resolve(env, printed(myers))).summary).toMatchObject({ doi: "10.1109/secpri.1998.674834", year: 1998, citations: 141 });
+    // The same when only OpenAlex answers, and when the reference prints its DOI.
+    hosts({ "api.crossref.org": () => crossrefItems(), "api.openalex.org": (url) => url.pathname === "/works" ? jsonResponse({ results: [filed] }) : jsonResponse(filed) });
+    expect((await resolve(env, printed(myers))).summary).toMatchObject({ year: 1998 });
+    expect((await resolve(env, printed({ ...myers, doi: "10.1109/secpri.1998.674834" }))).summary).toMatchObject({ year: 1998 });
+    // A reference with no year read off it keeps the index's.
+    expect((await resolve(env, printed({ ...myers, year: null }))).summary).toMatchObject({ year: 2002 });
   });
 
   it("matches titles by containment, strictly when short, and keeps the more informative title when merging", () => {
