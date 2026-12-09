@@ -31,10 +31,10 @@ const project = {
   ],
 };
 
-test("a project's lounge lists its threads, papers, boards and members, newest first", () => {
+test("a project's lounge lists its threads, papers and boards, newest first, and not who joined", () => {
   const rows = loungeRows(project);
   assert.deepEqual(rows.map((row) => row.key), [
-    'thread:t1', 'board:b1', 'a'.repeat(64), 'b'.repeat(64), 'member:u-ana', 'board:b2', 'member:u-dana',
+    'thread:t1', 'board:b1', 'a'.repeat(64), 'b'.repeat(64), 'board:b2',
   ]);
 });
 
@@ -61,17 +61,15 @@ test('a dig on nothing the project lists is a row of its own', () => {
   assert.equal(rows.find((row) => row.key === 'dig:d2').dig.subject.kind, 'card');
 });
 
-test('a board says who made it and who last added a card; members who started or joined', () => {
+test('a board says who made it and who last added a card', () => {
   const rows = loungeRows(project);
   const plan = rows.find((row) => row.key === 'board:b1');
   assert.deepEqual(plan.lines.map((line) => [line.user.uuid, line.said]), [['u-ana', 'Added a card'], ['u-dana', 'Dug on a card'], ['u-dana', 'Made the board']]);
   assert.deepEqual(rows.find((row) => row.key === 'board:b2').lines.map((line) => line.said), ['Made the board']);
-  assert.equal(rows.find((row) => row.key === 'member:u-dana').did, 'started');
-  assert.equal(rows.find((row) => row.key === 'member:u-ana').did, 'joined');
 });
 
-test('a project with nothing in it yet has only who started it', () => {
-  assert.deepEqual(loungeRows({ created_at: day(1), members: [{ user: dana, joined_at: day(1) }] }).map((row) => row.key), ['member:u-dana']);
+test('a project with nothing in it yet has no rows', () => {
+  assert.deepEqual(loungeRows({ created_at: day(1), members: [{ user: dana, joined_at: day(1) }] }).map((row) => row.key), []);
 });
 
 test('a thread just started leads the lounge, once', () => {

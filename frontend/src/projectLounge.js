@@ -1,5 +1,6 @@
 // A project's lounge: what its members did in the project, a paper, a
-// board, a member or a thread to a row, newest first. Nothing is kept for
+// board or a thread to a row, newest first. Who joined is not news here:
+// the members are named at the head of the page. Nothing is kept for
 // it but the threads (routes/threads.ts): the rest is read off what the
 // project already says (routes/projects.ts, projectOut), so a row is new
 // exactly when the thing it is about is new to its reader.
@@ -70,14 +71,6 @@ export function loungeRows(project) {
     });
   }
 
-  // Whoever was there when the project began started it; the rest joined.
-  for (const member of project.members ?? []) {
-    if (!member.joined_at) continue;
-    rows.push({
-      kind: 'member', key: `member:${member.user.uuid}`, at: member.joined_at, is_new: false,
-      user: member.user, did: member.joined_at === project.created_at ? 'started' : 'joined',
-    });
-  }
 
   rows.push(...(project.threads ?? []));
   return rows.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
@@ -96,7 +89,7 @@ export function withStarted(project, thread) {
 // A project's rows as the member's own Lounge lists them, when they asked
 // for that in the project's Manage (shows_in_lounge): its papers, boards
 // and threads since the Lounge's month began, each saying which project
-// it is from. Who joined is not said again there, and a dig is said by
+// it is from. A dig is said by
 // its paper's or its board's row.
 export function inLounge(project, since = '') {
   return loungeRows(project)

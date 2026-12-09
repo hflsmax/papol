@@ -114,7 +114,7 @@ function navigate(path, { replace = false } = {}) {
   } else {
     // Back returns to this page as it was left, scrolled where it was. In
     // the Mac app a page scrolls in its pane, not the window.
-    window.history.replaceState({ ...(window.history.state || {}), papolScroll: pageScroller()?.scrollTop ?? window.scrollY }, '');
+    keepScroll();
     window.history.pushState(
       { papolNavigation: true, papolBackHref: `${window.location.pathname}${window.location.search}` },
       '',
@@ -127,6 +127,43 @@ function navigate(path, { replace = false } = {}) {
     const pane = pageScroller();
     if (pane) pane.scrollTop = 0;
   }
+}
+
+// Where the page is scrolled to, kept on its entry in the history, so that
+// Back returns to it there.
+function keepScroll() {
+  try {
+    window.history.replaceState({ ...(window.history.state || {}), papolScroll: pageScroller()?.scrollTop ?? window.scrollY }, '');
+  } catch { /* the page is then returned to at its top */ }
+}
+
+// A page come back to from another application (the viewer, a canvas) is
+// loaded again, and is not as tall as it was until what it lists has been
+// read: it is scrolled to where it was left once it is tall enough. A
+// reader who moves the page first is left where they went.
+function returnToScroll(top) {
+  let frame = 0;
+  const events = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+  const stop = () => {
+    window.cancelAnimationFrame(frame);
+    window.clearTimeout(limit);
+    events.forEach((name) => window.removeEventListener(name, stop, true));
+  };
+  const limit = window.setTimeout(stop, 5000);
+  events.forEach((name) => window.addEventListener(name, stop, { capture: true, passive: true }));
+  const attempt = () => {
+    const pane = pageScroller();
+    const room = pane ? pane.scrollHeight - pane.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+    if (room >= top) {
+      if (pane) pane.scrollTop = top;
+      else window.scrollTo(0, top);
+      stop();
+      return;
+    }
+    frame = window.requestAnimationFrame(attempt);
+  };
+  attempt();
+  return stop;
 }
 
 // Where a page scrolls in the Mac app when it stands alone (the Lounge, a
@@ -471,6 +508,14 @@ export default function App({ startupUser = null, startupError = null }) {
     };
     window.addEventListener('popstate', onRouteChange);
     return () => window.removeEventListener('popstate', onRouteChange);
+  }, []);
+  // Back from the viewer or a canvas loads this page anew: it is scrolled
+  // to where it was when the link was pressed (routeAppLinks).
+  useEffect(() => {
+    const top = window.history.state?.papolScroll;
+    const arrival = window.performance?.getEntriesByType?.('navigation')[0]?.type;
+    if (!top || arrival !== 'back_forward') return undefined;
+    return returnToScroll(top);
   }, []);
   useLayoutEffect(() => {
     if (restoreScroll.current == null) return;
@@ -841,6 +886,9 @@ export default function App({ startupUser = null, startupError = null }) {
     // that control's handler could stop the click, so it has to step aside.
     const control = event.target.closest?.('button, input, select, textarea');
     if (control && anchor?.contains(control)) return;
+    // A link that leaves for the viewer or a canvas is followed by the
+    // browser, and Back from there returns this page where it was.
+    if (anchor) keepScroll();
     if (
       // Cmd-, Ctrl-, Shift- or middle-click: the browser opens a tab.
       event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||

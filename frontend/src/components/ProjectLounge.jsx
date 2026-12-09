@@ -84,27 +84,6 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   );
 }
 
-// Someone who started the project or joined it.
-function MemberRow({ row }) {
-  const did = row.did === 'started' ? 'started the project' : 'joined the project';
-  return (
-    <li className="room-row is-member">
-      <div className="room-row-head">
-        <div className="room-row-text">
-          <span className="room-kind">Member</span>
-          <a className="desk-title room-title" href={appPath(`/u/${row.user.uuid}`)}>{row.user.display_name} {did}</a>
-        </div>
-        <span className="room-faces">
-          <Who user={row.user}>
-            <Said at={row.at}>{did[0].toUpperCase() + did.slice(1)}</Said>
-          </Who>
-        </span>
-        <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
-      </div>
-    </li>
-  );
-}
-
 // How many digs are gathered under a row, said after what the row says
 // of itself and pressed to unfold them there.
 function DigsTail({ row, open, onToggle }) {
@@ -124,18 +103,35 @@ function DigsTail({ row, open, onToggle }) {
   );
 }
 
-const ROWS = { paper: PaperRow, board: BoardRow, thread: ThreadRow, member: MemberRow, dig: DigRow };
+const ROWS = { paper: PaperRow, board: BoardRow, thread: ThreadRow, dig: DigRow };
 
 // How many rows the lounge shows before Show more, as the Lounge does.
 const PAGE = 50;
+
+// What is open in the lounge is kept for the visit, as the tab is
+// (ProjectPage.jsx): coming back from the paper a dig is on finds the dig
+// still open.
+function useKept(key) {
+  const [value, setValue] = useState(() => {
+    try { return sessionStorage.getItem(key); } catch { return null; }
+  });
+  const keep = (next) => {
+    setValue(next);
+    try {
+      if (next) sessionStorage.setItem(key, next);
+      else sessionStorage.removeItem(key);
+    } catch { /* it lasts until the page is left */ }
+  };
+  return [value, keep];
+}
 
 export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onOpenPaper, onStarted, onRead, onReadDig, renderDig, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
   const [upTo, setUpTo] = useState(PAGE);
   // The dig opened under its row, kept for the visit as the tab is, and
   // the paper or board whose digs are unfolded.
-  const [pickedDig, setPickedDig] = useState(null);
-  const [group, setGroup] = useState(null);
+  const [pickedDig, setPickedDig] = useKept(`papol:project-dig:${project.uuid}`);
+  const [group, setGroup] = useKept(`papol:project-digs:${project.uuid}`);
   const dig = thread ? null : (project.digs ?? []).find((d) => d.uuid === pickedDig) ?? null;
   // A dig opened is read, and read again as more is written while it is open.
   useEffect(() => {
@@ -212,7 +208,8 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
             currentUser={currentUser} people={others} mentionLabel="Mention a member"
             onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions, project.uuid))}
           />
-          <div className="room-card">
+          {/* With nothing done in the project yet there is only the box above. */}
+          {rows.length > 0 && <div className="room-card">
             <div className="room-head" aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span></div>
             <ul className="room-rows" ref={list}>
               {rows.slice(0, shownTo).map((row) => {
@@ -257,10 +254,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                 Show more <span className="room-more-left">{rows.length - shownTo} older</span>
               </button>
             )}
-          </div>
-          {others.length === 0 && (
-            <p className="room-note project-lounge-note">Only members see this lounge. Invite someone in Manage to talk here together.</p>
-          )}
+          </div>}
         </section>
       </RoomLinks.Provider>
     </FacesLead.Provider>
