@@ -6396,7 +6396,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    stays as its heading, and the two read as one tinted band of the card. */
 .room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
 .room-row.is-open { border-bottom-color: transparent; }
-.room-row-open { min-width: 0; padding: var(--space-2) var(--space-3) var(--space-5); border-bottom: 1px solid var(--line); }
+.room-row-open { min-width: 0; padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); }
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
@@ -6408,13 +6408,16 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* An opened dig's row: one quiet line over the dig, which says the rest. */
 .room-row.is-dig.is-open .room-thread-open { align-items: baseline; }
 .room-row.is-dig.is-open .room-dig-folds { margin: 0; }
+.room-row.is-dig.is-open { min-height: 0; padding-bottom: var(--space-1); }
+.room-row.is-dig.is-open .room-faces .mini-avatar { width: 20px; height: 20px; font-size: 10px; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
 .room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.room-digs .room-row-open .project-talk-panel { border: 0; padding: var(--space-2) var(--space-3) 0; background: none; }
-.room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
+.room-digs .room-row-open { padding: 0 var(--space-3) var(--space-2); }
+.room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
+.room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
 .room-faces { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 4px; width: 6rem; }
