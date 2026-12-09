@@ -6427,6 +6427,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 @media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
+.room-row-open .project-talk-panel.is-folding { position: relative; top: auto; }
+.room-fold { position: absolute; top: -1px; right: 2px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink-soft); cursor: pointer; }
+.room-fold:hover:not(:disabled), .room-fold:focus-visible { border: 0; background: rgba(var(--shade-rgb), 0.06); color: var(--accent); }
+/* The dig's first line keeps clear of the mark, so that the writer's own
+   tools on that line stand beside it. */
+.room-row-open .project-talk-panel.is-folding .talk-post-head { padding-right: 0; }
+.room-row-open .project-talk-panel.is-folding .talk-posts > :first-child > .talk-post-head { padding-right: 34px; }
+.room-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
 .room-digs .room-row-open { border-bottom: 1px solid var(--line); }
 .room-row-open .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: 0; }
