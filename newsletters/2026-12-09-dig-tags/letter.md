@@ -4,17 +4,17 @@
 
 Hello,
 
-Digs are at the heart of Papol. A dig is where you write down an idea
-as it comes to you, and keep it. We believe reading is for finding ideas,
-and Papol is built to help you find your way among them.
+At Papol, we believe the purpose of reading is to discover ideas, and
+**digs** are how you capture them. We want every part of that to feel
+effortless.
 
-You can now organize your digs with tags: one for questions, one for
-insights, one for todos, or whatever suits you. Type # as you write a dig
-and choose a tag.
+You can now tag your digs to keep them organized. Use tags for questions,
+insights, todos, or whatever fits the way you read. Just type # while
+writing a dig.
 
 ![Typing # in a dig lists your tags under the caret](https://papol.io/assets/letters/dig-tags.png)
 
-Open [Digs](https://papol.io/digs) in the left rail of your nook and
-press a tag to see the digs with it.
+To see all your digs, open [Digs](https://papol.io/digs) in the left rail
+of your nook, and press a tag to narrow them.
 
 The Papol team
