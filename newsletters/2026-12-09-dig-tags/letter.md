@@ -4,9 +4,9 @@
 
 Hello,
 
-Digs are at the heart of Papol. A dig is where you raise an idea and keep
-it. We believe reading is for finding ideas, and Papol is built to help
-you find your way among them.
+Digs are at the heart of Papol. A dig is where you write down an idea
+as it comes to you, and keep it. We believe reading is for finding ideas,
+and Papol is built to help you find your way among them.
 
 You can now organize your digs with tags: one for questions, one for
 insights, one for todos, or whatever suits you. Type # as you write a dig
