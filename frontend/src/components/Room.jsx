@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
   findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
@@ -21,6 +21,7 @@ import { useNarrow } from '../useNarrow.js';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
+import { inLounge } from '../projectLounge.js';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 
@@ -216,7 +217,7 @@ function ProjectRow({ row }) {
 // sender's words if they wrote any, and leads to the thread's jacket,
 // where it is read and replied in.
 // In a project's lounge the row opens its thread under itself (`open`).
-export function ThreadRow({ row, open = false }) {
+export function ThreadRow({ row, open = false, tail = null }) {
   const links = useContext(RoomLinks);
   const { thread, paper } = row;
   const replies = thread.replies.length;
@@ -242,6 +243,7 @@ export function ThreadRow({ row, open = false }) {
             {paper ? <><PaperTitle title={paper.title} />, page {thread.page}</> : [replies > 0 ? null : 'No replies yet', about && carried].filter(Boolean).join(' · ')}
             {/* The emoji set on the thread itself, to read; they are set on its jacket. */}
             <ReactionTally reactions={thread.reactions} className="room-reactions" />
+            {tail}
           </span>
         </div>
         <span className="room-faces">
@@ -483,6 +485,30 @@ function Requests({ requests }) {
 
 const ROWS = { paper: PaperRow, board: BoardRow, project: ProjectRow, thread: ThreadRow };
 
+// A row from a project the member listed in their Lounge (the project's
+// Manage; projectLounge.js, inLounge): drawn as the project's own lounge
+// draws it, saying which project, and leading into that project.
+function InProject({ row, currentUser }) {
+  const { project } = row;
+  const here = `/project/${project.uuid}`;
+  const links = useMemo(() => ({
+    paper: (sha256) => ({ href: appPath(`${here}/paper/${paperName(sha256)}`) }),
+    dig: () => ({ href: appPath(`${here}#lounge`) }),
+    board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
+    thread: (uuid) => ({ href: appPath(`${here}/thread/${uuid}`) }),
+  }), [here]);
+  const Row = ROWS[row.kind];
+  const digs = row.digs?.length ?? 0;
+  const tail = (
+    <>
+      {digs > 0 && ` · ${digs} ${digs === 1 ? 'dig' : 'digs'}`}
+      {' · '}
+      <a className="room-in-project" href={appPath(`${here}#lounge`)}>in {project.name}</a>
+    </>
+  );
+  return <RoomLinks.Provider value={links}><Row row={row} currentUser={currentUser} tail={tail} /></RoomLinks.Provider>;
+}
+
 // How many rows the room shows before Show more.
 const PAGE = 50;
 
@@ -561,7 +587,13 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     setRoom(changed);
   };
 
-  const rows = room?.rows ?? [];
+  // The friends' news, and with it what was done in each project the
+  // member listed here, in one order.
+  const rows = useMemo(() => {
+    const own = room?.rows ?? [];
+    const theirs = (room?.projects ?? []).flatMap((project) => inLounge(project, room?.since ?? ''));
+    return theirs.length ? [...own, ...theirs].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)) : own;
+  }, [room]);
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to. The
@@ -691,6 +723,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                   <ul className="room-rows">
                     {shown.slice(0, upTo).map((row) => {
                       const Row = ROWS[row.kind];
+                      if (row.project && row.kind !== 'project') return <InProject key={row.key} row={row} currentUser={currentUser} />;
                       return Row ? <Row key={row.key} row={row} currentUser={currentUser} /> : null;
                     })}
                   </ul>

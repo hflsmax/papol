@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loungeRows, withStarted } from './projectLounge.js';
+import { inLounge, loungeRows, withStarted } from './projectLounge.js';
 
 const dana = { uuid: 'u-dana', display_name: 'Dana Okafor' };
 const ana = { uuid: 'u-ana', display_name: 'Ana Reyes' };
@@ -80,4 +80,13 @@ test('a thread just started leads the lounge, once', () => {
   assert.deepEqual(next.threads.map((row) => row.key), ['thread:t2', 'thread:t1']);
   assert.equal(loungeRows(next)[0].key, 'thread:t2');
   assert.equal(next.threads[0].is_new, false);
+});
+
+test("a project listed in the member's Lounge gives its papers, boards and threads since the month began, each naming it", () => {
+  const rows = inLounge({ ...project, name: 'Error dynamics' }, day(2));
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every((row) => ['paper', 'board', 'thread'].includes(row.kind)));
+  assert.ok(rows.every((row) => row.at >= day(2) && row.key.startsWith('in:p:')));
+  assert.deepEqual(rows[0].project, { uuid: 'p', name: 'Error dynamics', color: null });
+  assert.equal(inLounge(project, day(9)).length, 0);
 });

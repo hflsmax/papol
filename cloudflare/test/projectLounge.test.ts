@@ -108,4 +108,33 @@ describe("a project's lounge", () => {
     expect((await reply(ana, made.uuid, "Still here?")).status).toBe(404);
     expect((await opened(dana, project)).threads).toHaveLength(1);
   });
+
+  it("is listed in a member's own Lounge when they ask for it, and in nobody else's", async () => {
+    const ana = await register("ana@example.test", "Ana"), ben = await register("ben@example.test", "Ben"), cal = await register("cal@example.test", "Cal");
+    await befriend(ana, cal);
+    const project = await projectOf(ana, ben);
+    const started = await (await start(ben, { words: "Bench time on the 14th.", project_uuid: project })).json() as any;
+    const whole = async (account: Account) => ok("GET", "/api/room", { headers: account.headers });
+    const choose = (account: Account, shows: unknown) => call("PUT", `/api/projects/${project}/membership`, { headers: account.headers, json: { shows_in_lounge: shows } });
+
+    // Off to begin with: the Lounge says nothing of the project.
+    expect((await whole(ana)).projects).toEqual([]);
+    expect((await opened(ana, project)).shows_in_lounge).toBe(false);
+
+    expect((await choose(ana, "yes")).status).toBe(422);
+    expect(await (await choose(ana, true)).json()).toMatchObject({ shows_in_lounge: true, shows_in_nook: false });
+    const anas = await whole(ana);
+    expect(anas.projects.map((p: any) => p.uuid)).toEqual([project]);
+    expect(anas.projects[0].threads.map((row: any) => row.thread.uuid)).toEqual([started.uuid]);
+    // The thread is still not one of the Lounge's own rows.
+    expect(anas.rows.some((row: any) => row.thread?.uuid === started.uuid)).toBe(false);
+
+    // The choice is each member's own, and a friend outside sees nothing.
+    expect((await whole(ben)).projects).toEqual([]);
+    expect((await whole(cal)).projects).toEqual([]);
+    expect((await choose(cal, true)).status).toBe(403);
+
+    expect(await (await choose(ana, false)).json()).toMatchObject({ shows_in_lounge: false });
+    expect((await whole(ana)).projects).toEqual([]);
+  });
 });

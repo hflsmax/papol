@@ -47,6 +47,8 @@ export interface Member extends Row {
   color: string;
   // Whether the project's papers and boards are listed in their nook.
   shows_in_nook: number;
+  // Whether what is done in the project is listed in their own Lounge.
+  shows_in_lounge: number;
   joined_at: string;
   seen_at: string;
 }
@@ -137,6 +139,8 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User) {
     color: mine?.color ?? null,
     // And whether they have its papers and boards listed in their nook.
     shows_in_nook: Boolean(mine?.shows_in_nook),
+    // And what is done in it listed in their Lounge.
+    shows_in_lounge: Boolean(mine?.shows_in_lounge),
   };
 }
 
@@ -274,6 +278,18 @@ function cardLine(card: Row) {
   return String(text ?? "").replace(/\s+/g, " ").trim().slice(0, 240) || null;
 }
 
+// The projects a member has listed in their own Lounge (shows_in_lounge),
+// each as its page reads it: the Lounge composes their rows as the
+// project's own lounge does (frontend/src/projectLounge.js).
+export async function projectsInLounge(env: Env, me: User) {
+  const mine = await all<Member & Row>(env.DB,
+    `SELECT m.* FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL
+     WHERE m.user_uuid = ? AND m.shows_in_lounge = 1 ORDER BY m.joined_at`, me.uuid);
+  const out = [];
+  for (const member of mine) out.push(await projectOut(env, await liveProject(env, member.project_uuid), me, member));
+  return out;
+}
+
 async function projectOut(env: Env, project: Project, me: User, member: Member) {
   // Everything the page shows in one trip, then the two things that
   // depend on what came back.
@@ -344,6 +360,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     shows_private_shelf: Boolean(member.shows_private_shelf),
     // And whether they have its papers and boards listed in their nook.
     shows_in_nook: Boolean(member.shows_in_nook),
+    shows_in_lounge: Boolean(member.shows_in_lounge),
     ...(member.is_keeper ? { asks: await asksOf(env, project), invitations: await invitationsOf(env, project) } : {}),
     boards: boards.map((b) => ({
       uuid: b.uuid, name: b.name, description: b.description,
@@ -632,7 +649,7 @@ export function projectRoutes(router: Router) {
     const at = now();
     const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -912,12 +929,13 @@ export function projectRoutes(router: Router) {
     const mine = await membership(env, project, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
-    if (data.shows_private_shelf === undefined && data.color === undefined && data.shows_in_nook === undefined) refuse(422, "shows_private_shelf, shows_in_nook or color is required");
+    if (data.shows_private_shelf === undefined && data.color === undefined && data.shows_in_nook === undefined && data.shows_in_lounge === undefined) refuse(422, "shows_private_shelf, shows_in_nook, shows_in_lounge or color is required");
+    if (data.shows_in_lounge !== undefined) mine.shows_in_lounge = check.boolean("shows_in_lounge", data.shows_in_lounge) ? 1 : 0;
     if (data.shows_in_nook !== undefined) mine.shows_in_nook = check.boolean("shows_in_nook", data.shows_in_nook) ? 1 : 0;
     if (data.shows_private_shelf !== undefined) mine.shows_private_shelf = check.boolean("shows_private_shelf", data.shows_private_shelf) ? 1 : 0;
     if (data.color !== undefined) mine.color = (check.string("color", data.color, { pattern: validate.COLOR }) ?? mine.color).toLowerCase();
     check.done();
-    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.color, mine.uuid)]);
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, shows_in_lounge = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.shows_in_lounge, mine.color, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 

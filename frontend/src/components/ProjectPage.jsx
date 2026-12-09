@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInNook, showPrivateShelf, withdrawInvitation,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -786,7 +786,9 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
       </section>
       {/* Each member's own choices, for this project alone. Whether its
           papers and boards are listed in their nook beside what they
-          keep: off until they say so. And a private shelf keeps what
+          keep: off until they say so. Whether what is done in it is
+          listed in their own Lounge too: the same, and only they see it
+          there. And a private shelf keeps what
           they wrote on a paper from the project unless they say here
           that it reads it; their friends are kept out either way. */}
       <section className="project-manage-section" aria-labelledby="project-manage-yours">
@@ -797,6 +799,13 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
           <strong>Show this project&rsquo;s papers and boards in my nook</strong>
+        </label>
+        <label className="project-manage-choice">
+          <input
+            type="checkbox" checked={Boolean(project.shows_in_lounge)}
+            onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
+          />
+          <strong>Show this project&rsquo;s activity in my Lounge</strong>
         </label>
         <label className="project-manage-choice">
           <input

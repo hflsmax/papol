@@ -92,3 +92,14 @@ export function withStarted(project, thread) {
   };
   return { ...project, threads: [row, ...(project.threads ?? []).filter((each) => each.thread.uuid !== thread.uuid)] };
 }
+
+// A project's rows as the member's own Lounge lists them, when they asked
+// for that in the project's Manage (shows_in_lounge): its papers, boards
+// and threads since the Lounge's month began, each saying which project
+// it is from. Who joined is not said again there, and a dig is said by
+// its paper's or its board's row.
+export function inLounge(project, since = '') {
+  return loungeRows(project)
+    .filter((row) => ['paper', 'board', 'thread'].includes(row.kind) && row.at >= since)
+    .map((row) => ({ ...row, key: `in:${project.uuid}:${row.key}`, project: { uuid: project.uuid, name: project.name, color: project.color ?? null } }));
+}

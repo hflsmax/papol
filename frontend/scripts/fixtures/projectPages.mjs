@@ -652,6 +652,8 @@ function answer(method, path, search, sent = {}) {
     return {
       friend_count: friendsNow.friends.length, seen_at: daysAgo(1), since: daysAgo(28),
       rows: roomRows(),
+      // The project, when the member listed it in their Lounge (Manage).
+      projects: project.shows_in_lounge ? [project] : [],
     };
   }
   if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
@@ -784,6 +786,11 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${PROJECT}/people`) {
     const asked = (search?.get('q') ?? '').toLowerCase();
     return asked ? outsiders.filter((u) => u.display_name.toLowerCase().includes(asked) && !project.invitations.some((i) => i.user.uuid === u.uuid)) : [];
+  }
+  // The member's own choices for the project, set in Manage.
+  if (path === `/projects/${PROJECT}/membership` && method === 'PUT') {
+    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) project[key] = Boolean(sent[key]);
+    return project;
   }
   // A dig written in the pictures: the member's own, kept for the visit.
   if (path === `/projects/${PROJECT}/digs` && method === 'POST') {

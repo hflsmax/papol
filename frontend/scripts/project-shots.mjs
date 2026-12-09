@@ -104,6 +104,11 @@ const SHOTS = {
   // named, words made bold, a picture and a file attached; and the reply
   // sent, the friend's name leading to their nook. And a friend asked for
   // in the Lounge's own box.
+  // The Lounge with a project listed in it (the project's Manage): its
+  // rows among the friends' news, each saying which project.
+  'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
+  'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
+  'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },
   'room-thread-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT), settled: "document.querySelector('.mention-list li')", size: wide },
   'room-thread-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP), settled: REPLY_STORED, size: wide },
   'room-thread-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP, REPLY_SEND), settled: "document.querySelectorAll('.thread-jacket .talk-post').length === 5 && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .thread-attached img') && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .md-mention')", size: wide },
