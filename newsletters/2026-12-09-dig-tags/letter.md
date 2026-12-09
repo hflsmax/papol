@@ -13,7 +13,7 @@ insights, todos, or whatever fits the way you read. Just type # while
 writing a dig.
 
 To see all your digs, open [Digs](https://papol.io/digs) in the left rail
-of your nook, and press a tag to narrow them.
+of your nook.
 
 The Papol team
 
