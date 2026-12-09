@@ -32,6 +32,14 @@ const reset = (end, layer) => {
   layer.classList.remove('selecting');
 };
 
+// While words are being selected, nothing laid over the page may take the
+// pointer from them. A stroke's handle (.ink-grab) sits above the text layer;
+// under a selecting pointer it turned the cursor to a hand and, holding no
+// word, sent the selection leaping. The class on the root is what the ink
+// layer's styles read to stand aside until the pointer lets go.
+const SELECTING = 'selecting-text';
+const selectingText = (on) => document.documentElement.classList.toggle(SELECTING, on);
+
 const resetAll = () => {
   for (const [layer, end] of layers) {
     if (layer.isConnected) reset(end, layer);
@@ -104,14 +112,17 @@ function install() {
   installed = true;
   let pointerDown = false;
   document.addEventListener('pointerdown', () => { pointerDown = true; });
-  document.addEventListener('pointerup', () => {
+  const letGo = () => {
     pointerDown = false;
+    selectingText(false);
     resetAll();
-  });
-  window.addEventListener('blur', () => {
-    pointerDown = false;
-    resetAll();
-  });
+  };
+  document.addEventListener('pointerup', letGo);
+  // A press that ends some other way — the touch taken for a scroll, the
+  // selected words dragged off as text — must not leave the ink out of reach.
+  document.addEventListener('pointercancel', letGo);
+  document.addEventListener('dragend', letGo);
+  window.addEventListener('blur', letGo);
   document.addEventListener('keyup', () => {
     if (!pointerDown) resetAll();
   });
@@ -124,6 +135,9 @@ export function keepSelectionSteady(layer) {
   const end = document.createElement('div');
   end.className = 'endOfContent';
   layer.append(end);
-  layer.addEventListener('mousedown', () => layer.classList.add('selecting'));
+  layer.addEventListener('mousedown', (event) => {
+    layer.classList.add('selecting');
+    if (event.button === 0) selectingText(true);
+  });
   layers.set(layer, end);
 }
