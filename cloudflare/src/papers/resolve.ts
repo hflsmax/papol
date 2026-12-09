@@ -143,7 +143,10 @@ export function yearDistance(candidate: number | null | undefined, printed: numb
 const present = (value: unknown) => value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && !value.length);
 
 // OpenAlex's record, with CrossRef's for whatever it lacks. The year stays
-// CrossRef's, which the match was ranked by, and the title is the fuller
+// CrossRef's, which the match was ranked by, and which is the publisher's
+// own: where the publisher gave no date OpenAlex has the day the record
+// was filed, and CrossRef's is the year the proceedings are named for
+// (bibliography.ts, yearNamed). The title is the fuller
 // of the two: OpenAlex calls the Emscripten paper merely "Emscripten",
 // and CrossRef drops other papers' subtitles.
 export function merge(openalex: Summary, crossref: Summary): Summary {

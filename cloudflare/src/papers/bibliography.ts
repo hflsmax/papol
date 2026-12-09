@@ -105,6 +105,31 @@ function eventAcronym(event: any): string | null {
   return acronym ? unescapeHtml(acronym).split(/\s+/).join(" ") : null;
 }
 
+// The year a conference's proceedings are named for, for a paper whose
+// publisher deposited no date of publication. IEEE's older proceedings
+// are so: Myers and Liskov's Oakland paper has no `issued` at all, only
+// the day its record was filed (2002), and OpenAlex, having nothing
+// else, calls that its publication. But it is in "Proceedings. 1998
+// IEEE Symposium on Security and Privacy", and that says when. A name
+// may give the year in full or as "LICS' 05"; two digits are of the
+// latest century that fits the record's filing, which may come a few
+// weeks before the conference (POPL '17 was filed in December 2016). A
+// name that gives two different years says nothing.
+export function yearNamed(item: Record<string, any>): number | null {
+  const latest: number = (item.created?.["date-parts"]?.[0]?.[0] ?? new Date().getUTCFullYear()) + 1;
+  const years = new Set<number>();
+  for (const name of [item.event?.name, item["container-title"]?.[0]]) {
+    const text = unescapeHtml(String(name ?? ""));
+    for (const match of text.matchAll(/(?<![\d.])(?:19|20)\d{2}(?![\d.])/g)) years.add(Number(match[0]));
+    for (const match of text.matchAll(/\p{L}\s*['’‘`]\s*(\d{2})(?!\d)/gu)) {
+      const year = 2000 + Number(match[1]);
+      years.add(year > latest ? year - 100 : year);
+    }
+  }
+  const [year] = years;
+  return years.size === 1 && year <= latest ? year : null;
+}
+
 // A CrossRef item as the viewer's popup wants it. Thinner than
 // OpenAlex's: CrossRef often has no abstract.
 export function summarizeCrossref(item: Record<string, any>): Summary {
@@ -116,7 +141,7 @@ export function summarizeCrossref(item: Record<string, any>): Summary {
   let container: string | null = item["container-title"]?.[0] ?? null;
   if (container) container = unescapeHtml(container).split(/\s+/).join(" ").replace(/[\s-]+$/, "") || null;
   const issued = item.issued?.["date-parts"]?.[0];
-  const year: number | null = issued?.[0] ?? null;
+  const year: number | null = issued?.[0] ?? item.event?.start?.["date-parts"]?.[0]?.[0] ?? yearNamed(item);
   let abstract: string | null = item.abstract ?? null;
   if (abstract) abstract = abstract.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).join(" ") || null;
   const doi: string | null = item.DOI ?? null;
@@ -140,7 +165,7 @@ export async function crossrefMatch(env: Env, raw: string): Promise<Record<strin
   if (!query) return [];
   const params = new URLSearchParams({
     "query.bibliographic": query, rows: String(limits.counts.bibliography_results),
-    select: "DOI,type,title,author,issued,container-title,issue,event,is-referenced-by-count,abstract,link,score",
+    select: "DOI,type,title,author,issued,created,container-title,issue,event,is-referenced-by-count,abstract,link,score",
   });
   let response: Response;
   try {

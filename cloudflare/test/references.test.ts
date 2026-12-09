@@ -3,7 +3,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
-import { summarizeOpenalex } from "../src/papers/bibliography";
+import { summarizeCrossref, summarizeOpenalex, yearNamed } from "../src/papers/bibliography";
 import { bibliographyCard, type Reference } from "../src/papers/references";
 import { contextOf, isTheWork, merge, resolve, titleMatches } from "../src/papers/resolve";
 import { normalizeTitle } from "../src/papers/reading";
@@ -106,6 +106,33 @@ describe("resolving a reference", () => {
     // A record that names nobody (a proceedings volume, a masthead) is not it.
     expect(isTheWork(context, summary([]))).toBe(false);
     expect(isTheWork(context, summary(["Stephan Schiffel", "Michael Thielscher"]))).toBe(false);
+  });
+
+  it("dates a paper its publisher gave no date by the year its proceedings are named for, not by when its record was filed", async () => {
+    // CrossRef has no date for the 1998 Oakland paper, and OpenAlex gives the year IEEE filed it.
+    const myers = { raw: "Andrew C. Myers and Barbara Liskov. Complete, safe information flow with decentralized labels. In Proc. IEEE Symposium on Security and Privacy, Oakland, CA, USA, May 1998.", title: "Complete, safe information flow with decentralized labels", year: 1998 };
+    const oakland = "Proceedings. 1998 IEEE Symposium on Security and Privacy (Cat. No.98CB36186)";
+    const undated = { issued: { "date-parts": [[null]] }, created: { "date-parts": [[2002, 11, 27]] } };
+    const calls = hosts({
+      "api.crossref.org": () => crossrefItems({ DOI: "10.1109/secpri.1998.674834", title: [myers.title], author: [{ given: "A.C.", family: "Myers" }, { given: "B.", family: "Liskov" }], ...undated, event: { name: oakland, acronym: "SECPRI-98" }, "container-title": [oakland] }),
+      "api.openalex.org": () => jsonResponse(openalexWork(myers.title, 2002, { doi: "https://doi.org/10.1109/secpri.1998.674834", authorships: [{ author: { display_name: "Andrew C. Myers" } }], cited_by_count: 141 })),
+    });
+    expect((await resolve(env, printed(myers))).summary).toMatchObject({ doi: "10.1109/secpri.1998.674834", year: 1998, citations: 141 });
+    // Being of the printed year, it needed no metered search.
+    expect(calls).toEqual(["api.crossref.org/works", "api.openalex.org/works/doi:10.1109%2Fsecpri.1998.674834"]);
+
+    expect(yearNamed({ ...undated, event: { name: oakland } })).toBe(1998);
+    // Two digits after a name, of the century the filing allows.
+    expect(yearNamed({ created: { "date-parts": [[2006, 10, 11]] }, event: { name: "20th Annual IEEE Symposium on Logic in Computer Science (LICS' 05)" } })).toBe(2005);
+    expect(yearNamed({ created: { "date-parts": [[2002]] }, "container-title": ["Proceedings of POPL ’87"] })).toBe(1987);
+    expect(yearNamed({ created: { "date-parts": [[2016, 12, 22]] }, event: { name: "POPL '17: The 44th Annual ACM SIGPLAN Symposium on Principles of Programming Languages" } })).toBe(2017);
+    // No year, two years, a year well after the filing, a catalogue or version number: nothing.
+    expect(yearNamed({ ...undated, "container-title": ["IEEE Symposium on Security and Privacy (Cat. No.98CB36186)"] })).toBeNull();
+    expect(yearNamed({ ...undated, event: { name: "Selected papers, 1996" }, "container-title": ["Proceedings 1998"] })).toBeNull();
+    expect(yearNamed({ ...undated, event: { name: "Visions of 2020" } })).toBeNull();
+    expect(yearNamed({ ...undated, event: { name: "Standard 1076.2000 Workshop" } })).toBeNull();
+    // A date the publisher did give is the date.
+    expect(summarizeCrossref({ title: ["T"], issued: { "date-parts": [[1999, 1]] }, event: { name: oakland } }).year).toBe(1999);
   });
 
   it("matches titles by containment, strictly when short, and keeps the more informative title when merging", () => {
