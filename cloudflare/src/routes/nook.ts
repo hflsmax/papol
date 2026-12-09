@@ -95,13 +95,15 @@ export function nookRoutes(router: Router) {
         // (holdPaper), and one they took out. Adding a paper keeps its
         // copy, which leaves this list, and taking it out puts it back.
         // Theirs alone, as their reading is.
+        // Their own reading is summed, and nobody else's: the sum is asked
+        // of this user's spans, not of every span there is.
         own(`SELECT p.sha256, p.title, p.authors, p.journal, p.year,
                coalesce(c.deleted_at, c.created_at) AS since, t.seconds, t.last_read_at
              FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256 AND p.deleted_at IS NULL
-             LEFT JOIN (SELECT user_uuid, subject, sum(seconds) AS seconds, max(ended_at) AS last_read_at
-                        FROM activity WHERE seconds > 0 GROUP BY user_uuid, subject) t
-               ON t.user_uuid = c.user_uuid AND t.subject = c.paper_sha256
-             WHERE c.user_uuid = ? AND (c.deleted_at IS NOT NULL OR NOT c.kept)
+             LEFT JOIN (SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_read_at
+                        FROM activity WHERE user_uuid = ?1 AND seconds > 0 GROUP BY subject) t
+               ON t.subject = c.paper_sha256
+             WHERE c.user_uuid = ?1 AND (c.deleted_at IS NOT NULL OR NOT c.kept)
              ORDER BY coalesce(t.last_read_at, c.deleted_at, c.created_at) DESC, p.sha256`),
         // What their projects hold: a paper they keep says which of
         // their projects it is in, and a project they chose to have

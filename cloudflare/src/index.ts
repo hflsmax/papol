@@ -3,6 +3,7 @@
 
 import { requirements, verdict } from "./clientRequirements";
 import { json, Router } from "./http";
+import { forgetFinished } from "./jobs/queue";
 import { consume, sweep, type Wakeup } from "./jobs/run";
 import { DAILY_CRON, queueDigests, WEEKLY_CRON } from "./jobs/digests";
 import { queueLoungeNews } from "./jobs/lounge";
@@ -120,6 +121,7 @@ export default {
       const weekly = controller.cron === WEEKLY_CRON;
       await queueDigests(env, weekly);
       await queueLoungeNews(env, weekly);
+      await forgetFinished(env.DB);
     } else await sweep(env);
   },
 } satisfies ExportedHandler<Env, Wakeup>;

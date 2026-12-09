@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { sentEmails } from "../src/jobs/mail";
 import { queueAnnouncement, queueEmail } from "../src/jobs/notifications";
-import { claim, enqueue, JobError, LEASE_MS, type Job } from "../src/jobs/queue";
+import { claim, enqueue, forgetFinished, JobError, LEASE_MS, type Job } from "../src/jobs/queue";
 import { HANDLERS, runOne, SWEEP_CRON, type Wakeup } from "../src/jobs/run";
 import { call, count, exec, ok, register, row, rows, uuid } from "./helpers";
 
@@ -131,6 +131,22 @@ describe("the queue", () => {
     HANDLERS.noop = noop;
     await woken(theirs.uuid);
     expect((await ok("GET", `/api/jobs/${theirs.uuid}`, { headers: account.headers })).status).toBe("done");
+  });
+
+  it("lets go of the jobs that ended long ago, and of no other", async () => {
+    const days = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+    const made = async (status: string, finished: string | null) => {
+      const queued = enqueue(env.DB, "old.job", {});
+      await queued.statement.run();
+      await exec("UPDATE jobs SET status = ?, finished_at = ?, run_at = ?, created_at = ? WHERE uuid = ?", status, finished, finished ?? days(200), days(200), queued.uuid);
+      return queued.uuid;
+    };
+    const done = await made("done", days(91)), failed = await made("failed", days(120));
+    const recent = await made("done", days(89)), waiting = await made("queued", null), running = await made("running", null);
+    expect(await forgetFinished(env.DB)).toBeGreaterThanOrEqual(2);
+    expect(await job(done)).toBeNull();
+    expect(await job(failed)).toBeNull();
+    for (const kept of [recent, waiting, running]) expect(await job(kept)).not.toBeNull();
   });
 });
 
