@@ -232,6 +232,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     pick(sha256);
     chooseView('papers');
     onOpenPaper?.(sha256);
+    // Opened from its row in the lounge, where its news is said: read.
+    const opened = project.papers.find((x) => x.sha256 === sha256);
+    if (opened?.is_new) void readItem('paper', sha256, opened.news_through);
   };
   // Anything new in the project, a new paper or a dig someone else moved
   // on, is the one news dot on whatever it concerns.
@@ -265,14 +268,13 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const boards = project.boards ?? [];
   const newPapers = project.papers.some((p) => p.is_new);
   const newTalk = talkedAbout.some((d) => d.is_new);
-  // The lounge's own news is its threads and the project's digs, which
-  // are read there: a paper or a board in its rows is news in its own tab.
+  // The lounge is where the project's news is said, all of it: a new
+  // paper or board wears its dot on its row there, and the Papers and
+  // Boards tabs, and the lists in them, wear none.
   const threads = project.threads ?? [];
   const newThreads = threads.some((t) => t.is_new);
   const fresh = {
-    lounge: newThreads || newTalk,
-    papers: project.papers.some((p) => p.is_new),
-    boards: boards.some((b) => b.is_new),
+    lounge: newThreads || newTalk || newPapers || boards.some((b) => b.is_new),
     // Someone waits for the keeper's answer, in Manage.
     manage: project.asks?.length > 0,
   };
@@ -963,10 +965,10 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
   const papers = project.papers;
-  // Beside the list there is always a brief: the one picked, else the first
-  // new paper, else the top one. Under a row it is only the one picked.
+  // Beside the list there is always a brief: the one picked, else the
+  // top one. Under a row it is only the one picked.
   const chosen = papers.find((p) => p.sha256 === picked)
-    ?? (wide ? papers.find((p) => p.is_new) ?? papers[0] : null);
+    ?? (wide ? papers[0] : null);
   // With no papers yet, the way to add them, and what it will hold.
   if (!project.papers.length) {
     return (
@@ -1030,7 +1032,6 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
-                  {(paper.is_new || hasNews((subject) => subject.paper_sha256 === paper.sha256 && !(selected && subject.kind === 'paper'))) && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
@@ -1130,7 +1131,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board)
-    ?? (wide ? boards.find((b) => b.is_new) ?? boards[0] : null);
+    ?? (wide ? boards[0] : null);
   useEffect(() => {
     if (board && loaded.current.has(board) && chosen?.uuid === board) onViewed(chosen);
   }, [board, chosen?.uuid, chosen?.news_through]);
@@ -1188,7 +1189,6 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
                   {b.description && <p className="project-card-authors project-board-description">{b.description}</p>}
                 </div>
                 <span className="project-row-end">
-                  {(b.is_new || hasNews((subject) => subject.board_uuid === b.uuid)) && <NewsDot />}
                 </span>
               </li>
               {!wide && selected && <li className="project-board-open">{jacket(b)}</li>}
