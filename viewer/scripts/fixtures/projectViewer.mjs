@@ -179,8 +179,6 @@ function answer(method, path, search) {
       paper_digs: personalPin(personalDigs[2]),
     };
   }
-  // A dig written with no project on comes back as the reader's own.
-  if (path === '/digs' && method === 'POST') return personal(70, annotationSubject({ uuid: id(90), kind: 'anchor', page: 1 }, 'On page 1'), 'Written in the margin.', daysAgo(0));
   if (path === '/digs' && method === 'GET') {
     const key = search.get('subject');
     const on = personalDigs.filter((d) => d.subject.key === key);
@@ -348,6 +346,33 @@ function viewerFixture(server) {
       return send({ message: 'Defined term removed' });
     }
     return next();
+  });
+  // A dig of the reader's own, started or reworded with no project on, is
+  // kept as written and read back so (dig-away-smoke.mjs); `/dig-writes`
+  // says what was kept, in order.
+  const writes = [];
+  server.middlewares.use('/api', (req, res, next) => {
+    const path = req.url.split('?')[0];
+    const send = (body) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
+    if (path === '/dig-writes') return send(writes);
+    const reworded = req.method === 'PUT' && personalDigs.find((d) => path === `/digs/${d.uuid}`);
+    if (!reworded && !(req.method === 'POST' && path === '/digs')) return next();
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      const { subject, text } = JSON.parse(body || '{}');
+      writes.push({ method: req.method, subject: subject ?? reworded.subject.key, text });
+      if (reworded) {
+        Object.assign(reworded, { text, edited_at: hoursAgo(0) });
+        return send(reworded);
+      }
+      const about = mine.find((a) => `annotation:${a.uuid}` === subject) ?? { uuid: subject.split(':')[1], kind: 'anchor', page: 1 };
+      const made = personal(70 + writes.length, subject.startsWith('paper:') ? paperSubject : annotationSubject(about, `On page ${about.page}`), text, hoursAgo(0));
+      personalDigs.push(made);
+      allDigs.push(made);
+      return send(made);
+    });
+    return undefined;
   });
   server.middlewares.use('/api', (req, res) => {
     const url = new URL(req.url, 'http://localhost');

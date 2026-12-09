@@ -223,6 +223,16 @@ export function useTalkHost(ref, open) {
 // Digs seen in this tab, by where they were opened, so opening one again
 // shows it at once while it is fetched again.
 const seenTalk = new Map();
+
+// Every card now shown, told of a press before anything else hears it.
+// The press that keeps a card's words is often the one that takes the
+// card away (the thing it stands by is let go), and what takes it away
+// runs between one listener and the next: a listener of the card's own
+// would be gone before its turn. This one is the window's first.
+const openCards = new Set();
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (e) => { [...openCards].forEach((leaving) => leaving.current(e)); }, true);
+}
 const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic.dig ?? ''}`;
 
 // Inline, the card is part of a page (a paper's brief) rather than a
@@ -354,6 +364,26 @@ export function TalkCard({
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', escape, true); };
   }, [anchor, onClose, inline]);
 
+  // A press anywhere else keeps what is being written: a dig being
+  // started is dug, and its own words being reworded are saved, as their
+  // buttons would. With no words there is nothing to keep, and it is
+  // dropped as before. In a page as over one.
+  const leaving = useRef(null);
+  leaving.current = (e) => {
+    if (card.current?.contains(e.target)) return;
+    // Nor is answering a question asked over the page, or picking a tag
+    // from the list drawn over it.
+    if (e.target.closest?.('.papol-confirm-overlay, .mention-list')) return;
+    if (discussion === null && currentUser) { if (body.trim()) send(); return; }
+    if (!discussion || editing?.uuid !== discussion.uuid) return;
+    if (editing.body.trim() && editing.body.trim() !== discussion.text) save();
+    else setEditing(null);
+  };
+  useEffect(() => {
+    openCards.add(leaving);
+    return () => { openCards.delete(leaving); };
+  }, []);
+
   useLayoutEffect(() => {
     if (discussion === undefined) return;
     const field = box.current;
@@ -379,7 +409,11 @@ export function TalkCard({
     try {
       const next = await startDig(projectUuid, topic.subject, text);
       setDiscussion(next);
-      setDigs((all) => (all.some((d) => d.uuid === next.uuid) ? all : [...all, { uuid: next.uuid, owner: next.owner, is_mine: next.is_mine }]));
+      const listed = digs.some((d) => d.uuid === next.uuid) ? digs : [...digs, { uuid: next.uuid, owner: next.owner, is_mine: next.is_mine }];
+      setDigs(listed);
+      // Remembered here too: dug by a press elsewhere, the card may have
+      // closed before the dig came back, and opens on it next time.
+      seenTalk.set(talkKey(projectUuid, topic), { digs: listed, discussion: next });
       setBody('');
       toEnd();
       // The pin counts every dig on its thing and every post, this dig as
@@ -419,6 +453,7 @@ export function TalkCard({
     try {
       const next = editing.uuid === discussion.uuid ? await editDig(editing.uuid, text) : await editPost(editing.uuid, text, mentions);
       setDiscussion(next);
+      seenTalk.set(talkKey(projectUuid, topic), { digs, discussion: next });
       setEditing(null);
       report(next);
     } catch (err) {
