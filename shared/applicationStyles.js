@@ -2761,11 +2761,16 @@ ${inDark([[
   /* A tag reads at the size of the field it sits in and the shelf over it. */
   .paper-actions-row > .paper-tags .tag-editor .tag-chip { font-size: 16px; }
   /* The pin and the bin follow the shelf on its row. */
-  .paper-filing > .title-tools { gap: var(--space-1); margin-right: -6px; }
+  .paper-filing > .title-tools { gap: 2px; margin-right: -6px; }
+
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
      title, one over the other. */
   .detail-title-row > .title-tools { flex-direction: column; gap: 0; }
   .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
+  .title-tools > .jacket-fondness .fondness-mark { width: 40px; height: 36px; }
+  /* Three of them beside the shelf: each a little narrower, so a phone's
+     width holds the shelf's name and all three. */
+  .paper-filing > .title-tools > :is(.icon-button, .pin-button), .paper-filing > .title-tools > .jacket-fondness .fondness-mark { width: 34px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
@@ -6182,14 +6187,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
-.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 136px); }
+.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
 .desk-pin, .desk-tool { opacity: 0; }
 .desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
 @media (hover: none), (max-width: 760px) {
-  .desk-pin:not(.is-on) { opacity: .55; }
+  .desk-pin:not(.is-on), .desk-fondness:not(.is-said):not(.is-open) { opacity: .55; }
   .desk-tool { display: none; }
-  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 28px); }
+  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
 }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
@@ -6206,6 +6211,37 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    opens beneath it, from its right edge so it stays on the page. */
 .desk-col-effort { width: 5rem; white-space: nowrap; }
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
+/* How fond the member is of each paper: one glyph, the one of five that
+   stands for the step they said, in the accent as a pin that is on. Until
+   they say, the glyph of a row is a faint dotted heart that waits for the
+   pointer or the keyboard with the row's tools. Pressed, it opens the five
+   under it, each with its word, over a line that says it is theirs alone. */
+.fondness { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.fondness.is-said .fondness-mark { color: var(--accent); }
+.fondness-mark:hover:not(:disabled), .fondness-mark:focus-visible, .fondness.is-open .fondness-mark { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
+.fondness-mark .lock-glyph { color: var(--ink-faint); }
+.fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
+.fondness-steps { display: flex; gap: 2px; }
+.fondness-step { display: grid; justify-items: center; gap: 4px; width: 52px; min-height: 0; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--accent); font: 400 var(--fs-2xs) var(--font-ui); line-height: 1; cursor: pointer; }
+.fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border-color: transparent; background: var(--paper-sunken); color: var(--accent-strong); }
+.fondness-step.is-current, .fondness-step.is-current:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
+.fondness-step-word { color: var(--ink-soft); }
+/* In a row of the nook it stands before the pin among the row's tools, drawn at
+   their size, and stays once it says something, as a pin that is on
+   does. Open, its five stand over the rows under it. */
+.desk-fondness .fondness-mark { padding: 4px; }
+.desk-fondness { opacity: 0; }
+.desk-table tr:hover .desk-fondness, .desk-tools:focus-within .desk-fondness, .desk-fondness:is(.is-said, .is-open) { opacity: 1; }
+.desk-tools:has(.fondness.is-open) { z-index: 5; }
+/* On a jacket it leads the pin and the bin, a glyph of their size in a
+   box of theirs, so the three stand on one line. */
+.title-tools > .jacket-fondness { align-self: center; }
+.title-tools > .jacket-fondness .fondness-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* At the end of the row of actions the three stand closer, so the tags
+   beside them keep their line. */
+.paper-actions-row > .title-tools { gap: 0; }
+.paper-actions-row > .title-tools > :is(.icon-button, .pin-button), .paper-actions-row > .title-tools > .jacket-fondness .fondness-mark { width: 28px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }

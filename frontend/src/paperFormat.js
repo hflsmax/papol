@@ -17,4 +17,11 @@ export const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created
 
 // A nook's own order: the papers its user pinned first, and newest first
 // among the pinned and among the rest.
+// How fond a user is of a paper: a whole number of hearts up to this, or
+// nothing said. The limit is the server's (`ratings` in app_limits.json).
+export const FONDNESS_MAX = 5;
+// A word for each step, said with its glyph where the steps are chosen.
+export const FONDNESS_WORDS = [null, 'Fine', 'Good', 'Fond', 'Love', 'Adore'];
+export const fondnessSaid = (fondness) => (fondness ? `${FONDNESS_WORDS[fondness]}, ${fondness} of ${FONDNESS_MAX}` : 'not said');
+
 export const pinnedFirst = (a, b) => (Boolean(b.pinned) - Boolean(a.pinned)) || newestFirst(a, b);

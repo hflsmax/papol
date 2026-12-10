@@ -270,6 +270,8 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 // picture sets them before it loads its page; a pin pressed in the page
 // changes them.
 export const pinnedNow = new Set();
+// How fond the member is of each paper they said so of, by sha256.
+export const fondnessNow = new Map();
 // Whether the member has yet to dig the paper itself: their digs at places in it stay.
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
@@ -293,6 +295,7 @@ const listed = (p, mine = false) => {
     created_at: p.added_at, summary: null, thought: mine ? own?.thought ?? null : null, is_public: mine ? true : null, is_author: mine ? false : null,
     tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
+    fondness: mine ? fondnessNow.get(p.sha256) ?? null : null,
     users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, tags: [] })),
   };
 };
@@ -541,6 +544,12 @@ function answer(method, path, search, sent = {}) {
     const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(pinning[1]))?.sha256;
     if (sha256 && sent.pinned) pinnedNow.add(sha256);
     else if (sha256) pinnedNow.delete(sha256);
+  }
+  const fond = method === 'PUT' && 'fondness' in sent && path.match(/^\/papers\/([0-9a-f]+)$/);
+  if (fond) {
+    const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(fond[1]))?.sha256;
+    if (sha256 && sent.fondness) fondnessNow.set(sha256, sent.fondness);
+    else if (sha256) fondnessNow.delete(sha256);
   }
   // A paper moved to another of the member's shelves: kept there.
   const shelving = method === 'PUT' && typeof sent.shelf_uuid === 'string' && path.match(/^\/papers\/([0-9a-f]+)$/);

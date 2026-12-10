@@ -179,6 +179,33 @@ describe("a copy's fields", () => {
     expect(JSON.parse(logged!.row_json)).toMatchObject({ thought_public: false, summary_public: true, tags_public: true });
   });
 
+  it("keeps how fond a user is of a paper, for them alone, and tells the replicas", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    const digest = "e".repeat(64), name = digest.slice(0, 32);
+    const copy = await paperWithCopy(ada, digest, "Much liked", { shelfUuid: await defaultShelf(ada) });
+    const nookRow = async (reader: typeof ada) => (await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: reader.headers })).papers[0];
+    // Nothing is said until its user says it.
+    expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({ fondness: null });
+    expect(await nookRow(ada)).toMatchObject({ fondness: null });
+
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: 4 } })).toMatchObject({ fondness: 4 });
+    expect(await nookRow(ada)).toMatchObject({ fondness: 4 });
+    // On a public shelf, and still nobody else's to see.
+    expect(await nookRow(grace)).toMatchObject({ fondness: null });
+    expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ fondness: null });
+    // Kept where a replica reads it: the copy's own column.
+    const logged = await row<{ row_json: string }>("SELECT row_json FROM _server_change_log WHERE row_uuid = ? ORDER BY sequence DESC LIMIT 1", copy);
+    expect(JSON.parse(logged!.row_json)).toMatchObject({ rating_liking: 4 });
+
+    for (const wrong of [0, 6, 2.5, "4"]) {
+      expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: wrong } })).status).toBe(422);
+    }
+    expect(await nookRow(ada)).toMatchObject({ fondness: 4 });
+    // Taken back.
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: null } })).toMatchObject({ fondness: null });
+    expect(await nookRow(ada)).toMatchObject({ fondness: null });
+  });
+
   it("pins a copy for its user alone, and tells the replicas", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     const digest = "f".repeat(64), name = digest.slice(0, 32);

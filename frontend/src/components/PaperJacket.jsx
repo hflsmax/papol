@@ -37,6 +37,7 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import Fondness from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import { Select } from '../../../shared/ui/Select';
@@ -736,10 +737,12 @@ export default function PaperJacket({
       )}
     </span>
   );
-  // The pin and the bin, beside the paper's title. The bin is grey until
+  // How fond the member is of the paper, the pin and the bin, beside the
+  // paper's title: three glyphs of one size on one line. The bin is grey until
   // the pointer is on it.
   const ownTools = hasEntry && (
     <>
+      <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
         className="icon-button danger-icon is-quiet"
@@ -1324,7 +1327,6 @@ export default function PaperJacket({
           )}
 
           {nooksRow}
-
 
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>

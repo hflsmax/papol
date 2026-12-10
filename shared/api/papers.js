@@ -460,12 +460,16 @@ async function localCopyUuid(uuid) {
 export async function updatePaper(uuid, data) {
   const localFields = new Set([
     'summary', 'shelf_uuid', 'tag_uuids',
-    'pinned', ...FIELD_VISIBILITY,
+    'pinned', 'rating_liking', ...FIELD_VISIBILITY,
   ]);
-  if (nativeDataActive() && Object.keys(data).every((key) => localFields.has(key))) {
+  // The replica is written by column, and a copy keeps fondness in
+  // `rating_liking`; the service is told `fondness`.
+  const { fondness, ...others } = data;
+  const columns = 'fondness' in data ? { ...others, rating_liking: fondness } : data;
+  if (nativeDataActive() && Object.keys(columns).every((key) => localFields.has(key))) {
     const copyUuid = await localCopyUuid(uuid);
     if (!copyUuid) return rememberPaperIdentity(await onServer(() => jsonRequest(`/papers/${paperName(uuid)}`, 'PUT', data)));
-    const values = { ...data };
+    const values = { ...columns };
     const desiredTags = values.tag_uuids;
     delete values.tag_uuids;
     const changes = Object.keys(values).length ? [{

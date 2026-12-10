@@ -183,6 +183,8 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     thought_public: null, summary_public: null, tags_public: null,
     // Whether the viewer pinned their copy to the top of their nook.
     pinned: null,
+    // How much the viewer likes the paper, 1 to 5; null until they say.
+    fondness: null,
     // Whether the viewer's digs on this paper are shown to their friends
     // and their projects (writingShown): on a public shelf, or not in
     // their nook at all.
@@ -201,7 +203,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     Object.assign(detail, {
       shelf_uuid: copy.shelf_uuid, copy_uuid: copy.uuid, summary: copy.summary, thought: copy.thought,
       is_public: Boolean(shelf?.is_public), digs_shown: Boolean(shelf?.is_public), is_author: Boolean(copy.is_author),
-      ...visibilityOut(copy), pinned: Boolean(copy.pinned),
+      ...visibilityOut(copy), pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null,
       tags: await all(db, `SELECT t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
         WHERE l.copy_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY lower(t.name)`, copy.uuid),
       anchors: (await all<Row>(db, `SELECT * FROM annotations WHERE paper_sha256 = ? AND user_uuid = ? AND kind = 'anchor' AND deleted_at IS NULL

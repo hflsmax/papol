@@ -111,7 +111,7 @@ export function paperMetadata(row: { doi?: unknown; title?: unknown; authors?: u
 // The personal fields of a copy, as the website's edit form holds them.
 export function copyFields(values: Record<string, unknown>) {
   const check = checking();
-  for (const field of ["rating_expertise", "rating_reading", "rating_liking"]) {
+  for (const field of ["rating_expertise", "rating_reading", "rating_liking", "fondness"]) {
     if (field in values) check.integer(field, values[field], { min: ratings.min, max: ratings.max, optional: true });
   }
   if ("thought" in values) check.string("thought", values.thought, { max: text.paper_thought, optional: true });

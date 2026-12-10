@@ -127,7 +127,7 @@ async function ownShelf(env: Env, user: User, shelfUuid: unknown): Promise<Row |
 }
 
 const METADATA_FIELDS = ["title", "authors", "journal", "year", "doi"] as const;
-const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", ...FIELD_VISIBILITY] as const;
+const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", "fondness", ...FIELD_VISIBILITY] as const;
 
 // The files a paper has in the bucket that a reader is handed: its PDF,
 // its better words (papers/ocr.ts) and its reading aids (papers/aids.ts).
@@ -365,6 +365,8 @@ export function paperRoutes(router: Router) {
         mine.shelf_uuid = target.uuid as string;
       }
       for (const [key, value] of Object.entries(rest)) {
+        // Fondness is kept in the column the copy has had from the start.
+        if (key === "fondness") { mine.rating_liking = (value ?? null) as number | null; continue; }
         mine[key] = key === "is_author" || key === "pinned" || (FIELD_VISIBILITY as readonly string[]).includes(key) ? (value ? 1 : 0) : value;
       }
     }

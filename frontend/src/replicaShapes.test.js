@@ -126,6 +126,19 @@ test('a paper pinned on the Mac is written to its copy in the replica, and read 
   assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, pinned: 0 }).pinned, false);
 });
 
+test('fondness said on the Mac is written to its copy in the replica, and read back', async () => {
+  const copyUuid = '34343434-3434-4434-8434-343434343434';
+  native.query('paper', { sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4 });
+  await updatePaper(PAPER, { fondness: 4 });
+  const [{ changes }] = native.argsOf('data_mutate');
+  // The copy keeps it in the column it has always had.
+  assert.deepEqual(changes, [{ table: 'copies', uuid: copyUuid, operation: 'upsert', values: { rating_liking: 4 } }]);
+  const { paperView } = await import('../../shared/nativeData.js');
+  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4 }).fondness, 4);
+  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: null }).fondness, null);
+  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid }).fondness, null);
+});
+
 test('the native repository owns query names and parameter shapes', async () => {
   const uuid = 'f5e4f3f9-a614-40a0-95d0-bad753642e2a';
   native.query('board', { uuid });

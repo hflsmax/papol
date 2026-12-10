@@ -634,6 +634,8 @@ export function paperView(row) {
   for (const field of FIELD_VISIBILITY) if (field in row) paper[field] = Boolean(row[field]);
   // Pinned by its user to the top of their nook.
   paper.pinned = Boolean(row.pinned);
+  // How much its user likes it, 1 to 5, kept in the copy's `rating_liking`.
+  paper.fondness = row.rating_liking ?? null;
   for (const field of PAPER_LISTS) paper[field] ??= [];
   return paper;
 }

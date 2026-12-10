@@ -99,6 +99,8 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       copy_uuid: copy?.uuid ?? null,
       // Pinned to the top of the nook being listed: its user's own to see.
       pinned: copy && !hidePrivate ? Boolean(copy.pinned) : false,
+      // How much the nook's user likes the paper: theirs alone to see.
+      fondness: copy && !hidePrivate ? copy.rating_liking ?? null : null,
     };
   });
 }
