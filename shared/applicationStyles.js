@@ -6227,11 +6227,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border-color: transparent; background: var(--paper-sunken); color: var(--accent-strong); }
 .fondness-step.is-current, .fondness-step.is-current:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
 .fondness-step-word { color: var(--ink-soft); }
-/* The padlock stands in the middle of the note's first line: of its
-   letters, which sit a little above the line box's own middle. */
-.fondness-pop-note { display: flex; align-items: flex-start; gap: 5px; max-width: 17rem; padding: 0 var(--space-1) 2px; color: var(--ink-faint); }
-.fondness-pop-note .lock-glyph { flex: none; margin-top: calc((1lh - 12px) / 2 - 1.5px); }
-/* In a row of the nook it follows Read among the row's tools, drawn at
+/* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */
 .desk-fondness .fondness-mark { padding: 4px; }
