@@ -6215,7 +6215,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-dots { display: inline-flex; align-items: center; }
 .fondness-step { display: inline-flex; align-items: center; justify-content: center; min-height: 0; padding: 7px 2.5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; line-height: 0; cursor: pointer; }
 .fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border: 0; background: transparent; }
-.fondness-step i { display: block; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink-rgb), .16); transition: transform var(--dur-fast, 120ms) ease; }
+.fondness-step i { display: block; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink-rgb), .16); transition: transform var(--motion-fast) var(--ease-out); }
 .fondness-step.is-on i { background: var(--accent); }
 @media (hover: hover) {
   .fondness-dots:hover .fondness-step:hover ~ .fondness-step i { background: rgba(var(--ink-rgb), .16); }
