@@ -9,7 +9,7 @@ import { acceptProjectInvitation, createProject, declineProjectInvitation } from
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
-import Fondness from './Fondness';
+import Fondness, { LockGlyph } from './Fondness';
 import { appPath } from '../base';
 import { formatAuthors, pinnedFirst } from '../paperFormat';
 import PinButton from './PinButton';
@@ -580,7 +580,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             <thead>
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
-                <th scope="col" className="desk-col-fondness">Fondness</th>
+                <th scope="col" className="desk-col-fondness" title="How fond you are of each paper. Only you see this."><span className="desk-col-private">Fondness<LockGlyph size={11} /></span></th>
                 <th scope="col" className="desk-col-effort">Effort</th>
                 <th scope="col" className="desk-col-date">Added</th>
               </tr>
@@ -680,8 +680,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     )}
                   </td>
                   {/* How fond the member is of a paper they keep: said here,
-                      and its hearts wait for the pointer until it is. */}
-                  <td className="desk-col-fondness">{paper.kept && <Fondness sha256={paper.sha256} fondness={paper.fondness} onChanged={onChanged} />}</td>
+                      and its heart waits for the pointer until it is. */}
+                  <td className="desk-col-fondness">{paper.kept && <Fondness sha256={paper.sha256} fondness={paper.fondness} size={18} onChanged={onChanged} />}</td>
                   <td className="desk-col-effort"><Effort effort={paper.effort} subject={paper.sha256} compact /></td>
                   <td className="desk-col-date">{added(paper.created_at)}</td>
                 </tr>
