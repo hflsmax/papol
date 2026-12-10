@@ -737,10 +737,12 @@ export default function PaperJacket({
       )}
     </span>
   );
-  // The pin and the bin, beside the paper's title. The bin is grey until
+  // How fond the member is of the paper, the pin and the bin, beside the
+  // paper's title: three glyphs of one size on one line. The bin is grey until
   // the pointer is on it.
   const ownTools = hasEntry && (
     <>
+      <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
         className="icon-button danger-icon is-quiet"
@@ -1328,10 +1330,7 @@ export default function PaperJacket({
 
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
-              {/* The heading's row ends in how fond the member is of the
-                  paper: its glyph, theirs alone, so a padlock and no chip. */}
-              <h4 className="thought-head">
-                <span>
+              <h4>
                 Why it matters
                 <span className="visibility-lesson-anchor">
                   {visibilityChip('thought_public')}
@@ -1357,8 +1356,6 @@ export default function PaperJacket({
                     edit
                   </button>
                 )}
-                </span>
-                <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={20} lock onChanged={() => loadPaper()} />
               </h4>
               {editingThought ? (
                 <div className="inline-edit">

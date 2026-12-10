@@ -2761,11 +2761,16 @@ ${inDark([[
   /* A tag reads at the size of the field it sits in and the shelf over it. */
   .paper-actions-row > .paper-tags .tag-editor .tag-chip { font-size: 16px; }
   /* The pin and the bin follow the shelf on its row. */
-  .paper-filing > .title-tools { gap: var(--space-1); margin-right: -6px; }
+  .paper-filing > .title-tools { gap: 2px; margin-right: -6px; }
+
   /* Outside the bar (the Mac app in a narrow window) they stay beside the
      title, one over the other. */
   .detail-title-row > .title-tools { flex-direction: column; gap: 0; }
   .title-tools > :is(.icon-button, .pin-button) { width: 40px; height: 36px; }
+  .title-tools > .jacket-fondness .fondness-mark { width: 40px; height: 36px; }
+  /* Three of them beside the shelf: each a little narrower, so a phone's
+     width holds the shelf's name and all three. */
+  .paper-filing > .title-tools > :is(.icon-button, .pin-button), .paper-filing > .title-tools > .jacket-fondness .fondness-mark { width: 34px; }
   .paper-jacket .paper-actions { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
   .paper-jacket .paper-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .paper-jacket .paper-actions > .share-control { position: static; }
@@ -6233,10 +6238,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-col-fondness .fondness { opacity: 0; }
 @media (hover: none) { .desk-col-fondness .fondness { opacity: .55; } }
 .desk-col-fondness .fondness:is(.is-said, .is-open), .desk-table tr:hover .desk-col-fondness .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
-/* On a jacket it ends the row Why it matters is headed on, a padlock
-   before it as the chips beside it say who sees the rest. */
-.thought-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
-.jacket-fondness { margin: -4px -4px -4px 0; font-weight: 400; }
+/* On a jacket it leads the pin and the bin, a glyph of their size in a
+   box of theirs, so the three stand on one line. */
+.title-tools > .jacket-fondness { align-self: center; }
+.title-tools > .jacket-fondness .fondness-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* At the end of the row of actions the three stand closer, so the tags
+   beside them keep their line. */
+.paper-actions-row > .title-tools { gap: 0; }
+.paper-actions-row > .title-tools > :is(.icon-button, .pin-button), .paper-actions-row > .title-tools > .jacket-fondness .fondness-mark { width: 28px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
