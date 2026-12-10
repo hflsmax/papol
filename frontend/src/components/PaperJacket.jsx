@@ -496,29 +496,50 @@ export default function PaperJacket({
     setMetadataFound({ candidates: usable, which: usable[0].key, chosen: new Set(changes.map((c) => c.field)), note });
   };
 
+  // The extraction under way, so it can be called off: it only ever
+  // offers what it found, so stopping it leaves the form as it was.
+  const metadataExtraction = useRef(null);
+  const cancelMetadataExtract = () => {
+    metadataExtraction.current?.abort();
+    metadataExtraction.current = null;
+    setIsExtractingMetadata(false);
+  };
+  useEffect(() => () => metadataExtraction.current?.abort(), []);
+
   const handleMetadataExtract = async () => {
     setError(null);
     setMetadataFound(null);
     setIsExtractingMetadata(true);
     setMetadataExtractStatus('Reading PDF…');
+    const extraction = new AbortController();
+    metadataExtraction.current = extraction;
+    const cancelled = () => extraction.signal.aborted;
     let href = null;
     let titleBlock = null;
     try {
       // The title block is read here, off the PDF this jacket shows: the
       // Mac's own copy, else the file on the server.
       href = localPdf ? await nativeBlobUrl(paper.sha256, 'application/pdf').catch(() => null) : pdfHref(paper);
+      if (cancelled()) return;
       const printed = href ? await readPrintedAt(href) : null;
+      if (cancelled()) return;
       titleBlock = printed?.title_block ?? null;
       setMetadataExtractStatus(titleBlock ? 'Read the PDF. Checking scholarly registries…' : 'No title block found in the PDF. Checking scholarly registries…');
-      const extracted = await reextractPaperMetadata(paper.sha256, printed);
+      const extracted = await reextractPaperMetadata(paper.sha256, printed, { signal: extraction.signal });
+      if (cancelled()) return;
       offerMetadata(metadataCandidates(extracted));
     } catch (err) {
+      // Called off: nothing is offered and nothing is an error.
+      if (cancelled()) return;
       // The registries could not answer: what the PDF prints, if it was read.
       if (titleBlock) offerMetadata([{ key: 'found', label: null, fields: foundFields(titleBlock) }], `Scholarly registries could not be reached (${err.message}); this is what the PDF prints.`);
       else setError(err.message);
     } finally {
       if (localPdf && href) URL.revokeObjectURL(href);
-      setIsExtractingMetadata(false);
+      if (metadataExtraction.current === extraction) {
+        metadataExtraction.current = null;
+        setIsExtractingMetadata(false);
+      }
     }
   };
 
@@ -885,6 +906,9 @@ export default function PaperJacket({
               >
                 {isExtractingMetadata ? 'Extracting…' : 'Extract metadata from PDF'}
               </button>
+              {isExtractingMetadata && (
+                <button type="button" onClick={cancelMetadataExtract}>Cancel extraction</button>
+              )}
               {isExtractingMetadata && <Working label={metadataExtractStatus} />}
             </div>
           )}
@@ -1047,7 +1071,7 @@ export default function PaperJacket({
           )}
 
           <div className="form-actions">
-            <button onClick={() => setEditMode(null)}>
+            <button onClick={() => { cancelMetadataExtract(); setEditMode(null); }}>
               Cancel
             </button>
             <button className="primary" onClick={handleMetadataSave}>

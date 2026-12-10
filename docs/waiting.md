@@ -56,6 +56,9 @@ style.
   in a `.loading` block.
 - A button that started the wait is disabled and shows the label as its
   text ("Fetching files", "Signing in…") rather than a second spinner.
+- A wait the user can call off says so beside the indicator: "Cancel
+  extraction" next to "Extracting…", on the paper page and in the upload
+  form. It ends the wait and leaves the form as it stands.
 - An error replaces the indicator in place, in the app's existing error
   style.
 - Nothing under a second gets a bar or a spinner; the disabled button with

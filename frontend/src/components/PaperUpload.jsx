@@ -314,6 +314,10 @@ export default function PaperUpload({
         {reading === 'reading' && (
           <div className="metadata-reading">
             <Working label="Extracting…" />
+            {/* Ends the wait only: the form stays open with what is in it. */}
+            <button type="button" className="link-button" onClick={() => { stopReading(); setReading(null); }}>
+              Cancel extraction
+            </button>
           </div>
         )}
         {reading === 'unread' && (
