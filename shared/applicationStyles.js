@@ -952,11 +952,15 @@ button.full-width {
 .field-label-row {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 16px;
+  gap: 2px 16px;
   margin-bottom: 4px;
 }
+
+/* On a narrow page the options go under the label, never past the edge. */
+.field-label-row > label:first-child { flex: none; }
 
 .form-group .field-label-row > label { margin-bottom: 0; }
 
@@ -966,19 +970,6 @@ button.full-width {
   flex: none;
   margin-left: 0;
 }
-
-/* A field's options on a line of their own under it: flush with the
-   field's left edge, a step below it, evenly apart, each box centred on
-   its words. */
-.field-options-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 20px;
-  margin-top: 8px;
-}
-
-.form-group .field-options-row > label { margin: 0; }
 
 /* The Download button of a paper whose file is withheld: in its place,
    greyed, answering no press; its title says why. */
@@ -1209,12 +1200,20 @@ button.full-width {
 .metadata-reading {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 8px 0 0;
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  margin: 8px 0 10px;
   color: var(--ink-faint);
   font-family: var(--font-ui);
   font-size: var(--fs-sm);
 }
+
+/* Its way out stays whole, on a line of its own when the page is narrow. */
+.metadata-reading > * { min-width: 0; max-width: 100%; }
+.metadata-reading > .link-button { flex: none; }
+
+/* Under that line when a paper's shared details are edited. */
+.metadata-shared-warning { margin-top: 12px; }
 
 /* The version Papol already holds of the work, and the choice between it
    and this PDF, on the same line as the reading's. */

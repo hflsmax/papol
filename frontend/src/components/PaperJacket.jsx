@@ -12,6 +12,7 @@ import { copyText, nativeBlobBytes, nativeBlobUrl, nativeDataActive } from '../.
 import { paperName } from '../../../shared/paperName.js';
 import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
+import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
 import HintPop from './HintPop';
 import Avatar from './Avatar';
 import ReaderPop from './ReaderPop';
@@ -890,28 +891,19 @@ export default function PaperJacket({
       <div className="panel">
       {editMode === 'metadata' ? (
         <div className="paper-form">
-          <div className="warning">
+          <PaperDetailsHeading />
+          {/* The same line the upload form reads the PDF on; the panel of
+              what was found takes its place until the user has answered it. */}
+          {isExtractingMetadata && <ExtractingLine label={metadataExtractStatus} onCancel={cancelMetadataExtract} />}
+          {!isExtractingMetadata && !foundToShow && (
+            <div className="metadata-reading">
+              <button type="button" className="link-button" onClick={handleMetadataExtract}>Extract metadata from PDF</button>
+            </div>
+          )}
+          <div className="warning metadata-shared-warning">
             These paper details are shared. Changes you make here update them
             for every user.
           </div>
-
-          {/* The panel of what was found takes the button's place until
-              the user has answered it. */}
-          {!foundToShow && (
-            <div className="form-actions metadata-extract-action">
-              <button
-                type="button"
-                onClick={handleMetadataExtract}
-                disabled={isExtractingMetadata}
-              >
-                {isExtractingMetadata ? 'Extracting…' : 'Extract metadata from PDF'}
-              </button>
-              {isExtractingMetadata && (
-                <button type="button" onClick={cancelMetadataExtract}>Cancel extraction</button>
-              )}
-              {isExtractingMetadata && <Working label={metadataExtractStatus} />}
-            </div>
-          )}
 
           {foundToShow && (
             <div className="metadata-found" role="region" aria-label="Details found in the PDF">
@@ -957,35 +949,19 @@ export default function PaperJacket({
             </div>
           )}
 
-          <div className="form-group">
-            <label htmlFor="paper-metadata-title">Title</label>
-            <input
-              id="paper-metadata-title"
-              type="text"
-              name="title"
-              value={editData.title}
-              onChange={handleEditChange}
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="paper-metadata-authors">Authors (comma-separated)</label>
-            <input
-              id="paper-metadata-authors"
-              type="text"
-              name="authors"
-              value={editData.authors}
-              onChange={handleEditChange}
-            />
-            {/* What is the reader's to say beside the shared details, on
-                one line under the authors: that they are one of them, and,
-                of a PDF they uploaded, that nobody may leave with it.
-                That is asked once and for good: they are told so before
-                the box is ticked, and once it is saved the box stays,
-                ticked and greyed, to say what they chose and that it
-                is no longer theirs to change. */}
-            {(hasEntry || paper.uploaded_by_me) && (
-              <div className="field-options-row">
+          <div className="upload-review-form">
+          {/* What is the reader's to say beside the shared details, beside
+              the authors' label: that they are one of them, and, of a PDF
+              they uploaded, that nobody may leave with it. That is asked
+              once and for good: they are told so before the box is ticked,
+              and once it is saved the box stays, ticked and greyed, to say
+              what they chose and that it is no longer theirs to change. */}
+          <PaperDetailsFields
+            idPrefix="paper-metadata"
+            values={editData}
+            onChange={handleEditChange}
+            authorOptions={(
+              <>
                 {hasEntry && (
                   <label className="checkbox-row inline author-check" title="Marks your chip on this paper as an author. Only this is yours alone.">
                     <input
@@ -1014,44 +990,9 @@ export default function PaperJacket({
                     <span>Forbid download</span>
                   </label>
                 )}
-              </div>
+              </>
             )}
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="paper-metadata-journal">Journal</label>
-              <input
-                id="paper-metadata-journal"
-                type="text"
-                name="journal"
-                value={editData.journal}
-                onChange={handleEditChange}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="paper-metadata-year">Year</label>
-              <input
-                id="paper-metadata-year"
-                type="number"
-                name="year"
-                value={editData.year}
-                onChange={handleEditChange}
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="paper-metadata-doi">DOI</label>
-            <input
-              id="paper-metadata-doi"
-              type="text"
-              name="doi"
-              value={editData.doi}
-              onChange={handleEditChange}
-            />
-          </div>
+          />
 
           {hasEntry && (
             <div className="form-group">
@@ -1077,6 +1018,7 @@ export default function PaperJacket({
             <button className="primary" onClick={handleMetadataSave}>
               Save Metadata
             </button>
+          </div>
           </div>
         </div>
       ) : (
