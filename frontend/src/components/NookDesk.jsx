@@ -647,11 +647,11 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     {paper.kept && (
                       <span className="desk-tools">
                         <a className="desk-tool is-read" href={appPath(`/viewer/?pdf=${paper.sha256}`)} data-document aria-label={`Read ${plainTitle(paper.title)}`} title="Read"><RowGlyph name="read" /></a>
+                        <a className="desk-tool" href={paperPlace(paper.sha256, { shelf })} aria-label={`Edit details of ${plainTitle(paper.title)}`} title="Edit details" onClick={() => askEdit(paper.sha256)}><RowGlyph name="edit" /></a>
+                        <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
                         {/* How fond the member is of it: its glyph stays
                             once they have said, as a pin that is on does. */}
                         <Fondness sha256={paper.sha256} fondness={paper.fondness} className="desk-fondness" size={16} onChanged={onChanged} />
-                        <a className="desk-tool" href={paperPlace(paper.sha256, { shelf })} aria-label={`Edit details of ${plainTitle(paper.title)}`} title="Edit details" onClick={() => askEdit(paper.sha256)}><RowGlyph name="edit" /></a>
-                        <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
                         <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
                       </span>
                     )}
