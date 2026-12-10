@@ -112,7 +112,7 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
               </button>
             ))}
           </span>
-          <span className="fondness-pop-note"><LockGlyph />Only you see your fondness.{level ? ' Press your choice again to take it back.' : ''}</span>
+          <span className="fondness-pop-note"><LockGlyph />Only you see your fondness.</span>
         </span>
       )}
     </span>
