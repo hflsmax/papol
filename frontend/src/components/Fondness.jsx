@@ -1,7 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { updatePaper } from '../../../shared/api/papers.js';
 import { useTips } from '../../../shared/tip.js';
-import { FONDNESS_MAX, fondnessSaid } from '../paperFormat';
+import { useDismiss } from '../../../shared/useDismiss.js';
+import { FONDNESS_MAX, FONDNESS_WORDS, fondnessSaid } from '../paperFormat';
+
+const HEART = 'M8 13.6C4.2 10.8 2.1 8.7 2.1 6.2a3.05 3.05 0 0 1 5.9-1.3 3.05 3.05 0 0 1 5.9 1.3c0 2.5-2.1 4.6-5.9 7.4z';
+
+// A glyph of its own for each step of fondness, a heart every time and no
+// two alike in outline, so one is told from another without counting:
+//   1  a small heart, in outline
+//   2  a whole heart, in outline
+//   3  a heart half full
+//   4  a heart full
+//   5  a full heart, glowing
+// Nothing said is the heart in a dotted line, drawn faint by its place.
+export function FondnessGlyph({ level = 0, size = 16 }) {
+  const clip = useId();
+  const common = { className: `fondness-glyph is-${level || 'none'}`, viewBox: '0 0 16 16', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': true };
+  if (level === 1) return <svg {...common}><path d={HEART} transform="translate(8 8.6) scale(.56) translate(-8 -8.4)" strokeWidth="2.2" /></svg>;
+  if (level === 3) {
+    return (
+      <svg {...common}>
+        <clipPath id={clip}><rect x="0" y="7.6" width="16" height="9" /></clipPath>
+        <path d={HEART} fill="currentColor" stroke="none" clipPath={`url(#${clip})`} />
+        <path d={HEART} />
+      </svg>
+    );
+  }
+  if (level === 4) return <svg {...common}><path d={HEART} fill="currentColor" /></svg>;
+  if (level === 5) {
+    return (
+      <svg {...common}>
+        <path d={HEART} fill="currentColor" transform="translate(8 14.6) scale(.84) translate(-8 -13.6)" strokeWidth="1.5" />
+        <path d="M8 .7v1.9M2.9 1.9l1.2 1.5M13.1 1.9l-1.2 1.5" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (level === 2) return <svg {...common}><path d={HEART} /></svg>;
+  return <svg {...common}><path d={HEART} strokeDasharray="1.5 2.1" /></svg>;
+}
 
 // A padlock, as a private shelf wears in the rail.
 export function LockGlyph({ size = 12 }) {
@@ -12,24 +49,27 @@ export function LockGlyph({ size = 12 }) {
   );
 }
 
-// How fond the member is of a paper they keep: one short bar, filled as
-// far along as they said, a fifth for each step. It is pressed where it
-// should reach: the bar is five places side by side, and the place the
-// fill ends on, pressed again, takes it all back. The press shows at once
-// and is undone if it could not be kept; `onChanged` then reads the paper,
-// or the list it is in, again. Theirs alone: `label` names it and draws a
-// padlock before it, where no column heading does.
-export default function Fondness({ sha256, fondness, className = '', label = false, onChanged }) {
+// How fond the member is of a paper they keep: one glyph, the one that
+// stands for the step they said. Pressed, it opens the five to choose
+// from, each with its word, over a line that says nobody else sees it;
+// the one already said, pressed again, takes it back. The choice shows at
+// once and is undone if it could not be kept; `onChanged` then reads the
+// paper, or the list it is in, again. `lock` draws a padlock before the
+// glyph, where no column heading does.
+export default function Fondness({ sha256, fondness, className = '', size = 18, lock = false, onChanged }) {
   const [level, setLevel] = useState(fondness ?? null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const anchor = useRef(null);
   useEffect(() => { setLevel(fondness ?? null); }, [fondness]);
+  useDismiss(open, anchor, () => setOpen(false));
   useTips();
-  const say = async (event, step) => {
-    event.stopPropagation();
+  const say = async (step) => {
     if (busy) return;
     const before = level;
     const next = step === level ? null : step;
     setLevel(next);
+    setOpen(false);
     setBusy(true);
     try {
       await updatePaper(sha256, { fondness: next });
@@ -40,31 +80,41 @@ export default function Fondness({ sha256, fondness, className = '', label = fal
       setBusy(false);
     }
   };
+  const said = `Fondness: ${fondnessSaid(level)}`;
   return (
-    <span
-      className={`fondness${level ? ' is-said' : ''}${className ? ` ${className}` : ''}`}
-      role="group"
-      aria-label={`Fondness: ${fondnessSaid(level)}. Only you see this.`}
-    >
-      {label && <span className="fondness-label" data-tip="Only you see how fond you are of a paper"><LockGlyph size={11} />Fondness</span>}
-      <span className="fondness-bar" style={{ '--level': level ?? 0 }}>
-        {Array.from({ length: FONDNESS_MAX }, (_, i) => i + 1).map((step) => {
-          const said = step === level
-            ? `Fondness ${step} of ${FONDNESS_MAX}. Press to take it back`
-            : `Fondness ${step} of ${FONDNESS_MAX}`;
-          return (
-            <button
-              key={step}
-              type="button"
-              className="fondness-step"
-              aria-pressed={step === level}
-              aria-label={said}
-              data-tip={`${said} · only you see this`}
-              onClick={(event) => say(event, step)}
-            />
-          );
-        })}
-      </span>
+    <span className={`fondness${level ? ' is-said' : ''}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={anchor}>
+      <button
+        type="button"
+        className="fondness-mark"
+        aria-label={`${said}. Only you see this. Change it`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-tip={open ? undefined : `${said} · only you see this`}
+        onClick={(event) => { event.stopPropagation(); setOpen(!open); }}
+      >
+        {lock && <LockGlyph size={11} />}
+        <FondnessGlyph level={level ?? 0} size={size} />
+      </button>
+      {open && (
+        <span className="fondness-pop" role="dialog" aria-label="How fond I am of this paper" onClick={(event) => event.stopPropagation()}>
+          <span className="fondness-steps" role="group" aria-label="Fondness">
+            {Array.from({ length: FONDNESS_MAX }, (_, i) => i + 1).map((step) => (
+              <button
+                key={step}
+                type="button"
+                className={`fondness-step${step === level ? ' is-current' : ''}`}
+                aria-pressed={step === level}
+                aria-label={step === level ? `${FONDNESS_WORDS[step]}, ${step} of ${FONDNESS_MAX}: said. Take it back` : `${FONDNESS_WORDS[step]}, ${step} of ${FONDNESS_MAX}`}
+                onClick={() => say(step)}
+              >
+                <FondnessGlyph level={step} size={22} />
+                <span className="fondness-step-word" aria-hidden="true">{FONDNESS_WORDS[step]}</span>
+              </button>
+            ))}
+          </span>
+          <span className="fondness-pop-note"><LockGlyph />Only you see your fondness.{level ? ' Press your choice again to take it back.' : ''}</span>
+        </span>
+      )}
     </span>
   );
 }
