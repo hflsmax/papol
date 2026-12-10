@@ -6,7 +6,7 @@ import { animalFor } from './animals';
 import { stepCow as stepAnimal, poseCow as poseAnimal } from './cow';
 import { citationHolds, pageOverlays } from './references';
 import { STRIP_RATIO } from './ink';
-import { resizeClipFrame } from './clipResize';
+import { floatClipFrame, pinchClipFrame, resizeClipFrame } from './clipResize';
 import { anchorSpotAtPage } from './anchorDrag';
 import { pageRenderQueue, SCROLL_QUIET_MS } from './pageRenderQueue';
 import { pageWake, REDRAW_BACKOFF_MS } from './pageWake.js';
@@ -207,8 +207,98 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   const [liveFrame, setLiveFrame] = useState(clip.frame);
 
   useEffect(() => {
-    if (!gestureRef.current) setLiveFrame(clip.frame);
+    if (!gestureRef.current && !pinchRef.current) setLiveFrame(clip.frame);
   }, [clip.frame]);
+
+  // A pinch with the pointer in a clip resizes the clip, about the pointer,
+  // and leaves the paper's zoom alone. Chrome and Firefox deliver a trackpad
+  // pinch as a wheel event with ctrlKey set; Safari sends its own gesture
+  // events (as App.jsx's zoom has it). The listeners are the DOM's own: they
+  // must not be passive, and they must stop the event before the pages'
+  // zoom, which listens on the scroller above, hears it.
+  const pinchRef = useRef(null);
+  const pinchStateRef = useRef(null);
+  pinchStateRef.current = { clip, liveFrame, onChange, onCommit };
+  const pinchable = !readOnly && !telescope;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !pinchable) return undefined;
+    const settle = () => {
+      const pinch = pinchRef.current;
+      pinchRef.current = null;
+      if (!pinch) return;
+      window.clearTimeout(pinch.timer);
+      // The bitmap was stretched while the pinch moved; draw it once at the
+      // size it came to.
+      paintClipRef.current?.();
+      const state = pinchStateRef.current;
+      state.onChange({ frame: pinch.frame });
+      state.onCommit({ frame: pinch.frame });
+    };
+    const resize = (factor, at) => {
+      const state = pinchStateRef.current;
+      const pdfPage = root.closest('.pdf-page')?.getBoundingClientRect();
+      const container = (state.clip.floating ? root.closest('.pages') : root.closest('.pdf-page'))?.getBoundingClientRect();
+      if (!pdfPage?.height || !container) return;
+      const pinch = pinchRef.current || { frame: state.liveFrame };
+      pinch.frame = pinchClipFrame(
+        pinch.frame,
+        factor,
+        at,
+        (state.clip.source.w * pdfPage.width) / (state.clip.source.h * pdfPage.height),
+        container,
+      );
+      pinchRef.current = pinch;
+      setLiveFrame(pinch.frame);
+    };
+    // A zoom of the paper already under way keeps its pinch, though the
+    // clip has come under the pointer.
+    const papersPinch = () => !pinchRef.current && root.closest('.pages')?.classList.contains('zooming');
+    const onWheel = (event) => {
+      if ((!event.ctrlKey && !event.metaKey) || papersPinch()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      resize(Math.exp(-event.deltaY / 100), { x: event.clientX, y: event.clientY });
+      // A wheel says nothing of its end: the pinch is over when it pauses.
+      window.clearTimeout(pinchRef.current?.timer);
+      if (pinchRef.current) pinchRef.current.timer = window.setTimeout(settle, 160);
+    };
+    let gestureScale = 1;
+    let gesturing = false;
+    const onGestureStart = (event) => {
+      if (papersPinch()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      gesturing = true;
+      gestureScale = event.scale;
+    };
+    const onGestureChange = (event) => {
+      if (!gesturing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const factor = event.scale / gestureScale;
+      gestureScale = event.scale;
+      resize(factor, { x: event.clientX, y: event.clientY });
+    };
+    const onGestureEnd = (event) => {
+      if (!gesturing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      gesturing = false;
+      settle();
+    };
+    root.addEventListener('wheel', onWheel, { passive: false });
+    root.addEventListener('gesturestart', onGestureStart, { passive: false });
+    root.addEventListener('gesturechange', onGestureChange, { passive: false });
+    root.addEventListener('gestureend', onGestureEnd, { passive: false });
+    return () => {
+      settle();
+      root.removeEventListener('wheel', onWheel);
+      root.removeEventListener('gesturestart', onGestureStart);
+      root.removeEventListener('gesturechange', onGestureChange);
+      root.removeEventListener('gestureend', onGestureEnd);
+    };
+  }, [pinchable]);
 
   useLayoutEffect(() => {
     if (!clip.floating) return undefined;
@@ -314,7 +404,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       // The existing bitmap scales cleanly while the handle is moving. A
       // fresh PDF.js render for every pointer sample only cancels the one
       // before it; paint once at the final size after the gesture instead.
-      if (gestureRef.current?.kind === 'resize') {
+      if (gestureRef.current?.kind === 'resize' || pinchRef.current) {
         resizeNeedsPaintRef.current = true;
         return;
       }
@@ -381,22 +471,18 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       draggedRef.current = true;
     }
     if (gesture.kind === 'move') {
-      const frame = {
-        ...gesture.frame,
-        x: clip.floating
-          ? Math.min(1 - gesture.frame.w, Math.max(0, gesture.frame.x + dx))
-          : gesture.frame.x + dx,
-        y: clip.floating
-          ? Math.min(1 - gesture.frame.h, Math.max(0, gesture.frame.y + dy))
-          : gesture.frame.y + dy,
-      };
+      const moved = { ...gesture.frame, x: gesture.frame.x + dx, y: gesture.frame.y + dy };
+      // A floating clip goes over the viewer's edges as far as the reader
+      // takes it, short of leaving altogether.
+      const frame = clip.floating ? floatClipFrame(moved, gesture.page) : moved;
       gesture.lastFrame = frame;
       // Moving does not change the clip's contents or dimensions. Let the
       // compositor carry the already-painted layer instead of asking React
       // and layout to reposition it for every pointer sample.
       if (rootRef.current) {
-        rootRef.current.style.transform =
-          `translate(${event.clientX - gesture.x}px, ${event.clientY - gesture.y}px)`;
+        rootRef.current.style.transform = `translate(${
+          (frame.x - gesture.frame.x) * gesture.page.width}px, ${
+          (frame.y - gesture.frame.y) * gesture.page.height}px)`;
       }
       return;
     }
@@ -405,13 +491,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       y: event.clientY - gesture.y,
     }, gesture.aspect, gesture.page);
     const { w, h } = resized;
-    const frame = {
-      ...gesture.frame,
-      x: clip.floating ? Math.min(1 - w, gesture.frame.x) : gesture.frame.x,
-      y: clip.floating ? Math.min(1 - h, gesture.frame.y) : gesture.frame.y,
-      w,
-      h,
-    };
+    const frame = { ...gesture.frame, w, h };
     gesture.lastFrame = frame;
     setLiveFrame(frame);
   };
@@ -466,11 +546,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       (clip.source.w * pdfPage.width) / (clip.source.h * pdfPage.height),
       container,
     );
-    const frame = {
-      ...resized,
-      x: clip.floating ? Math.min(1 - resized.w, liveFrame.x) : liveFrame.x,
-      y: clip.floating ? Math.min(1 - resized.h, liveFrame.y) : liveFrame.y,
-    };
+    const frame = { ...resized, x: liveFrame.x, y: liveFrame.y };
     setLiveFrame(frame);
     onChange({ frame });
     onCommit({ frame });
@@ -485,16 +561,15 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       : rootRef.current.closest('.pages').getBoundingClientRect();
     const w = Math.min(0.9, element.width / destination.width);
     const h = Math.min(0.9, element.height / destination.height);
-    const frame = {
-      x: floating
-        ? Math.min(1 - w, Math.max(0, (element.left - destination.left) / destination.width))
-        : (element.left - destination.left) / destination.width,
-      y: floating
-        ? Math.min(1 - h, Math.max(0, (element.top - destination.top) / destination.height))
-        : (element.top - destination.top) / destination.height,
+    const placed = {
+      x: (element.left - destination.left) / destination.width,
+      y: (element.top - destination.top) / destination.height,
       w,
       h,
     };
+    // Let go of its page, the clip stays where it is on the screen, over the
+    // viewer's edge or not.
+    const frame = floating ? floatClipFrame(placed, destination) : placed;
     setLiveFrame(frame);
     onChange({ frame, floating });
     onCommit({ frame, floating });
