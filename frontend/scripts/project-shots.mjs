@@ -369,19 +369,17 @@ const SHOTS = {
   'nook-row-tools': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-tool.is-danger']], size: wide },
   'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `${NO_LESSON} document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
   'nook-row-removed': { path: '/?shell=web', ready: "document.querySelectorAll('.nook .desk-title').length === 7", then: "window.confirm = () => true; document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool.is-danger').click(); return true;", settled: "document.querySelectorAll('.nook .desk-title').length === 6", size: wide },
-  // How fond the member is of their papers: hearts on the rows that say,
-  // and the pointer on a row that does not yet, whose hearts show for it.
+  // How fond the member is of their papers: dots on the rows that say,
+  // and the pointer on a row that does not yet, whose dots show for it.
   'nook-fondness': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
-  // That row's heart pressed: its five steps, the pointer on the fourth.
-  'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-heart'], ['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
+  // The pointer on the fourth dot of that row, before it is pressed.
+  'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
   // And pressed.
-  'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-heart'], ['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
+  'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
   'phone-nook-fondness': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-pin.is-on')", then: "document.querySelector('.desk-table').scrollIntoView({ block: 'start' }); return true;", size: phone },
   // A paper's own pane on the web and in the Mac shell, its fondness said.
   'nook-paper-fondness': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
   'phone-nook-paper-fondness': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: phone },
-  // The jacket's heart pressed: the steps, the one said marked.
-  'nook-paper-fondness-open': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); const go = () => { const b = document.querySelector('.jacket-fondness .fondness-heart'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.jacket-fondness .fondness-pop')", size: wide },
   'mac-nook-fondness': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
   // In the Mac shell a pinned paper is chosen: its pin is in its own pane.
   'mac-nook-pinned': { path: '/?shell=desktop', pins: PINNED, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-pin.is-on')", size: wide },

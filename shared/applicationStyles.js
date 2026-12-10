@@ -6206,39 +6206,38 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    opens beneath it, from its right edge so it stays on the page. */
 .desk-col-effort { width: 5rem; white-space: nowrap; }
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
-/* How fond the member is of each paper: one heart, filled from the
-   bottom as far as they said, in the accent as a pin that is on. Until
-   they say, the heart of a row waits for the pointer or the keyboard, as
-   its tools do. Pressed, it opens the five steps under it, each drawn as
-   the heart would then be, over a line that says it is theirs alone. */
-.fondness { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
-.fondness-heart { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.fondness.is-said .fondness-heart { color: var(--accent); }
-.fondness-heart:hover:not(:disabled), .fondness-heart:focus-visible, .fondness.is-open .fondness-heart { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
-.fondness-heart .lock-glyph { color: var(--ink-faint); }
-.fondness-number { min-width: 1ch; color: var(--ink); font: 600 var(--fs-sm) var(--font-ui); font-variant-numeric: tabular-nums; line-height: 1; }
-/* A row that says nothing keeps the heart where the others stand. */
-.desk-col-fondness .fondness:not(.is-said) .fondness-heart { padding-right: calc(4px + 5px + 1ch); font: 600 var(--fs-sm) var(--font-ui); }
-.fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
-.fondness-pop-title { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); }
-.fondness-steps { display: flex; gap: var(--space-1); }
-.fondness-step { display: grid; justify-items: center; gap: 2px; min-width: 38px; padding: 6px 4px 4px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--accent); font: 400 var(--fs-2xs) var(--font-ui); line-height: 1; cursor: pointer; }
-.fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border-color: transparent; background: var(--paper-sunken); color: var(--accent-strong); }
-.fondness-step.is-current, .fondness-step.is-current:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
-.fondness-step-number { color: var(--ink-faint); font-variant-numeric: tabular-nums; }
-.fondness-pop-note { display: flex; align-items: center; gap: 5px; max-width: 14rem; color: var(--ink-faint); }
-.fondness-pop-note .lock-glyph { flex: none; }
-.desk-col-fondness { width: 6.75rem; white-space: nowrap; text-align: center; }
-.desk-table th.desk-col-fondness { text-align: center; }
+/* How fond the member is of each paper: five dots, as many filled as
+   they said, in the accent as a pin that is on; the rest are a faint wash
+   of the text's colour. Until they say, the dots of a row wait for the
+   pointer or the keyboard, as its tools do. Under the pointer the dots up
+   to it darken and those after it empty, to show what a press would say. */
+.fondness { display: inline-flex; align-items: center; gap: var(--space-2); vertical-align: middle; }
+.fondness-dots { display: inline-flex; align-items: center; }
+.fondness-step { display: inline-flex; align-items: center; justify-content: center; min-height: 0; padding: 7px 2.5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; line-height: 0; cursor: pointer; }
+.fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border: 0; background: transparent; }
+.fondness-step i { display: block; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--ink-rgb), .16); transition: transform var(--dur-fast, 120ms) ease; }
+.fondness-step.is-on i { background: var(--accent); }
+@media (hover: hover) {
+  .fondness-dots:hover .fondness-step:hover ~ .fondness-step i { background: rgba(var(--ink-rgb), .16); }
+  .fondness-dots:hover .fondness-step:has(~ .fondness-step:hover) i, .fondness-step:hover i { background: var(--accent-strong); }
+  .fondness-step:hover i { transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) { .fondness-step i { transition: none; } }
+.fondness-label { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
+.fondness-label .lock-glyph { flex: none; }
+.desk-col-fondness { width: 6.75rem; white-space: nowrap; }
 .desk-col-private { display: inline-flex; align-items: center; gap: 4px; }
 .desk-col-private .lock-glyph { flex: none; }
+.desk-table td.desk-col-fondness { padding-left: calc(var(--space-3) - 2.5px); }
 .desk-col-fondness .fondness { opacity: 0; }
-@media (hover: none) { .desk-col-fondness .fondness { opacity: .55; } }
-.desk-col-fondness .fondness:is(.is-said, .is-open), .desk-table tr:hover .desk-col-fondness .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
-/* On a jacket it ends the row Why it matters is headed on, a padlock
-   before it as the chips beside it say who sees the rest. */
+@media (hover: none) { .desk-col-fondness .fondness { opacity: .7; } }
+.desk-col-fondness .fondness.is-said, .desk-table tr:hover .desk-col-fondness .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
+/* On a jacket it ends the row Why it matters is headed on, named and
+   under a padlock, as the chips beside it say who sees the rest. */
 .thought-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
-.jacket-fondness { margin: -4px 0; font-weight: 400; }
+.jacket-fondness { margin: -4px -2.5px -4px 0; }
+.jacket-fondness .fondness-step { padding: 8px 3px; }
+.jacket-fondness .fondness-step i { width: 10px; height: 10px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
