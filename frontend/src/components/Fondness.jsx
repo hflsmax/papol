@@ -43,7 +43,7 @@ export function LockGlyph({ size = 12 }) {
 }
 
 // How fond the member is of a paper they keep: one heart, as full as they
-// said. Pressed, it opens the five steps to choose from, each drawn as the
+// said, and the number of it beside the heart. Pressed, it opens the five steps to choose from, each drawn as the
 // heart would then be, over a line that says nobody else sees it; the step
 // already said, pressed again, takes it back. The choice shows at once and
 // is undone if it could not be kept; `onChanged` then reads the paper, or
@@ -87,6 +87,8 @@ export default function Fondness({ sha256, fondness, className = '', size = 16, 
       >
         {lock && <LockGlyph />}
         <HeartGlyph level={level ?? 0} size={size} />
+        {/* The fill says roughly how much; the number says exactly. */}
+        {level ? <span className="fondness-number" aria-hidden="true">{level}</span> : null}
       </button>
       {open && (
         <span className="fondness-pop" role="dialog" aria-label="How fond I am of this paper" onClick={(event) => event.stopPropagation()}>

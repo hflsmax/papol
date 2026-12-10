@@ -6216,6 +6216,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness.is-said .fondness-heart { color: var(--accent); }
 .fondness-heart:hover:not(:disabled), .fondness-heart:focus-visible, .fondness.is-open .fondness-heart { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
 .fondness-heart .lock-glyph { color: var(--ink-faint); }
+.fondness-number { min-width: 1ch; color: var(--ink); font: 600 var(--fs-sm) var(--font-ui); font-variant-numeric: tabular-nums; line-height: 1; }
+/* A row that says nothing keeps the heart where the others stand. */
+.desk-col-fondness .fondness:not(.is-said) .fondness-heart { padding-right: calc(4px + 5px + 1ch); font: 600 var(--fs-sm) var(--font-ui); }
 .fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
 .fondness-pop-title { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); }
 .fondness-steps { display: flex; gap: var(--space-1); }
