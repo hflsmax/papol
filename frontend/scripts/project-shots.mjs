@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -54,6 +54,8 @@ const NO_TINT = "document.documentElement.style.setProperty('--chrome-lounge', '
 // The papers pinned in the pictures of a nook with pins: an old one and a
 // recent one, so the pinned are seen to lead whatever their age.
 const PINNED = ['c2'.repeat(32), P_SURVEY];
+// How fond the member is of some of their papers in the pictures.
+const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c4'.repeat(32), 2]];
 // The first thread in the Lounge, opened on its jacket.
 const OPEN_THREAD = "const go = () => { const t = document.querySelector('.room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;";
 // Words written in the Lounge's box, one of them made bold with the bar,
@@ -367,6 +369,18 @@ const SHOTS = {
   'nook-row-tools': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-tool.is-danger']], size: wide },
   'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `${NO_LESSON} document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
   'nook-row-removed': { path: '/?shell=web', ready: "document.querySelectorAll('.nook .desk-title').length === 7", then: "window.confirm = () => true; document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool.is-danger').click(); return true;", settled: "document.querySelectorAll('.nook .desk-title').length === 6", size: wide },
+  // How fond the member is of their papers: hearts on the rows that say,
+  // and the pointer on a row that does not yet, whose hearts show for it.
+  'nook-fondness': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
+  // The pointer on the fourth heart of that row, before it is pressed.
+  'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
+  // And pressed.
+  'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
+  'phone-nook-fondness': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-pin.is-on')", then: "document.querySelector('.desk-table').scrollIntoView({ block: 'start' }); return true;", size: phone },
+  // A paper's own pane on the web and in the Mac shell, its fondness said.
+  'nook-paper-fondness': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
+  'phone-nook-paper-fondness': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: phone },
+  'mac-nook-fondness': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
   // In the Mac shell a pinned paper is chosen: its pin is in its own pane.
   'mac-nook-pinned': { path: '/?shell=desktop', pins: PINNED, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-pin.is-on')", size: wide },
   // A paper's own pane on the web, pinned from there.
@@ -652,6 +666,8 @@ try {
     const shot = SHOTS[name];
     held.clear();
     pinnedNow.clear();
+    fondnessNow.clear();
+    for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
     shelvedNow.clear();
     holdsDropped.yes = Boolean(shot.holdsDropped);

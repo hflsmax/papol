@@ -37,6 +37,7 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import Fondness from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import { Select } from '../../../shared/ui/Select';
@@ -1325,6 +1326,14 @@ export default function PaperJacket({
 
           {nooksRow}
 
+          {/* How fond the member is of the paper, on a line of its own
+              over what they wrote of it. Theirs alone, so it has no chip. */}
+          {hasEntry && (
+            <div className="inline-fondness">
+              <h4 id="paper-fondness">Fondness</h4>
+              <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={18} onChanged={() => loadPaper()} />
+            </div>
+          )}
 
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>

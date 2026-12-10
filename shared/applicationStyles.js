@@ -6206,6 +6206,29 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    opens beneath it, from its right edge so it stays on the page. */
 .desk-col-effort { width: 5rem; white-space: nowrap; }
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
+/* How fond the member is of each paper: five hearts, as many filled as
+   they said, in the accent as a pin that is on. Until they say, the
+   hearts of a row wait for the pointer or the keyboard, as its tools do.
+   Under the pointer the hearts up to it darken, to show what a press
+   would say. */
+.fondness { display: inline-flex; align-items: center; vertical-align: middle; }
+.fondness-step { display: inline-flex; align-items: center; justify-content: center; padding: 3px 1px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border: 0; background: transparent; }
+.fondness-step.is-on { color: var(--accent); }
+@media (hover: hover) {
+  .fondness:hover .fondness-step:hover ~ .fondness-step { color: var(--ink-faint); }
+  .fondness:hover .fondness-step:hover ~ .fondness-step .heart-glyph { fill: none; }
+  .fondness:hover .fondness-step:has(~ .fondness-step:hover), .fondness .fondness-step:hover:not(:disabled) { color: var(--accent-strong); }
+  .fondness:hover .fondness-step:has(~ .fondness-step:hover) .heart-glyph, .fondness-step:hover .heart-glyph { fill: currentColor; }
+}
+.desk-col-fondness { width: 6rem; white-space: nowrap; }
+.desk-col-fondness .fondness:not(.is-said) { opacity: 0; }
+.desk-table tr:hover .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
+@media (hover: none) { .desk-col-fondness .fondness:not(.is-said) { opacity: .55; } }
+/* On a jacket it has a line of its own, named as the fields under it are. */
+.inline-fondness { display: flex; align-items: center; gap: var(--space-3); }
+.inline-fondness h4 { margin: 0; }
+.jacket-fondness .fondness-step { padding: 4px 2px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
@@ -6273,7 +6296,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   .desk-tags { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-right: var(--space-5); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent); }
   .desk-tags::-webkit-scrollbar { display: none; }
   .desk-tag { flex: none; white-space: nowrap; }
-  .desk-table thead, .desk-table .desk-col-date, .desk-table .desk-col-effort { display: none; }
+  .desk-table thead, .desk-table .desk-col-date, .desk-table .desk-col-effort, .desk-table .desk-col-fondness { display: none; }
   .desk-table, .desk-table tbody { display: block; table-layout: auto; }
   /* With no headings here, a list no paper answers has nothing to draw. */
   .desk-table.is-empty { display: none; }
@@ -6600,13 +6623,14 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* The paper's own lines over its jacket sit one section's space above it, as the sections sit apart. */
 .app:has(.paper-way-head) .way-bar { margin-bottom: var(--space-3); }
 .paper-jacket .paper-info > .nooks-row { margin: var(--with) 0 0; }
-.paper-jacket .paper-info > .inline-thought,
-.paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--apart) 0 0; }
+.paper-jacket .paper-info > :is(.inline-thought, .inline-fondness),
+.paper-jacket .paper-info > .nooks-row + :is(.inline-thought, .inline-fondness) { margin: var(--apart) 0 0; }
 .paper-jacket .paper-notes { margin-top: var(--apart); }
 .paper-jacket .paper-notes-unkept { padding-top: var(--apart); }
 .paper-jacket .paper-notes > .summary-block { margin: 0; }
 .paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--apart); }
 .paper-jacket :is(.inline-thought, .paper-notes) h4 { margin-bottom: var(--with); }
+.paper-jacket .inline-fondness h4 { margin: 0; }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }

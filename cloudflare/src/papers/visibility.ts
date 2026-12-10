@@ -5,7 +5,7 @@
 // summary. A new copy starts as every copy did before the fields had a
 // say — thought shown, summary kept. Tags are their user's alone, always:
 // `tags_public` is still stored and synced, and nothing reads it.
-// (`ratings_public` is a column from when copies had ratings: still
+// (`ratings_public` is a column from when copies had three ratings: still
 // stored and synced, read by nothing.)
 
 import { type Row } from "../db";
