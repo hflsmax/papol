@@ -6222,8 +6222,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border-color: transparent; background: var(--paper-sunken); color: var(--accent-strong); }
 .fondness-step.is-current, .fondness-step.is-current:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
 .fondness-step-word { color: var(--ink-soft); }
-.fondness-pop-note { display: flex; align-items: center; gap: 5px; max-width: 17rem; padding: 0 var(--space-1) 2px; color: var(--ink-faint); }
-.fondness-pop-note .lock-glyph { flex: none; }
+/* The padlock stands in the middle of the note's first line: of its
+   letters, which sit a little above the line box's own middle. */
+.fondness-pop-note { display: flex; align-items: flex-start; gap: 5px; max-width: 17rem; padding: 0 var(--space-1) 2px; color: var(--ink-faint); }
+.fondness-pop-note .lock-glyph { flex: none; margin-top: calc((1lh - 12px) / 2 - 1.5px); }
 .desk-col-fondness { width: 6.75rem; white-space: nowrap; text-align: center; }
 .desk-table th.desk-col-fondness { text-align: center; }
 .desk-col-private { display: inline-flex; align-items: center; gap: 4px; }
