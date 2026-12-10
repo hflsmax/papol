@@ -9,7 +9,7 @@ import { acceptProjectInvitation, createProject, declineProjectInvitation } from
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
-import Fondness, { LockGlyph } from './Fondness';
+import Fondness from './Fondness';
 import { appPath } from '../base';
 import { formatAuthors, pinnedFirst } from '../paperFormat';
 import PinButton from './PinButton';
@@ -580,7 +580,6 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             <thead>
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
-                <th scope="col" className="desk-col-fondness" title="How fond you are of each paper. Only you see this."><span className="desk-col-private">Fondness<LockGlyph size={11} /></span></th>
                 <th scope="col" className="desk-col-effort">Effort</th>
                 <th scope="col" className="desk-col-date">Added</th>
               </tr>
@@ -640,12 +639,17 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       onDragEnd={() => setCarrying(null)}
                     ><BarMarks marks={marks} /></span> : <span className="desk-bar-tip" title={where}><BarMarks marks={marks} /></span>}
                     {/* What can be done with a paper the member keeps, at the
-                        end of its row: read it, edit its details, remove
-                        it, pin it. The pin of a pinned paper stays; the
-                        rest are there under the pointer or with focus. */}
+                        end of its row: read it, say how fond of it they
+                        are, edit its details, remove it, pin it. The pin
+                        of a pinned paper and the heart of one they said
+                        their fondness of stay; the rest are there under
+                        the pointer or with focus. */}
                     {paper.kept && (
                       <span className="desk-tools">
                         <a className="desk-tool is-read" href={appPath(`/viewer/?pdf=${paper.sha256}`)} data-document aria-label={`Read ${plainTitle(paper.title)}`} title="Read"><RowGlyph name="read" /></a>
+                        {/* How fond the member is of it: its glyph stays
+                            once they have said, as a pin that is on does. */}
+                        <Fondness sha256={paper.sha256} fondness={paper.fondness} className="desk-fondness" size={16} onChanged={onChanged} />
                         <a className="desk-tool" href={paperPlace(paper.sha256, { shelf })} aria-label={`Edit details of ${plainTitle(paper.title)}`} title="Edit details" onClick={() => askEdit(paper.sha256)}><RowGlyph name="edit" /></a>
                         <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
                         <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
@@ -679,9 +683,6 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                       </span>
                     )}
                   </td>
-                  {/* How fond the member is of a paper they keep: said here,
-                      and its glyph waits for the pointer until it is. */}
-                  <td className="desk-col-fondness">{paper.kept && <Fondness sha256={paper.sha256} fondness={paper.fondness} onChanged={onChanged} />}</td>
                   <td className="desk-col-effort"><Effort effort={paper.effort} subject={paper.sha256} compact /></td>
                   <td className="desk-col-date">{added(paper.created_at)}</td>
                 </tr>

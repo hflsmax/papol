@@ -6187,14 +6187,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
-.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 136px); }
+.desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
 .desk-pin, .desk-tool { opacity: 0; }
 .desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
 @media (hover: none), (max-width: 760px) {
-  .desk-pin:not(.is-on) { opacity: .55; }
+  .desk-pin:not(.is-on), .desk-fondness:not(.is-said):not(.is-open) { opacity: .55; }
   .desk-tool { display: none; }
-  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 28px); }
+  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
 }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
@@ -6213,8 +6213,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-col-effort .effort-pop { left: auto; right: -4px; }
 /* How fond the member is of each paper: one glyph, the one of five that
    stands for the step they said, in the accent as a pin that is on. Until
-   they say, the glyph of a row is a faint heart that waits for the
-   pointer or the keyboard, as its tools do. Pressed, it opens the five
+   they say, the glyph of a row is a faint dotted heart that waits for the
+   pointer or the keyboard with the row's tools. Pressed, it opens the five
    under it, each with its word, over a line that says it is theirs alone. */
 .fondness { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
@@ -6231,13 +6231,13 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    letters, which sit a little above the line box's own middle. */
 .fondness-pop-note { display: flex; align-items: flex-start; gap: 5px; max-width: 17rem; padding: 0 var(--space-1) 2px; color: var(--ink-faint); }
 .fondness-pop-note .lock-glyph { flex: none; margin-top: calc((1lh - 12px) / 2 - 1.5px); }
-.desk-col-fondness { width: 6.75rem; white-space: nowrap; text-align: center; }
-.desk-table th.desk-col-fondness { text-align: center; }
-.desk-col-private { display: inline-flex; align-items: center; gap: 4px; }
-.desk-col-private .lock-glyph { flex: none; }
-.desk-col-fondness .fondness { opacity: 0; }
-@media (hover: none) { .desk-col-fondness .fondness { opacity: .55; } }
-.desk-col-fondness .fondness:is(.is-said, .is-open), .desk-table tr:hover .desk-col-fondness .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
+/* In a row of the nook it follows Read among the row's tools, drawn at
+   their size, and stays once it says something, as a pin that is on
+   does. Open, its five stand over the rows under it. */
+.desk-fondness .fondness-mark { padding: 4px; }
+.desk-fondness { opacity: 0; }
+.desk-table tr:hover .desk-fondness, .desk-tools:focus-within .desk-fondness, .desk-fondness:is(.is-said, .is-open) { opacity: 1; }
+.desk-tools:has(.fondness.is-open) { z-index: 5; }
 /* On a jacket it leads the pin and the bin, a glyph of their size in a
    box of theirs, so the three stand on one line. */
 .title-tools > .jacket-fondness { align-self: center; }
@@ -6313,7 +6313,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
   .desk-tags { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-right: var(--space-5); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent); }
   .desk-tags::-webkit-scrollbar { display: none; }
   .desk-tag { flex: none; white-space: nowrap; }
-  .desk-table thead, .desk-table .desk-col-date, .desk-table .desk-col-effort, .desk-table .desk-col-fondness { display: none; }
+  .desk-table thead, .desk-table .desk-col-date, .desk-table .desk-col-effort { display: none; }
   .desk-table, .desk-table tbody { display: block; table-layout: auto; }
   /* With no headings here, a list no paper answers has nothing to draw. */
   .desk-table.is-empty { display: none; }
