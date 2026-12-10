@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
+import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
 import { holdFullBar } from '../../../shared/waiting.js';
 import { uploadProgressView } from '../../../shared/api/files.js';
 import {
@@ -308,14 +309,9 @@ export default function PaperUpload({
     return (
       <>
       <div className="panel paper-form">
-        <div className="paper-metadata-heading">
-          <h3>Paper Metadata</h3>
-        </div>
-        {reading === 'reading' && (
-          <div className="metadata-reading">
-            <Working label="Extracting…" />
-          </div>
-        )}
+        <PaperDetailsHeading />
+        {/* Ends the wait only: the form stays open with what is in it. */}
+        {reading === 'reading' && <ExtractingLine onCancel={() => { stopReading(); setReading(null); }} />}
         {reading === 'unread' && (
           <p className="metadata-reading" role="status">
             Papol could not read the PDF; fill in the details.
@@ -355,108 +351,54 @@ export default function PaperUpload({
         )}
         {error && <div className="error" role="alert">{error}</div>}
         <form className="upload-review-form" onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="upload-paper-title">Title <span aria-hidden="true">*</span></label>
-            <input
-              id="upload-paper-title"
-              type="text"
-              name="title"
-              value={formData.title}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <div className="field-label-row">
-              <label htmlFor="upload-paper-authors">Authors (comma-separated)</label>
-              {!localImport && <label
-                className="checkbox-row inline"
-                title="Marks your chip on this paper as an author"
-              >
-                <input
-                  type="checkbox"
-                  checked={!!formData.is_author}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, is_author: e.target.checked }))
-                  }
-                />
-                <span>I am an author</span>
-              </label>}
-              {/* Whoever uploads a PDF may ask that nobody leave with
-                  a copy of it, once and for good. Not asked of a version
-                  Papol holds already, which is its first uploader's to say. */}
-              {/* What the box is for is said under it once (ForbidDownloadTip);
-                  ticking it is having been told. */}
-              {!(known && useKnown) && <span className="no-download-anchor">
-                <label className="checkbox-row inline no-download-check">
+          <PaperDetailsFields
+            idPrefix="upload-paper"
+            values={formData}
+            onChange={handleInputChange}
+            authorOptions={(
+              <>
+                {!localImport && <label
+                  className="checkbox-row inline"
+                  title="Marks your chip on this paper as an author"
+                >
                   <input
                     type="checkbox"
-                    checked={formData.can_download === false}
-                    onChange={async (e) => {
-                      // One-way once saved, so it is said before the box
-                      // is ticked; unticking before saving costs nothing.
-                      const wanted = e.target.checked;
-                      if (wanted) {
-                        setFeatureState(FORBID_DOWNLOAD_TIP, true);
-                        setTipTold((n) => n + 1);
-                      }
-                      if (wanted && !(await confirmNoDownload())) return;
-                      setFormData((prev) => ({ ...prev, can_download: !wanted }));
-                    }}
+                    checked={!!formData.is_author}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, is_author: e.target.checked }))
+                    }
                   />
-                  <span>Forbid download</span>
-                </label>
-                <ForbidDownloadTip key={tipTold} />
-              </span>}
-            </div>
-            <input
-              id="upload-paper-authors"
-              type="text"
-              name="authors"
-              value={formData.authors}
-              onChange={handleInputChange}
-              placeholder="John Doe, Jane Smith"
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="upload-paper-journal">Journal</label>
-              <input
-                id="upload-paper-journal"
-                type="text"
-                name="journal"
-                value={formData.journal}
-                onChange={handleInputChange}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="upload-paper-year">Year</label>
-              <input
-                id="upload-paper-year"
-                type="number"
-                name="year"
-                value={formData.year}
-                onChange={handleInputChange}
-                min="1900"
-                max="2100"
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="upload-paper-doi">DOI</label>
-            <input
-              id="upload-paper-doi"
-              type="text"
-              name="doi"
-              value={formData.doi}
-              onChange={handleInputChange}
-              placeholder="10.1234/example"
-            />
-          </div>
+                  <span>I am an author</span>
+                </label>}
+                {/* Whoever uploads a PDF may ask that nobody leave with
+                    a copy of it, once and for good. Not asked of a version
+                    Papol holds already, which is its first uploader's to say. */}
+                {/* What the box is for is said under it once (ForbidDownloadTip);
+                    ticking it is having been told. */}
+                {!(known && useKnown) && <span className="no-download-anchor">
+                  <label className="checkbox-row inline no-download-check">
+                    <input
+                      type="checkbox"
+                      checked={formData.can_download === false}
+                      onChange={async (e) => {
+                        // One-way once saved, so it is said before the box
+                        // is ticked; unticking before saving costs nothing.
+                        const wanted = e.target.checked;
+                        if (wanted) {
+                          setFeatureState(FORBID_DOWNLOAD_TIP, true);
+                          setTipTold((n) => n + 1);
+                        }
+                        if (wanted && !(await confirmNoDownload())) return;
+                        setFormData((prev) => ({ ...prev, can_download: !wanted }));
+                      }}
+                    />
+                    <span>Forbid download</span>
+                  </label>
+                  <ForbidDownloadTip key={tipTold} />
+                </span>}
+              </>
+            )}
+          />
 
           <div className="form-row upload-shelf-tags">
             <div className="form-group upload-private-field upload-shelf-field">

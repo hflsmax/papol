@@ -296,6 +296,19 @@ try {
     };
     await browser.evaluate('document.querySelector(".form-actions button").click(); return true;');
     await browser.waitFor('document.querySelector("input[type=file]")');
+    // The extraction called off: the wait ends, the form stays open as it
+    // stands, and a reading that arrives afterwards fills nothing.
+    await browser.evaluate('window.readingDone = false; return true;');
+    await choose();
+    await browser.waitFor("document.body.innerText.includes('Extracting…')", { what: 'the reading to start' });
+    await browser.evaluate('document.querySelector(".metadata-reading button").click(); return true;');
+    await browser.waitFor("!document.body.innerText.includes('Extracting…')", { what: 'the extraction to be cancelled' });
+    await browser.evaluate('window.readingDone = true; return true;');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(await value('upload-paper-title'), 'Attention');
+    assert.equal(await value('upload-paper-doi'), '');
+    await browser.evaluate('document.querySelector(".form-actions button").click(); return true;');
+    await browser.waitFor('document.querySelector("input[type=file]")');
     await offered();
     assert.equal(await browser.evaluate('return document.querySelector(".known-version input[type=radio]").checked;'), true);
     // Taking the known version: saved on the server for that paper's file,

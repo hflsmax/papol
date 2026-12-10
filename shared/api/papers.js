@@ -271,12 +271,14 @@ export async function discardPaperImport(extractedData) {
 // Enrich a paper after the browser has read its PDF. `printed` is the title
 // block already shown in the form (shared/printed.js), or a promise of it;
 // the server asks the indexes by the paper's DOI and fills the rest from it.
-export async function reextractPaperMetadata(paperSha256, printed = null) {
+// The server writes nothing for it, so `signal` ends the whole of it.
+export async function reextractPaperMetadata(paperSha256, printed = null, { signal } = {}) {
   const { titleBlock } = await printedFor(printed);
   return onServer(
     () => request(`/papers/${paperName(paperSha256)}/extract-metadata`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title_block: titleBlock }),
+      signal,
     }),
     { pull: false },
   );
