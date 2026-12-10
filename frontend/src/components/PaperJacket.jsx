@@ -1329,7 +1329,7 @@ export default function PaperJacket({
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
               {/* The heading's row ends in how fond the member is of the
-                  paper: its dots, theirs alone, so a padlock and no chip. */}
+                  paper: its bar, theirs alone, so a padlock and no chip. */}
               <h4 className="thought-head">
                 <span>
                 Why it matters

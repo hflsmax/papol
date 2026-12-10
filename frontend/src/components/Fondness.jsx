@@ -12,12 +12,13 @@ export function LockGlyph({ size = 12 }) {
   );
 }
 
-// How fond the member is of a paper they keep: five dots in a row, as many
-// filled as they said. A dot pressed says that many; the last filled dot
-// pressed again takes it all back. The press shows at once and is undone
-// if it could not be kept; `onChanged` then reads the paper, or the list
-// it is in, again. Theirs alone: `label` names it and draws a padlock
-// before it, where no column heading does.
+// How fond the member is of a paper they keep: one short bar, filled as
+// far along as they said, a fifth for each step. It is pressed where it
+// should reach: the bar is five places side by side, and the place the
+// fill ends on, pressed again, takes it all back. The press shows at once
+// and is undone if it could not be kept; `onChanged` then reads the paper,
+// or the list it is in, again. Theirs alone: `label` names it and draws a
+// padlock before it, where no column heading does.
 export default function Fondness({ sha256, fondness, className = '', label = false, onChanged }) {
   const [level, setLevel] = useState(fondness ?? null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +47,7 @@ export default function Fondness({ sha256, fondness, className = '', label = fal
       aria-label={`Fondness: ${fondnessSaid(level)}. Only you see this.`}
     >
       {label && <span className="fondness-label" data-tip="Only you see how fond you are of a paper"><LockGlyph size={11} />Fondness</span>}
-      <span className="fondness-dots">
+      <span className="fondness-bar" style={{ '--level': level ?? 0 }}>
         {Array.from({ length: FONDNESS_MAX }, (_, i) => i + 1).map((step) => {
           const said = step === level
             ? `Fondness ${step} of ${FONDNESS_MAX}. Press to take it back`
@@ -55,14 +56,12 @@ export default function Fondness({ sha256, fondness, className = '', label = fal
             <button
               key={step}
               type="button"
-              className={`fondness-step${level && step <= level ? ' is-on' : ''}`}
+              className="fondness-step"
               aria-pressed={step === level}
               aria-label={said}
               data-tip={`${said} · only you see this`}
               onClick={(event) => say(event, step)}
-            >
-              <i aria-hidden="true" />
-            </button>
+            />
           );
         })}
       </span>

@@ -369,10 +369,10 @@ const SHOTS = {
   'nook-row-tools': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-tool.is-danger']], size: wide },
   'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `${NO_LESSON} document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
   'nook-row-removed': { path: '/?shell=web', ready: "document.querySelectorAll('.nook .desk-title').length === 7", then: "window.confirm = () => true; document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool.is-danger').click(); return true;", settled: "document.querySelectorAll('.nook .desk-title').length === 6", size: wide },
-  // How fond the member is of their papers: dots on the rows that say,
-  // and the pointer on a row that does not yet, whose dots show for it.
+  // How fond the member is of their papers: a bar on the rows that say,
+  // and the pointer on a row that does not yet, whose bar shows for it.
   'nook-fondness': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
-  // The pointer on the fourth dot of that row, before it is pressed.
+  // The pointer on the fourth place of that row's bar, before it is pressed.
   'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
   // And pressed.
   'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },

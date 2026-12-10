@@ -680,7 +680,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     )}
                   </td>
                   {/* How fond the member is of a paper they keep: said here,
-                      and its dots wait for the pointer until it is. */}
+                      and its bar waits for the pointer until it is. */}
                   <td className="desk-col-fondness">{paper.kept && <Fondness sha256={paper.sha256} fondness={paper.fondness} onChanged={onChanged} />}</td>
                   <td className="desk-col-effort"><Effort effort={paper.effort} subject={paper.sha256} compact /></td>
                   <td className="desk-col-date">{added(paper.created_at)}</td>
