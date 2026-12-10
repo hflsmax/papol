@@ -1326,18 +1326,12 @@ export default function PaperJacket({
 
           {nooksRow}
 
-          {/* How fond the member is of the paper, on a line of its own
-              over what they wrote of it. Theirs alone, so it has no chip. */}
-          {hasEntry && (
-            <div className="inline-fondness">
-              <h4 id="paper-fondness">Fondness</h4>
-              <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={18} onChanged={() => loadPaper()} />
-            </div>
-          )}
-
           {hasEntry && (
             <div className={`inline-thought ${tint('thought_public')}`}>
-              <h4>
+              {/* The heading's row ends in how fond the member is of the
+                  paper: its hearts, theirs alone, so they have no chip. */}
+              <h4 className="thought-head">
+                <span>
                 Why it matters
                 <span className="visibility-lesson-anchor">
                   {visibilityChip('thought_public')}
@@ -1363,6 +1357,8 @@ export default function PaperJacket({
                     edit
                   </button>
                 )}
+                </span>
+                <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={18} onChanged={() => loadPaper()} />
               </h4>
               {editingThought ? (
                 <div className="inline-edit">

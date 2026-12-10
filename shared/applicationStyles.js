@@ -6225,9 +6225,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .desk-col-fondness .fondness:not(.is-said) { opacity: 0; }
 .desk-table tr:hover .fondness, .desk-col-fondness .fondness:focus-within { opacity: 1; }
 @media (hover: none) { .desk-col-fondness .fondness:not(.is-said) { opacity: .55; } }
-/* On a jacket it has a line of its own, named as the fields under it are. */
-.inline-fondness { display: flex; align-items: center; gap: var(--space-3); }
-.inline-fondness h4 { margin: 0; }
+/* On a jacket it ends the row Why it matters is headed on. */
+.thought-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
+.jacket-fondness { margin: -4px 0; }
 .jacket-fondness .fondness-step { padding: 4px 2px; }
 .effort-pop:empty { visibility: hidden; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
@@ -6623,14 +6623,13 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* The paper's own lines over its jacket sit one section's space above it, as the sections sit apart. */
 .app:has(.paper-way-head) .way-bar { margin-bottom: var(--space-3); }
 .paper-jacket .paper-info > .nooks-row { margin: var(--with) 0 0; }
-.paper-jacket .paper-info > :is(.inline-thought, .inline-fondness),
-.paper-jacket .paper-info > .nooks-row + :is(.inline-thought, .inline-fondness) { margin: var(--apart) 0 0; }
+.paper-jacket .paper-info > .inline-thought,
+.paper-jacket .paper-info > .nooks-row + .inline-thought { margin: var(--apart) 0 0; }
 .paper-jacket .paper-notes { margin-top: var(--apart); }
 .paper-jacket .paper-notes-unkept { padding-top: var(--apart); }
 .paper-jacket .paper-notes > .summary-block { margin: 0; }
 .paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--apart); }
 .paper-jacket :is(.inline-thought, .paper-notes) h4 { margin-bottom: var(--with); }
-.paper-jacket .inline-fondness h4 { margin: 0; }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
