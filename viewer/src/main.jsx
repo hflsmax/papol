@@ -11,6 +11,7 @@ import ErrorBoundary from '../../shared/ui/ErrorBoundary.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
 import { startSharingUserState } from '../../shared/featureStates.js';
 import { markViewerPerformance } from './performance.js';
+import { keepSwipesFromHistory } from './swipeBack.js';
 import { styles } from './styles.js';
 
 // Light or dark, as chosen on this device, before anything is drawn.
@@ -18,6 +19,9 @@ followTheme();
 
 // On iOS, no zoom into a field being typed in.
 keepPageSteady();
+
+// Two fingers moved sideways scroll the paper, and never leave it.
+keepSwipesFromHistory();
 
 // Every report says what its writer had just done.
 startFeedbackTrail('viewer');
