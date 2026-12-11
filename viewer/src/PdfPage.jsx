@@ -999,6 +999,15 @@ function PdfPage({
     const withdraw = pageRenderQueue().request({
       scrollSensitive: true,
       priority: () => (cancelled ? null : distanceFromView(holderRef.current)),
+      // A zoom begun while this is drawing stops it (the queue's zooming):
+      // the drawing is for the scale being left, and pdf.js would spend a
+      // slice of each of the zoom's frames on it. It is asked for again
+      // once the zoom is quiet, if this scale is still the one wanted.
+      interrupt: () => {
+        if (!task) return false;
+        task.cancel();
+        return true;
+      },
       run: async () => {
         markViewerPerformance('first-page-render-started', { page: pageNumber });
         const page = await doc.getPage(pageNumber);
@@ -1018,7 +1027,11 @@ function PdfPage({
         try {
           await task.promise;
         } catch (err) {
-          if (err?.name === 'RenderingCancelledException') return;
+          if (err?.name === 'RenderingCancelledException') {
+            releaseCanvas(drawing);
+            drawing = null;
+            return;
+          }
           // Not drawn is not done: try again shortly, and after that on the
           // next wake or return of the network, instead of leaving the page
           // blank for as long as it stays near.
@@ -1208,6 +1221,12 @@ function PdfPage({
       withdraw = pageRenderQueue().request({
         idle: true,
         priority: () => (cancelled ? null : distanceFromView(holderRef.current)),
+        // Stopped by a zoom, as the page's own drawing is.
+        interrupt: () => {
+          if (!task) return false;
+          task.cancel();
+          return true;
+        },
         run: async () => {
           const page = await doc.getPage(pageNumber);
           if (cancelled) return;
@@ -1230,7 +1249,11 @@ function PdfPage({
           try {
             await task.promise;
           } catch (err) {
-            if (err?.name === 'RenderingCancelledException') return;
+            if (err?.name === 'RenderingCancelledException') {
+              releaseCanvas(drawing);
+              drawing = null;
+              return;
+            }
             throw err;
           } finally {
             task = null;

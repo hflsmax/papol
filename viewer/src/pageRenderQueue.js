@@ -17,6 +17,12 @@ export const SCROLL_QUIET_MS = 180;
 // another PDF render. This is deliberately shorter than the text-layer pause:
 // pixels should arrive promptly; selectable text can wait until reading stops.
 export const DRAW_SCROLL_QUIET_MS = 80;
+// A zoom under way stretches the drawings there are, and the scale it ends
+// at is not known until it is kept. Anything drawn before then is drawn for
+// a scale about to be left, in the frames the zoom needs: nothing starts
+// between zooming() and zoomSettled(). Should the second never come, the
+// queue goes on by itself after this long without the first.
+export const ZOOM_HOLD_MS = 1000;
 
 export function createRenderQueue({
   now = () => performance.now(),
@@ -27,6 +33,8 @@ export function createRenderQueue({
   const active = new Set();
   const running = { draw: 0, idle: 0 };
   let lastScroll = -Infinity;
+  let lastZoom = -Infinity;
+  let zoomHeld = false;
   let pumping = false;
   let wake = null;
 
@@ -48,8 +56,24 @@ export function createRenderQueue({
       });
   };
 
+  const sleepUntilQuiet = (ms) => {
+    if (wake != null) return;
+    wake = later(() => {
+      wake = null;
+      schedule();
+    }, ms);
+  };
+
   const pump = () => {
     pumping = false;
+    if (zoomHeld) {
+      const heldFor = now() - lastZoom;
+      if (heldFor < ZOOM_HOLD_MS) {
+        if (waiting.size) sleepUntilQuiet(ZOOM_HOLD_MS - heldFor);
+        return;
+      }
+      zoomHeld = false;
+    }
     let draw = null;
     let idle = null;
     for (const job of [...waiting]) {
@@ -101,6 +125,25 @@ export function createRenderQueue({
       return () => {
         waiting.delete(job);
       };
+    },
+    // A zoom gesture moved. Every job that can stop does, a page's drawing
+    // included: it is being made at the scale the zoom is leaving, a slice
+    // of main thread in each of the zoom's frames. Stopped jobs go back in
+    // the queue, and nothing starts until the zoom is settled.
+    zooming() {
+      lastZoom = now();
+      lastScroll = lastZoom;
+      zoomHeld = true;
+      for (const job of active) {
+        if (job.interrupted || !job.interrupt) continue;
+        if (job.interrupt() !== false) job.interrupted = true;
+      }
+    },
+    // The zoom's scale is kept: what is wanted now may be drawn.
+    zoomSettled() {
+      if (!zoomHeld) return;
+      zoomHeld = false;
+      schedule();
     },
     scrolled() {
       lastScroll = now();
