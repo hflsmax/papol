@@ -156,7 +156,9 @@ try {
       if (lx.length) problems.push(`the spot leaps across and back ${lx.length} time(s), e.g. ${lx[0].by}px ${lx[0].at}ms in`);
       if (ly.length) problems.push(`the spot leaps down and back ${ly.length} time(s), e.g. ${ly[0].by}px ${ly[0].at}ms in`);
       const strayY = range(all, (f) => f.ey);
-      if (strayY > 3) problems.push(`the spot strays ${strayY}px down from the pointer`);
+      // Each stroke after a rest takes its spot again, to the nearest pixel
+      // the pages can scroll to: a series may add those up.
+      if (strayY > 3 + (spec.rest ? spec.turns * 0.25 : 0)) problems.push(`the spot strays ${strayY}px down from the pointer`);
       const strayX = range(free, (f) => f.ex);
       const everFits = moving.some((f) => f.fits);
       if (!everFits && strayX > 3) problems.push(`the spot strays ${strayX}px across from the pointer`);

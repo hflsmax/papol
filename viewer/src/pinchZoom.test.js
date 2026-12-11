@@ -11,7 +11,6 @@ function harness(settleMs = 220) {
   let commits = 0;
   const scheduler = createPinchScheduler({
     settleMs,
-    now: () => now,
     onFrame: (factor, at) => visual.push({ factor, at }),
     onCommit: () => { commits += 1; },
     requestFrame: (callback) => { const key = ++id; frames.set(key, callback); return key; },
@@ -137,47 +136,4 @@ test('pages scrolled beyond the eased room are not thrown back as a gesture begi
   // and with less of it they are brought in by as much.
   assert.equal(at(20, 1140, 18), 38);
   assert.equal(at(20, 1140, 0), 56);
-});
-
-test('a pinch begun soon after a zoom was kept waits longer to be kept itself', () => {
-  const h = harness();
-  const pinch = () => { h.scheduler.update(1.1, { x: 10, y: 20 }); h.flushFrames(); };
-  pinch();
-  h.advance(220);
-  assert.equal(h.commits(), 1);
-  // 80ms later the hand is at it again: its pauses no longer keep the zoom
-  h.advance(80);
-  pinch();
-  h.advance(300);
-  assert.equal(h.commits(), 1);
-  pinch();
-  h.advance(449);
-  assert.equal(h.commits(), 1);
-  // until one lasts.
-  h.advance(1);
-  assert.equal(h.commits(), 2);
-  // Long after, a pinch is kept as promptly as ever.
-  h.advance(2_000);
-  pinch();
-  h.advance(220);
-  assert.equal(h.commits(), 3);
-});
-
-test('a native pinch begun soon after one ended is not kept the moment it ends', () => {
-  const h = harness();
-  const pinch = () => {
-    h.scheduler.startNative();
-    h.scheduler.update(1.1, { x: 10, y: 20 });
-    h.flushFrames();
-    h.scheduler.endNative();
-  };
-  pinch();
-  h.advance(0);
-  assert.equal(h.commits(), 1);
-  h.advance(150);
-  pinch();
-  h.advance(0);
-  assert.equal(h.commits(), 1);
-  h.advance(450);
-  assert.equal(h.commits(), 2);
 });

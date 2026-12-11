@@ -414,6 +414,8 @@ const signIn = () => ({
 export function viewerServer() {
   return createServer({
     root: fileURLToPath(new URL('../..', import.meta.url)),
+    // React as it ships (no development checks), for a measurement that asks.
+    ...(process.env.PAPOL_FIXTURE_MODE ? { mode: process.env.PAPOL_FIXTURE_MODE } : {}),
     server: { host: '127.0.0.1', port: 0, proxy: {} },
     plugins: [signIn(), { name: 'viewer-fixture', configureServer: viewerFixture }],
   });
