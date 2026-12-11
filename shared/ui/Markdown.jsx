@@ -2,7 +2,7 @@ import React from 'react';
 import { appPath } from '../appUrls.js';
 import { shortLink } from '../markdownFormat.js';
 import { isTag, tagKey, TAG_SOURCE } from '../digTags.js';
-import { mentionPattern } from '../mentions.js';
+import { isPaperMention, mentionPattern } from '../mentions.js';
 
 // A small Markdown subset for the prose a user writes — summaries and
 // digs. It renders to React elements, never to HTML, so nothing typed in
@@ -94,6 +94,10 @@ function renderInline(text, key, ctx) {
       out.push(<em key={k}>{renderInline(m[4] ?? m[5], k, ctx)}</em>);
     else if (m[6] !== undefined)
       out.push(<del key={k}>{renderInline(m[6], k, ctx)}</del>);
+    // A paper named with "@" (mentions.js): its title, tinted as a name
+    // is, leading to the paper in this window as any of Papol's own links.
+    else if (m[8] !== undefined && isPaperMention(m[7], m[8]))
+      out.push(<a key={k} className="md-mention is-paper" href={appPath(m[8])}>{m[7]}</a>);
     else if (m[8] !== undefined) out.push(link(m[8], renderInline(m[7], k, ctx?.tagHref ? { ...ctx, tagHref: null } : ctx), k));
     // An address with a card under the words is written short: the card
     // says what it leads to, and resting on it shows the whole of it.

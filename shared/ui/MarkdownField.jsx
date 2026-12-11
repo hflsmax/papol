@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { styledMarkdown } from '../markdownStyled.js';
+import { mentionDeletion, mentionInsertAt, mentionStep } from '../mentions.js';
 
 // A box for writing Markdown that shows what the marks do as they are
 // typed: `code` turns to code type at once, **bold** to bold, a # line to a
@@ -127,7 +128,9 @@ const MarkdownField = forwardRef(function MarkdownField({
   // Puts `insert` in place of the selection, as typing or pasting would.
   const replace = (insert, kind) => {
     const root = box.current;
-    const [start, end] = selectionIn(root) ?? [text.current.length, text.current.length];
+    let [start, end] = selectionIn(root) ?? [text.current.length, text.current.length];
+    // Beside a paper named with "@", past the part of it that is out of sight.
+    if (start === end) start = end = mentionInsertAt(text.current, start);
     let next = text.current.slice(0, start) + insert + text.current.slice(end);
     if (maxLength && next.length > maxLength) {
       const room = Math.max(0, maxLength - (text.current.length - (end - start)));
@@ -279,6 +282,18 @@ const MarkdownField = forwardRef(function MarkdownField({
       if (data != null) { event.preventDefault(); replace(data.replace(/\r\n?/g, '\n'), 'paste'); }
       return;
     }
+    // A paper named with "@" goes whole, from either end of its title.
+    if (type === 'deleteContentBackward' || type === 'deleteContentForward') {
+      const caret = selectionIn(box.current);
+      const cut = caret && caret[0] === caret[1] ? mentionDeletion(text.current, caret[0], type === 'deleteContentBackward') : null;
+      if (cut) {
+        event.preventDefault();
+        if (cut[0] === cut[1]) return;
+        remember('delete');
+        settle(text.current.slice(0, cut[0]) + text.current.slice(cut[1]), [cut[0], cut[0]]);
+        return;
+      }
+    }
     // Deleting, cutting and the like are left to the browser, then read back.
     remember(type.startsWith('delete') ? 'delete' : 'other');
   };
@@ -304,6 +319,11 @@ const MarkdownField = forwardRef(function MarkdownField({
     } else if (mod && event.key.toLowerCase() === 'y') {
       event.preventDefault();
       step('future', 'past');
+    } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !mod && !event.altKey && !event.shiftKey) {
+      // An arrow steps over the part of a paper named that is out of sight.
+      const caret = selectionIn(box.current);
+      const from = caret && caret[0] === caret[1] ? mentionStep(text.current, caret[0], event.key === 'ArrowRight') : null;
+      if (from != null) select(box.current, from);
     }
   };
 

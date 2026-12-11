@@ -4,7 +4,7 @@
 // these spans are added; everything typed is escaped.
 
 import { isTag, TAG_SOURCE } from './digTags.js';
-import { mentionPattern } from './mentions.js';
+import { isPaperMention, mentionPattern } from './mentions.js';
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const span = (cls, s) => (s ? `<span class="${cls}">${escape(s)}</span>` : '');
@@ -47,6 +47,9 @@ function inline(text, depth = 0, named = null, tags = false) {
     else if (m[4] || m[7]) out += mark(m[4] ?? m[7]) + `<span class="mdf-b">${inner(m[5] ?? m[8])}</span>` + mark(m[6] ?? m[9]);
     else if (m[10] || m[13]) out += mark(m[10] ?? m[13]) + `<span class="mdf-i">${inner(m[11] ?? m[14])}</span>` + mark(m[12] ?? m[15]);
     else if (m[16]) out += mark(m[16]) + `<span class="mdf-s">${inner(m[17])}</span>` + mark(m[18]);
+    // A paper named with "@": its title drawn as a mention, the rest of the
+    // link kept in the words and out of sight.
+    else if (isPaperMention(m[20], m[22])) out += span('mdf-hid', m[19]) + span('mdf-mention is-paper', m[20]) + span('mdf-hid', m[21] + m[22] + m[23]);
     else out += mark(m[19]) + `<span class="mdf-link">${depth < 3 ? inline(m[20], depth + 1, named) : escape(m[20])}</span>` + mark(m[21] + m[22] + m[23]);
     last = m.index + m[0].length;
   }

@@ -45,3 +45,95 @@ test('a name is found whole, the longest first, and drawn as a mention as it is 
     'Hi <span class="mdf-mark">**</span><span class="mdf-b"><span class="mdf-mention">@Ana Reyes</span></span><span class="mdf-mark">**</span> &amp; @Ben');
   assert.equal(styledMarkdown('@Ana Reyes'), '@Ana Reyes');
 });
+
+// ------------------------------------------------------------------ papers
+
+import {
+  insertPaperMention, isPaperMention, mentionDeletion, mentionInsertAt, mentionStep, mentionTitle, paperByline, paperMentionsIn, paperQuery,
+} from '../../shared/mentions.js';
+import { plainWords } from '../../shared/markdownFormat.js';
+
+const sha = (n) => n.toString(16).padStart(2, '0').repeat(32);
+const attention = { sha256: sha(1), title: 'Attention Is All You Need', authors: '["A. Vaswani", "N. Shazeer", "N. Parmar"]', year: 2017 };
+const adam = { sha256: sha(2), title: 'Adam: A Method for Stochastic Optimization', authors: ['D. Kingma', 'J. Ba'], year: 2015 };
+const need = { sha256: sha(3), title: 'What Readers Need from Attention', authors: null, year: null };
+const papers = [attention, adam, need];
+
+test('an @ that starts a word asks for the papers that answer to every word typed', () => {
+  // Nothing typed: the first few as they came.
+  assert.deepEqual(paperQuery('See @', 5, papers), { at: 4, query: '', papers });
+  assert.deepEqual(paperQuery('See @', 5, papers, [], 2).papers, [attention, adam]);
+  // A title that begins as typed is first; any word of it answers.
+  assert.deepEqual(paperQuery('@att', 4, papers).papers, [attention, need]);
+  assert.deepEqual(paperQuery('@need att', 9, papers).papers, [attention, need]);
+  assert.deepEqual(paperQuery('@attention is', 13, papers).papers, [attention]);
+  // By who wrote it, and when.
+  assert.deepEqual(paperQuery('@kingma', 7, papers).papers, [adam]);
+  assert.deepEqual(paperQuery('@vaswani 2017', 13, papers).papers, [attention]);
+});
+
+test('no paper is asked for in an address, after a name or a paper already written, or by a sign on its own', () => {
+  assert.equal(paperQuery('a@att', 5, papers), null);
+  assert.equal(paperQuery('@zzz', 4, papers), null);
+  assert.equal(paperQuery('at @ att', 8, papers), null);
+  assert.equal(paperQuery('@Adam Hall a', 12, papers, [{ uuid: 'x', display_name: 'Adam Hall' }]), null);
+  const said = insertPaperMention({ text: '@att', end: 4 }, 0, attention).text;
+  assert.equal(paperQuery(`${said}att`, said.length + 3, papers), null);
+});
+
+test('picking writes the paper as a link to it, its title after the sign', () => {
+  const address = `/paper/${sha(1).slice(0, 32)}`;
+  assert.deepEqual(insertPaperMention({ text: 'See @att now', end: 8 }, 4, attention),
+    { text: `See [@Attention Is All You Need](${address}) now`, start: 35 + address.length, end: 35 + address.length });
+  assert.equal(isPaperMention('@Attention', address), true);
+  assert.equal(isPaperMention('Attention', address), false);
+  assert.equal(isPaperMention('@Attention', 'https://example.org/paper/1'), false);
+  // The words alone, as a one-line title has them.
+  assert.equal(plainWords(`See [@Attention Is All You Need](${address}) now`), 'See @Attention Is All You Need now');
+});
+
+test('a title is carried on one line, without what would end the link, its math read out, and cut at a word', () => {
+  assert.equal(mentionTitle('A* search [extended]\n and `more`'), 'A search extended and more');
+  assert.equal(mentionTitle('$$\\mathsf {CoreFun}$$: A Typed Core'), 'CoreFun: A Typed Core');
+  const long = mentionTitle('A survey of predictive control for telescopes and other large instruments of the next decade');
+  assert.equal(long, 'A survey of predictive control for telescopes and other…');
+  assert.equal(paperByline(attention), 'A. Vaswani et al. · 2017');
+  assert.equal(paperByline(adam), 'D. Kingma, J. Ba · 2015');
+  assert.equal(paperByline(need), '');
+});
+
+test('a paper named is drawn as its title, the rest of its link out of sight', () => {
+  const address = `/paper/${sha(1).slice(0, 32)}`;
+  assert.equal(styledMarkdown(`[@Attention](${address})`),
+    `<span class="mdf-hid">[</span><span class="mdf-mention is-paper">@Attention</span><span class="mdf-hid">](${address})</span>`);
+  // Any other link keeps its marks in sight.
+  assert.match(styledMarkdown('[@Attention](https://example.org)'), /mdf-link/);
+});
+
+test('the writing box treats a paper named as one thing', () => {
+  const text = `ab[@T](/paper/${sha(1).slice(0, 32)})cd`;
+  const [m] = paperMentionsIn(text);
+  assert.deepEqual(m, { start: 2, title: 3, titleEnd: 5, end: text.length - 2 });
+  // Typed at its edges, the words go outside it.
+  assert.equal(mentionInsertAt(text, 3), 2);
+  assert.equal(mentionInsertAt(text, 5), m.end);
+  assert.equal(mentionInsertAt(text, 20), m.end);
+  assert.equal(mentionInsertAt(text, 4), 4);
+  assert.equal(mentionInsertAt(text, 1), 1);
+  // Backspace after it, or on its sign, takes it whole; before it, the letter before.
+  assert.deepEqual(mentionDeletion(text, m.end, true), [2, m.end]);
+  assert.deepEqual(mentionDeletion(text, 5, true), [2, m.end]);
+  assert.deepEqual(mentionDeletion(text, 4, true), [2, m.end]);
+  assert.deepEqual(mentionDeletion(text, 3, true), [1, 2]);
+  assert.equal(mentionDeletion(text, 2, true), null);
+  // Delete before it takes it whole; at its end, the letter after.
+  assert.deepEqual(mentionDeletion(text, 2, false), [2, m.end]);
+  assert.deepEqual(mentionDeletion(text, 5, false), [m.end, m.end + 1]);
+  assert.equal(mentionDeletion(text, m.end, false), null);
+  // An arrow is one step from being past what is out of sight.
+  assert.equal(mentionStep(text, 2, true), 3);
+  assert.equal(mentionStep(text, 5, true), m.end - 1);
+  assert.equal(mentionStep(text, m.end, false), 6);
+  assert.equal(mentionStep(text, 3, false), 2);
+  assert.equal(mentionStep(text, 4, true), null);
+});

@@ -221,7 +221,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
       <RoomLinks.Provider value={links}>
         <section className="project-lounge" aria-label="Lounge">
           <ThreadComposer
-            currentUser={currentUser} people={others} mentionLabel="Mention a member"
+            currentUser={currentUser} people={others} mentionLabel="Mention a member" papers={project.papers}
             onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions, project.uuid))}
           />
           {/* With nothing done in the project yet there is only the box above. */}
