@@ -3832,7 +3832,8 @@ export default function App() {
   const across = useRef({ at: 0, to: 0, frame: null });
   // Through a zoom, each of the reader's floating clips keeps its middle on
   // the spot of the paper it was over: a clip set by a word stays by that
-  // word as the paper grows or shrinks under it. The spot is taken once, as
+  // word as the paper grows or shrinks under it, and a clip whose middle is
+  // off the paper stays as far from the paper's edge. The spot is taken once, as
   // the zoom begins (pinFloating), and the clip is put back over it after
   // every step (followPins). How far each clip has gone since its frame
   // was last kept, in CSS pixels by clip, is written with the pages' move
@@ -3843,6 +3844,11 @@ export default function App() {
   const pins = useRef(null);
   const ownClips = useRef(clips);
   ownClips.current = clips;
+  // A middle on the paper is a share of the page; one off the paper is as
+  // many pixels from the edge it is past, and stays that far from it.
+  const pinAlong = (at, start, length) => (at < start ? { from: 0, off: at - start }
+    : at > start + length ? { from: 1, off: at - start - length }
+      : { from: (at - start) / length, off: 0 });
   const pinFloating = (el) => {
     if (pins.current) return;
     pins.current = [];
@@ -3863,7 +3869,7 @@ export default function App() {
       }
       const r = sheet?.getBoundingClientRect();
       if (!r?.width || !r.height) continue;
-      pins.current.push({ node, clip, sheet, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height });
+      pins.current.push({ node, clip, sheet, across: pinAlong(x, r.left, r.width), down: pinAlong(y, r.top, r.height) });
     }
   };
   const followPins = (el) => {
@@ -3875,8 +3881,8 @@ export default function App() {
       const box = pin.node.getBoundingClientRect();
       const holdX = Math.min(FLOAT_HOLD, box.width);
       const holdY = Math.min(FLOAT_HOLD, box.height);
-      const left = Math.min(viewer.right - holdX, Math.max(viewer.left + holdX - box.width, r.left + pin.fx * r.width - box.width / 2));
-      const top = Math.min(viewer.bottom - holdY, Math.max(viewer.top + holdY - box.height, r.top + pin.fy * r.height - box.height / 2));
+      const left = Math.min(viewer.right - holdX, Math.max(viewer.left + holdX - box.width, r.left + pin.across.from * r.width + pin.across.off - box.width / 2));
+      const top = Math.min(viewer.bottom - holdY, Math.max(viewer.top + holdY - box.height, r.top + pin.down.from * r.height + pin.down.off - box.height / 2));
       const held = carried.current.get(pin.clip.uuid);
       const gone = held?.frame === pin.clip.frame ? held : { by: 0, down: 0 };
       carried.current.set(pin.clip.uuid, { frame: pin.clip.frame, by: gone.by + left - box.left, down: gone.down + top - box.top });

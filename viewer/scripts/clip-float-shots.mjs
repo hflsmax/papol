@@ -112,7 +112,7 @@ try {
       // clip kept its place on it.
       console.log(name, 'under the middle', JSON.stringify(await browser.evaluate(`const b = document.querySelector('.paper-clip').getBoundingClientRect();
         const p = document.querySelector('.pdf-page').getBoundingClientRect();
-        return { x: ((b.left + b.width / 2 - p.left) / p.width).toFixed(4), y: ((b.top + b.height / 2 - p.top) / p.height).toFixed(4) };`)));
+        return { x: ((b.left + b.width / 2 - p.left) / p.width).toFixed(4), y: ((b.top + b.height / 2 - p.top) / p.height).toFixed(4), pastRight: Math.round(b.left + b.width / 2 - p.right) };`)));
     }
     await browser.evaluate(`return ${settled};`);
     const box = await browser.evaluate(`const b = document.querySelector('.paper-clip').getBoundingClientRect();
