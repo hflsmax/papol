@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipsAcross, contentShift } from './contentAcross.js';
+import { clipsAcross, contentShift, edgeCarry } from './contentAcross.js';
 
 const viewer = 1400;
 const paper = 1000; // stands from 200 to 1200
@@ -81,4 +81,19 @@ test('a locked clip counts only while it is in sight and over the edge', () => {
     { left: 1100, right: 1400, floating: false },
     { left: 700, right: 1050, floating: true },
   ]);
+});
+
+test('a clip over the paper’s edge goes with that edge as the paper resizes', () => {
+  // The paper grows from 1000 to 1200: each edge moves out by 100.
+  assert.equal(edgeCarry({ left: 1100, right: 1400 }, viewer, 1000, 1200), 100);
+  assert.equal(edgeCarry({ left: 50, right: 350 }, viewer, 1000, 1200), -100);
+  assert.equal(edgeCarry({ left: 1100, right: 1400 }, viewer, 1000, 800), -100);
+});
+
+test('a clip wholly on the paper keeps its place in the viewer', () => {
+  assert.equal(edgeCarry({ left: 500, right: 900 }, viewer, 1000, 1200), 0);
+});
+
+test('a clip over both edges goes with the one it is further over', () => {
+  assert.equal(edgeCarry({ left: 150, right: 1300 }, viewer, 1000, 1200), 100);
 });

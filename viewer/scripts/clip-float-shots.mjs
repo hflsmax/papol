@@ -9,6 +9,10 @@ import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 // trackpad's pinch arrives) with the pointer a quarter of the way into it.
 //
 //   node scripts/clip-float-shots.mjs <out dir> [name ...]
+//
+// The pretend server keeps what a picture did to the clip, so a picture
+// taken after another in one run starts from a clip already floating: ask
+// for one name a run when that matters.
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 700)))";
 const size = { width: 1440, height: 900 };
 const ready = `document.querySelector('.pdf-page[data-page="1"] canvas') && document.querySelector('.paper-clip canvas')`;
@@ -23,6 +27,10 @@ const SHOTS = {
   side: { x: 520, y: 200 },
   'side-left': { x: -520, y: 200 },
   'locked-side': { x: 600, y: 200, locked: true },
+  // Beside the paper, and the paper then zoomed (a pinch over the page,
+  // clear of the clip): out, and out then back in.
+  'side-zoom-out': { x: 520, y: 200, zoom: [30] },
+  'side-zoom-back': { x: 520, y: 200, zoom: [30, -30] },
   foot: { x: 0, y: 900 },
   'pinch-larger': { x: 0, y: 200, pinch: -60 },
   'pinch-smaller': { x: 0, y: 200, pinch: 40 },
@@ -82,6 +90,16 @@ try {
         await pause(20);
       }
       console.log(name, 'pointer', JSON.stringify(pointer));
+    }
+    for (const turn of by.zoom ?? []) {
+      const pointer = { x: 500, y: 700 };
+      await mouse('mouseMoved', pointer);
+      await pause(300);
+      for (let step = 0; step < 10; step += 1) {
+        await mouse('mouseWheel', pointer, { deltaX: 0, deltaY: turn / 10, modifiers: 2 });
+        await pause(20);
+      }
+      await pause(600);
     }
     await browser.evaluate(`return ${settled};`);
     const box = await browser.evaluate(`const b = document.querySelector('.paper-clip').getBoundingClientRect();

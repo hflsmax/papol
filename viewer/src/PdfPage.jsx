@@ -218,7 +218,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   // once the clip is put down.
   const [liveFrame, setLiveFrame] = useState(clip.frame);
 
-  useEffect(() => {
+  // Before the next paint: a frame kept anew by the viewer (a clip carried
+  // by the paper's edge, App.jsx's keepCarried) arrives as the move that
+  // stood in for it is taken off.
+  useLayoutEffect(() => {
     if (!gestureRef.current && !pinchRef.current) setLiveFrame(clip.frame);
   }, [clip.frame]);
 
@@ -640,8 +643,9 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   return (<>
     <aside
       ref={rootRef}
-      className={`paper-clip${clip.floating ? ' is-floating' : ''}${selected ? ' selected' : ''}${clip.theirs ? ' theirs' : ''}${telescope ? ' telescope' : ''}${telescope?.tag ? ' tagged' : ''}`}
+      className={`paper-clip${selected ? ' selected' : ''}${clip.theirs ? ' theirs' : ''}${telescope ? ' telescope' : ''}${telescope?.tag ? ' tagged' : ''}`}
       style={positionStyle}
+      data-float={clip.floating ? clip.uuid : undefined}
       aria-label={telescope ? telescope.title : 'Clipped paper content'}
       // Someone else's clip is a view they cut and placed. It is theirs to
       // move, so here it is simply part of the page — picked out, with a

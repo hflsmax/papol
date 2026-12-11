@@ -113,7 +113,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { clipsAcross, contentShift } from './contentAcross.js';
+import { clipsAcross, contentShift, edgeCarry } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
@@ -3814,8 +3814,10 @@ export default function App() {
         inner.style.setProperty('--unzoom', value === drawnAt ? '1' : String(drawnAt / value));
       }
     }
+    const was = widestPage.current;
     widestPage.current = widest;
     holdAcross(el, widest);
+    if (was > 0 && widest > 0 && was !== widest) carryFloating(el, was, widest);
     settleAcross();
     // What sits beside a spot on a page moves with it in this same frame.
     el.dispatchEvent(new Event(PAGES_ZOOMED));
@@ -3829,6 +3831,33 @@ export default function App() {
   // clip. ClipBox reads data-across to reckon a gesture from where its clip
   // is seen.
   const across = useRef({ at: 0, to: 0, frame: null });
+  // As the paper changes width, the reader's floating clips over its edge
+  // go with that edge (edgeCarry): beside the paper before a zoom, beside
+  // it after. How far each has gone since its frame was last kept, in CSS
+  // pixels by clip, written with the pages' move in its `translate`; once
+  // the scale settles the frames are kept (keepCarried) and this is
+  // emptied.
+  const carried = useRef(new Map());
+  const ownClips = useRef(clips);
+  ownClips.current = clips;
+  const carryFloating = (el, from, to) => {
+    let width = null;
+    for (const clip of ownClips.current) {
+      if (!clip.floating || !clip.frame || theirs(clip.uuid)) continue;
+      width ??= el.getBoundingClientRect().width;
+      const held = carried.current.get(clip.uuid);
+      const gone = held?.frame === clip.frame ? held.by : 0;
+      const by = edgeCarry({
+        left: clip.frame.x * width + gone,
+        right: (clip.frame.x + clip.frame.w) * width + gone,
+      }, el.clientWidth, from, to);
+      if (by) carried.current.set(clip.uuid, { frame: clip.frame, by: gone + by });
+    }
+  };
+  const carriedBy = (clip) => {
+    const held = carried.current.get(clip.uuid);
+    return held?.frame === clip.frame ? held.by : 0;
+  };
   const putAcross = (el, value) => {
     across.current.at = value;
     if (value) el.dataset.across = String(value);
@@ -3837,7 +3866,10 @@ export default function App() {
     for (const child of el.children) {
       if (child.classList.contains('pdf-page') || child.classList.contains('animal-gutter')) child.style.left = by;
     }
-    for (const clip of el.querySelectorAll('.paper-clip.is-floating')) clip.style.translate = by;
+    for (const clip of el.querySelectorAll('.paper-clip[data-float]')) {
+      const gone = carried.current.get(clip.dataset.float)?.by ?? 0;
+      clip.style.translate = value + gone ? `${value + gone}px` : '';
+    }
   };
   // Settled again whenever what it is reckoned from changes: a clip, the
   // scale, the window, and the pages scrolling a locked clip in or out of
@@ -3853,11 +3885,17 @@ export default function App() {
       const widest = widestPage.current
         || Math.max(0, ...[...el.children].map((child) => (child.classList.contains('pdf-page') ? child.offsetWidth : 0)));
       const viewerBox = el.getBoundingClientRect();
+      const seen = carried.current.size
+        ? acrossClips.map((clip) => {
+            const gone = carriedBy(clip);
+            return gone ? { ...clip, frame: { ...clip.frame, x: clip.frame.x + gone / viewerBox.width } } : clip;
+          })
+        : acrossClips;
       to = contentShift({
         viewer: el.clientWidth,
         paper: widest,
         clips: clipsAcross({
-          clips: acrossClips,
+          clips: seen,
           viewerBox,
           viewer: el.clientWidth,
           pageBox: (n) => el.querySelector(`:scope > .pdf-page[data-page="${n}"]`)?.getBoundingClientRect(),
@@ -3867,7 +3905,11 @@ export default function App() {
         edge: ACROSS_EDGE,
       });
     }
-    if (to === state.to && (state.frame != null || state.at === to)) return;
+    if (to === state.to && (state.frame != null || state.at === to)) {
+      // The pages stay; a clip carried by the paper's edge still moves.
+      if (carried.current.size && state.frame == null) putAcross(el, state.at);
+      return;
+    }
     state.to = to;
     if (state.frame != null) cancelAnimationFrame(state.frame);
     state.frame = null;
@@ -3891,9 +3933,34 @@ export default function App() {
   // place; clips that only arrive (the paper opening) do not.
   const glideAcross = useRef(false);
   useLayoutEffect(() => {
+    // A frame kept anew is where its clip was carried to: nothing is left
+    // to add to it.
+    for (const [uuid, held] of carried.current) {
+      if (clips.find((clip) => clip.uuid === uuid)?.frame !== held.frame) carried.current.delete(uuid);
+    }
+    const el = scrollerRef.current;
+    if (el) putAcross(el, across.current.at);
     settleAcross(glideAcross.current);
     glideAcross.current = false;
   }, [acrossClips, scale, withMargin, viewWidth, doc]);
+  // The scale settled: the clips the paper's edge carried are kept where
+  // they came to.
+  const keepCarried = useEvent(() => {
+    const el = scrollerRef.current;
+    const width = el?.getBoundingClientRect().width;
+    if (!width || !carried.current.size) return;
+    const moved = new Map();
+    for (const clip of clips) {
+      const gone = carriedBy(clip);
+      if (Math.abs(gone) >= 0.5) moved.set(clip.uuid, { ...clip.frame, x: clip.frame.x + gone / width });
+    }
+    if (!moved.size) return;
+    setClips((all) => all.map((clip) => (moved.has(clip.uuid) ? { ...clip, frame: moved.get(clip.uuid) } : clip)));
+    for (const [uuid, frame] of moved) commitClip(uuid, { frame });
+  });
+  useEffect(() => {
+    if (zoomCommit.current == null) keepCarried();
+  }, [scale]);
   const lockedAcross = acrossClips.some((clip) => !clip.floating);
   useEffect(() => {
     const el = scrollerRef.current;
