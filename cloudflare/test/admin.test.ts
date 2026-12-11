@@ -158,6 +158,8 @@ describe("the admin pages", () => {
     ]);
     const hers = emails.find((e) => e.to === "ada@example.test")!;
     expect(hers.body).toContain("Thread: Split a poster session?");
+    // With the HTML a mail app shows, for the page to show it so.
+    expect(hers.html).toContain('href="https://papol.io/lounge"');
     expect(hers.at).toBe(nextRun(false, tuesday).toISOString());
     expect(emails.find((e) => e.to === "weekly@example.test")!.at).toBe(nextRun(true, tuesday).toISOString());
     // Looking sends nothing and moves nobody's last email.

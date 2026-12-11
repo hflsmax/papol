@@ -721,6 +721,10 @@ function answer(method, path, search, sent = {}) {
   if (path === '/admin/message-recipients') return [];
   if (path === '/admin/tables') return { tables: [] };
   if (path === '/admin/emails') return { configured: true, sends: [] };
+  // Email yet to go out: nothing held, and the Lounge's email to one user,
+  // as jobs/lounge.ts makes it (its text, and the HTML a mail app shows).
+  if (path === '/admin/emails/pending') return { emails: [] };
+  if (path === '/admin/emails/pending/lounge') return { next: null, emails: [LOUNGE_EMAIL] };
   // A board started from the rail lands on the default shelf, newest first.
   if (path === '/boards' && method === 'POST') {
     const made = { ...nookBoard(3, sent.name, 0, SHELF, new Date().toISOString()) };
@@ -994,3 +998,17 @@ export function projectServer() {
     plugins: [signIn(), { name: 'project-fixture', configureServer: projectFixture }],
   });
 }
+
+// The Lounge's email as the admin page lists it before its run.
+const LOUNGE_EMAIL = {
+  "id": "lounge:a1b2c3d4-0000-4000-8000-000000000001",
+  "to": "dana@example.org",
+  "name": "Dana Okafor",
+  "kind": "lounge_activity",
+  "subject": "New in the Lounge",
+  "body": "Hi Dana,\n\nHere’s what your friends have been up to in the Lounge:\n\nCong Ma added Information flow inference for ML.\n  https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\n\nGrace Hopper added Attention at depth: “Worth a second read”\n  https://papol.io/paper/dddddddddddddddddddddddddddddddd\n\nThread: Split a poster session?\n  Alan replied: “Yes, the call is out”\n  https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\n\nCatch up in the Lounge: https://papol.io/lounge\n\n— Papol\n\nChange your email preference in your profile: https://papol.io/profile",
+  "since": "2026-12-10T08:00:00.000Z",
+  "state": "daily",
+  "at": "2026-12-12T01:00:00.000Z",
+  "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body style=\"margin:0;padding:16px;\"><div style=\"max-width:640px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222222;\"><p style=\"margin:0 0 12px;\">Hi Dana,</p><p style=\"margin:0 0 12px;\">Here’s what your friends have been up to in the Lounge:</p><p style=\"margin:0 0 12px;\">Cong Ma added <a href=\"https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\" style=\"color:#1a5fb4;\">Information flow inference for ML</a>.</p><p style=\"margin:0 0 12px;\">Grace Hopper added <a href=\"https://papol.io/paper/dddddddddddddddddddddddddddddddd\" style=\"color:#1a5fb4;\">Attention at depth</a>: <span style=\"color:#555555;\">“Worth a second read”</span></p><p style=\"margin:0 0 12px;\"><span style=\"color:#555555;\">Thread:</span> <strong><a href=\"https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\" style=\"color:#1a5fb4;\">Split a poster session?</a></strong><br>Alan replied: <span style=\"color:#555555;\">“Yes, the call is out”</span></p><p style=\"margin:0 0 12px;\">Catch up in the <a href=\"https://papol.io/lounge\" style=\"color:#1a5fb4;\">Lounge</a>.</p><p style=\"margin:0 0 12px;\">— Papol</p><hr style=\"border:0;border-top:1px solid #dddddd;margin:20px 0;\"><p style=\"margin:0 0 12px;font-size:13px;color:#666666;\">Change your email preference in your <a href=\"https://papol.io/profile\" style=\"color:#1a5fb4;\">profile</a>.</p></div></body></html>"
+};

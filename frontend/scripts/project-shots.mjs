@@ -634,6 +634,8 @@ const SHOTS = {
   // A report on the admin page, with where its writer was and the steps
   // before it opened (run with PAPOL_ADMIN=1).
   'admin-feedback': { path: '/admin?shell=web', ready: "document.querySelector('.feedback-context details')", then: "const d = document.querySelector('.feedback-context details'); d.open = true; d.closest('.panel').scrollIntoView({ block: 'start' }); return true;", size: wide },
+  // The Lounge's email waiting to go out, opened on the admin page.
+  'admin-email-pending': { path: '/admin?shell=web#email', ready: "document.querySelector('.pending-item .sent-email-subject')", then: "const b = document.querySelector('.pending-item .sent-email-subject'); b.click(); b.closest('.pending-group').scrollIntoView({ block: 'start' }); return true;", settled: "document.querySelector('.sent-email-detail')", size: wide },
   'phone-admin-feedback': { path: '/admin?shell=web', ready: "document.querySelector('.feedback-context details')", then: "const d = document.querySelector('.feedback-context details'); d.open = true; d.closest('.panel').scrollIntoView({ block: 'start' }); return true;", size: phone },
   'phone-admin-bar': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.way-aside a[href$=\"/admin\"]')", size: phone },
   'phone-nook': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: phone },
