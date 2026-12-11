@@ -58,3 +58,23 @@ test("each figure in \"Fig. 1, Fig. 4\" is its own link, to its own figure (ment
   const at = (s) => 40 + text.indexOf(s) * 4.5;
   assert.ok(Math.abs(one.x * 595 - at("Fig. 1")) < 0.5 && Math.abs(four.x * 595 - at("Fig. 4")) < 0.5, "each covers its own \"Fig.\"");
 });
+
+test("\"figure 1\", uncapitalised, links as \"Figure 1\" does (mention.float, 2e92241178 page 4)", () => {
+  // Pottier & Simonet write "defined as in figure 1." and "Figure 2" alike;
+  // the pattern once asked for the capital and left the first unlinked.
+  const text = "and evaluation contexts are defined as in figure 1. We can figure out 2 of the tables 2 and 3.";
+  const run = { text, x: 126, baseline: 380, width: text.length * 4.5, size: 10, font: "CMR10", bold: false, italic: false };
+  const line = { page: 4, runs: [run], chars: Array.from(text, (_, at) => ({ run: 0, at })) };
+  const flow = { text, at: Array.from(text, (_, char) => ({ line, char })) };
+  const layout = { pages: Array.from({ length: 4 }, () => ({ width: 612, height: 792 })) };
+  const float = (key, kind, label, page) => ({ key, kind, label, page, x: 0.2, y: 0.1, w: 0.6, h: 0.15, caption: {} });
+  const floats = new Map([
+    ["figure\n1", float("f0", "figure", "1", 4)],
+    ["figure\n2", float("f1", "figure", "2", 7)],
+    ["table\n2", float("f2", "table", "2", 9)],
+    ["table\n3", float("f3", "table", "3", 9)],
+  ]);
+  const links = findMentions(flow, floats, layout, new Trace());
+  assert.deepEqual(links.map((l) => [l.label, l.float]), [["1", "f0"], ["2", "f2"], ["3", "f3"]]);
+  assert.ok(Math.abs(links[0].x * 612 - (126 + text.indexOf("figure 1") * 4.5)) < 0.5, "the link covers the word \"figure\" too");
+});

@@ -10,7 +10,8 @@ import { join, resolve } from 'node:path';
 //
 // Each page is taken before debug mode is on ("before-pageN") and after
 // ("after-pageN"); "after-hover-pageN" has the pointer on the page's first
-// link, so what it leads to is lit.
+// link, so what it leads to is lit. PAPOL_SHOTS_AT=<0–1> centres the
+// "after" picture that far down the page.
 process.env.PAPOL_FIXTURE_BARE ||= '1';
 process.env.PAPOL_FIXTURE_ADMIN ||= '1';
 const { Browser } = await import('../../scripts/share-e2e/cdp.mjs');
@@ -24,6 +25,9 @@ if (!outDir) {
   process.exit(2);
 }
 if (!pages.length) pages.push('1');
+// How far down its page the picture is centred, 0 to 1 (PAPOL_SHOTS_AT=0.47
+// for a line just above the middle); unset, the page's top.
+const at = Number(process.env.PAPOL_SHOTS_AT) || 0;
 
 const server = await viewerServer();
 const browser = new Browser();
@@ -73,6 +77,10 @@ try {
     await browser.waitFor(read, { timeout: 120_000, what: 'the paper to be read' });
     await pause(Number(process.env.PAPOL_SHOTS_WAIT_MS || 6000));
     await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: 500 });
+    if (at) {
+      await browser.evaluate(`const el = document.querySelector('.pdf-page[data-page="${page}"]'); const b = el.getBoundingClientRect(); let s = el.parentElement; while (s && s.scrollHeight <= s.clientHeight + 1) s = s.parentElement; (s || document.scrollingElement).scrollBy(0, b.top + b.height * ${at} - innerHeight / 2); return true;`);
+      await pause(1500);
+    }
     console.log(`page ${page}:`, await browser.evaluate(`const marks = [...document.querySelectorAll('.pdf-page[data-page="${page}"] .debug-mark')]; const by = {}; for (const m of marks) { const k = m.dataset.debugKind + ' ' + m.className.match(/debug-(found|link|whole|heading)/)[1]; by[k] = (by[k] || 0) + 1; } return JSON.stringify(by);`));
     await shoot(`after-page${page}`);
     const link = await browser.evaluate(`const el = document.querySelector('.pdf-page[data-page="${page}"] .debug-link'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };`);

@@ -38,6 +38,14 @@ const clean = (text: string) => text.normalize("NFKC").replace(/\s+/g, " ").trim
 const levelOf = (number: string) => (/^[IVX]+$/.test(number) ? 0 : number.split(".").length - 1);
 
 export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<Found>, trace: Trace): Heading[] {
+  return readHeadings(layout, skip, floats, trace).headings;
+}
+
+// The contents, and with them the numbered headings as found (`numbered`):
+// those that keep the paper's count, which a mention of a section may link
+// to where the bold-or-larger test alone found no heading for its number
+// (section.heading-counted, paper.ts).
+export function readHeadings(layout: Layout, skip: Set<Line>, floats: Iterable<Found>, trace: Trace): { headings: Heading[]; numbered: Found[] } {
   const within = [...floats];
   const listing = contentsPages(layout);
   // The paper's own table of contents lists every heading ahead of it; the
@@ -179,9 +187,10 @@ export function findContents(layout: Layout, skip: Set<Line>, floats: Iterable<F
     }
   }
 
-  return out
+  const headings = out
     .sort((a, b) => a.page - b.page || columnOrder(a, b))
     .map(({ line: _, ...heading }) => heading);
+  return { headings, numbered };
 }
 
 // A heading's title set bold up to a stop with the paragraph running on

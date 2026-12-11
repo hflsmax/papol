@@ -478,11 +478,11 @@ export const SCAN_RULE_MENTION = rule({
 
 export const MENTION_FLOAT = rule({
   id: "mention.float", stage: "mention",
-  summary: "A kind of float named in running text followed by one or more numbers (\"Figure 3\", \"Figs. 3 and 4\", \"Fig. 1a,b\", \"Tables 2–4\") mentions each of them.",
+  summary: "A kind of float named in running text, capitalised or not, followed by one or more numbers (\"Figure 3\", \"figure 1\", \"Figs. 3 and 4\", \"Fig. 1a,b\", \"Tables 2–4\") mentions each of them.",
   why: "The in-text pointer to a figure or table is what becomes a link to it.",
-  pattern: /\b(?<kind>Figures?|FIGURES?|Figs?\.|FIGS?\.|Tables?|TABLES?|Tabs?\.|Box(?:es)?|BOX(?:ES)?|Algorithms?|Alg\.|Listings?)\s*(?<list>S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?)*)/,
-  matches: ["see Figure 3 for", "(Fig. 1a)", "Figs. 3 and 4", "Figures 3–5", "Table 2", "in Fig. 2a-b", "FIGURE 7", "Figure 3.12 shows"],
-  rejects: ["figure out", "the Tables", "Figure", "Configure 3"],
+  pattern: /\b(?<kind>[Ff]igures?|FIGURES?|[Ff]igs?\.|FIGS?\.|[Tt]ables?|TABLES?|[Tt]abs?\.|[Bb]ox(?:es)?|BOX(?:ES)?|[Aa]lgorithms?|[Aa]lg\.|[Ll]istings?)\s*(?<list>S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?)*)/,
+  matches: ["see Figure 3 for", "(Fig. 1a)", "Figs. 3 and 4", "Figures 3–5", "Table 2", "in Fig. 2a-b", "FIGURE 7", "Figure 3.12 shows", "defined as in figure 1.", "see fig. 2", "tables 2 and 3", "algorithm 1"],
+  rejects: ["figure out", "the Tables", "Figure", "Configure 3", "configure 3", "the figures", "a table of 3"],
 });
 
 // ---------------------------------------------------------------- sections
@@ -520,6 +520,11 @@ export const SECTION_HEADING_STYLE = rule({
   id: "section.heading-style", stage: "section",
   summary: "After the other passes, a numbered line — any letter opening its title — heads its section when its number is set in the font and size of at least two headings already found at its depth and continues their numbering; an appendix's lone letter takes the top level's style, comes after the last numbered top-level heading, and runs A, B, C. Inside a float's box only when it fills a gap on both sides of the numbering (or, for a letter, when the box begins at it).",
   why: "A lower-case title (\"9 user study\"), an appendix letter (\"A Printing Settings…\"), and a heading a figure's band grew over fail the first pass; the paper's own heading style and numbering admit them without admitting list items or panel labels.",
+});
+export const SECTION_HEADING_COUNTED = rule({
+  id: "section.heading-counted", stage: "section",
+  summary: "After the other passes, a number no heading was found for takes the contents' heading of that number: a numbered line set apart only by capitals or a face of its own (section.heading-face), kept because it continues the paper's count (section.in-sequence).",
+  why: "ACM's older journals set \"3. CORE ML\" in capitals and \"4.1 Presentation\" in a sans face, both at the text's size and weight: the Navigator listed all 32 headings and no \"Section 4\" was a link (Pottier and Simonet, Information Flow Inference for ML).",
 });
 export const SECTION_ROMAN = rule({
   id: "section.roman", stage: "section",
@@ -589,11 +594,11 @@ export const MENTION_CITED = rule({
 });
 export const MENTION_SECTION = rule({
   id: "mention.section", stage: "mention",
-  summary: "\"Section\", \"Sec.\", \"Sect.\", \"§\" or \"Appendix\" followed by one or more section numbers — Arabic, Roman (\"Section II\") or an appendix letter (\"Appendix A.1\") (\"Section 2.1\", \"Sections 3 and 4\", \"§§2–4\") mentions each of them.",
+  summary: "\"Section\", \"Sec.\", \"Sect.\", \"§\" or \"Appendix\" followed by one or more section numbers — Arabic, Roman (\"Section II\") or an appendix letter (\"Appendix A.1\") (\"Section 2.1\", \"Sections 3 and 4\", \"§§2–4\") mentions each of them. The word uncapitalised counts before an Arabic number alone (\"section 5.6\"): \"in this section I show\" and \"in this section A is\" name no section.",
   why: "Papers point the reader to their own sections as often as to their figures; the mention becomes a link to the heading.",
-  pattern: /(?<kind>\b(?:Sections?|SECTIONS?|Sects?\.|Secs?\.|Appendix|Appendices|APPENDIX|App\.)|§§?)\s*(?<list>(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3}(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3})*)/,
-  matches: ["(Section 2.1)", "in Section 2.3.", "Sections 3 and 4", "Sec. 4.2", "see §3.1", "Section A.2", "Section II presents", "Sec. VII", "Appendix A", "Appendix B.7"],
-  rejects: ["this section", "Section", "the sections below", "Section In", "the appendix"],
+  pattern: /(?<kind>\b(?:Sections?|SECTIONS?|Sects?\.|Secs?\.|Appendix|Appendices|APPENDIX|App\.|(?:sections?|sects?\.|secs?\.)(?=\s*\d))|§§?)\s*(?<list>(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3}(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3})*)/,
+  matches: ["(Section 2.1)", "in Section 2.3.", "Sections 3 and 4", "Sec. 4.2", "see §3.1", "Section A.2", "Section II presents", "Sec. VII", "Appendix A", "Appendix B.7", "to this point in section 5.6.", "sections 3 and 4", "sec. 2"],
+  rejects: ["this section", "Section", "the sections below", "Section In", "the appendix", "in this section I show", "in this section A is", "subsection 2"],
 });
 
 export const MENTION_STATEMENT = rule({

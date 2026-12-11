@@ -8,14 +8,15 @@
 
 import type { Analysis } from "../../../cloudflare/src/papers/reading";
 import { findBibliography } from "./bibliography";
-import { findContents, type Heading } from "./contents";
+import { readHeadings, type Heading } from "./contents";
 import { findCitations } from "./citations";
 import { findFloats, findMentions } from "./floats";
 import { findFootnoteMarkers, findFootnotes } from "./footnotes";
 import { findRuleMentions, findRules } from "./inference";
 import { unturned } from "./ocr";
 import { findScannedRules } from "./scannedRules";
-import { findSectionMentions, findSections } from "./sections";
+import { findSectionMentions, findSections, keyOf as sectionKey } from "./sections";
+import { SECTION_HEADING_COUNTED } from "./registry";
 import { findStatementMentions, findStatements } from "./statements";
 import { flowOf, layout as layOut, type Layout, type Line } from "./layout";
 import type { Page } from "./page";
@@ -34,8 +35,8 @@ export interface RulesResult {
  */
 export function analyzePages(pages: Page[]): { analysis: Analysis; headings: Heading[] } {
   const layout = layOut({ pages, info: { title: "", author: "" } });
-  const { analysis, bibliographyLines, floatValues, trace } = analyzed(layout);
-  return { analysis, headings: findContents(layout, bibliographyLines, floatValues, trace) };
+  const { analysis, headings } = analyzed(layout);
+  return { analysis, headings };
 }
 
 export function analyzeLayout(layout: Layout): RulesResult {
@@ -70,6 +71,15 @@ function analyzed(layout: Layout) {
   const flows = layout.pages.map((page) => flowOf(footLast(page.lines.filter(readable), layout.bodySize)));
   const floats = findFloats(layout, trace);
   const sections = findSections(layout, bibliography.lines, floats.values(), trace);
+  // The contents' numbered headings stand in where that found none for a
+  // number: set apart by capitals or a face of their own, and kept by the
+  // paper's count (section.heading-counted).
+  const contents = readHeadings(layout, bibliography.lines, floats.values(), trace);
+  for (const heading of contents.numbered) {
+    if (sections.has(sectionKey(heading.label))) continue;
+    sections.set(sectionKey(heading.label), { ...heading, key: `s${sections.size}` });
+    trace.add(SECTION_HEADING_COUNTED.id, heading.page, heading.caption.text.slice(0, 80), [{ page: heading.page, x: heading.x, y: heading.y, w: heading.w, h: heading.h }]);
+  }
   // A section's heading labels no rule ("D Erasure" over the erasure's
   // equations).
   const unlabelled = new Set([...bibliography.lines, ...[...sections.values()].map((s) => s.caption)]);
@@ -113,7 +123,7 @@ function analyzed(layout: Layout) {
     analysis.citations = analysis.citations.map((cite) => ({ ...cite, boxes: cite.boxes.map((box) => unturned(box, turn.get(box.page))) }));
   }
   return {
-    analysis, trace, bibliographyLines: bibliography.lines, floatValues: floats.values(),
+    analysis, trace, headings: contents.headings,
     stats: {
       pages: layout.pages.length, bodySize: layout.bodySize, numbering: bibliography.numbering,
       twoColumnPages: layout.pages.filter((p) => p.twoColumn).length, floats: floats.size, sections: sections.size, footnotes: notes.size, rules: rules.size, statements: statements.size,
