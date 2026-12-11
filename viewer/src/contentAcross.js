@@ -14,8 +14,8 @@
  *   viewer   its width
  *   paper    the widest page's width
  *   clips    [{ left, right, floating }], every clip in sight: a floating
- *            one always is, a locked one while its page has brought it
- *            into the viewer
+ *            one always is, a locked one as far as its page has brought
+ *            it into the viewer (clipsAcross)
  *   hold     how much of a floating clip must stay inside the viewer
  *   reserve  room kept right of the paper for what stands beside it (the
  *            dig margin)
@@ -66,6 +66,28 @@ export function contentReach({ viewer, paper, clips }) {
 }
 
 /**
+ * How far from the middle of the paper and its clips the paper will stand
+ * the moment they come to fit the viewer, in CSS pixels: contentShift's
+ * answer there, less the plain middle's. Nothing where the two agree; the
+ * room kept beside the paper (`reserve`) is what parts them. A paper
+ * zooming out towards fitting is brought there by degrees (App.jsx), so it
+ * arrives where it will stand instead of leaping to it.
+ *   room  contentReach's answer
+ */
+export function contentLanding({ viewer, room, reserve = 0 }) {
+  const paper = viewer - room.left - room.right;
+  if (!(paper > 0) || !(room.left || room.right)) return 0;
+  const paperLeft = (viewer - paper) / 2;
+  const shift = contentShift({
+    viewer,
+    paper,
+    clips: [{ left: paperLeft - room.left, right: paperLeft + paper + room.right }],
+    reserve,
+  });
+  return shift - Math.round((room.left - room.right) / 2);
+}
+
+/**
  * The clips that count, measured as contentShift wants them.
  *   clips      the clips shown, each { page, frame, floating }
  *   viewerBox  the viewer's box in the window
@@ -73,6 +95,10 @@ export function contentReach({ viewer, paper, clips }) {
  *   pageBox    (page number) => that page's box in the window, or null
  *   shift      how far the pages are moved now, to take back out
  */
+// How much of a locked clip must be in the viewer for it to count in full,
+// in CSS pixels.
+const RAMP = 160;
+
 export function clipsAcross({ clips, viewerBox, viewer, pageBox, shift = 0 }) {
   const found = [];
   for (const clip of clips) {
@@ -92,12 +118,18 @@ export function clipsAcross({ clips, viewerBox, viewer, pageBox, shift = 0 }) {
     if (!page?.width || !page.height) continue;
     const top = page.top + frame.y * page.height;
     const bottom = top + frame.h * page.height;
-    if (bottom <= viewerBox.top || top >= viewerBox.bottom) continue;
+    // It counts for as much as it has come into the viewer: nothing while
+    // out of sight, all of it once RAMP of it (or the whole clip, if it is
+    // taller) is in. Counted all or nothing, the pages leapt across the
+    // moment a scroll or a zoom brought a clip's first pixel in.
+    const inside = Math.min(bottom - viewerBox.top, viewerBox.bottom - top);
+    const share = Math.min(1, inside / Math.max(RAMP, bottom - top));
+    if (!(share > 0)) continue;
     // Each page stands in the middle, whatever its own width.
     const pageLeft = (viewer - page.width) / 2;
     found.push({
-      left: pageLeft + frame.x * page.width,
-      right: pageLeft + (frame.x + frame.w) * page.width,
+      left: pageLeft + Math.min(0, frame.x * page.width * share),
+      right: pageLeft + page.width + Math.max(0, (frame.x + frame.w - 1) * page.width * share),
       floating: false,
     });
   }

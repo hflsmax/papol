@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipsAcross, contentReach, contentShift } from './contentAcross.js';
+import { clipsAcross, contentReach, contentLanding, contentShift } from './contentAcross.js';
 
 const viewer = 1400;
 const paper = 1000; // stands from 200 to 1200
@@ -78,9 +78,20 @@ test('a locked clip counts only while it is in sight and over the edge', () => {
     ],
   });
   assert.deepEqual(found, [
-    { left: 1100, right: 1400, floating: false },
+    { left: 200, right: 1400, floating: false },
     { left: 700, right: 1050, floating: true },
   ]);
+});
+
+test('a locked clip counts by degrees as it comes into the viewer', () => {
+  const page = { top: 0, width: 1000, height: 1000 };
+  const clip = { page: 1, floating: false, frame: { x: 0.9, y: 0.5, w: 0.3, h: 0.1 } }; // 500 to 600 down the page
+  const reach = (viewerTop) => clipsAcross({
+    viewerBox: { top: viewerTop, bottom: viewerTop + 800, width: 1400 }, viewer, pageBox: () => page, clips: [clip],
+  })[0]?.right;
+  assert.equal(reach(600), undefined); // just out of sight above
+  assert.equal(reach(520), 1300); // half of the 160px it takes: half its 200px over the edge
+  assert.equal(reach(300), 1400); // well in
 });
 
 test('the reach is how far the clips go past each edge of the paper', () => {
@@ -92,4 +103,15 @@ test('the reach is how far the clips go past each edge of the paper', () => {
   });
   assert.deepEqual(reach, { left: 60, right: 300 });
   assert.deepEqual(contentReach({ viewer, paper: 1800, clips: [] }), { left: 0, right: 0 });
+});
+
+test('the paper lands where it will stand once it fits', () => {
+  // Nothing kept beside the paper: the middle of it all.
+  assert.equal(contentLanding({ viewer: 1400, room: { left: 60, right: 0 } }), 0);
+  // The margin's room does not fit: the paper is not moved right for a
+  // clip on its left, 30 short of the middle of the two.
+  assert.equal(contentLanding({ viewer: 1400, room: { left: 60, right: 0 }, reserve: 300 }), -30);
+  // A clip on the right is not held back by it.
+  assert.equal(contentLanding({ viewer: 1400, room: { left: 0, right: 60 }, reserve: 300 }), 0);
+  assert.equal(contentLanding({ viewer: 1400, room: { left: 0, right: 0 }, reserve: 300 }), 0);
 });
