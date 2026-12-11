@@ -113,7 +113,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { clipsAcross, contentShift, edgeCarry } from './contentAcross.js';
+import { clipsAcross, contentShift } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
@@ -3797,6 +3797,7 @@ export default function App() {
   const applyScale = (value) => {
     const el = scrollerRef.current;
     if (!el || value == null) return;
+    if (el.dataset.scale != null && el.dataset.scale !== String(value)) pinFloating(el);
     el.dataset.scale = String(value);
     let widest = 0;
     for (const { page: pageEl, inner } of zoomPages.current.get(el)) {
@@ -3814,10 +3815,8 @@ export default function App() {
         inner.style.setProperty('--unzoom', value === drawnAt ? '1' : String(drawnAt / value));
       }
     }
-    const was = widestPage.current;
     widestPage.current = widest;
     holdAcross(el, widest);
-    if (was > 0 && widest > 0 && was !== widest) carryFloating(el, was, widest);
     settleAcross();
     // What sits beside a spot on a page moves with it in this same frame.
     el.dispatchEvent(new Event(PAGES_ZOOMED));
@@ -3831,28 +3830,59 @@ export default function App() {
   // clip. ClipBox reads data-across to reckon a gesture from where its clip
   // is seen.
   const across = useRef({ at: 0, to: 0, frame: null });
-  // As the paper changes width, the reader's floating clips over its edge
-  // go with that edge (edgeCarry): beside the paper before a zoom, beside
-  // it after. How far each has gone since its frame was last kept, in CSS
-  // pixels by clip, written with the pages' move in its `translate`; once
-  // the scale settles the frames are kept (keepCarried) and this is
-  // emptied.
+  // Through a zoom, each of the reader's floating clips keeps its middle on
+  // the spot of the paper it was over: a clip set by a word stays by that
+  // word as the paper grows or shrinks under it. The spot is taken once, as
+  // the zoom begins (pinFloating), and the clip is put back over it after
+  // every step (followPins). How far each clip has gone since its frame
+  // was last kept, in CSS pixels by clip, is written with the pages' move
+  // in its `translate`; once the scale settles the frames are kept
+  // (keepCarried) and this is emptied. A clip is never followed out of
+  // reach: FLOAT_HOLD of it stays in the viewer.
   const carried = useRef(new Map());
+  const pins = useRef(null);
   const ownClips = useRef(clips);
   ownClips.current = clips;
-  const carryFloating = (el, from, to) => {
-    let width = null;
-    for (const clip of ownClips.current) {
-      if (!clip.floating || !clip.frame || theirs(clip.uuid)) continue;
-      width ??= el.getBoundingClientRect().width;
-      const held = carried.current.get(clip.uuid);
-      const gone = held?.frame === clip.frame ? held.by : 0;
-      const by = edgeCarry({
-        left: clip.frame.x * width + gone,
-        right: (clip.frame.x + clip.frame.w) * width + gone,
-      }, el.clientWidth, from, to);
-      if (by) carried.current.set(clip.uuid, { frame: clip.frame, by: gone + by });
+  const pinFloating = (el) => {
+    if (pins.current) return;
+    pins.current = [];
+    let sheets = null;
+    for (const node of el.querySelectorAll('.paper-clip[data-float]')) {
+      const clip = ownClips.current.find((own) => own.uuid === node.dataset.float);
+      if (!clip?.floating || theirs(clip.uuid)) continue;
+      const box = node.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      sheets ??= [...el.children].filter((child) => child.classList.contains('pdf-page'));
+      let sheet = null;
+      let away = Infinity;
+      for (const candidate of sheets) {
+        const r = candidate.getBoundingClientRect();
+        const d = y < r.top ? r.top - y : Math.max(0, y - r.bottom);
+        if (d < away) { away = d; sheet = candidate; }
+      }
+      const r = sheet?.getBoundingClientRect();
+      if (!r?.width || !r.height) continue;
+      pins.current.push({ node, clip, sheet, fx: (x - r.left) / r.width, fy: (y - r.top) / r.height });
     }
+  };
+  const followPins = (el) => {
+    if (!pins.current?.length) return;
+    const viewer = el.getBoundingClientRect();
+    for (const pin of pins.current) {
+      if (!pin.node.isConnected || !pin.sheet.isConnected) continue;
+      const r = pin.sheet.getBoundingClientRect();
+      const box = pin.node.getBoundingClientRect();
+      const holdX = Math.min(FLOAT_HOLD, box.width);
+      const holdY = Math.min(FLOAT_HOLD, box.height);
+      const left = Math.min(viewer.right - holdX, Math.max(viewer.left + holdX - box.width, r.left + pin.fx * r.width - box.width / 2));
+      const top = Math.min(viewer.bottom - holdY, Math.max(viewer.top + holdY - box.height, r.top + pin.fy * r.height - box.height / 2));
+      const held = carried.current.get(pin.clip.uuid);
+      const gone = held?.frame === pin.clip.frame ? held : { by: 0, down: 0 };
+      carried.current.set(pin.clip.uuid, { frame: pin.clip.frame, by: gone.by + left - box.left, down: gone.down + top - box.top });
+    }
+    putAcross(el, across.current.at);
+    settleAcross();
   };
   const carriedBy = (clip) => {
     const held = carried.current.get(clip.uuid);
@@ -3867,8 +3897,10 @@ export default function App() {
       if (child.classList.contains('pdf-page') || child.classList.contains('animal-gutter')) child.style.left = by;
     }
     for (const clip of el.querySelectorAll('.paper-clip[data-float]')) {
-      const gone = carried.current.get(clip.dataset.float)?.by ?? 0;
-      clip.style.translate = value + gone ? `${value + gone}px` : '';
+      const gone = carried.current.get(clip.dataset.float);
+      const by = value + (gone?.by ?? 0);
+      const down = gone?.down ?? 0;
+      clip.style.translate = by || down ? `${by}px ${down}px` : '';
     }
   };
   // Settled again whenever what it is reckoned from changes: a clip, the
@@ -3906,8 +3938,6 @@ export default function App() {
       });
     }
     if (to === state.to && (state.frame != null || state.at === to)) {
-      // The pages stay; a clip carried by the paper's edge still moves.
-      if (carried.current.size && state.frame == null) putAcross(el, state.at);
       return;
     }
     state.to = to;
@@ -3943,16 +3973,18 @@ export default function App() {
     settleAcross(glideAcross.current);
     glideAcross.current = false;
   }, [acrossClips, scale, withMargin, viewWidth, doc]);
-  // The scale settled: the clips the paper's edge carried are kept where
-  // they came to.
+  // The scale settled: the clips that followed their spot of the paper are
+  // kept where they came to.
   const keepCarried = useEvent(() => {
     const el = scrollerRef.current;
-    const width = el?.getBoundingClientRect().width;
-    if (!width || !carried.current.size) return;
+    pins.current = null;
+    const viewer = el?.getBoundingClientRect();
+    if (!viewer?.width || !viewer.height || !carried.current.size) return;
     const moved = new Map();
     for (const clip of clips) {
-      const gone = carriedBy(clip);
-      if (Math.abs(gone) >= 0.5) moved.set(clip.uuid, { ...clip.frame, x: clip.frame.x + gone / width });
+      const held = carried.current.get(clip.uuid);
+      if (held?.frame !== clip.frame || Math.abs(held.by) + Math.abs(held.down) < 0.5) continue;
+      moved.set(clip.uuid, { ...clip.frame, x: clip.frame.x + held.by / viewer.width, y: clip.frame.y + held.down / viewer.height });
     }
     if (!moved.size) return;
     setClips((all) => all.map((clip) => (moved.has(clip.uuid) ? { ...clip, frame: moved.get(clip.uuid) } : clip)));
@@ -4016,6 +4048,7 @@ export default function App() {
     if (liveScale.current == null) return;
     setScale(liveScale.current);
     setRenderScale(liveScale.current);
+    keepCarried();
   };
 
   const applyZoomFrame = (combinedFactor, latestAt) => {
@@ -4036,6 +4069,7 @@ export default function App() {
     el.classList.add('zooming');
     applyScale(next);
     keepFocus(captured, next < from);
+    followPins(el);
     performance.measure('papol-viewer:pinch-frame-work', {
       start: frameStarted,
       end: performance.now(),
@@ -4058,15 +4092,17 @@ export default function App() {
     restoringView.current = null;
     placingSpot.current = null;
     focus.current = null;
-    if (placing) {
-      placeSpot(placing.page, placing.box, placing.place);
-      return;
-    }
-    if (restore && el) {
-      el.scrollTo({ top: restore.top, left: restore.left, behavior: 'auto' });
+    if (placing || (restore && el)) {
+      // Going to another place is no zoom of this one: the floating clips
+      // stay where they are in the viewer.
+      if (zoomCommit.current == null) pins.current = null;
+      if (placing) placeSpot(placing.page, placing.box, placing.place);
+      else el.scrollTo({ top: restore.top, left: restore.left, behavior: 'auto' });
       return;
     }
     keepFocus(f);
+    // A scale chosen outright (a button, a fit) is a zoom of one step.
+    if (el && zoomCommit.current == null) followPins(el);
   }, [scale]);
 
   // While a wheel or pinch gesture is moving, PdfPage stretches the current

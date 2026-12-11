@@ -31,6 +31,10 @@ const SHOTS = {
   // clear of the clip): out, and out then back in.
   'side-zoom-out': { x: 520, y: 200, zoom: [30] },
   'side-zoom-back': { x: 520, y: 200, zoom: [30, -30] },
+  // Set over a word of the paper, and the paper zoomed in about a point
+  // well away from it.
+  'word-zoom-in': { x: -60, y: 290, zoom: [-25] },
+  'word-zoom-back': { x: -60, y: 290, zoom: [-25, 25] },
   foot: { x: 0, y: 900 },
   'pinch-larger': { x: 0, y: 200, pinch: -60 },
   'pinch-smaller': { x: 0, y: 200, pinch: 40 },
@@ -100,6 +104,13 @@ try {
         await pause(20);
       }
       await pause(600);
+    }
+    if (by.zoom) {
+      // What the paper prints under the clip's middle, to tell whether the
+      // clip kept its place on it.
+      console.log(name, 'under the middle', JSON.stringify(await browser.evaluate(`const b = document.querySelector('.paper-clip').getBoundingClientRect();
+        const p = document.querySelector('.pdf-page').getBoundingClientRect();
+        return { x: ((b.left + b.width / 2 - p.left) / p.width).toFixed(4), y: ((b.top + b.height / 2 - p.top) / p.height).toFixed(4) };`)));
     }
     await browser.evaluate(`return ${settled};`);
     const box = await browser.evaluate(`const b = document.querySelector('.paper-clip').getBoundingClientRect();

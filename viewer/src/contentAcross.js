@@ -87,23 +87,3 @@ export function clipsAcross({ clips, viewerBox, viewer, pageBox, shift = 0 }) {
   }
   return found;
 }
-
-/**
- * How far a floating clip goes across with the paper's edge as the paper
- * changes width (a zoom), in CSS pixels. A clip over the paper's edge keeps
- * its place against that edge: beside the paper it stays beside it, lapping
- * it by as much, instead of the paper growing under it. A clip wholly on
- * the paper keeps its place in the viewer.
- *   clip      { left, right } across the viewer, the paper in the middle
- *   viewer    the width the pages are centred in
- *   from, to  the paper's width before and after
- */
-export function edgeCarry(clip, viewer, from, to) {
-  if (!(from > 0) || !(to > 0) || from === to) return 0;
-  const paperLeft = (viewer - from) / 2;
-  const overRight = clip.right - (paperLeft + from);
-  const overLeft = paperLeft - clip.left;
-  if (overRight > 0.5 && overRight >= overLeft) return (to - from) / 2;
-  if (overLeft > 0.5) return (from - to) / 2;
-  return 0;
-}
