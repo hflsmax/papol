@@ -4,7 +4,7 @@ import { Browser } from '../../scripts/share-e2e/cdp.mjs';
 import { PAPER, PROJECT, viewerServer } from './fixtures/projectViewer.mjs';
 
 // Pictures of the viewer on the fixture paper, for a pull request or a
-// letter: the paper alone with the reader's own digs in the margin, an
+// letter: the paper alone, whose margin shows no faces, an
 // anchor dropped there, and each thing picked out with its dig; then with
 // the project on: another member's anchor, its dig, their ink picked out,
 // and the switch.
@@ -42,27 +42,22 @@ const pick = (selector, across = 0.5) => `
     done(true);
   }, 300));`;
 const SHOTS = {
-  // No project on: the reader's own digs in the margin beside the page.
-  yours: { path: alone, ready: `${painted} && document.querySelector('.dig-margin-face')`, size: wide },
-  // No project on: a face pressed opens that dig beside it.
-  'yours-open': {
-    path: alone, ready: `${painted} && document.querySelector('.dig-margin-face')`,
-    then: "document.querySelectorAll('.dig-margin-face')[1].click(); return true;",
-    settled: '.dig-margin-card .talk-post', size: wide,
-  },
+  // No project on: every dig is the reader's own, so the margin shows no
+  // faces.
+  yours: { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, size: wide },
   // No project on: an anchor dropped opens the reader's dig in the margin,
   // level with it, to be written.
-  'yours-place': { path: alone, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: wide },
+  'yours-place': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: wide },
   // With no room past the margin, the dig being written stands over the
   // page under its face.
-  'yours-place-narrow': { path: alone, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: { width: 1100, height: 800 } },
+  'yours-place-narrow': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: { width: 1100, height: 800 } },
   'project-on': { path: on, ready: `${painted} && document.querySelector('.project-pill.on') && document.querySelector('.dig-margin-face')`, size: wide },
   // No project on: each thing picked out, with the way to dig it.
   'yours-anchor': { path: alone, ready: `${painted} && document.querySelector('.pin')`, then: pick('.pin'), settled: '.thing-bar', size: wide },
   'yours-ink': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`), settled: '.ink-actions', size: wide },
   // Paint the reader has dug, picked out: its dig comes up with its bar,
   // in the margin, or on a phone, which has none, as the pin's own card.
-  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
+  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.pages.with-margin')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
   'yours-ink-dug-phone': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: { width: 390, height: 800 } },
   // With the project on, another member's dug paint brings its dig up
   // beside it too, and the margin stays folded.
