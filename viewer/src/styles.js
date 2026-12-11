@@ -426,9 +426,13 @@ ${fileDropStyles}
 
 .navigator-seg:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* A paper with no outline, while its printed headings are read: the empty
-   strip fills from the left as the pages are, and names what it is doing.
-   It gives way to the sections the moment they are found. */
+/* While the paper is read (see Navigator): the strip fills in grey from
+   the left as the pages are read, with or without sections on it. The
+   fill is a tint laid over the strip, so the sections' own grounds and
+   names show through it a shade darker, and it is seen on every one of
+   them. A paper with no outline has no sections yet, and the empty strip
+   names what the fill is doing; the name gives way to the sections the
+   moment they are found. */
 .navigator-reading {
   position: absolute;
   inset: 0;
@@ -439,21 +443,11 @@ ${fileDropStyles}
   font-size: var(--fs-xs);
   line-height: 1;
 }
-.navigator-reading-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--line);
-  transition: width var(--motion-fast) var(--ease-out);
-}
-.navigator-reading-name { position: relative; }
 .navigator-loading {
   position: absolute;
-  left: 0;
-  bottom: 0;
+  inset: 0 auto 0 0;
   z-index: 1;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
   pointer-events: none;
   transition: width var(--motion-fast) var(--ease-out);
 }
@@ -1140,7 +1134,7 @@ ${fileDropStyles}
    width: a name cut off at the right edge is the sign that there are
    more. */
 .section-strip {
-  /* The reading line (.strip-reading) is placed along its foot. */
+  /* The reading fill (.strip-reading) is laid over it. */
   position: relative;
   display: flex;
   flex: 1;
@@ -1150,15 +1144,14 @@ ${fileDropStyles}
   font-family: var(--font-ui);
 }
 
-/* While a paper with no outline is read for its headings, a hairline along
-   the foot of the page numbers fills as the pages are read. */
+/* While the paper is read, the row fills in grey from the left as the
+   pages are read: the bar's own fill (.navigator-loading), over the names. */
 .strip-reading {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
+  inset: 0 auto 0 0;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  pointer-events: none;
   transition: width var(--motion-fast) var(--ease-out);
 }
 
