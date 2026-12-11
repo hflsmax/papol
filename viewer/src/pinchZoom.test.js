@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
+import { createPinchScheduler, createZoomPageCache, easeAcross, easeSlack } from './pinchZoom.js';
 
 function harness(settleMs = 220) {
   let now = 0;
@@ -123,4 +123,17 @@ test('a zoom out brings the pages to the middle as they come to fit', () => {
   assert.equal(at(90, 1140), 90);
   // Pages that fit are not this function's to place.
   assert.equal(at(12, 1000), 12);
+});
+
+test('pages scrolled beyond the eased room are not thrown back as a gesture begins', () => {
+  const at = (left, widest, slack) => easeAcross(left, widest + 152, 1100, widest, slack);
+  // 1140 wide, the pages are eased to between 56 and 136; scrolled to 20,
+  // they are 36 beyond.
+  assert.equal(easeSlack(20, 1140 + 152, 1100, 1140), 36);
+  assert.equal(easeSlack(90, 1140 + 152, 1100, 1140), 0);
+  // With that slack they stay where they are,
+  assert.equal(at(20, 1140, 36), 20);
+  // and with less of it they are brought in by as much.
+  assert.equal(at(20, 1140, 18), 38);
+  assert.equal(at(20, 1140, 0), 56);
 });

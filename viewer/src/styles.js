@@ -2159,7 +2159,11 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
    frames a second. Every page's text, not only the text on screen: hiding
    just that measured slower, because text beside the view still repaints.
    Selection and search highlights come back once the view is still. */
-.pages.zooming .text-host { visibility: hidden; }
+/* content-visibility takes the spans out of style as well: each frame of
+   a zoom changes --unzoom on the sheet, which every span inherits, and
+   restyling them took about a third of a frame's script and style time
+   (zoom-jiggle.mjs). Where it is not known, visibility alone still hides. */
+.pages.zooming .text-host { visibility: hidden; content-visibility: hidden; }
 /* The selection is shown by the band App paints under it (selectionInk.js),
    from the first movement of a drag to after the browser's selection is let
    go. The browser's own paint on top made two shades while dragging, and a
