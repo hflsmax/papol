@@ -478,11 +478,11 @@ export const SCAN_RULE_MENTION = rule({
 
 export const MENTION_FLOAT = rule({
   id: "mention.float", stage: "mention",
-  summary: "A kind of float named in running text followed by one or more numbers (\"Figure 3\", \"Figs. 3 and 4\", \"Fig. 1a,b\", \"Tables 2–4\") mentions each of them.",
+  summary: "A kind of float named in running text, capitalised or not, followed by one or more numbers (\"Figure 3\", \"figure 1\", \"Figs. 3 and 4\", \"Fig. 1a,b\", \"Tables 2–4\") mentions each of them.",
   why: "The in-text pointer to a figure or table is what becomes a link to it.",
-  pattern: /\b(?<kind>Figures?|FIGURES?|Figs?\.|FIGS?\.|Tables?|TABLES?|Tabs?\.|Box(?:es)?|BOX(?:ES)?|Algorithms?|Alg\.|Listings?)\s*(?<list>S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?)*)/,
-  matches: ["see Figure 3 for", "(Fig. 1a)", "Figs. 3 and 4", "Figures 3–5", "Table 2", "in Fig. 2a-b", "FIGURE 7", "Figure 3.12 shows"],
-  rejects: ["figure out", "the Tables", "Figure", "Configure 3"],
+  pattern: /\b(?<kind>[Ff]igures?|FIGURES?|[Ff]igs?\.|FIGS?\.|[Tt]ables?|TABLES?|[Tt]abs?\.|[Bb]ox(?:es)?|BOX(?:ES)?|[Aa]lgorithms?|[Aa]lg\.|[Ll]istings?)\s*(?<list>S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*S?\d{1,3}(?:\.\d{1,3})?[a-z]?(?:\s*[-–—]\s*[a-z](?![a-z]))?)*)/,
+  matches: ["see Figure 3 for", "(Fig. 1a)", "Figs. 3 and 4", "Figures 3–5", "Table 2", "in Fig. 2a-b", "FIGURE 7", "Figure 3.12 shows", "defined as in figure 1.", "see fig. 2", "tables 2 and 3", "algorithm 1"],
+  rejects: ["figure out", "the Tables", "Figure", "Configure 3", "configure 3", "the figures", "a table of 3"],
 });
 
 // ---------------------------------------------------------------- sections
@@ -589,11 +589,11 @@ export const MENTION_CITED = rule({
 });
 export const MENTION_SECTION = rule({
   id: "mention.section", stage: "mention",
-  summary: "\"Section\", \"Sec.\", \"Sect.\", \"§\" or \"Appendix\" followed by one or more section numbers — Arabic, Roman (\"Section II\") or an appendix letter (\"Appendix A.1\") (\"Section 2.1\", \"Sections 3 and 4\", \"§§2–4\") mentions each of them.",
+  summary: "\"Section\", \"Sec.\", \"Sect.\", \"§\" or \"Appendix\" followed by one or more section numbers — Arabic, Roman (\"Section II\") or an appendix letter (\"Appendix A.1\") (\"Section 2.1\", \"Sections 3 and 4\", \"§§2–4\") mentions each of them. The word uncapitalised counts before an Arabic number alone (\"section 5.6\"): \"in this section I show\" and \"in this section A is\" name no section.",
   why: "Papers point the reader to their own sections as often as to their figures; the mention becomes a link to the heading.",
-  pattern: /(?<kind>\b(?:Sections?|SECTIONS?|Sects?\.|Secs?\.|Appendix|Appendices|APPENDIX|App\.)|§§?)\s*(?<list>(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3}(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3})*)/,
-  matches: ["(Section 2.1)", "in Section 2.3.", "Sections 3 and 4", "Sec. 4.2", "see §3.1", "Section A.2", "Section II presents", "Sec. VII", "Appendix A", "Appendix B.7"],
-  rejects: ["this section", "Section", "the sections below", "Section In", "the appendix"],
+  pattern: /(?<kind>\b(?:Sections?|SECTIONS?|Sects?\.|Secs?\.|Appendix|Appendices|APPENDIX|App\.|(?:sections?|sects?\.|secs?\.)(?=\s*\d))|§§?)\s*(?<list>(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3}(?:\s*(?:,|,?\s*and|,?\s*&|[-–—]|to)\s*(?:\d{1,2}|[IVX]{1,5}(?![A-Za-z\d])|[A-Z](?![A-Za-z]))(?:\.\d{1,2}){0,3})*)/,
+  matches: ["(Section 2.1)", "in Section 2.3.", "Sections 3 and 4", "Sec. 4.2", "see §3.1", "Section A.2", "Section II presents", "Sec. VII", "Appendix A", "Appendix B.7", "to this point in section 5.6.", "sections 3 and 4", "sec. 2"],
+  rejects: ["this section", "Section", "the sections below", "Section In", "the appendix", "in this section I show", "in this section A is", "subsection 2"],
 });
 
 export const MENTION_STATEMENT = rule({
