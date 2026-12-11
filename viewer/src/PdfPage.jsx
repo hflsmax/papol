@@ -174,6 +174,18 @@ const linkTip = (link) => (clipsHere(link) ? `${linkTitle(link)} · ${KEEP_KEY} 
 // keyboard's, or one on the rule a telescope shows under the link.
 const boxMiddle = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 
+// How far the viewer has moved its pages and floating clips across, in CSS
+// pixels (App.jsx's settleAcross): a floating clip is seen that far from
+// where its frame says.
+const acrossOf = (element) => Number(element?.closest('.pages')?.dataset.across) || 0;
+// The viewer's box as a floating clip's frame is a share of it.
+const floatBox = (element) => {
+  const viewer = element?.closest('.pages');
+  const box = viewer?.getBoundingClientRect();
+  if (!box) return box;
+  return { left: box.left + acrossOf(viewer), top: box.top, width: box.width, height: box.height };
+};
+
 const boxStyle = (box) => ({
   left: `${box.x * 100}%`,
   top: `${box.y * 100}%`,
@@ -238,7 +250,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     const resize = (factor, at) => {
       const state = pinchStateRef.current;
       const pdfPage = root.closest('.pdf-page')?.getBoundingClientRect();
-      const container = (state.clip.floating ? root.closest('.pages') : root.closest('.pdf-page'))?.getBoundingClientRect();
+      const container = state.clip.floating ? floatBox(root) : root.closest('.pdf-page')?.getBoundingClientRect();
       if (!pdfPage?.height || !container) return;
       const pinch = pinchRef.current || { frame: state.liveFrame };
       pinch.frame = pinchClipFrame(
@@ -301,6 +313,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   }, [pinchable]);
 
   useLayoutEffect(() => {
+    // Floating, it goes across with the pages (App.jsx's settleAcross moves
+    // it from here on); locked, its page carries it.
+    const across = clip.floating ? acrossOf(rootRef.current) : 0;
+    if (rootRef.current) rootRef.current.style.translate = across ? `${across}px` : '';
     if (!clip.floating) return undefined;
     const viewport = rootRef.current?.closest('.pages');
     let frame = null;
@@ -454,6 +470,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       page: container,
       frame: liveFrame,
       lastFrame: liveFrame,
+      shift: clip.floating ? acrossOf(event.currentTarget) : 0,
       rendered: rootRef.current?.getBoundingClientRect(),
       aspect: (clip.source.w * pdfPage.width) / (clip.source.h * pdfPage.height),
     };
@@ -474,7 +491,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       const moved = { ...gesture.frame, x: gesture.frame.x + dx, y: gesture.frame.y + dy };
       // A floating clip goes over the viewer's edges as far as the reader
       // takes it, short of leaving altogether.
-      const frame = clip.floating ? floatClipFrame(moved, gesture.page) : moved;
+      const frame = clip.floating ? floatClipFrame(moved, gesture.page, gesture.shift) : moved;
       gesture.lastFrame = frame;
       // Moving does not change the clip's contents or dimensions. Let the
       // compositor carry the already-painted layer instead of asking React
@@ -556,9 +573,11 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     event.stopPropagation();
     const floating = !clip.floating;
     const element = rootRef.current.getBoundingClientRect();
+    // The viewer's box is taken where its floating clips are seen from, so
+    // the clip stays put on the screen as it changes hands.
     const destination = clip.floating
       ? rootRef.current.closest('.pdf-page').getBoundingClientRect()
-      : rootRef.current.closest('.pages').getBoundingClientRect();
+      : floatBox(rootRef.current);
     const w = Math.min(0.9, element.width / destination.width);
     const h = Math.min(0.9, element.height / destination.height);
     const placed = {
@@ -569,7 +588,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     };
     // Let go of its page, the clip stays where it is on the screen, over the
     // viewer's edge or not.
-    const frame = floating ? floatClipFrame(placed, destination) : placed;
+    const frame = floating ? floatClipFrame(placed, destination, acrossOf(rootRef.current)) : placed;
     setLiveFrame(frame);
     onChange({ frame, floating });
     onCommit({ frame, floating });
@@ -621,7 +640,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   return (<>
     <aside
       ref={rootRef}
-      className={`paper-clip${selected ? ' selected' : ''}${clip.theirs ? ' theirs' : ''}${telescope ? ' telescope' : ''}${telescope?.tag ? ' tagged' : ''}`}
+      className={`paper-clip${clip.floating ? ' is-floating' : ''}${selected ? ' selected' : ''}${clip.theirs ? ' theirs' : ''}${telescope ? ' telescope' : ''}${telescope?.tag ? ' tagged' : ''}`}
       style={positionStyle}
       aria-label={telescope ? telescope.title : 'Clipped paper content'}
       // Someone else's clip is a view they cut and placed. It is theirs to

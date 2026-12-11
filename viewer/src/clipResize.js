@@ -76,20 +76,23 @@ export function resizeClipFrame(frame, rendered, delta, aspect, container) {
 
 // How much of a floating clip stays inside the viewer, in CSS pixels, on
 // each axis: enough to take hold of and bring back.
-const FLOAT_HOLD = 32;
+export const FLOAT_HOLD = 32;
 
 /**
  * Where a floating clip may sit. It may hang over any edge of the viewer,
  * most of it out of sight, but never wholly: a clip that left entirely could
- * not be reached again.
+ * not be reached again. `shift` is how far the viewer shows its floating
+ * clips from where their frames say, in CSS pixels (contentAcross.js): the
+ * hold is on the clip as it is seen.
  */
-export function floatClipFrame(frame, container) {
+export function floatClipFrame(frame, container, shift = 0) {
   if (!container?.width || !container?.height) return frame;
   const holdX = Math.min(FLOAT_HOLD / container.width, frame.w);
   const holdY = Math.min(FLOAT_HOLD / container.height, frame.h);
+  const across = shift / container.width;
   return {
     ...frame,
-    x: Math.min(1 - holdX, Math.max(holdX - frame.w, frame.x)),
+    x: Math.min(1 - holdX, Math.max(holdX - frame.w, frame.x + across)) - across,
     y: Math.min(1 - holdY, Math.max(holdY - frame.h, frame.y)),
   };
 }
