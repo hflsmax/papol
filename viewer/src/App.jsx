@@ -116,7 +116,7 @@ import appLimits from '../../shared/appLimits.js';
 import { clipsAcross, contentLanding, contentReach, contentShift } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
-import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
+import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross, easeSlack } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
 import { plainTitle } from '../../shared/texTitle.js';
@@ -4185,6 +4185,11 @@ export default function App() {
   // than leap back to where the gesture began. Zooming out (`easing`), the
   // pages are let no further off the middle than they will be when they
   // fit again, so they arrive there instead of being thrown.
+  // The paper's width with the room its clips take either side.
+  const contentAcrossNow = () => {
+    const room = across.current.room;
+    return widestPage.current + (room?.left ?? 0) + (room?.right ?? 0);
+  };
   const keepFocus = (f, easing = false) => {
     const el = scrollerRef.current;
     const pageEl = f?.element?.isConnected
@@ -4192,14 +4197,19 @@ export default function App() {
       : f && el?.querySelector(`[data-page="${f.page}"]`);
     if (!pageEl) return;
     const r = pageEl.getBoundingClientRect();
-    if ('fitsAcross' in el.dataset) f.fx = (f.cx - r.left) / r.width;
-    else {
+    if ('fitsAcross' in el.dataset) {
+      f.fx = (f.cx - r.left) / r.width;
+      f.slack = 0;
+    } else {
       const left = el.scrollLeft + r.left + f.fx * r.width - f.cx;
       // What comes to fit is the paper with the clips past its edges
       // (settleAcross): eased as one, they arrive where they will stand.
-      const room = across.current.room;
-      const content = widestPage.current + (room?.left ?? 0) + (room?.right ?? 0);
-      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, content) : left;
+      const content = contentAcrossNow();
+      // Pages that began the gesture beyond the eased room (f.slack,
+      // applyZoomFrame) give that up as they come to fit.
+      const over = content - el.clientWidth;
+      const slack = f.slack > 0 && f.over > 0 ? f.slack * Math.min(1, Math.max(0, over) / f.over) : 0;
+      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, content, slack) : left;
     }
     el.scrollTop += r.top + f.fy * r.height - f.cy;
   };
@@ -4228,14 +4238,41 @@ export default function App() {
       ? held
       : captureFocus(latestAt);
     if (!captured) return;
+    if (captured !== held) {
+      // How far beyond the eased room the pages stand as the gesture takes
+      // this spot, and how much wider than the viewer they are then.
+      const content = contentAcrossNow();
+      const fitted = 'fitsAcross' in el.dataset;
+      captured.over = fitted ? 0 : content - el.clientWidth;
+      captured.slack = fitted ? 0 : easeSlack(el.scrollLeft, el.scrollWidth, el.clientWidth, content);
+    }
+    if (next > from && 'fitsAcross' in el.dataset) {
+      // A step that takes the pages from fitting to wider than the viewer
+      // takes the spot as it is the moment they stop fitting. Until then
+      // they stand in the middle and the spot under the pointer changes;
+      // taken where the step began instead, a fast pinch (a seventh wider
+      // in a frame) left the middle by as much as it overshot, differently
+      // each time, and came back to it with a jolt.
+      const content = contentAcrossNow();
+      const until = content > 0 ? el.clientWidth / content : 0;
+      const sheet = captured.element?.isConnected ? captured.element : null;
+      if (sheet && until >= 1 && until < next / from) {
+        const r = sheet.getBoundingClientRect();
+        const width = r.width * until;
+        captured.fx = (captured.cx - (r.left + r.width / 2 - width / 2)) / width;
+      }
+    }
     gestureFocus.current = captured;
     liveScale.current = next;
     // Text layers are hidden until the gesture pauses (.zooming, styles.js).
     el.classList.add('zooming');
     applyScale(next);
-    keepFocus(captured, next < from);
+    // Eased in both directions: where the pages stand is then the same at
+    // a scale whichever way it was come to, so a pinch turned round goes
+    // back the way it came.
+    keepFocus(captured, true);
     if (followPins(el)) {
-      keepFocus(captured, next < from);
+      keepFocus(captured, true);
       putAcross(el, across.current.at);
     }
     performance.measure('papol-viewer:pinch-frame-work', {

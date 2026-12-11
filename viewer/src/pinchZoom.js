@@ -113,17 +113,27 @@ export function createZoomPageCache() {
   };
 }
 
-// Where a zoom out may leave the pages across, given where it would put
-// them (`left`, a scrollLeft). Wider than the window, the pages scroll as
-// far as the room kept either side of them, the margin's included; fitting,
-// they stand in the middle. Between the two the room is let out by degrees
-// (half of what the widest page overhangs, up to all of it) so a zoom out
-// brings the pages to the middle as they come to fit.
-export function easeAcross(left, scrollWidth, clientWidth, widest) {
+// Where a zoom may leave the pages across, given where it would put them
+// (`left`, a scrollLeft). Wider than the window, the pages scroll as far as
+// the room kept either side of them, the margin's included; fitting, they
+// stand in the middle. Between the two the room is let out by degrees (half
+// of what the widest page overhangs, up to all of it) so a zoom out brings
+// the pages to the middle as they come to fit.
+//
+// `slack` is let beyond that: pages that began a gesture further out than
+// this allows (scrolled there by hand) are not thrown back by its first
+// frame. It is given up as they come to fit (easeSlack).
+export function easeAcross(left, scrollWidth, clientWidth, widest, slack = 0) {
   const over = widest - clientWidth;
   if (!(over > 0)) return left;
   const middle = (scrollWidth - clientWidth) / 2;
   const room = Math.max(0, (scrollWidth - widest) / 2);
-  const reach = over / 2 + Math.min(room, over / 2);
+  const reach = over / 2 + Math.min(room, over / 2) + Math.max(0, slack);
   return Math.min(middle + reach, Math.max(middle - reach, left));
+}
+
+// How far `left` lies beyond what easeAcross allows: the slack a gesture
+// begins with.
+export function easeSlack(left, scrollWidth, clientWidth, widest) {
+  return Math.abs(left - easeAcross(left, scrollWidth, clientWidth, widest));
 }
