@@ -113,7 +113,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
-import { clipsAcross, contentShift } from './contentAcross.js';
+import { clipsAcross, contentReach, contentShift } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
@@ -3829,7 +3829,7 @@ export default function App() {
   // place in the window does not follow, and `translate` on each floating
   // clip. ClipBox reads data-across to reckon a gesture from where its clip
   // is seen.
-  const across = useRef({ at: 0, to: 0, frame: null });
+  const across = useRef({ at: 0, to: 0, frame: null, room: null, pushed: null });
   // Through a zoom, each of the reader's floating clips keeps its middle on
   // the spot of the paper it was over: a clip set by a word stays by that
   // word as the paper grows or shrinks under it, and a clip whose middle is
@@ -3872,16 +3872,26 @@ export default function App() {
       pins.current.push({ node, clip, sheet, across: pinAlong(x, r.left, r.width), down: pinAlong(y, r.top, r.height) });
     }
   };
+  const shownAcross = useRef(acrossClips);
+  shownAcross.current = acrossClips;
   const followPins = (el) => {
-    if (!pins.current?.length) return;
+    if (!pins.current?.length) {
+      if (shownAcross.current.length) putAcross(el, across.current.at);
+      return;
+    }
+    // The step has scrolled the pages: the clips are first set where their
+    // frames put them now, then moved to their spots from there.
+    putAcross(el, across.current.at);
     const viewer = el.getBoundingClientRect();
     for (const pin of pins.current) {
       if (!pin.node.isConnected || !pin.sheet.isConnected) continue;
       const r = pin.sheet.getBoundingClientRect();
       const box = pin.node.getBoundingClientRect();
-      const holdX = Math.min(FLOAT_HOLD, box.width);
+      // Across, the clip goes wherever its spot does: past the viewer's
+      // edge it is scrolled to, as the paper's own edge is. Down, where
+      // nothing scrolls to it, it stays in reach.
       const holdY = Math.min(FLOAT_HOLD, box.height);
-      const left = Math.min(viewer.right - holdX, Math.max(viewer.left + holdX - box.width, r.left + pin.across.from * r.width + pin.across.off - box.width / 2));
+      const left = r.left + pin.across.from * r.width + pin.across.off - box.width / 2;
       const top = Math.min(viewer.bottom - holdY, Math.max(viewer.top + holdY - box.height, r.top + pin.down.from * r.height + pin.down.off - box.height / 2));
       const held = carried.current.get(pin.clip.uuid);
       const gone = held?.frame === pin.clip.frame ? held : { by: 0, down: 0 };
@@ -3894,20 +3904,64 @@ export default function App() {
     const held = carried.current.get(clip.uuid);
     return held?.frame === clip.frame ? held.by : 0;
   };
-  const putAcross = (el, value) => {
-    across.current.at = value;
-    if (value) el.dataset.across = String(value);
+  // A floating clip's frame says where it is with the paper in the viewer's
+  // middle; `seen` is how far the paper is from there now (the move above,
+  // or how far a paper wider than the viewer is scrolled), which the clip
+  // goes with: across, a floating clip is the paper's.
+  const putFloating = (el, seen) => {
+    if (seen) el.dataset.across = String(seen);
     else delete el.dataset.across;
-    const by = value ? `${value}px` : '';
-    for (const child of el.children) {
-      if (child.classList.contains('pdf-page') || child.classList.contains('animal-gutter')) child.style.left = by;
-    }
     for (const clip of el.querySelectorAll('.paper-clip[data-float]')) {
       const gone = carried.current.get(clip.dataset.float);
-      const by = value + (gone?.by ?? 0);
+      const by = seen + (gone?.by ?? 0);
       const down = gone?.down ?? 0;
       clip.style.translate = by || down ? `${by}px ${down}px` : '';
     }
+  };
+  // How far the paper is seen from the viewer's middle, measured.
+  const seenAcross = (el) => {
+    const sheet = el.querySelector(':scope > .pdf-page');
+    if (!sheet) return 0;
+    const r = sheet.getBoundingClientRect();
+    return Math.round(r.left - el.getBoundingClientRect().left - (el.clientWidth - r.width) / 2);
+  };
+  const acrossRoom = useRef(null);
+  const putAcross = (el, value) => {
+    const state = across.current;
+    state.at = value;
+    // A paper wider than the viewer scrolls across, and is given room
+    // either side for the clips past its edges (state.room), so they are
+    // scrolled to as its own edges are: a spacer as wide as the paper and
+    // that room, and each sheet set in it after the room on the left.
+    const room = 'fitsAcross' in el.dataset ? null : state.room;
+    const roomy = Boolean(room && (room.left || room.right));
+    const widest = widestPage.current;
+    let inner = 0;
+    if (roomy) {
+      const style = getComputedStyle(el);
+      inner = el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+    }
+    if (acrossRoom.current) acrossRoom.current.style.width = roomy ? `${room.left + widest + room.right}px` : '';
+    const scaleNow = Number(el.dataset.scale) || 0;
+    for (const child of el.children) {
+      const sheet = child.classList.contains('pdf-page');
+      if (!sheet && !child.classList.contains('animal-gutter')) continue;
+      let by = value;
+      if (roomy) {
+        // Where the sheet would lie of itself (in the middle, or from the
+        // start once it is wider than the room there is), to where it
+        // belongs in the spacer.
+        const width = sheet ? (Number(child.dataset.pageWidth) * scaleNow || widest) : inner;
+        by = Math.round(room.left + (widest - width) / 2 - Math.max(0, (inner - width) / 2));
+      }
+      child.style.left = by ? `${by}px` : '';
+    }
+    // The room on the left pushes the paper along: scrolled by as much, it
+    // stays where it was seen.
+    const pushed = roomy ? room.left : 0;
+    if (state.pushed != null && room && pushed !== state.pushed) el.scrollLeft += pushed - state.pushed;
+    state.pushed = room ? pushed : null;
+    putFloating(el, room ? seenAcross(el) : value);
   };
   // Settled again whenever what it is reckoned from changes: a clip, the
   // scale, the window, and the pages scrolling a locked clip in or out of
@@ -3919,6 +3973,7 @@ export default function App() {
     if (!el) return;
     const state = across.current;
     let to = 0;
+    let room = null;
     if (acrossClips.length) {
       const widest = widestPage.current
         || Math.max(0, ...[...el.children].map((child) => (child.classList.contains('pdf-page') ? child.offsetWidth : 0)));
@@ -3929,21 +3984,30 @@ export default function App() {
             return gone ? { ...clip, frame: { ...clip.frame, x: clip.frame.x + gone / viewerBox.width } } : clip;
           })
         : acrossClips;
-      to = contentShift({
+      const found = clipsAcross({
+        clips: seen,
+        viewerBox,
         viewer: el.clientWidth,
-        paper: widest,
-        clips: clipsAcross({
-          clips: seen,
-          viewerBox,
-          viewer: el.clientWidth,
-          pageBox: (n) => el.querySelector(`:scope > .pdf-page[data-page="${n}"]`)?.getBoundingClientRect(),
-        }),
-        hold: FLOAT_HOLD,
-        reserve: withMargin ? MARGIN_GAP + MARGIN_WIDTH : 0,
-        edge: ACROSS_EDGE,
+        pageBox: (n) => el.querySelector(`:scope > .pdf-page[data-page="${n}"]`)?.getBoundingClientRect(),
       });
+      if ('fitsAcross' in el.dataset) {
+        to = contentShift({
+          viewer: el.clientWidth,
+          paper: widest,
+          clips: found,
+          hold: FLOAT_HOLD,
+          reserve: withMargin ? MARGIN_GAP + MARGIN_WIDTH : 0,
+          edge: ACROSS_EDGE,
+        });
+      } else room = contentReach({ viewer: el.clientWidth, paper: widest, clips: found });
     }
+    const sameRoom = (state.room?.left ?? 0) === (room?.left ?? 0) && (state.room?.right ?? 0) === (room?.right ?? 0);
+    state.room = room;
     if (to === state.to && (state.frame != null || state.at === to)) {
+      if (!sameRoom && state.frame == null) {
+        putAcross(el, to);
+        el.dispatchEvent(new Event(PAGES_ZOOMED));
+      }
       return;
     }
     state.to = to;
@@ -4000,11 +4064,20 @@ export default function App() {
     if (zoomCommit.current == null) keepCarried();
   }, [scale]);
   const lockedAcross = acrossClips.some((clip) => !clip.floating);
+  const floatingAcross = acrossClips.some((clip) => clip.floating);
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !lockedAcross) return undefined;
+    if (!el || !acrossClips.length) return undefined;
     let frame = null;
+    let wasLeft = el.scrollLeft;
     const onScroll = () => {
+      // A paper wider than the viewer, scrolled across, takes its floating
+      // clips with it, in the same breath.
+      if (floatingAcross && el.scrollLeft !== wasLeft && !('fitsAcross' in el.dataset) && !el.classList.contains('zooming')) {
+        putFloating(el, seenAcross(el));
+      }
+      wasLeft = el.scrollLeft;
+      if (!lockedAcross) return;
       if (frame == null) frame = requestAnimationFrame(() => {
         frame = null;
         settleAcross(true);
@@ -4015,7 +4088,7 @@ export default function App() {
       el.removeEventListener('scroll', onScroll);
       if (frame != null) cancelAnimationFrame(frame);
     };
-  }, [lockedAcross, doc]);
+  }, [lockedAcross, floatingAcross, doc]);
   useEffect(() => () => {
     if (across.current.frame != null) cancelAnimationFrame(across.current.frame);
   }, []);
@@ -6036,6 +6109,9 @@ export default function App() {
               /></Suspense>}
             </React.Fragment>
           ))}
+          {/* The room a paper wider than the viewer is given across for the
+              clips past its edges (putAcross): no height, only width. */}
+          <div className="across-room" ref={acrossRoom} aria-hidden="true" />
           {withMargin && scale && (
             <DigMargin
               scrollerRef={scrollerRef} lines={marginLines} layoutKey={scale}

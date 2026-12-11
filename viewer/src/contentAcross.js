@@ -50,6 +50,22 @@ export function contentShift({ viewer, paper, clips, hold = 0, reserve = 0, edge
 }
 
 /**
+ * How far the clips reach past the paper's edges, left and right, in CSS
+ * pixels: the room a paper wider than the viewer is given either side to
+ * scroll to them. Measured as contentShift's are.
+ */
+export function contentReach({ viewer, paper, clips }) {
+  const paperLeft = (viewer - paper) / 2;
+  let left = 0;
+  let right = 0;
+  for (const clip of clips ?? []) {
+    left = Math.max(left, paperLeft - clip.left);
+    right = Math.max(right, clip.right - paperLeft - paper);
+  }
+  return { left: Math.ceil(left), right: Math.ceil(right) };
+}
+
+/**
  * The clips that count, measured as contentShift wants them.
  *   clips      the clips shown, each { page, frame, floating }
  *   viewerBox  the viewer's box in the window

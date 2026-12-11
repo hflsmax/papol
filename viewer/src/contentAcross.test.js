@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipsAcross, contentShift } from './contentAcross.js';
+import { clipsAcross, contentReach, contentShift } from './contentAcross.js';
 
 const viewer = 1400;
 const paper = 1000; // stands from 200 to 1200
@@ -81,4 +81,15 @@ test('a locked clip counts only while it is in sight and over the edge', () => {
     { left: 1100, right: 1400, floating: false },
     { left: 700, right: 1050, floating: true },
   ]);
+});
+
+test('the reach is how far the clips go past each edge of the paper', () => {
+  // A paper wider than the viewer: it stands from -200 to 1600.
+  const reach = contentReach({
+    viewer,
+    paper: 1800,
+    clips: [{ left: 1500, right: 1900, floating: true }, { left: -260, right: 100, floating: true }, { left: 300, right: 500, floating: true }],
+  });
+  assert.deepEqual(reach, { left: 60, right: 300 });
+  assert.deepEqual(contentReach({ viewer, paper: 1800, clips: [] }), { left: 0, right: 0 });
 });

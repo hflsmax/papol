@@ -37,6 +37,10 @@ const SHOTS = {
   'word-zoom-back': { x: -60, y: 290, zoom: [-25, 25] },
   // Set wholly off the paper, beside it, and the paper zoomed out.
   'off-zoom-out': { x: 640, y: 200, zoom: [30] },
+  // The same, the paper zoomed in until it is far wider than the viewer:
+  // scrolled to its right edge, and zoomed back out again.
+  'off-zoom-in-far': { x: 640, y: 200, zoom: [-80], scrollRight: true },
+  'off-zoom-far-back': { x: 640, y: 200, zoom: [-80, 80] },
   foot: { x: 0, y: 900 },
   'pinch-larger': { x: 0, y: 200, pinch: -60 },
   'pinch-smaller': { x: 0, y: 200, pinch: 40 },
@@ -106,6 +110,9 @@ try {
         await pause(20);
       }
       await pause(600);
+    }
+    if (by.scrollRight) {
+      await browser.evaluate(`const el = document.querySelector('.pages'); el.scrollLeft = el.scrollWidth; return ${settled};`);
     }
     if (by.zoom) {
       // What the paper prints under the clip's middle, to tell whether the
