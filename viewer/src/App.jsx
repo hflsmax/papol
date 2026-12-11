@@ -142,9 +142,10 @@ const LINK_LANDING = 0.3;
 const hasAnchor = (annotation) => annotation.anchor != null;
 
 // What a press may land on without putting down the thing picked out: its
-// bar, the dig card that bar opened, the margin line writing its dig, and
-// the question a removal asks.
-const KEEPS_PICKED = '.thing-bar, .talk-card, .dig-margin-line, .dig-margin-fold, .papol-confirm-overlay';
+// bar, the dig card that bar opened, the margin line writing its dig, the
+// question a removal asks, and the list a tag or a name is picked from
+// while a dig is written, which is drawn over the page and not in the card.
+const KEEPS_PICKED = '.thing-bar, .talk-card, .dig-margin-line, .dig-margin-fold, .papol-confirm-overlay, .mention-list';
 
 // Preserve each unchanged page's array as annotation state changes. PdfPage
 // uses shallow prop comparison, so rebuilding every bucket made a move on one
