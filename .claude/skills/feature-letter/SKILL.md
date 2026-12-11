@@ -104,7 +104,9 @@ count. Put it where the reader would act on it, such as "Open
 [Papol](https://papol.io) and…", or on its own line before the signature.
 
 The letter is `newsletters/YYYY-MM-DD-<topic>/letter.md` (the README has
-the layout), with the `# ` title as the email's subject. Its pictures
+the layout), with the `# ` title as the email's subject. Write each
+paragraph on one line, with no line breaks inside it: the owner reads it
+in the admin form, and the plain-text copy keeps every break. Its pictures
 live in the bucket, not the repository: publish each GIF with
 `scripts/feature-letter/publish.sh <file.gif>`, which puts it at
 `https://papol.io/letter-pictures/<sha256>.gif` (the admin-only prefix, apart
