@@ -105,6 +105,8 @@ export interface PendingEmail {
   kind: string;
   subject: string;
   body: string;
+  // The email as a mail app shows it, where it has a form of its own.
+  html?: string;
   // When it was held, or, of the Lounge's, when its news is counted from.
   since: string;
   // The run it waits for.
@@ -148,7 +150,7 @@ export async function pendingLoungeEmails(env: Env, after: string, from = new Da
     next,
     emails: mails.map(({ user, since, mail }) => ({
       id: `lounge:${user.uuid}`, to: user.email, name: user.display_name, kind: "lounge_activity",
-      subject: mail.subject, body: mail.body, since,
+      subject: mail.subject, body: mail.body, html: mail.html, since,
       state: user.often === "weekly" ? "weekly" as const : "daily" as const, at: nextRun(user.often === "weekly", from).toISOString(),
     })),
   };

@@ -164,10 +164,22 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const said = (line: Item["lines"][number]) => `${line.who} ${line.did}${line.words ? `: “${line.words}”` : ""}`;
   const heading = (item: Item) => `${item.kind ? `${item.kind}: ` : ""}${item.title}`;
   const more = (item: Item) => (item.more > 0 ? `and ${item.more} more` : "");
+  // A paper someone only added or rated is one sentence, "Ada added <title>.",
+  // the title its link: [who, verb] for such a thing, and null for any other.
+  const alone = (item: Item): [string, string] | null => {
+    const [line] = item.lines;
+    const verb = !item.kind && !item.about && item.lines.length === 1 && !item.more && /^(added|rated) it$/.exec(line.did)?.[1];
+    return verb ? [line.who, verb] : null;
+  };
+  const after = (line: Item["lines"][number]) => (line.words ? `: “${line.words}”` : ".");
 
   const body = [
     `Hi ${to.display_name},`, "", intro, "",
-    ...shown.flatMap((item) => [
+    ...shown.flatMap((item) => alone(item) ? [
+      // Plain text has no link to hang on the title: the address is under it.
+      `${alone(item)!.join(" ")} ${item.title}${after(item.lines[0])}`,
+      `  ${base}${item.path}`, "",
+    ] : [
       heading(item),
       ...(item.about ? [`  ${item.about}`] : []),
       ...item.lines.map((line) => `  ${said(line)}`),
@@ -186,13 +198,15 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>`
     + `<body style="${STYLE.body}"><div style="${STYLE.sheet}">`
     + p(`Hi ${escape(to.display_name)},`) + p(escape(intro))
-    + shown.map((item) => p(
+    + shown.map((item) => alone(item) ? p(
+      `${escape(alone(item)!.join(" "))} ${link(`${base}${item.path}`, item.title)}`
+      + (item.lines[0].words ? `: <span style="${quiet}">“${linked(escape(item.lines[0].words), site)}”</span>` : ".")) : p(
       `${item.kind ? `<span style="${quiet}">${item.kind}:</span> ` : ""}<strong>${link(`${base}${item.path}`, item.title)}</strong>`
       + (item.about ? `<br><span style="${quiet}">${linked(escape(item.about), site)}</span>` : "")
       + item.lines.map((line) => `<br>${escape(`${line.who} ${line.did}`)}${line.words ? `: <span style="${quiet}">“${linked(escape(line.words), site)}”</span>` : ""}`).join("")
       + (more(item) ? `<br><span style="${quiet}">${more(item)}</span>` : ""))).join("")
     + (rest ? p(escape(rest)) : "")
-    + p(`${link(`${base}/lounge`, "Catch up in the Lounge")}.`)
+    + p(`Catch up in the ${link(`${base}/lounge`, "Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
     + p(`${escape(change)} ${link(`${base}/profile`, "profile")}.`, small)

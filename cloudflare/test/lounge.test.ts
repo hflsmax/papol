@@ -84,8 +84,13 @@ describe("the email of the Lounge", () => {
     ].join("\n"));
     expect(hers.text).not.toContain("Ada replied");
     expect(hers.text).not.toContain("started it");
-    // The paper, under its title, by its short name.
-    expect(hers.text).toContain(`Attention at depth\n  Grace <b>Hopper</b> added it: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    // The paper, in one sentence, with its short name under it.
+    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    expect(hers.text).not.toContain("added it");
+    // In the HTML the title is the link, and so are "Lounge" and "profile".
+    expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/paper/${"d".repeat(32)}"`);
+    expect(hers.html).toMatch(/Catch up in the <a href="https:\/\/papol\.io\/lounge"[^>]*>Lounge<\/a>\./);
+    expect(hers.html).toMatch(/in your <a href="https:\/\/papol\.io\/profile"[^>]*>profile<\/a>\./);
     expect(hers.text).toContain("Catch up in the Lounge: https://papol.io/lounge");
     expect(hers.text).not.toContain("You get this email");
     expect(hers.text).toContain("\nChange your email preference in your profile: https://papol.io/profile");

@@ -221,7 +221,24 @@ const statusSummary = (emails) => {
   return Object.entries(counts).map(([status, n]) => `${n} ${status}`).join(', ');
 };
 
-// What one send said: its text, or its HTML shown as the recipient saw it.
+// An email as a mail app shows it, links and all, and its plain text
+// where it has no HTML. The HTML is shut in a frame that runs nothing; a
+// link in it opens in a tab of its own, the frame being no place to go.
+function EmailShown({ text, html, title }) {
+  if (html) {
+    return (
+      <iframe
+        className="sent-email-html"
+        title={title}
+        sandbox="allow-popups allow-popups-to-escape-sandbox"
+        srcDoc={`<base target="_blank">${html}`}
+      />
+    );
+  }
+  return <p className="feedback-content sent-email-text">{text}</p>;
+}
+
+// What one send said: its HTML shown as the recipient saw it, or its text.
 function SentEmailBody({ id }) {
   const [body, setBody] = useState(null);
   const [error, setError] = useState(null);
@@ -232,10 +249,7 @@ function SentEmailBody({ id }) {
 
   if (error) return <div className="error" role="alert">{error}</div>;
   if (!body) return <Working label="Loading the email…" />;
-  if (body.text) return <p className="feedback-content sent-email-text">{body.text}</p>;
-  if (body.html) {
-    return <iframe className="sent-email-html" title="The email as sent" sandbox="" srcDoc={body.html} />;
-  }
+  if (body.html || body.text) return <EmailShown text={body.text} html={body.html} title="The email as sent" />;
   return <p className="no-papers">Resend kept no body for this email.</p>;
 }
 
@@ -327,7 +341,7 @@ function PendingEmails({ pending, lounge, error, onRefresh }) {
                   </div>
                   {expanded && (
                     <div className="sent-email-detail">
-                      <p className="feedback-content sent-email-text">{email.body}</p>
+                      <EmailShown text={email.body} html={email.html} title="The email as it will be sent" />
                     </div>
                   )}
                 </li>
