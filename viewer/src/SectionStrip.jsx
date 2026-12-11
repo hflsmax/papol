@@ -155,7 +155,7 @@ export default function SectionStrip({
         ))}
       </div>
       {/* While the paper is read for its headings, references and links,
-          a line under the strip fills as it is (see Navigator). */}
+          the row fills in grey as it is (see Navigator). */}
       {reading != null && (
         <span
           className="strip-reading"

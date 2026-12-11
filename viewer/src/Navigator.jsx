@@ -617,10 +617,10 @@ export default function Navigator({
           onKeyDown={(event) => walk(event, trackRef)}
         >
           {/* While the paper is read for its headings, references and links,
-              one line along the strip's foot fills as the pages are read:
-              the same line whether the sections are already on the strip
-              (a paper with an outline) or still to be found. Until they
-              are, the empty strip says what the line is for. */}
+              the strip fills in grey as the pages are read: the same fill
+              whether the sections are already on the strip (a paper with
+              an outline) or still to be found. Until they are, the empty
+              strip says what the fill is for. */}
           {reading != null && (
             <span
               className="navigator-loading"
