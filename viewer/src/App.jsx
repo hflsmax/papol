@@ -4236,9 +4236,15 @@ export default function App() {
     const next = from == null ? null : clampScale(from * combinedFactor);
     if (next == null || next === from) return;
     const held = gestureFocus.current;
-    const captured = held && latestAt && Math.abs(held.cx - latestAt.x) < 2 && Math.abs(held.cy - latestAt.y) < 2
-      ? held
-      : captureFocus(latestAt);
+    // The spot is held while the pointer stays put and the pages are where
+    // the last frame left them. Scrolled since (two fingers pinching also
+    // move, and the wheel steps of that come between the zoom's), the spot
+    // under the pointer is another one: held on to, every zoom frame took
+    // the pages back to the old spot and undid the scroll, a few pixels
+    // down and back each frame.
+    const stayed = held && latestAt && Math.abs(held.cx - latestAt.x) < 2 && Math.abs(held.cy - latestAt.y) < 2
+      && Math.abs(el.scrollTop - held.top) < 1 && Math.abs(el.scrollLeft - held.left) < 1;
+    const captured = stayed ? held : captureFocus(latestAt);
     if (!captured) return;
     if (captured !== held) {
       // How far beyond the eased room the pages stand as the gesture takes
@@ -4277,6 +4283,8 @@ export default function App() {
       keepFocus(captured, true);
       putAcross(el, across.current.at);
     }
+    captured.top = el.scrollTop;
+    captured.left = el.scrollLeft;
     performance.measure('papol-viewer:pinch-frame-work', {
       start: frameStarted,
       end: performance.now(),

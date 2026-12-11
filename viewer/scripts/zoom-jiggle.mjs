@@ -37,6 +37,13 @@ const CASES = {
   'strokes': { zoom: -30, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 300 },
   'strokes-quick': { zoom: -30, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 250 },
   'strokes-through-fit': { zoom: -6, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 300 },
+  // The fingers also moving up and down as they pinch: plain wheel steps
+  // (a scroll) between the zoom's. The pages go where both take them.
+  'pan': { zoom: -30, pointer: { x: 500, y: 600 }, period: 260, swing: 9, turns: 8, pan: { period: 700, swing: 7 } },
+  'pan-through-fit': { zoom: -6, pointer: { x: 500, y: 600 }, period: 260, swing: 9, turns: 8, pan: { period: 700, swing: 7 } },
+  // The same on a paper only just opened, its pages still being drawn.
+  'fresh': { fresh: true, zoom: 0, pointer: { x: 500, y: 500 }, period: 260, swing: 9, turns: 12 },
+  'fresh-pan': { fresh: true, zoom: 0, pointer: { x: 500, y: 500 }, period: 260, swing: 9, turns: 12, pan: { period: 700, swing: 7 } },
   'bursts': { zoom: -30, pointer: { x: 500, y: 600 }, period: 120, swing: 22, turns: 10, rest: 90 },
 };
 
@@ -60,11 +67,11 @@ try {
       await browser.waitFor(`document.querySelector('.pdf-page[data-page="1"] canvas')`, { timeout: 60_000, what: 'the viewer' });
       const wheel = (deltaY) => browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...spec.pointer, pointerType: 'mouse', deltaX: 0, deltaY, modifiers: 2 });
       await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...spec.pointer, pointerType: 'mouse' });
-      await browser.evaluate(`document.querySelector('.pages').scrollTop = 900; return true;`);
+      if (!spec.fresh) await browser.evaluate(`document.querySelector('.pages').scrollTop = 900; return true;`);
       if (process.env.PAPOL_JIGGLE_CSS) await browser.evaluate(`const st = document.createElement('style'); st.textContent = ${JSON.stringify(process.env.PAPOL_JIGGLE_CSS)}; document.head.append(st); return true;`);
-      await pause(300);
+      if (!spec.fresh) await pause(300);
       for (let step = 0; step < Math.abs(spec.zoom); step += 1) { await wheel(Math.sign(spec.zoom) * 2); await pause(12); }
-      await pause(1500);
+      if (!spec.fresh) await pause(1500);
       // The sheet under the pointer, and the spot of it there.
       await browser.evaluate(`const at = ${JSON.stringify(spec.pointer)};
         const viewer = document.querySelector('.pages');
@@ -80,7 +87,11 @@ try {
         window.__work = [];
         new PerformanceObserver((list) => { for (const e of list.getEntries()) if (e.name === 'papol-viewer:pinch-frame-work') window.__work.push(e.duration); }).observe({ entryTypes: ['measure'] });
         const spot = { fx: (at.x - r0.left) / r0.width, fy: (at.y - r0.top) / r0.height };
-        window.__rec = []; window.__recOn = true; window.__draws = 0;
+        window.__rec = []; window.__recOn = true; window.__draws = 0; window.__pan = 0;
+        // What the plain wheel steps have asked the pages to scroll by, as
+        // a share of the sheet's height then: a zoom after it stretches the
+        // distance with the sheet.
+        viewer.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) window.__pan += e.deltaY / sheet.getBoundingClientRect().height; }, { capture: true, passive: true });
         new MutationObserver((list) => { window.__draws += list.length; }).observe(viewer, { subtree: true, attributes: true, attributeFilter: ['data-painted', 'data-detail'] });
         const tick = (now) => { if (!window.__recOn) return;
           const r = sheet.getBoundingClientRect();
@@ -88,6 +99,7 @@ try {
           open = { at: performance.now() }; channel.port2.postMessage(0);
           window.__rec.push(open); Object.assign(open, { t: now, pl: r.left, pt: r.top, pw: r.width, ph: r.height,
             ex: r.left + spot.fx * r.width - at.x, ey: r.top + spot.fy * r.height - at.y,
+            pan: window.__pan * r.height, ph: r.height,
             cl: c ? c.left - r.left : null, ct: c ? c.top - r.top : null, cw: c ? c.width - r.width : null, drawn: canvas?.width,
             sl: viewer.scrollLeft, st: viewer.scrollTop, fits: 'fitsAcross' in viewer.dataset, zooming: viewer.classList.contains('zooming') });
           requestAnimationFrame(tick); };
@@ -114,6 +126,9 @@ try {
           // Not waited for: the wire answers a wheel once it is handled, a
           // frame or more later, and a trackpad does not wait.
           wheel(way * spec.swing * Math.sin((Math.PI * (into + 4)) / half)).catch(() => {});
+          if (spec.pan) {
+            browser.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...spec.pointer, pointerType: 'mouse', deltaX: 0, deltaY: spec.pan.swing * Math.sin((2 * Math.PI * (Date.now() - start)) / spec.pan.period) }).catch(() => {});
+          }
           sent += 1;
           await pause(8);
         }
@@ -132,12 +147,21 @@ try {
       const rec = await browser.evaluate('window.__recOn = false; return window.__rec;');
       const work = await browser.evaluate('return window.__work;');
       kept = { name, began, ended, rec };
+      // How far the spot is from where the pointer and the scroll asked for
+      // put it. A wheel step is heard a frame before the browser scrolls
+      // by it, so each frame is held against what had been asked a frame
+      // ago as well, and the nearer counts.
+      rec.forEach((f, i) => {
+        const now = f.ey + f.pan;
+        const before = f.ey + (rec[i - 1]?.pan ?? 0) * (f.ph / (rec[i - 1]?.ph || f.ph));
+        f.off = Math.abs(before) < Math.abs(now) ? before : now;
+      });
       const moving = rec.filter((f) => f.t >= began - 20 && f.t <= ended + 60);
       const all = rec.filter((f) => f.t >= began - 20);
       const problems = [];
       // A leap: one frame takes the spot one way and the next takes it
       // back, by more than a pixel or two of rounding.
-      const leaps = (frames, of) => {
+      const leaps = (frames, of, least = 2.5) => {
         const found = [];
         for (let i = 1; i < frames.length - 1; i += 1) {
           const a = of(frames[i]) - of(frames[i - 1]);
@@ -145,23 +169,29 @@ try {
           // The hand turning round takes the spot back the way it came:
           // that is the pinch, not a leap.
           const turned = (frames[i].pw - frames[i - 1].pw) * (frames[i + 1].pw - frames[i].pw) < 0;
-          if (!turned && a * b < 0 && Math.min(Math.abs(a), Math.abs(b)) > 2.5) found.push({ at: Math.round(frames[i].t - began), by: round(Math.min(Math.abs(a), Math.abs(b))) });
+          if (!turned && a * b < 0 && Math.min(Math.abs(a), Math.abs(b)) > least) found.push({ at: Math.round(frames[i].t - began), by: round(Math.min(Math.abs(a), Math.abs(b))) });
         }
         return found;
       };
       const free = moving.filter((f) => !f.fits);
       const range = (frames, of) => (frames.length ? round(Math.max(...frames.map(of)) - Math.min(...frames.map(of))) : 0);
       const lx = leaps(all, (f) => f.ex);
-      const ly = leaps(all, (f) => f.ey);
+      // At the top of the paper there is nothing further to scroll to, so
+      // the spot cannot be kept there. With a scroll between the zoom's
+      // steps, frames of one and of the other alternate and the scroll's
+      // one-frame lag is not always one: more is let by.
+      const clear = all.filter((f) => f.st > 1);
+      const ly = leaps(clear, (f) => f.off, spec.pan ? 9 : 2.5);
       if (lx.length) problems.push(`the spot leaps across and back ${lx.length} time(s), e.g. ${lx[0].by}px ${lx[0].at}ms in`);
       if (ly.length) problems.push(`the spot leaps down and back ${ly.length} time(s), e.g. ${ly[0].by}px ${ly[0].at}ms in`);
-      const strayY = range(all, (f) => f.ey);
+      const strayY = range(clear, (f) => f.off);
       // Each stroke after a rest takes its spot again, to the nearest pixel
       // the pages can scroll to: a series may add those up.
-      if (strayY > 3 + (spec.rest ? spec.turns * 0.25 : 0)) problems.push(`the spot strays ${strayY}px down from the pointer`);
+      if (strayY > 3 + (spec.rest ? spec.turns * 0.25 : 0) + (spec.pan ? 9 + 0.1 * Math.max(0, ...all.map((f) => Math.abs(f.pan))) : 0)) problems.push(`the spot strays ${strayY}px down from the pointer`);
       const strayX = range(free, (f) => f.ex);
       const everFits = moving.some((f) => f.fits);
-      if (!everFits && strayX > 3) problems.push(`the spot strays ${strayX}px across from the pointer`);
+      // (A scroll between the zoom's steps takes another spot: not then.)
+      if (!everFits && !spec.pan && strayX > 3) problems.push(`the spot strays ${strayX}px across from the pointer`);
       // The same width, the same place: going in and coming back out pass
       // through the same positions. Frames nearly as wide as each other
       // (4px) are compared for where the sheet's left edge is.
