@@ -616,26 +616,12 @@ export default function Navigator({
           aria-label="Sections"
           onKeyDown={(event) => walk(event, trackRef)}
         >
-          {/* While a paper with no outline is read for its headings, the
-              empty strip fills as the pages are read, and says so. */}
-          {!segments.length && reading != null && (
-            <div
-              className="navigator-reading"
-              role="progressbar"
-              aria-label="Initializing"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(reading * 100)}
-              data-nav-tip="Reading this paper for its sections, references and links"
-            >
-              <span className="navigator-reading-fill" style={{ width: `${reading * 100}%` }} />
-              <span className="navigator-reading-name">Initializing…</span>
-            </div>
-          )}
-          {/* A paper with an outline has its sections at once; the rest of
-              it, its references and links, is still being read, and a line
-              along the strip's foot fills as it is. */}
-          {segments.length > 0 && reading != null && (
+          {/* While the paper is read for its headings, references and links,
+              one line along the strip's foot fills as the pages are read:
+              the same line whether the sections are already on the strip
+              (a paper with an outline) or still to be found. Until they
+              are, the empty strip says what the line is for. */}
+          {reading != null && (
             <span
               className="navigator-loading"
               role="progressbar"
@@ -645,6 +631,15 @@ export default function Navigator({
               aria-valuenow={Math.round(reading * 100)}
               style={{ width: `${reading * 100}%` }}
             />
+          )}
+          {!segments.length && reading != null && (
+            <span
+              className="navigator-reading"
+              aria-hidden="true"
+              data-nav-tip="Reading this paper for its sections, references and links"
+            >
+              Initializing…
+            </span>
           )}
           {segments.map((segment, index) => {
             const name = [segment.number, segment.title].filter(Boolean).join(' ');

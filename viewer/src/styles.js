@@ -426,9 +426,11 @@ ${fileDropStyles}
 
 .navigator-seg:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* A paper with no outline, while its printed headings are read: the empty
-   strip fills from the left as the pages are, and names what it is doing.
-   It gives way to the sections the moment they are found. */
+/* While the paper is read (see Navigator): one line along the strip's
+   foot, filling from the left as the pages are read, with or without
+   sections on the strip. A paper with no outline has none yet, and the
+   empty strip names what the line is doing; the name gives way to the
+   sections the moment they are found. */
 .navigator-reading {
   position: absolute;
   inset: 0;
@@ -439,13 +441,6 @@ ${fileDropStyles}
   font-size: var(--fs-xs);
   line-height: 1;
 }
-.navigator-reading-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--line);
-  transition: width var(--motion-fast) var(--ease-out);
-}
-.navigator-reading-name { position: relative; }
 .navigator-loading {
   position: absolute;
   left: 0;
