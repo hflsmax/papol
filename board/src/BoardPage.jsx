@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Progress, Working } from '../../shared/ui/Waiting.js';
 import { uploadProgressView } from '../../shared/api/files.js';
 import { addBoardComment, addBoardFile, addBoardWebpage, addBoardVideo, cardAwaitingPicture, fillCardPicture, boardFileBlob, createBoardGroup, downloadBoardFile, deleteBoard, deleteBoardItem, getBoard, layoutBoardGroup, moveBoardGroup, moveBoardItem, placeStagedBoardItem, restoreBoardItem, ungroupBoardGroup, updateBoard, updateBoardGroup, updateBoardItem } from '../../shared/api/boards.js';
+import { wheelZoom } from '../../shared/wheelZoom.js';
 import { useDismiss } from '../../shared/useDismiss.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
 import BackLink from '../../shared/ui/BackLink.jsx';
@@ -569,6 +570,7 @@ export default function BoardPage({ boardUuid, onHome, homeHref }) {
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return undefined;
+    wheelZoom();
     const handleWheel = (event) => {
       // Let editable controls retain their native wheel behavior. In
       // particular, a textarea needs the event to scroll overflowing text.
@@ -577,7 +579,9 @@ export default function BoardPage({ boardUuid, onHome, homeHref }) {
       // Trackpads report two-finger movement as an ordinary wheel and a
       // pinch as a ctrl-modified wheel. Keep those two gestures distinct:
       // movement travels over the board; pinching changes its scale.
-      if (!event.ctrlKey) {
+      // A scroll still gliding when Ctrl comes down, as for Ctrl+Tab, goes on
+      // travelling (shared/wheelZoom.js).
+      if (!event.ctrlKey || !wheelZoom().zooms(event)) {
         const old = viewRef.current;
         queueView({
           ...old,

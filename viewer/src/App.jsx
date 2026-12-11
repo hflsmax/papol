@@ -113,6 +113,7 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
+import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
@@ -3922,12 +3923,20 @@ export default function App() {
     // Lazy shells are replaced in place as pages approach the viewport.
     // Invalidate once for that structural change; canvas/text mutations are
     // descendants and deliberately do not disturb the geometry cache.
+    wheelZoom();
     const pageObserver = new MutationObserver(() => zoomPages.current.invalidate());
     pageObserver.observe(el, { childList: true });
 
     const onWheel = (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
+      // A key pressed while the paper still glides from a flick, as Cmd+Tab
+      // or Ctrl+Tab is, leaves it gliding: only a run of the wheel that
+      // began as a zoom is one (shared/wheelZoom.js).
+      if (!wheelZoom().zooms(e)) {
+        el.scrollBy({ ...wheelScroll(e, el), behavior: 'instant' });
+        return;
+      }
       scheduler.update(Math.exp(-e.deltaY / 100), { x: e.clientX, y: e.clientY });
     };
 

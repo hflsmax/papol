@@ -6,6 +6,7 @@ import { animalFor } from './animals';
 import { stepCow as stepAnimal, poseCow as poseAnimal } from './cow';
 import { citationHolds, pageOverlays } from './references';
 import { STRIP_RATIO } from './ink';
+import { wheelZoom } from '../../shared/wheelZoom.js';
 import { floatClipFrame, pinchClipFrame, resizeClipFrame } from './clipResize';
 import { anchorSpotAtPage } from './anchorDrag';
 import { pageRenderQueue, SCROLL_QUIET_MS } from './pageRenderQueue';
@@ -255,7 +256,7 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
     // clip has come under the pointer.
     const papersPinch = () => !pinchRef.current && root.closest('.pages')?.classList.contains('zooming');
     const onWheel = (event) => {
-      if ((!event.ctrlKey && !event.metaKey) || papersPinch()) return;
+      if ((!event.ctrlKey && !event.metaKey) || papersPinch() || !wheelZoom().zooms(event)) return;
       event.preventDefault();
       event.stopPropagation();
       resize(Math.exp(-event.deltaY / 100), { x: event.clientX, y: event.clientY });
