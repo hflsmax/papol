@@ -1,4 +1,11 @@
 export const PINCH_SETTLE_MS = 220;
+// Pinch after pinch, each begun soon after the last was kept, is one hand
+// still at work: keeping a zoom rebuilds the viewer at its scale and starts
+// the pages drawing, and the next pinch's first frames waited on that. A
+// pinch begun within PINCH_RESUME_MS of a zoom being kept waits this much
+// longer before it is kept itself.
+export const PINCH_PATIENT_SETTLE_MS = 450;
+export const PINCH_RESUME_MS = 600;
 
 // Sent on the pages' scroller each time a zoom has resized its pages, a
 // gesture's every frame included. A gesture keeps its zoom from React
@@ -17,6 +24,9 @@ export function createPinchScheduler({
   onCommit,
   onActivity = () => {},
   settleMs = PINCH_SETTLE_MS,
+  patientSettleMs = Math.max(settleMs, PINCH_PATIENT_SETTLE_MS),
+  resumeMs = PINCH_RESUME_MS,
+  now = () => performance.now(),
   requestFrame = requestAnimationFrame,
   cancelFrame = cancelAnimationFrame,
   setTimer = setTimeout,
@@ -27,6 +37,8 @@ export function createPinchScheduler({
   let frame = null;
   let timer = null;
   let nativeGesture = false;
+  let keptAt = -Infinity;
+  let patient = false;
 
   const clearCommit = () => {
     if (timer != null) clearTimer(timer);
@@ -40,16 +52,20 @@ export function createPinchScheduler({
       timer = setTimer(commit, 0);
       return;
     }
+    keptAt = now();
+    patient = false;
     onCommit();
   };
 
-  const armCommit = (delay = settleMs) => {
+  const armCommit = (delay = patient ? patientSettleMs : settleMs) => {
     clearCommit();
     if (!nativeGesture) timer = setTimer(commit, delay);
   };
 
   const update = (nextFactor, nextAt) => {
     if (!Number.isFinite(nextFactor) || nextFactor <= 0) return;
+    // The first movement since a zoom was kept, and soon after it.
+    if (timer == null && frame == null && now() - keptAt < resumeMs) patient = true;
     factor *= nextFactor;
     at = nextAt;
     onActivity();
@@ -68,6 +84,7 @@ export function createPinchScheduler({
   return {
     update,
     startNative() {
+      if (timer == null && frame == null && now() - keptAt < resumeMs) patient = true;
       nativeGesture = true;
       clearCommit();
       onActivity();
@@ -75,7 +92,8 @@ export function createPinchScheduler({
     endNative() {
       if (!nativeGesture) return;
       nativeGesture = false;
-      armCommit(0);
+      // At once, unless this is one of a quick series (PINCH_RESUME_MS).
+      armCommit(patient ? patientSettleMs : 0);
     },
     cancel() {
       clearCommit();

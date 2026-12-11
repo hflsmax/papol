@@ -32,6 +32,11 @@ const CASES = {
   'wide-rests': { zoom: -40, pointer: { x: 500, y: 600 }, period: 260, swing: 9, turns: 6, rest: 240 },
   'through-fit-rests': { zoom: -6, pointer: { x: 500, y: 600 }, period: 260, swing: 9, turns: 6, rest: 240 },
   // A flick: a few big steps and a stop.
+  // Stroke after stroke, the fingers lifted between: each rest long enough
+  // for the zoom to be kept, the next stroke begun straight after.
+  'strokes': { zoom: -30, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 300 },
+  'strokes-quick': { zoom: -30, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 250 },
+  'strokes-through-fit': { zoom: -6, pointer: { x: 500, y: 600 }, period: 300, swing: 9, turns: 8, rest: 300 },
   'bursts': { zoom: -30, pointer: { x: 500, y: 600 }, period: 120, swing: 22, turns: 10, rest: 90 },
 };
 
@@ -75,7 +80,8 @@ try {
         window.__work = [];
         new PerformanceObserver((list) => { for (const e of list.getEntries()) if (e.name === 'papol-viewer:pinch-frame-work') window.__work.push(e.duration); }).observe({ entryTypes: ['measure'] });
         const spot = { fx: (at.x - r0.left) / r0.width, fy: (at.y - r0.top) / r0.height };
-        window.__rec = []; window.__recOn = true;
+        window.__rec = []; window.__recOn = true; window.__draws = 0;
+        new MutationObserver((list) => { window.__draws += list.length; }).observe(viewer, { subtree: true, attributes: true, attributeFilter: ['data-painted', 'data-detail'] });
         const tick = (now) => { if (!window.__recOn) return;
           const r = sheet.getBoundingClientRect();
           const canvas = sheet.querySelector('canvas'); const c = canvas?.getBoundingClientRect();
@@ -90,13 +96,16 @@ try {
       await browser.send('Performance.enable');
       const metrics = async () => Object.fromEntries((await browser.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
       const before = await metrics();
+      if (process.env.PAPOL_JIGGLE_PROFILE) { await browser.send('Profiler.enable'); await browser.send('Profiler.setSamplingInterval', { interval: 200 }); await browser.send('Profiler.start'); }
       const began = await browser.evaluate('return performance.now();');
       // Steps as near 8ms apart as the wire allows, their size a sine: in,
       // out, in, each turn a half period.
       const start = Date.now();
       const half = spec.period / 2;
       let sent = 0;
+      const strokes = [];
       for (let turn = 0; turn < spec.turns; turn += 1) {
+        if (spec.rest) strokes.push({ from: await browser.evaluate('return performance.now();') });
         const turnStart = Date.now();
         for (;;) {
           const into = Date.now() - turnStart;
@@ -108,13 +117,18 @@ try {
           sent += 1;
           await pause(8);
         }
-        if (spec.rest) await pause(spec.rest);
+        if (spec.rest) {
+          strokes.at(-1).to = await browser.evaluate('return performance.now();');
+          await pause(spec.rest);
+        }
       }
       const ended = await browser.evaluate('return performance.now();');
       const after = await metrics();
+      const draws = await browser.evaluate('return window.__draws;');
       const spent = (key) => Math.round((after[key] - before[key]) * 1000);
       const took = Date.now() - start;
       await pause(1500);
+      if (process.env.PAPOL_JIGGLE_PROFILE) (await import('node:fs')).writeFileSync(process.env.PAPOL_JIGGLE_PROFILE, JSON.stringify((await browser.send('Profiler.stop')).profile));
       const rec = await browser.evaluate('window.__recOn = false; return window.__rec;');
       const work = await browser.evaluate('return window.__work;');
       kept = { name, began, ended, rec };
@@ -164,8 +178,15 @@ try {
       const sorted = (list) => [...list].sort((x, y) => x - y);
       const at = (list, q) => round(sorted(list)[Math.min(list.length - 1, Math.floor(q * list.length))] ?? 0);
       const busy = moving.map((f) => f.busy ?? 0);
-      const pace = `a frame every ${at(gaps, 0.5)}ms, ${gaps.filter((g) => g > 25).length} of ${gaps.length} late; zoom work ${at(work, 0.5)} / ${at(work, 0.95)}ms, the frame's ${at(busy, 0.5)} / ${at(busy, 0.95)}ms; in all script ${spent('ScriptDuration')}ms, style ${spent('RecalcStyleDuration')}ms, layout ${spent('LayoutDuration')}ms, of ${spent('TaskDuration')}ms busy (${Math.round(after.RecalcStyleCount - before.RecalcStyleCount)} recalcs, ${Math.round(after.LayoutCount - before.LayoutCount)} layouts)`;
-      console.log(`${name.padEnd(20)} ${problems.length ? 'FAIL' : 'ok  '}  ${sent} steps in ${took}ms, ${moving.length} frames (${slow} over 40ms); spot across ${range(free, (f) => f.ex)}px${everFits ? ' (held in the middle at times)' : ''}, down ${strayY}px; one width, places ${round(apart)}px apart; canvas off ${round(off)}px\n    ${pace}`);
+      // While the hand moves: with rests between strokes, only the strokes
+      // count, where a frame held is a zoom that sticks.
+      const inStroke = strokes.length
+        ? moving.slice(1).map((f, i) => ({ gap: f.t - moving[i].t, t: f.t })).filter((g) => strokes.some((k) => g.t > k.from && g.t <= k.to + 50)).map((g) => g.gap)
+        : gaps;
+      const stuck = inStroke.filter((g) => g > 50);
+      const held = `while the hand moves: ${inStroke.filter((g) => g > 25).length} of ${inStroke.length} frames late, ${stuck.length} stuck over 50ms (the longest ${Math.round(Math.max(0, ...inStroke))}ms); pages drawn meanwhile ${draws}`;
+      const pace = `a frame every ${at(gaps, 0.5)}ms, ${gaps.filter((g) => g > 25).length} of ${gaps.length} late, the longest ${Math.round(Math.max(0, ...gaps))}ms; zoom work ${at(work, 0.5)} / ${at(work, 0.95)}ms, the frame's ${at(busy, 0.5)} / ${at(busy, 0.95)}ms; in all script ${spent('ScriptDuration')}ms, style ${spent('RecalcStyleDuration')}ms, layout ${spent('LayoutDuration')}ms, of ${spent('TaskDuration')}ms busy (${Math.round(after.RecalcStyleCount - before.RecalcStyleCount)} recalcs, ${Math.round(after.LayoutCount - before.LayoutCount)} layouts)`;
+      console.log(`${name.padEnd(20)} ${problems.length ? 'FAIL' : 'ok  '}  ${sent} steps in ${took}ms, ${moving.length} frames (${slow} over 40ms); spot across ${range(free, (f) => f.ex)}px${everFits ? ' (held in the middle at times)' : ''}, down ${strayY}px; one width, places ${round(apart)}px apart; canvas off ${round(off)}px\n    ${held}\n    ${pace}`);
       for (const problem of problems) console.log(`    ${problem}`);
       if (problems.length) failed.push(name);
     } finally {

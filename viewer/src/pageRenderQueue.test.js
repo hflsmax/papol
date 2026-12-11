@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createRenderQueue, DRAW_SCROLL_QUIET_MS, SCROLL_QUIET_MS,
+  createRenderQueue, DRAW_SCROLL_QUIET_MS, SCROLL_QUIET_MS, ZOOM_HOLD_MS,
 } from './pageRenderQueue.js';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -186,4 +186,51 @@ test('a failing drawing is reported and does not stall the pages behind it', asy
   await flush();
   assert.equal(errors.length, 1);
   assert.deepEqual(ran, ['next']);
+});
+
+test('a zoom stops a page being drawn and starts nothing until it is settled', async () => {
+  const { queue, advance } = queueWithClock();
+  const attempts = [];
+  let current = gate();
+  queue.request({
+    priority: () => 0,
+    run: () => {
+      attempts.push('draw');
+      return current.promise;
+    },
+    interrupt: () => {
+      attempts.push('interrupt');
+      current.open();
+      current = gate();
+      return true;
+    },
+  });
+  await flush();
+  assert.deepEqual(attempts, ['draw']);
+
+  queue.zooming();
+  await flush();
+  assert.deepEqual(attempts, ['draw', 'interrupt']);
+  // Still zooming: asked for meanwhile, a job waits too.
+  queue.request({ priority: () => 1, run: () => { attempts.push('other'); } });
+  await advance(ZOOM_HOLD_MS - 20);
+  assert.deepEqual(attempts, ['draw', 'interrupt']);
+  queue.zoomSettled();
+  await flush();
+  assert.deepEqual(attempts, ['draw', 'interrupt', 'draw']);
+  current.open();
+  await flush();
+  assert.deepEqual(attempts, ['draw', 'interrupt', 'draw', 'other']);
+});
+
+test('a zoom never settled does not hold the queue for good', async () => {
+  const { queue, advance } = queueWithClock();
+  const ran = [];
+  queue.zooming();
+  queue.request({ priority: () => 0, run: () => { ran.push('draw'); } });
+  await advance(ZOOM_HOLD_MS - 10);
+  assert.deepEqual(ran, []);
+  await advance(10);
+  await flush();
+  assert.deepEqual(ran, ['draw']);
 });

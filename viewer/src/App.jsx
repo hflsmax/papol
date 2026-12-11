@@ -4217,6 +4217,8 @@ export default function App() {
   const finishZoom = () => {
     zoomCommit.current = null;
     gestureFocus.current = null;
+    // The pages may be drawn again, at the scale now kept.
+    pageRenderQueue().zoomSettled();
     pageRenderQueue().quiet().then(() => {
       if (zoomCommit.current == null) scrollerRef.current?.classList.remove('zooming');
     });
@@ -4337,7 +4339,7 @@ export default function App() {
         // a scroll can otherwise schedule an expensive text repaint in the
         // narrow interval between the pinch event and requestAnimationFrame.
         scrollerRef.current?.classList.add('zooming');
-        pageRenderQueue().scrolled();
+        pageRenderQueue().zooming();
       },
       onFrame: applyZoomFrame,
       onCommit: finishZoom,
