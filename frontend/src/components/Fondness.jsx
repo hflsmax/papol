@@ -50,8 +50,7 @@ export function LockGlyph({ size = 12 }) {
 
 // How fond the member is of a paper they keep: one glyph, the one that
 // stands for the step they said. The pointer on it opens the five to
-// choose from, each with its word, over a line that says nobody else sees
-// it, and they close again as the pointer leaves; it has no hint of its
+// choose from, each with its word, and they close again as the pointer leaves; it has no hint of its
 // own, the five being what it would say. Pressed, it opens them to stay
 // until one is chosen or something else is pressed, which is how a finger
 // and the keyboard reach them. The one already said, pressed again, takes
@@ -135,7 +134,6 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
               </button>
             ))}
           </span>
-          <span className="fondness-own"><LockGlyph size={10} />Only you see this</span>
         </span>
       )}
     </span>
