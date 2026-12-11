@@ -155,6 +155,8 @@ function answer(method, path, search) {
   // PAPOL_FIXTURE_ADMIN=1: the reader is an admin, whom the gear offers
   // debug mode (debug-shots.mjs).
   if (path === '/auth/me') return { ...me, is_admin: process.env.PAPOL_FIXTURE_ADMIN === '1', email: 'dana@example.org' };
+  // The reader's nook, for the papers an "@" offers where words are written.
+  if (path === `/users/${ME}/nook` && method === 'GET') return { user: me, papers: [paper], project_papers: [], boards: [] };
   if (NOT_KEPT && path === `/viewer/${PAPER}`) return REFUSED;
   if (BARE && path === `/viewer/${PAPER}`) return { ...paper, anchors: [] };
   if (BARE && path === `/papers/${PAPER.slice(0, 32)}/annotations` && method === 'GET') return [];
