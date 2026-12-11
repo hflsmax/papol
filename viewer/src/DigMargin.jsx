@@ -34,6 +34,9 @@ export function facesOf(pin) {
 // with nothing to measure first: they never flicker or lag. A gold dot on
 // a face says there is news in that dig.
 //
+// Reading alone, every dig is the reader's own, so the margin shows no
+// faces: a dig still opens there from its thing on the page.
+//
 // Pressing a face opens that dig and the posts under it beside the face;
 // pressing anywhere else closes it. When faces would meet, a thing's faces
 // give way downward and never upward, so nothing sits above the place it
@@ -53,6 +56,8 @@ export default function DigMargin({
   // A dig just opened is kept in view while its card fills in.
   const revealUntil = useRef(0);
   const openLine = open ? lines.find((line) => line.key === open.key) : null;
+  // Only with a project on is there anyone to tell apart.
+  const faced = Boolean(project.uuid);
 
   const place = useCallback(() => {
     const scroller = scrollerRef.current;
@@ -60,7 +65,7 @@ export default function DigMargin({
     const found = {};
     const next = {};
     let floor = -Infinity;
-    for (const line of lines) {
+    for (const line of faced ? lines : openLine ? [openLine] : []) {
       const pageEl = found[line.page] ?? scroller.querySelector(`.pdf-page[data-page="${line.page}"]`);
       if (!pageEl) continue;
       found[line.page] = pageEl;
@@ -73,7 +78,7 @@ export default function DigMargin({
     setPushes((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
     const pageEl = openLine && found[openLine.page];
     if (pageEl) setPast(pageEl.offsetLeft + pageEl.offsetWidth + MARGIN_GAP + MARGIN_WIDTH + CARD_GAP + CARD_WIDTH <= scroller.scrollWidth - CARD_GAP);
-  }, [lines, scrollerRef, openLine]);
+  }, [lines, scrollerRef, openLine, faced]);
 
   // Placed once the pages are laid, again whenever they change size. The
   // faces already move with their page; this only settles which give way.
@@ -127,7 +132,7 @@ export default function DigMargin({
 
   return (
     <>
-      {lines.map((line) => {
+      {faced && lines.map((line) => {
         const pageEl = pages[line.page];
         if (!pageEl) return null;
         const faces = facesOf(line.pin);

@@ -157,8 +157,11 @@ try {
   // Reading alone, the dig on picked paint comes up beside the paint, as
   // the card of its bar's pin, and the margin stays folded.
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);
-  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`,
-    { timeout: 60_000, what: 'the paint and the margin faces, alone' });
+  await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelector('.pages.with-margin')`,
+    { timeout: 60_000, what: 'the paint and the margin, alone' });
+  // Alone, every dig is the reader's own: the margin shows no faces.
+  await new Promise((done) => setTimeout(done, 500));
+  check('alone, the margin shows no faces', await browser.evaluate("return !document.querySelector('.dig-margin-face');"));
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
   await browser.waitFor("[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig beside the picked paint' });
   check('alone, the margin stays folded', await browser.evaluate("return !document.querySelector('.dig-margin-card');"));
@@ -191,6 +194,12 @@ try {
   await browser.waitFor("document.querySelector('.ink-actions .talk-pin.is-empty')", { what: 'the bar of the reader\'s undug paint' });
   const bare = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
   check('paint nobody has dug keeps its spade', bare === 'visible', bare);
+  // With no face to press, a dug anchor picked still brings its dig up
+  // beside it.
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001').replace(/\[data-ink="[^"]+"\] \.ink-grab/, '.pin'));
+  await browser.waitFor("document.querySelector('.thing-bar') && document.querySelector('.talk-card .talk-post')", { what: 'the anchor\'s dig beside it, alone' });
+  check('alone, an anchor\'s dig opens with no face shown', await browser.evaluate("return !document.querySelector('.dig-margin-face');"));
   await checks.settle();
 } finally {
   await browser.stop();
