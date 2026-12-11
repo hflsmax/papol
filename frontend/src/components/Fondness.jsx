@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { updatePaper } from '../../../shared/api/papers.js';
-import { useTips } from '../../../shared/tip.js';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import { FONDNESS_MAX, FONDNESS_WORDS, fondnessSaid } from '../paperFormat';
 
@@ -50,26 +49,44 @@ export function LockGlyph({ size = 12 }) {
 }
 
 // How fond the member is of a paper they keep: one glyph, the one that
-// stands for the step they said. Pressed, it opens the five to choose
-// from, each with its word, over a line that says nobody else sees it;
-// the one already said, pressed again, takes it back. The choice shows at
-// once and is undone if it could not be kept; `onChanged` then reads the
-// paper, or the list it is in, again. `lock` draws a padlock before the
-// glyph, where no column heading does.
+// stands for the step they said. The pointer on it opens the five to
+// choose from, each with its word, over a line that says nobody else sees
+// it, and they close again as the pointer leaves; it has no hint of its
+// own, the five being what it would say. Pressed, it opens them to stay
+// until one is chosen or something else is pressed, which is how a finger
+// and the keyboard reach them. The one already said, pressed again, takes
+// it back. The choice shows at once and is undone if it could not be
+// kept; `onChanged` then reads the paper, or the list it is in, again.
+// `lock` draws a padlock before the glyph, where no column heading does.
+//
+// A pointer only passing over the glyph opens nothing (OPEN_AFTER), and
+// one that strays off the five for a moment does not lose them
+// (CLOSE_AFTER).
+const OPEN_AFTER = 90;
+const CLOSE_AFTER = 220;
 export default function Fondness({ sha256, fondness, className = '', size = 18, lock = false, onChanged }) {
   const [level, setLevel] = useState(fondness ?? null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
   useEffect(() => { setLevel(fondness ?? null); }, [fondness]);
-  useDismiss(open, anchor, () => setOpen(false));
-  useTips();
+  // Whether the five were opened by a press, and so stay as the pointer leaves.
+  const pressed = useRef(false);
+  const timer = useRef(null);
+  const close = () => { pressed.current = false; setOpen(false); };
+  const soon = (wait, then) => { clearTimeout(timer.current); timer.current = setTimeout(then, wait); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useDismiss(open, anchor, close);
+  // A finger rests on nothing: only a mouse or a pen opens by being there.
+  const enter = (event) => { if (event.pointerType !== 'touch') soon(OPEN_AFTER, () => setOpen(true)); };
+  const leave = (event) => { if (event.pointerType !== 'touch') soon(CLOSE_AFTER, () => { if (!pressed.current) setOpen(false); }); };
   const say = async (step) => {
     if (busy) return;
     const before = level;
     const next = step === level ? null : step;
     setLevel(next);
-    setOpen(false);
+    clearTimeout(timer.current);
+    close();
     setBusy(true);
     try {
       await updatePaper(sha256, { fondness: next });
@@ -82,15 +99,21 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
   };
   const said = `Fondness: ${fondnessSaid(level)}`;
   return (
-    <span className={`fondness${level ? ' is-said' : ''}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={anchor}>
+    <span className={`fondness${level ? ' is-said' : ''}${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={anchor} onPointerEnter={enter} onPointerLeave={leave}>
       <button
         type="button"
         className="fondness-mark"
         aria-label={`${said}. Only you see this. Change it`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        data-tip={open ? undefined : `${said} · only you see this`}
-        onClick={(event) => { event.stopPropagation(); setOpen(!open); }}
+        onClick={(event) => {
+          event.stopPropagation();
+          clearTimeout(timer.current);
+          // Open under the pointer already, a press keeps them; else it
+          // opens them, or puts away the ones a press opened.
+          if (open && pressed.current) close();
+          else { pressed.current = true; setOpen(true); }
+        }}
       >
         {lock && <LockGlyph size={11} />}
         <FondnessGlyph level={level ?? 0} size={size} />
@@ -112,6 +135,7 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
               </button>
             ))}
           </span>
+          <span className="fondness-own"><LockGlyph size={10} />Only you see this</span>
         </span>
       )}
     </span>
