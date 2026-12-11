@@ -25,7 +25,8 @@ import { formatBytes } from '../waiting.js';
  *
  * A friend is named by typing "@" and picking from the list, or with the
  * bar's own @ (MentionPicker.jsx). `people` are who can be named here,
- * and `mentionLabel` what the bar's @ is called.
+ * and `mentionLabel` what the bar's @ is called. The same @ names a paper:
+ * one of the writer's own, or of `papers`, those the place itself holds.
  */
 
 const FILE_MB = appLimits.files.board_file_mb;
@@ -50,7 +51,7 @@ let nextKey = 1;
 
 export default function ThreadComposer({
   currentUser, onSend, people = [], label = 'Start a thread', sendLabel = 'Start the thread', filesNoun = 'A thread', className = '',
-  placeholder = label, mentionLabel = 'Mention a friend', autoFocus = false, onLeft = null,
+  placeholder = label, mentionLabel = 'Mention a friend', autoFocus = false, onLeft = null, papers,
 }) {
   const [words, setWords] = useState('');
   // { key, file, name, size, mime, picture, preview, state: 'storing' | 'stored' | 'failed', fraction, sha256, error }
@@ -66,7 +67,7 @@ export default function ThreadComposer({
   const pickPicture = useRef(null);
   const pickFile = useRef(null);
   const live = useRef(new Map()); // key -> AbortController, for uploads under way
-  const mentions = useMentions(field, people);
+  const mentions = useMentions(field, people, [], { me: currentUser?.uuid, papers });
   useEffect(() => { if (autoFocus) field.current?.focus({ preventScroll: true }); }, []);
 
   // Previews are the browser's own addresses for the bytes; let them go.
@@ -258,9 +259,9 @@ export default function ThreadComposer({
               {tool.mark}
             </button>
           ))}
-          {people.length > 0 && (
+          {(people.length > 0 || currentUser?.uuid) && (
             <button
-              type="button" className="thread-composer-tool has-gap" aria-label={mentionLabel} title={`${mentionLabel} (@)`}
+              type="button" className="thread-composer-tool has-gap" aria-label={currentUser?.uuid ? `${mentionLabel} or a paper` : mentionLabel} title={`${currentUser?.uuid ? `${mentionLabel} or a paper` : mentionLabel} (@)`}
               onClick={() => { field.current?.edit(({ text, start, end }) => { const gap = start > 0 && !/\s/.test(text[start - 1]) ? ' @' : '@'; return { text: text.slice(0, start) + gap + text.slice(end), start: start + gap.length, end: start + gap.length }; }); mentions.look(); }}
             >
               {icon(<><circle className="is-open" cx="12" cy="12" r="3.6" /><path d="M15.6 8.4v5a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7" /></>)}

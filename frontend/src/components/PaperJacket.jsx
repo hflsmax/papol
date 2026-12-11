@@ -20,6 +20,7 @@ import ProjectPicker from './ProjectPicker';
 import VisibilityChip from './VisibilityChip';
 import Markdown, { MarkdownHint } from './Markdown';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
+import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
 import appLimits from '../../../shared/appLimits.js';
 import AutoTextarea from './AutoTextarea';
 import { authorList } from '../paperFormat';
@@ -75,6 +76,8 @@ function FriendDigFocus({ dig, paper }) {
   );
 }
 const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-dig-focus-what">on the whole paper</span></span>;
+
+const NOBODY = [];
 
 export default function PaperJacket({
   paperSha256, currentUser, onBack, backHref, onSelectPaper, onChanged, onRead,
@@ -168,6 +171,9 @@ export default function PaperJacket({
   // a link that carries their annotations.
   const [stoppingShare, setStoppingShare] = useState(false);
   const shareControlRef = useRef(null);
+  // A summary names another paper with "@", as words in the Lounge do.
+  const summaryField = useRef(null);
+  const summaryNaming = useMentions(summaryField, NOBODY, NOBODY, { me: currentUser?.uuid });
   const readingUrlRef = useRef(null);
   const menuReadingUrlRef = useRef(null);
 
@@ -1423,16 +1429,21 @@ export default function PaperJacket({
             {editingSummary ? (
               <div className="inline-edit">
                 <MarkdownField
+                  ref={summaryField}
                   className="inline-edit-box auto-grow"
                   value={summaryDraft}
                   rows={4}
                   autoFocus
                   placeholder="A summary of the paper"
-                  onChange={(e) => setSummaryDraft(e.target.value)}
+                  onChange={(e) => { setSummaryDraft(e.target.value); summaryNaming.look(); }}
+                  onKeyUp={summaryNaming.look}
+                  onClick={summaryNaming.look}
                   onKeyDown={(e) => {
+                    if (summaryNaming.keyDown(e)) return;
                     if (e.key === 'Escape') setEditingSummary(false);
                   }}
                 />
+                {summaryNaming.list}
                 <MarkdownHint />
                 <div className="inline-edit-actions">
                   <button className="primary" onClick={saveSummary}>

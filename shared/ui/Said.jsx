@@ -135,7 +135,7 @@ export function Said({
         )}
       </p>
       {lead}
-      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} />
+      {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />
         : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
@@ -148,10 +148,11 @@ export function Said({
 const digsTagPath = (key) => appPath(`/digs?tag=${encodeURIComponent(key)}`);
 
 // Words being reworded, in the box they are reworded in. Whoever they
-// name stays named while the name is there, and a friend is added with "@".
-function Rewording({ edit, label, people, mentions, limit, tagged }) {
+// name stays named while the name is there, and a friend is added with "@",
+// or a paper of the writer's.
+function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
   const field = useRef(null);
-  const naming = useMentions(field, people, mentions);
+  const naming = useMentions(field, people, mentions, { me });
   // A dig's own words reworded by their writer: "#" offers their tags.
   const offered = useDigTags(field, tagged);
   const tagging = tagged ? offered : null;

@@ -6,6 +6,7 @@ import {
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
 import { useDigTags } from './DigTagPicker.jsx';
+import { useMentions } from './MentionPicker.jsx';
 import Face from './Face.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import PaperTitle from './PaperTitle.jsx';
@@ -33,6 +34,7 @@ import { useDismiss } from '../useDismiss.js';
 // reply is, in the same row (Said.jsx).
 
 const POST_LIMIT = appLimits.text.dig_post;
+const NOBODY = [];
 
 export { when };
 
@@ -287,6 +289,9 @@ export function TalkCard({
   // "#" in the box a dig is started in offers its writer's tags. The box
   // that posts in a dig offers none: a tag is its writer's own.
   const tagging = useDigTags(box);
+  // A dig's own words name nobody, and name a paper with "@".
+  const naming = useMentions(box, NOBODY, NOBODY, { me: currentUser?.uuid });
+  const look = () => { tagging.look(); naming.look(); };
   const onHome = topic.subject === subject;
   const personal = !projectUuid;
 
@@ -593,26 +598,28 @@ export function TalkCard({
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              tags onChange={(e) => { setBody(e.target.value); tagging.look(); }} onKeyUp={tagging.look} onClick={tagging.look}
-              onKeyDown={(e) => { if (tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
+              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look}
+              onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <button type="submit" className="talk-send" disabled={busy || !body.trim()} aria-label="Dig" title="Dig (⌘↩)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
             </button>
             {tagging.list}
+            {naming.list}
           </form>
         ) : writing ? (
           <form className="talk-dig-new" onSubmit={send}>
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              tags onChange={(e) => { setBody(e.target.value); tagging.look(); }} onKeyUp={tagging.look} onClick={tagging.look}
-              onKeyDown={(e) => { if (tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
+              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look}
+              onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <span className="talk-dig-new-foot">
               <button type="submit" className="primary" disabled={busy || !body.trim()} title="Dig (⌘↩)">Dig</button>
             </span>
             {tagging.list}
+            {naming.list}
           </form>
         ) : posts.length === 0 ? null : (
           <>

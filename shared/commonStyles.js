@@ -870,6 +870,12 @@ button:disabled {
 @supports (text-box-trim: trim-both) {
   .md-field .mdf-mention, .md .md-mention { display: inline-block; max-width: 100%; padding: 4px 4px; vertical-align: middle; text-box-edge: cap alphabetic; text-box-trim: trim-both; }
 }
+/* A paper named the same way: its title, which is long where a name is
+   short, so it is set in the line and breaks with it, tinted on each line
+   it runs to. In the writing box the rest of its link (mentions.js) is in
+   the words and takes no room. */
+.md-field .mdf-mention.is-paper, .md .md-mention.is-paper { display: inline; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-box-trim: none; vertical-align: baseline; }
+.md-field .mdf-hid { font-size: 0; }
 .md .md-mention { text-decoration: none; }
 .md .md-mention:hover, .md .md-mention:focus-visible { color: var(--accent); text-decoration: underline; }
 .mention-list { position: fixed; z-index: 400; box-sizing: border-box; max-height: 250px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: var(--radius-lg, 10px); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink); font: 400 var(--fs-sm)/1.3 var(--font-ui); list-style: none; }
@@ -877,6 +883,13 @@ button:disabled {
 .mention-list li.is-on { background: var(--accent-soft); color: var(--accent-strong); }
 .mention-list .mini-avatar { flex: none; width: 24px; height: 24px; font-size: 11px; }
 .mention-list-name { flex: none; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* A paper in the list: its title over who wrote it and when, under the
+   people where there are both. */
+.mention-list li.is-paper.is-first:not(:first-child) { margin-top: 3px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius, 6px) var(--radius, 6px); }
+.mention-list-glyph { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-faint); }
+.mention-list li.is-on .mention-list-glyph { color: var(--accent); }
+.mention-list-paper { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.mention-list-paper .mention-list-name { flex: none; }
 .mention-list-from { min-width: 0; overflow: hidden; color: var(--ink-faint); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 /* A tag in a dig's own words, as its writer sees it: in the box while it
    is written, and in the words once read, where it leads to their digs
