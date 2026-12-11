@@ -35,6 +35,8 @@ const SHOTS = {
   // well away from it.
   'word-zoom-in': { x: -60, y: 290, zoom: [-25] },
   'word-zoom-back': { x: -60, y: 290, zoom: [-25, 25] },
+  // Set wholly off the paper, beside it, and the paper zoomed out.
+  'off-zoom-out': { x: 640, y: 200, zoom: [30] },
   foot: { x: 0, y: 900 },
   'pinch-larger': { x: 0, y: 200, pinch: -60 },
   'pinch-smaller': { x: 0, y: 200, pinch: 40 },
