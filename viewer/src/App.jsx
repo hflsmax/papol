@@ -113,6 +113,8 @@ import {
 } from '../../shared/macHandoff.js';
 import '../../shared/contextMenu.js';
 import appLimits from '../../shared/appLimits.js';
+import { clipsAcross, contentLanding, contentReach, contentShift } from './contentAcross.js';
+import { FLOAT_HOLD } from './clipResize.js';
 import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
@@ -182,11 +184,18 @@ const PHONE_WIDTH = 560;
 // A page that fits inside the window leaves nothing to scroll sideways:
 // the pages hold still across, centred, with no give at their edges, even
 // when the room kept for the margin either side does not all fit. They
-// only scroll sideways once a zoom makes a page wider than the window.
-function holdAcross(scroller, widest) {
-  if (widest > 0 && widest <= scroller.clientWidth + 0.5) {
+// only scroll sideways once a zoom makes a page wider than the window, or
+// the page and the clips past its edges together are (`content`,
+// contentAcross.js): a clip is then scrolled to as the page's own edge is.
+function holdAcross(scroller, widest, content = widest) {
+  if (widest > 0 && content <= scroller.clientWidth + 0.5) {
     scroller.dataset.fitsAcross = '';
-    scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
+    // The middle is the page's, reckoned from the padding it starts after
+    // when the margin's room does not fit. The scroller's own width is no
+    // guide: a clip hanging over the paper's edge adds to it.
+    scroller.scrollLeft = scroller.scrollWidth > scroller.clientWidth
+      ? Math.max(0, (parseFloat(getComputedStyle(scroller).paddingLeft) || 0) - (scroller.clientWidth - widest) / 2)
+      : 0;
   } else delete scroller.dataset.fitsAcross;
 }
 // Five colours, not a colour wheel. Ink goes over a printed page, so each
@@ -2754,6 +2763,12 @@ export default function App() {
   const anchorsByPage = usePageGroups(numbered, hasAnchor);
   const inkByPage = usePageGroups(shownInk);
   const clipsByPage = usePageGroups(shownClips);
+  // The clips that can move the pages across (contentAcross.js): a floating
+  // one, and a locked one over its page's edge.
+  const acrossClips = useMemo(
+    () => shownClips.filter((clip) => clip.frame && (clip.floating || clip.frame.x < 0 || clip.frame.x + clip.frame.w > 1)),
+    [shownClips],
+  );
 
   // The margin: every dig on the paper (the project's, else the reader's
   // own) beside the page it is about (DigMargin.jsx). One line per thing
@@ -2774,13 +2789,6 @@ export default function App() {
   );
   const withMargin = Boolean(digView) && viewWidth > PHONE_WIDTH && marginLines.length > 0;
   useLayoutEffect(() => { refit.current?.(); }, [withMargin]);
-  // Settled on a scale, a window size or a margin: whether the pages fit across.
-  useLayoutEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || scale == null) return;
-    const widest = Math.max(0, ...[...el.querySelectorAll('.pdf-page')].map((page) => page.getBoundingClientRect().width));
-    holdAcross(el, widest);
-  }, [scale, withMargin, viewWidth, doc]);
   const marginLinesRef = useRef([]);
   marginLinesRef.current = withMargin ? marginLines : [];
   // Opening a line picks out its thing on the page, as a press on it would.
@@ -3781,6 +3789,7 @@ export default function App() {
   const applyScale = (value) => {
     const el = scrollerRef.current;
     if (!el || value == null) return;
+    if (el.dataset.scale != null && el.dataset.scale !== String(value)) pinFloating(el);
     el.dataset.scale = String(value);
     let widest = 0;
     for (const { page: pageEl, inner } of zoomPages.current.get(el)) {
@@ -3799,10 +3808,372 @@ export default function App() {
       }
     }
     widestPage.current = widest;
-    holdAcross(el, widest);
+    settleAcross();
     // What sits beside a spot on a page moves with it in this same frame.
     el.dispatchEvent(new Event(PAGES_ZOOMED));
   };
+
+  // Across, the viewer's middle is the middle of everything in it to read:
+  // the paper and the clips over its edge (contentAcross.js). The pages
+  // and the floating clips are moved together by that much, straight onto
+  // the DOM as a zoom is: `left` on each sheet, which a floating clip's own
+  // place in the window does not follow, and `translate` on each floating
+  // clip. ClipBox reads data-across to reckon a gesture from where its clip
+  // is seen.
+  const across = useRef({ at: 0, nudge: 0, land: 0, frame: null, room: null, pushed: null, settled: false });
+  // Through a zoom, each of the reader's floating clips keeps its middle on
+  // the spot of the paper it was over: a clip set by a word stays by that
+  // word as the paper grows or shrinks under it, and a clip whose middle is
+  // off the paper stays as far from the paper's edge. The spot is taken once, as
+  // the zoom begins (pinFloating), and the clip is put back over it after
+  // every step (followPins). How far each clip has gone since its frame
+  // was last kept, in CSS pixels by clip, is written with the pages' move
+  // in its `translate`; once the scale settles the frames are kept
+  // (keepCarried) and this is emptied. A clip is never followed out of
+  // reach: FLOAT_HOLD of it stays in the viewer.
+  const carried = useRef(new Map());
+  const pins = useRef(null);
+  const ownClips = useRef(clips);
+  ownClips.current = clips;
+  // A middle on the paper is a share of the page; one off the paper is as
+  // many pixels from the edge it is past, and stays that far from it.
+  const pinAlong = (at, start, length) => (at < start ? { from: 0, off: at - start }
+    : at > start + length ? { from: 1, off: at - start - length }
+      : { from: (at - start) / length, off: 0 });
+  // Across, all of it is reckoned from the clips' frames and the paper's
+  // width, with the paper in the viewer's middle, and none of it read off
+  // the page: a clip's box is a frame behind its frame when the viewer has
+  // just changed size, and the pages may be mid-glide.
+  const middleAcross = (clip, viewerWidth) => {
+    const held = carried.current.get(clip.uuid);
+    return (clip.frame.x + clip.frame.w / 2) * viewerWidth + (held?.frame === clip.frame ? held.by : 0);
+  };
+  const ownFloating = () => ownClips.current.filter((clip) => clip.floating && clip.frame && !theirs(clip.uuid));
+  const pinFloating = (el) => {
+    if (pins.current) return;
+    // A viewer that has just changed width has carried them off already.
+    restoreRest(el);
+    pins.current = [];
+    const paper = widestPage.current;
+    const own = paper > 0 ? ownFloating() : [];
+    if (!own.length) return;
+    const viewer = el.getBoundingClientRect();
+    const sheets = [...el.children].filter((child) => child.classList.contains('pdf-page'));
+    for (const clip of own) {
+      const held = carried.current.get(clip.uuid);
+      const y = viewer.top + (clip.frame.y + clip.frame.h / 2) * viewer.height + (held?.frame === clip.frame ? held.down : 0);
+      let sheet = null;
+      let away = Infinity;
+      for (const candidate of sheets) {
+        const r = candidate.getBoundingClientRect();
+        const d = y < r.top ? r.top - y : Math.max(0, y - r.bottom);
+        if (d < away) { away = d; sheet = candidate; }
+      }
+      const r = sheet?.getBoundingClientRect();
+      if (!r?.height) continue;
+      pins.current.push({
+        clip,
+        sheet,
+        across: pinAlong(middleAcross(clip, viewer.width), (el.clientWidth - paper) / 2, paper),
+        down: pinAlong(y, r.top, r.height),
+      });
+    }
+  };
+  const shownAcross = useRef(acrossClips);
+  shownAcross.current = acrossClips;
+  const followPins = (el) => {
+    if (!pins.current?.length) {
+      // No clip to move; the step's scroll can still have brought a locked
+      // clip further into sight, or out of it.
+      if (!shownAcross.current.length) return false;
+      putAcross(el, across.current.at);
+      return settleAcross();
+    }
+    const viewer = el.getBoundingClientRect();
+    const paper = widestPage.current;
+    for (const pin of pins.current) {
+      if (!pin.sheet.isConnected) continue;
+      const { frame } = pin.clip;
+      const r = pin.sheet.getBoundingClientRect();
+      // Across, the clip goes wherever its spot does: past the viewer's
+      // edge it is scrolled to, as the paper's own edge is. Down, where
+      // nothing scrolls to it, it stays in reach.
+      const by = (el.clientWidth - paper) / 2 + pin.across.from * paper + pin.across.off
+        - (frame.x + frame.w / 2) * viewer.width;
+      const height = frame.h * viewer.height;
+      const holdY = Math.min(FLOAT_HOLD, height);
+      const top = Math.min(viewer.bottom - holdY, Math.max(viewer.top + holdY - height, r.top + pin.down.from * r.height + pin.down.off - height / 2));
+      carried.current.set(pin.clip.uuid, { frame, by, down: top - (viewer.top + frame.y * viewer.height) });
+    }
+    putAcross(el, across.current.at);
+    // The clips where they now are can change how the pages stand (whether
+    // they fit with their clips, and where): true then, for the step to
+    // put the spot under the pointer back.
+    return settleAcross();
+  };
+  const carriedBy = (clip) => {
+    const held = carried.current.get(clip.uuid);
+    return held?.frame === clip.frame ? held.by : 0;
+  };
+  // A floating clip's frame says where it is with the paper in the viewer's
+  // middle; `seen` is how far the paper is from there now (the move above,
+  // or how far a paper wider than the viewer is scrolled), which the clip
+  // goes with: across, a floating clip is the paper's.
+  const putFloating = (el, seen) => {
+    if (seen) el.dataset.across = String(seen);
+    else delete el.dataset.across;
+    for (const clip of el.querySelectorAll('.paper-clip[data-float]')) {
+      const gone = carried.current.get(clip.dataset.float);
+      const by = seen + (gone?.by ?? 0);
+      const down = gone?.down ?? 0;
+      clip.style.translate = by || down ? `${by}px ${down}px` : '';
+    }
+  };
+  // How far the paper is seen from the viewer's middle, measured.
+  const seenAcross = (el) => {
+    const sheet = el.querySelector(':scope > .pdf-page');
+    if (!sheet) return 0;
+    const r = sheet.getBoundingClientRect();
+    return Math.round(r.left - el.getBoundingClientRect().left - (el.clientWidth - r.width) / 2);
+  };
+  const acrossRoom = useRef(null);
+  const putAcross = (el, value) => {
+    const state = across.current;
+    state.at = value;
+    // The paper and the clips past its edges, wider together than the
+    // viewer, scroll across: a spacer as wide as the paper and the room
+    // the clips take either side (state.room), and each sheet set in it
+    // after the room on the left, so a clip is scrolled to as the paper's
+    // own edge is. `nudge` is what is left of a glide (settleAcross).
+    const fits = 'fitsAcross' in el.dataset;
+    const room = fits ? null : state.room;
+    const roomy = Boolean(room && (room.left || room.right));
+    const widest = widestPage.current;
+    let inner = 0;
+    if (roomy) {
+      const style = getComputedStyle(el);
+      inner = el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+    }
+    if (acrossRoom.current) acrossRoom.current.style.width = roomy ? `${room.left + widest + room.right}px` : '';
+    const scaleNow = Number(el.dataset.scale) || 0;
+    for (const child of el.children) {
+      const sheet = child.classList.contains('pdf-page');
+      if (!sheet && !child.classList.contains('animal-gutter')) continue;
+      let by = fits ? value : 0;
+      if (roomy) {
+        // Where the sheet would lie of itself (in the middle, or from the
+        // start once it is wider than the room there is), to where it
+        // belongs in the spacer.
+        const width = sheet ? (Number(child.dataset.pageWidth) * scaleNow || widest) : inner;
+        by = Math.round(room.left + (widest - width) / 2 - Math.max(0, (inner - width) / 2) + state.land);
+      }
+      by += state.nudge;
+      child.style.left = by ? `${by}px` : '';
+    }
+    // The room on the left pushes the paper along: scrolled by as much, it
+    // stays where it was seen.
+    const pushed = roomy ? room.left : 0;
+    if (state.pushed != null && !fits && pushed !== state.pushed) el.scrollLeft += pushed - state.pushed;
+    state.pushed = fits ? null : pushed;
+    putFloating(el, fits ? value + state.nudge : seenAcross(el));
+  };
+  // Settled again whenever what it is reckoned from changes: a clip, the
+  // scale, the window, and the pages scrolling a locked clip in or out of
+  // sight. `glide` carries the pages there over a moment, for a change the
+  // reader made or scrolled into; a zoom or a window resizing is already
+  // moving everything, and they go at once.
+  const settleAcross = useEvent((glide = false) => {
+    const el = scrollerRef.current;
+    if (!el) return false;
+    const state = across.current;
+    const widest = widestPage.current
+      || Math.max(0, ...[...el.children].map((child) => (child.classList.contains('pdf-page') ? child.offsetWidth : 0)));
+    const viewer = el.clientWidth;
+    let found = [];
+    if (acrossClips.length && widest > 0) {
+      const viewerBox = el.getBoundingClientRect();
+      const seen = carried.current.size
+        ? acrossClips.map((clip) => {
+            const gone = carriedBy(clip);
+            return gone ? { ...clip, frame: { ...clip.frame, x: clip.frame.x + gone / viewerBox.width } } : clip;
+          })
+        : acrossClips;
+      found = clipsAcross({
+        clips: seen,
+        viewerBox,
+        viewer,
+        pageBox: (n) => el.querySelector(`:scope > .pdf-page[data-page="${n}"]`)?.getBoundingClientRect(),
+      });
+    }
+    const room = contentReach({ viewer, paper: widest, clips: found });
+    const fits = widest > 0 && widest + room.left + room.right <= viewer + 0.5;
+    // Fitting, the paper and its clips stand in the middle together; not,
+    // they scroll.
+    const to = fits && found.length
+      ? contentShift({ viewer, paper: widest, clips: found, reserve: withMargin ? MARGIN_GAP + MARGIN_WIDTH : 0 })
+      : 0;
+    // Coming to fit, the paper is brought by degrees to where it will
+    // stand then (contentLanding), over the last of what it overhangs.
+    let land = 0;
+    if (!fits && widest > 0) {
+      const landing = contentLanding({ viewer, room, reserve: withMargin ? MARGIN_GAP + MARGIN_WIDTH : 0 });
+      const over = widest + room.left + room.right - viewer;
+      land = landing * Math.min(1, Math.max(0, 1 - over / (96 + 2 * Math.abs(landing))));
+    }
+    const fitted = 'fitsAcross' in el.dataset;
+    const same = state.settled && fits === fitted && to === state.at && widest === state.widest && land === state.land
+      && (fits || (state.room?.left === room.left && state.room?.right === room.right));
+    if (same) {
+      // Nothing of the clips' has changed; the pages are still held in
+      // the middle of whatever room the window now has.
+      holdAcross(el, widest, widest + room.left + room.right);
+      return false;
+    }
+    state.widest = widest;
+    const gliding = glide && state.settled && !el.classList.contains('zooming')
+      && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // Where the paper is seen before and after: a glide starts from the
+    // difference and lets it out.
+    const sheet = gliding ? el.querySelector(':scope > .pdf-page') : null;
+    const before = sheet ? sheet.getBoundingClientRect().left : 0;
+    state.room = room;
+    state.land = land;
+    state.settled = true;
+    holdAcross(el, widest, widest + room.left + room.right);
+    putAcross(el, to);
+    if (fitted && !fits && widest <= viewer && !el.classList.contains('zooming')) {
+      // The paper fits and its clips do not: it is shown whole, as near
+      // the middle of them all as that allows.
+      const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+      const content = widest + room.left + room.right;
+      const left = Math.min(viewer - widest, Math.max(0, room.left - (content - viewer) / 2));
+      el.scrollLeft = pad + room.left - left;
+      putAcross(el, to);
+    }
+    el.dispatchEvent(new Event(PAGES_ZOOMED));
+    if (!sheet) return true;
+    const moved = before - sheet.getBoundingClientRect().left + state.nudge;
+    if (Math.abs(moved) < 1) return true;
+    if (state.frame != null) cancelAnimationFrame(state.frame);
+    let began = null;
+    const step = (now) => {
+      began ??= now;
+      const t = Math.min(1, (now - began) / 200);
+      state.nudge = t === 1 ? 0 : Math.round(moved * (1 - t) ** 3);
+      putAcross(el, state.at);
+      el.dispatchEvent(new Event(PAGES_ZOOMED));
+      state.frame = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    state.nudge = Math.round(moved);
+    putAcross(el, state.at);
+    state.frame = requestAnimationFrame(step);
+    return true;
+  });
+  // A clip put down, let float or removed glides the pages to their new
+  // place; clips that only arrive (the paper opening) do not.
+  const glideAcross = useRef(false);
+  // Where each of the reader's floating clips stands against the paper,
+  // across, at rest: the viewer changing width (the window resized, a
+  // panel opened) would otherwise carry them off, their frames being
+  // shares of the viewer, and they are put back as a zoom would keep them.
+  const restAcross = useRef(new Map());
+  const seenWidth = useRef(0);
+  const restoreRest = (el) => {
+    if (!seenWidth.current || seenWidth.current === el.clientWidth || !restAcross.current.size) return false;
+    seenWidth.current = el.clientWidth;
+    const paper = widestPage.current;
+    if (!(paper > 0)) return false;
+    const width = el.getBoundingClientRect().width;
+    let moved = false;
+    for (const clip of ownFloating()) {
+      const pin = restAcross.current.get(clip.uuid);
+      if (!pin) continue;
+      const by = (el.clientWidth - paper) / 2 + pin.from * paper + pin.off - middleAcross(clip, width);
+      if (Math.abs(by) < 0.5) continue;
+      const held = carried.current.get(clip.uuid);
+      const gone = held?.frame === clip.frame ? held : { by: 0, down: 0 };
+      carried.current.set(clip.uuid, { frame: clip.frame, by: gone.by + by, down: gone.down });
+      moved = true;
+    }
+    if (moved) putAcross(el, across.current.at);
+    return moved;
+  };
+  useLayoutEffect(() => {
+    // A frame kept anew is where its clip was carried to: nothing is left
+    // to add to it.
+    for (const [uuid, held] of carried.current) {
+      if (clips.find((clip) => clip.uuid === uuid)?.frame !== held.frame) carried.current.delete(uuid);
+    }
+    const el = scrollerRef.current;
+    if (el) putAcross(el, across.current.at);
+    settleAcross(glideAcross.current);
+    glideAcross.current = false;
+    if (!el || zoomCommit.current != null) return;
+    if (restoreRest(el)) {
+      settleAcross();
+      keepCarried();
+      return;
+    }
+    restAcross.current.clear();
+    seenWidth.current = el.clientWidth;
+    const paper = widestPage.current;
+    if (!(paper > 0)) return;
+    const width = el.getBoundingClientRect().width;
+    for (const clip of ownFloating()) {
+      restAcross.current.set(clip.uuid, pinAlong(middleAcross(clip, width), (el.clientWidth - paper) / 2, paper));
+    }
+  }, [acrossClips, scale, withMargin, viewWidth, doc]);
+  // The scale settled: the clips that followed their spot of the paper are
+  // kept where they came to.
+  const keepCarried = useEvent(() => {
+    const el = scrollerRef.current;
+    pins.current = null;
+    const viewer = el?.getBoundingClientRect();
+    if (!viewer?.width || !viewer.height || !carried.current.size) return;
+    const moved = new Map();
+    for (const clip of clips) {
+      const held = carried.current.get(clip.uuid);
+      if (held?.frame !== clip.frame || Math.abs(held.by) + Math.abs(held.down) < 0.5) continue;
+      moved.set(clip.uuid, { ...clip.frame, x: clip.frame.x + held.by / viewer.width, y: clip.frame.y + held.down / viewer.height });
+    }
+    if (!moved.size) return;
+    setClips((all) => all.map((clip) => (moved.has(clip.uuid) ? { ...clip, frame: moved.get(clip.uuid) } : clip)));
+    for (const [uuid, frame] of moved) commitClip(uuid, { frame });
+  });
+  useEffect(() => {
+    if (zoomCommit.current == null) keepCarried();
+  }, [scale]);
+  const lockedAcross = acrossClips.some((clip) => !clip.floating);
+  const floatingAcross = acrossClips.some((clip) => clip.floating);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !acrossClips.length) return undefined;
+    let frame = null;
+    let wasLeft = el.scrollLeft;
+    const onScroll = () => {
+      // A paper wider than the viewer, scrolled across, takes its floating
+      // clips with it, in the same breath.
+      if (floatingAcross && el.scrollLeft !== wasLeft && !('fitsAcross' in el.dataset) && !el.classList.contains('zooming')) {
+        putFloating(el, seenAcross(el));
+      }
+      wasLeft = el.scrollLeft;
+      if (!lockedAcross) return;
+      if (frame == null) frame = requestAnimationFrame(() => {
+        frame = null;
+        // A locked clip counts by degrees as it comes into sight
+        // (clipsAcross), so the pages follow the scroll itself.
+        settleAcross();
+      });
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      if (frame != null) cancelAnimationFrame(frame);
+    };
+  }, [lockedAcross, floatingAcross, doc]);
+  useEffect(() => () => {
+    if (across.current.frame != null) cancelAnimationFrame(across.current.frame);
+  }, []);
 
   // Scroll so a spot captured by captureFocus is back under the point it
   // was taken at.
@@ -3824,7 +4195,11 @@ export default function App() {
     if ('fitsAcross' in el.dataset) f.fx = (f.cx - r.left) / r.width;
     else {
       const left = el.scrollLeft + r.left + f.fx * r.width - f.cx;
-      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, widestPage.current) : left;
+      // What comes to fit is the paper with the clips past its edges
+      // (settleAcross): eased as one, they arrive where they will stand.
+      const room = across.current.room;
+      const content = widestPage.current + (room?.left ?? 0) + (room?.right ?? 0);
+      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, content) : left;
     }
     el.scrollTop += r.top + f.fy * r.height - f.cy;
   };
@@ -3838,6 +4213,7 @@ export default function App() {
     if (liveScale.current == null) return;
     setScale(liveScale.current);
     setRenderScale(liveScale.current);
+    keepCarried();
   };
 
   const applyZoomFrame = (combinedFactor, latestAt) => {
@@ -3858,6 +4234,10 @@ export default function App() {
     el.classList.add('zooming');
     applyScale(next);
     keepFocus(captured, next < from);
+    if (followPins(el)) {
+      keepFocus(captured, next < from);
+      putAcross(el, across.current.at);
+    }
     performance.measure('papol-viewer:pinch-frame-work', {
       start: frameStarted,
       end: performance.now(),
@@ -3880,15 +4260,20 @@ export default function App() {
     restoringView.current = null;
     placingSpot.current = null;
     focus.current = null;
-    if (placing) {
-      placeSpot(placing.page, placing.box, placing.place);
-      return;
-    }
-    if (restore && el) {
-      el.scrollTo({ top: restore.top, left: restore.left, behavior: 'auto' });
+    if (placing || (restore && el)) {
+      // Going to another place is no zoom of this one: the floating clips
+      // stay where they are in the viewer.
+      if (zoomCommit.current == null) pins.current = null;
+      if (placing) placeSpot(placing.page, placing.box, placing.place);
+      else el.scrollTo({ top: restore.top, left: restore.left, behavior: 'auto' });
       return;
     }
     keepFocus(f);
+    // A scale chosen outright (a button, a fit) is a zoom of one step.
+    if (el && zoomCommit.current == null && followPins(el)) {
+      keepFocus(f);
+      putAcross(el, across.current.at);
+    }
   }, [scale]);
 
   // While a wheel or pinch gesture is moving, PdfPage stretches the current
@@ -3924,7 +4309,12 @@ export default function App() {
     // Invalidate once for that structural change; canvas/text mutations are
     // descendants and deliberately do not disturb the geometry cache.
     wheelZoom();
-    const pageObserver = new MutationObserver(() => zoomPages.current.invalidate());
+    const pageObserver = new MutationObserver(() => {
+      zoomPages.current.invalidate();
+      // A sheet that has just come takes the others' place across.
+      putAcross(el, across.current.at);
+      settleAcross();
+    });
     pageObserver.observe(el, { childList: true });
 
     const onWheel = (e) => {
@@ -4121,6 +4511,7 @@ export default function App() {
 
   const updateClip = (uuid, change) => {
     if (theirs(uuid)) return;
+    glideAcross.current = true;
     setClips((all) => all.map((clip) => (clip.uuid === uuid ? { ...clip, ...change } : clip)));
   };
 
@@ -5818,6 +6209,9 @@ export default function App() {
               /></Suspense>}
             </React.Fragment>
           ))}
+          {/* The room a paper wider than the viewer is given across for the
+              clips past its edges (putAcross): no height, only width. */}
+          <div className="across-room" ref={acrossRoom} aria-hidden="true" />
           {withMargin && scale && (
             <DigMargin
               scrollerRef={scrollerRef} lines={marginLines} layoutKey={scale}

@@ -2034,6 +2034,10 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-card .talk-dig-new > .mini-avatar { display: none; }
 .dig-margin-card .talk-dig-new.is-tucked { grid-template-columns: minmax(0, 1fr) auto; }
 
+/* Only as wide as App.jsx's putAcross makes it: the paper and the clips
+   past its edges, for a paper wider than the viewer to scroll across. */
+.across-room { flex: none; align-self: flex-start; width: 0; height: 0; pointer-events: none; }
+
 .animal-gutter {
   position: relative;
   z-index: 4;
