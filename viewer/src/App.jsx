@@ -4114,7 +4114,16 @@ export default function App() {
     if ('fitsAcross' in el.dataset) f.fx = (f.cx - r.left) / r.width;
     else {
       const left = el.scrollLeft + r.left + f.fx * r.width - f.cx;
-      el.scrollLeft = easing ? easeAcross(left, el.scrollWidth, el.clientWidth, widestPage.current) : left;
+      // The room given either side for clips past the paper's edges
+      // (putAcross) is no part of the pages' own: left in, a zoom out would
+      // ease them towards the middle of the paper and its clips together,
+      // and they would leap to their own middle as they came to fit.
+      const room = across.current.pushed != null ? across.current.room : null;
+      const before = room?.left ?? 0;
+      const past = before + (room?.right ?? 0);
+      el.scrollLeft = easing
+        ? before + easeAcross(left - before, el.scrollWidth - past, el.clientWidth, widestPage.current)
+        : left;
     }
     el.scrollTop += r.top + f.fy * r.height - f.cy;
   };
