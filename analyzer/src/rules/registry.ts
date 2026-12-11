@@ -521,6 +521,11 @@ export const SECTION_HEADING_STYLE = rule({
   summary: "After the other passes, a numbered line — any letter opening its title — heads its section when its number is set in the font and size of at least two headings already found at its depth and continues their numbering; an appendix's lone letter takes the top level's style, comes after the last numbered top-level heading, and runs A, B, C. Inside a float's box only when it fills a gap on both sides of the numbering (or, for a letter, when the box begins at it).",
   why: "A lower-case title (\"9 user study\"), an appendix letter (\"A Printing Settings…\"), and a heading a figure's band grew over fail the first pass; the paper's own heading style and numbering admit them without admitting list items or panel labels.",
 });
+export const SECTION_HEADING_COUNTED = rule({
+  id: "section.heading-counted", stage: "section",
+  summary: "After the other passes, a number no heading was found for takes the contents' heading of that number: a numbered line set apart only by capitals or a face of its own (section.heading-face), kept because it continues the paper's count (section.in-sequence).",
+  why: "ACM's older journals set \"3. CORE ML\" in capitals and \"4.1 Presentation\" in a sans face, both at the text's size and weight: the Navigator listed all 32 headings and no \"Section 4\" was a link (Pottier and Simonet, Information Flow Inference for ML).",
+});
 export const SECTION_ROMAN = rule({
   id: "section.roman", stage: "section",
   summary: "A bold or larger line \"I. INTRODUCTION\", \"II. …\" heads a section when such lines run I, II, III … in reading order, three or more, none level with another.",

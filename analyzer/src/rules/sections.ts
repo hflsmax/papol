@@ -11,7 +11,7 @@ import { boxesOf, scannedPage, type Flow, type Layout, type Line } from "./layou
 import { MENTION_CITED, MENTION_SECTION, SECTION_HEADING, SECTION_HEADING_LEAD, SECTION_HEADING_STYLE, SECTION_NOT_RUNNING_HEAD, SECTION_ROMAN, SECTION_SPLIT_NUMBER, SECTION_UNNUMBERED_NAME } from "./registry";
 import type { Trace } from "./trace";
 
-const keyOf = (number: string) => `section\n${number.toLowerCase()}`;
+export const keyOf = (number: string) => `section\n${number.toLowerCase()}`;
 
 // A contents entry: the title ends in its page number, or runs to it along
 // dot leaders.

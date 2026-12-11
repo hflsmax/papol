@@ -152,7 +152,9 @@ kind, puts a kind away at a press, and says what is under the pointer.
   opening with a section number and a title, mostly bold or larger than the
   text, not inside a float, not a contents entry; `section.heading`), and
   the mentions of each ("Section 2.1", "Sections 3 and 4", "§3";
-  `mention.section`). A section is stored as a float of kind `section`
+  `mention.section`). A number with no such heading takes the contents'
+  heading of that number, one set apart only by capitals or a face of its
+  own and kept by the paper's count (`section.heading-counted`). A section is stored as a float of kind `section`
   whose box is its heading, and the viewer takes a link to it to the top
   of the window, as the PDF's own section links do. On a scanned page a
   size is a guess and bold is often lost, so a heading is told by how it
