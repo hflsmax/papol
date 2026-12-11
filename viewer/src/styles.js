@@ -447,7 +447,7 @@ ${fileDropStyles}
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 1;
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
   pointer-events: none;
   transition: width var(--motion-fast) var(--ease-out);
 }
@@ -1150,7 +1150,7 @@ ${fileDropStyles}
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
   pointer-events: none;
   transition: width var(--motion-fast) var(--ease-out);
 }
