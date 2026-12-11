@@ -6214,8 +6214,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* How fond the member is of each paper: one glyph, the one of five that
    stands for the step they said, in the accent as a pin that is on. Until
    they say, the glyph of a row is a faint dotted heart that waits for the
-   pointer or the keyboard with the row's tools. Pressed, it opens the five
-   under it, each with its word, over a line that says it is theirs alone. */
+   pointer or the keyboard with the row's tools. Under the pointer, or pressed, it opens the five
+   under it, each with its word. */
 .fondness { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
 .fondness.is-said .fondness-mark { color: var(--accent); }
@@ -6227,6 +6227,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-step:hover:not(:disabled), .fondness-step:focus-visible { border-color: transparent; background: var(--paper-sunken); color: var(--accent-strong); }
 .fondness-step.is-current, .fondness-step.is-current:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
 .fondness-step-word { color: var(--ink-soft); }
+/* The five hang a little under the glyph; the gap between is theirs too,
+   so a pointer crossing it from the glyph has not left them. */
+.fondness-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */
