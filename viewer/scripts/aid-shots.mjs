@@ -19,7 +19,7 @@ const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeou
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 const ready = "document.querySelector('.pdf-page[data-page=\"1\"] canvas') && document.querySelector('.pdf-page[data-page=\"1\"] .textLayer span')"
-  + (process.env.PAPOL_FIXTURE_AIDS === 'none' ? '' : " && document.querySelector('.aid-layer')");
+  + (['none', 'off', 'nook'].includes(process.env.PAPOL_FIXTURE_AIDS) ? '' : " && document.querySelector('.aid-layer')");
 // Where the page prints some words, the nth time: the middle of them.
 const where = (words, nth = 0) => `
   const walker = document.createTreeWalker(document.querySelector('.pdf-page[data-page="1"] .textLayer'), NodeFilter.SHOW_TEXT);

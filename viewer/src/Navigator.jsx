@@ -913,7 +913,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               </span>
               {aids.status === 'off' && (
                 <>
-                  <p className="navigator-aids-note">Reading aids are a feature under test and have not been released yet.</p>
+                  <p className="navigator-aids-note">This paper has no reading aids yet. They can be prepared by the readers and in the projects Papol’s admin has chosen.</p>
                   <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>
                 </>
               )}

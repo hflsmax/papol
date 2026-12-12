@@ -1058,7 +1058,7 @@ export default function App() {
       try { asked = await source.aids.ask(); } catch { return; }
       if (gone) return;
       // Told "off", there are none and this reader may not have them
-      // prepared while they are tested: the gear says so.
+      // prepared (the admin chooses who may): the gear says so.
       if (asked?.status === 'ready') {
         try {
           const data = await source.aids.fetch(asked.url);

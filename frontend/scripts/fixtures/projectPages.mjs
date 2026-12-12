@@ -730,7 +730,25 @@ function answer(method, path, search, sent = {}) {
     return report;
   }
   if (path === '/admin/feedback') return reports.length ? reports : [REPORT];
-  if (path === '/admin/message-recipients') return [];
+  if (path === '/admin/message-recipients') return ADMIN_ACCOUNTS;
+  // Who is seen lately, for the admin page's first section.
+  if (path === '/admin/users') {
+    const seen = ADMIN_ACCOUNTS.slice(0, 3).map((account, i) => ({ ...account, is_admin: i === 0, created_at: hoursAgo(24 * 40 * (i + 1)), last_active_at: hoursAgo(i * 5), platform: i ? 'web' : 'macos', papers: 31 - i * 9, digs: 12 - i * 4, anchors: 5 - i, reading_recent_seconds: 9000 - i * 2500, reading_seconds: 90000 - i * 20000, friends: 4 - i, projects: 2 - (i > 1 ? 1 : 0) }));
+    return { active_days: 7, new_days: 30, total_users: ADMIN_ACCOUNTS.length, active_count: seen.length, new_count: 0, active: seen, new: [] };
+  }
+  // Who may have reading aids prepared, as the admin has chosen so far.
+  if (path === '/admin/aids') {
+    return {
+      configured: true,
+      people: ADMIN_ACCOUNTS.filter((account) => aidsChosen.has(account.uuid)),
+      projects: ADMIN_PROJECTS.map((project) => ({ ...project, can_prepare_aids: aidsChosen.has(project.uuid) })).sort((a, b) => b.can_prepare_aids - a.can_prepare_aids || a.name.localeCompare(b.name)),
+    };
+  }
+  const choosing = path.match(/^\/admin\/aids\/(?:users|projects)\/([^/]+)$/);
+  if (choosing && method === 'PUT') {
+    if (sent.can_prepare_aids) aidsChosen.add(choosing[1]); else aidsChosen.delete(choosing[1]);
+    return { uuid: choosing[1], can_prepare_aids: Boolean(sent.can_prepare_aids) };
+  }
   if (path === '/admin/tables') return { tables: [] };
   if (path === '/admin/emails') return { configured: true, sends: [] };
   // Email yet to go out: nothing held, and the Lounge's email to one user,
@@ -1010,6 +1028,23 @@ export function projectServer() {
     plugins: [signIn(), { name: 'project-fixture', configureServer: projectFixture }],
   });
 }
+
+// The open accounts and the projects, as the admin page's Aids lists them,
+// and which of them the admin has chosen.
+const account = (n, name, email, affiliation) => ({ uuid: `ad000000-0000-4000-8000-00000000000${n}`, display_name: name, email, affiliation, avatar_path: null });
+const ADMIN_ACCOUNTS = [
+  account(1, 'Dana Okafor', 'dana@example.org', 'Leiden Observatory'),
+  account(2, 'Mirela Costa', 'mirela@example.org', 'University of Porto'),
+  account(3, 'Tomás Rey', 'tomas@example.org', null),
+  account(4, 'Ingrid Solheim', 'ingrid@example.org', 'NTNU'),
+  account(5, 'Kwame Mensah', 'kwame@example.org', 'University of Ghana'),
+];
+const ADMIN_PROJECTS = [
+  { uuid: 'ad000000-0000-4000-8000-0000000000a1', name: 'Jazz Age short stories', keeper: 'Mirela Costa', members: 6, papers: 14 },
+  { uuid: 'ad000000-0000-4000-8000-0000000000a2', name: 'Loop dynamics', keeper: 'Dana Okafor', members: 3, papers: 22 },
+  { uuid: 'ad000000-0000-4000-8000-0000000000a3', name: 'Reading group, spring', keeper: 'Ingrid Solheim', members: 9, papers: 7 },
+];
+const aidsChosen = new Set([ADMIN_ACCOUNTS[1].uuid, ADMIN_ACCOUNTS[3].uuid, ADMIN_PROJECTS[0].uuid]);
 
 // The Lounge's email as the admin page lists it before its run.
 const LOUNGE_EMAIL = {

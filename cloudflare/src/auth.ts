@@ -37,6 +37,8 @@ export interface User extends Row {
   email_public: number;
   findable: number;
   is_admin: number;
+  // Whether the admin chose them to have reading aids prepared (papers/aids.ts).
+  can_prepare_aids: number;
   nav_marks: string | null;
   password_hash: string;
   created_at: string | null;

@@ -11,6 +11,7 @@ import { loungeMails } from "../jobs/lounge";
 import { mailConfigured, sentEmail, sentEmails, type SentEmail } from "../jobs/mail";
 import { queueAnnouncement } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
+import { configured as aidsConfigured } from "../papers/aids";
 import { SERVICES } from "../usage";
 import * as validate from "../validate";
 import { audienceOf, feedbackOut, requireAdmin } from "./inbox";
@@ -251,7 +252,51 @@ export async function usageReport(env: Env, windowDays: number) {
   };
 }
 
+// Who the admin chose to have reading aids prepared (papers/aids.ts,
+// mayPrepare): the open accounts chosen, by name, and every project there
+// is, the chosen ones first, each with its keeper and how much it holds.
+// An admin prepares aids without being chosen, and is not listed for it.
+export async function aidsChoices(env: Env) {
+  const [people, projects] = await Promise.all([
+    all<Row>(env.DB, `SELECT uuid, display_name, email, affiliation, avatar_path FROM users
+      WHERE deleted_at IS NULL AND can_prepare_aids = 1 ORDER BY display_name COLLATE NOCASE, email, uuid`),
+    all<Row>(env.DB, `SELECT p.uuid, p.name, p.can_prepare_aids,
+        (SELECT u.display_name FROM project_members k JOIN users u ON u.uuid = k.user_uuid WHERE k.project_uuid = p.uuid AND k.is_keeper = 1) AS keeper,
+        (SELECT count(*) FROM project_members m WHERE m.project_uuid = p.uuid) AS members,
+        (SELECT count(*) FROM project_papers pp WHERE pp.project_uuid = p.uuid) AS papers
+      FROM projects p WHERE p.deleted_at IS NULL ORDER BY p.can_prepare_aids DESC, p.name COLLATE NOCASE, p.uuid`),
+  ]);
+  return {
+    configured: aidsConfigured(env),
+    people,
+    projects: projects.map(({ can_prepare_aids: chosen, ...project }) => ({ ...project, can_prepare_aids: Boolean(chosen) })),
+  };
+}
+
+// Choose a person or a project, or take the choice back. `where` keeps
+// it to what is still there: an open account, a project not deleted.
+async function chooseForAids(request: Request, env: Env, table: "users" | "projects", uuid: string): Promise<Response> {
+  await requireAdmin(request, env);
+  const data = await readJson<{ can_prepare_aids?: unknown }>(request);
+  const check = validate.checking();
+  const chosen = check.boolean("can_prepare_aids", data.can_prepare_aids);
+  check.done();
+  const result = await env.DB.prepare(`UPDATE ${table} SET can_prepare_aids = ? WHERE uuid = ? AND deleted_at IS NULL`).bind(chosen ? 1 : 0, uuid).run();
+  if (!result.meta.changes) refuse(404, table === "users" ? "User not found" : "Project not found");
+  return json({ uuid, can_prepare_aids: Boolean(chosen) });
+}
+
 export function adminRoutes(router: Router) {
+  // Who may have reading aids prepared, and the switches that say so.
+  router.on("GET", "/api/admin/aids", async ({ request, env }) => {
+    await requireAdmin(request, env);
+    return json(await aidsChoices(env));
+  });
+
+  router.on("PUT", "/api/admin/aids/users/:uuid", ({ request, env, params }) => chooseForAids(request, env, "users", params.uuid));
+
+  router.on("PUT", "/api/admin/aids/projects/:uuid", ({ request, env, params }) => chooseForAids(request, env, "projects", params.uuid));
+
   // What was asked of the paid and the rate-limited services, by user.
   router.on("GET", "/api/admin/usage", async ({ request, env, url }) => {
     await requireAdmin(request, env);

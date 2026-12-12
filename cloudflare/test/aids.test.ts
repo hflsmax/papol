@@ -103,15 +103,20 @@ const standing = (account: Account | null, digest: string): Promise<Json> =>
 const prepare = (account: Account, digest: string, pages: unknown) =>
   call("POST", `/api/papers/${digest.slice(0, 32)}/aids`, { headers: account.headers, json: { pages } });
 
-// The aids are the admins' alone for now.
+// An admin prepares aids anywhere, unchosen.
 async function admin(): Promise<Account> {
   const account = await register();
   await exec("UPDATE users SET is_admin = 1 WHERE uuid = ?", account.uuid);
   return account;
 }
 
+const chooseUser = (boss: Account, account: Account, chosen = true) =>
+  ok("PUT", `/api/admin/aids/users/${account.uuid}`, { headers: boss.headers, json: { can_prepare_aids: chosen } });
+const chooseProject = (boss: Account, project: string, chosen = true) =>
+  ok("PUT", `/api/admin/aids/projects/${project}`, { headers: boss.headers, json: { can_prepare_aids: chosen } });
+
 describe("a paper's reading aids", () => {
-  it("are prepared by admins alone: anyone else has none prepared, and reads what is kept", async () => {
+  it("are prepared by nobody the admin has not chosen: anyone else has none prepared, and reads what is kept", async () => {
     const boss = await admin();
     const reader = await register();
     const digest = await story(boss);
@@ -122,6 +127,70 @@ describe("a paper's reading aids", () => {
       expect(await (await prepare(reader, digest, PAGES)).json()).toEqual({ status: "off" });
       expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
       expect(await standing(boss, digest)).toEqual({ status: "none", can_prepare: true });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("are a chosen person's to prepare for the papers in their own nook, until the choice is taken back", async () => {
+    const boss = await admin();
+    const reader = await register(), other = await register();
+    const own = await story(reader), others = await story(other);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect(await chooseUser(boss, reader)).toEqual({ uuid: reader.uuid, can_prepare_aids: true });
+      expect(await standing(reader, own)).toEqual({ status: "none", can_prepare: true });
+      // Not a paper of theirs: said so, and nothing is started for it.
+      expect(await standing(reader, others)).toMatchObject({ status: "none", can_prepare: false, why: expect.stringContaining("nook") });
+      expect(await (await prepare(reader, others, PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
+      // One only read, its copy not kept, is not in the nook either.
+      await exec("UPDATE copies SET kept = 0 WHERE user_uuid = ? AND paper_sha256 = ?", reader.uuid, own);
+      expect(await standing(reader, own)).toMatchObject({ status: "none", can_prepare: false });
+      await exec("UPDATE copies SET kept = 1 WHERE user_uuid = ? AND paper_sha256 = ?", reader.uuid, own);
+      // The choice is the person's alone: whoever else holds the paper is as before.
+      expect(await standing(other, others)).toEqual({ status: "off" });
+      expect(await row("SELECT 1 FROM jobs WHERE kind = ?", KIND)).toBeNull();
+      expect(await (await prepare(reader, own, PAGES)).json()).toEqual({ status: "pending" });
+      expect(await row("SELECT user_uuid FROM jobs WHERE kind = ?", KIND)).toEqual({ user_uuid: reader.uuid });
+
+      await chooseUser(boss, reader, false);
+      const next = await story(reader);
+      expect(await standing(reader, next)).toEqual({ status: "off" });
+      expect(await (await prepare(reader, next, PAGES)).json()).toEqual({ status: "off" });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("are anyone's to prepare for a paper a chosen project holds", async () => {
+    const boss = await admin();
+    const keeper = await register(), passer = await register();
+    const held = await story(keeper), apart = await story(keeper);
+    const project = await ok("POST", "/api/projects", { headers: keeper.headers, json: { name: "Stories" } });
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: keeper.headers, json: { paper_sha256: held } });
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect(await standing(keeper, held)).toEqual({ status: "off" });
+      expect(await chooseProject(boss, project.uuid)).toEqual({ uuid: project.uuid, can_prepare_aids: true });
+      // A member, and somebody signed in who is in no project and has no copy; nobody signed out.
+      expect(await standing(keeper, held)).toEqual({ status: "none", can_prepare: true });
+      expect(await standing(passer, held)).toEqual({ status: "none", can_prepare: true });
+      expect(await standing(null, held)).toEqual({ status: "off" });
+      // Only the papers it holds: a member's other paper is as before.
+      expect(await standing(keeper, apart)).toEqual({ status: "off" });
+      expect(await (await prepare(passer, held, PAGES)).json()).toEqual({ status: "pending" });
+      expect(await standing(keeper, held)).toEqual({ status: "pending" });
+
+      // Taken out of the project, deleted with it, or the choice taken back: off again.
+      const other = await story(keeper);
+      await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: keeper.headers, json: { paper_sha256: other } });
+      expect(await standing(passer, other)).toEqual({ status: "none", can_prepare: true });
+      await chooseProject(boss, project.uuid, false);
+      expect(await standing(passer, other)).toEqual({ status: "off" });
+      expect(await (await prepare(passer, other, PAGES)).json()).toEqual({ status: "off" });
+      await chooseProject(boss, project.uuid);
+      await ok("DELETE", `/api/projects/${project.uuid}`, { headers: keeper.headers });
+      expect(await standing(passer, other)).toEqual({ status: "off" });
     } finally {
       Object.assign(env, { ANTHROPIC_API_KEY: undefined });
     }

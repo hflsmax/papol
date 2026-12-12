@@ -19,6 +19,9 @@ import {
   adminGetEmail,
   adminListUsers,
   adminGetUsage,
+  adminGetAids,
+  adminSetAidsUser,
+  adminSetAidsProject,
 } from '../../../shared/api/admin.js';
 import appLimits from '../../../shared/appLimits.js';
 import { nextSort, sortIndicator, sortRows } from '../adminSort.js';
@@ -757,6 +760,154 @@ function FeatureStatesPanel() {
   );
 }
 
+// One person or project the admin may choose, on a switch.
+function AidsChoice({ name, detail, on, busy, onChange }) {
+  return (
+    <li className="feature-state aids-choice">
+      <div className="feature-state-body">
+        <strong>{name}</strong>
+        <span>{detail}</span>
+      </div>
+      <button
+        className={`switch-toggle ${on ? 'on' : 'off'}`}
+        role="switch"
+        aria-checked={on}
+        aria-label={`${name}: ${on ? 'can prepare aids' : 'cannot prepare aids'}`}
+        disabled={busy}
+        onClick={() => onChange(!on)}
+      >
+        <span className="switch">
+          <span className="switch-knob" />
+          <span className="switch-text">{on ? 'On' : 'Off'}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+const personDetail = (person) => `${person.email}${person.affiliation ? ` · ${person.affiliation}` : ''}`;
+const projectDetail = (project) => [
+  project.keeper ? `kept by ${project.keeper}` : null,
+  `${project.members} ${project.members === 1 ? 'member' : 'members'}`,
+  `${project.papers} ${project.papers === 1 ? 'paper' : 'papers'}`,
+].filter(Boolean).join(' · ');
+
+// Who may have a paper's reading aids prepared, which Papol pays for: the
+// people chosen, for the papers in their own nook, and the projects
+// chosen, for the papers they hold. Somebody is chosen by looking for
+// them among the open accounts; a switch turned off stays in its list
+// until the page is left, so a slip is one press to undo.
+function AidsPanel() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(() => new Set());
+  const [search, setSearch] = useState('');
+  const { recipients, loading } = useRecipients(setError);
+
+  useEffect(() => {
+    adminGetAids()
+      .then((d) => setData({
+        configured: d.configured,
+        people: d.people.map((person) => ({ ...person, on: true })),
+        projects: d.projects.map((project) => ({ ...project, on: project.can_prepare_aids })),
+      }))
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const choose = async (list, row, on, save) => {
+    setError(null);
+    setBusy((current) => new Set(current).add(row.uuid));
+    try {
+      await save(row.uuid, on);
+      setData((current) => ({
+        ...current,
+        [list]: current[list].some((each) => each.uuid === row.uuid)
+          ? current[list].map((each) => (each.uuid === row.uuid ? { ...each, on } : each))
+          : [...current[list], { ...row, on }],
+      }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy((current) => { const next = new Set(current); next.delete(row.uuid); return next; });
+    }
+  };
+
+  if (!data) return error ? <div className="error" role="alert">{error}</div> : <div className="loading"><Working label="Loading…" /></div>;
+
+  const wanted = search.trim().toLowerCase();
+  const listed = new Set(data.people.map((person) => person.uuid));
+  const found = wanted
+    ? recipients.filter((account) => !listed.has(account.uuid)
+      && [account.display_name, account.email, account.affiliation].some((value) => value?.toLowerCase().includes(wanted))).slice(0, 8)
+    : [];
+
+  return (
+    <>
+      <p className="panel-note">
+        Preparing a paper’s aids is a paid request to Claude, so it is for the people and projects chosen here.
+        Aids already prepared can be read by anyone who can open the paper. Admins can always prepare them.
+      </p>
+      {!data.configured && (
+        <p className="panel-note">Reading aids are not set up on this Papol (no ANTHROPIC_API_KEY), so nobody can prepare them yet.</p>
+      )}
+      {error && <div className="error" role="alert">{error}</div>}
+
+      <div className="admin-users-head">
+        <h3>People <span className="admin-users-count">{data.people.filter((person) => person.on).length}</span></h3>
+      </div>
+      <p className="panel-note">A person chosen can prepare aids for the papers in their own nook.</p>
+      {data.people.length > 0 && (
+        <ul className="feature-state-list aids-list" aria-label="People who can prepare aids">
+          {data.people.map((person) => (
+            <AidsChoice
+              key={person.uuid} name={person.display_name} detail={personDetail(person)} on={person.on}
+              busy={busy.has(person.uuid)} onChange={(on) => choose('people', person, on, adminSetAidsUser)}
+            />
+          ))}
+        </ul>
+      )}
+      <div className="form-group aids-find">
+        <label htmlFor="aids-find">Add a person</label>
+        <input
+          id="aids-find" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search by name, email, or affiliation…"
+        />
+        {wanted && (loading ? <Working label="Loading users…" /> : (
+          <ul className="admin-recipient-list aids-found">
+            {found.map((account) => (
+              <li key={account.uuid}>
+                <span>
+                  <strong>{account.display_name}</strong>
+                  <small>{personDetail(account)}</small>
+                </span>
+                <button className="link-button" disabled={busy.has(account.uuid)} onClick={() => choose('people', account, true, adminSetAidsUser)}>
+                  Let prepare aids
+                </button>
+              </li>
+            ))}
+            {found.length === 0 && <li className="no-comments">No other matching users.</li>}
+          </ul>
+        ))}
+      </div>
+
+      <div className="admin-users-head">
+        <h3>Projects <span className="admin-users-count">{data.projects.filter((project) => project.on).length}</span></h3>
+      </div>
+      <p className="panel-note">In a project chosen, anyone signed in can prepare aids for a paper the project holds.</p>
+      {data.projects.length > 0 ? (
+        <ul className="feature-state-list aids-list" aria-label="Projects whose papers can have aids prepared">
+          {data.projects.map((project) => (
+            <AidsChoice
+              key={project.uuid} name={project.name} detail={projectDetail(project)} on={project.on}
+              busy={busy.has(project.uuid)} onChange={(on) => choose('projects', project, on, adminSetAidsProject)}
+            />
+          ))}
+        </ul>
+      ) : <p className="no-papers">No projects yet.</p>}
+    </>
+  );
+}
+
 const PLATFORM = { macos: 'Mac', web: 'Web' };
 
 // One list of users with what each has made. `when` is the column the list
@@ -1245,6 +1396,7 @@ function DatabasePanel() {
 const SECTIONS = [
   { key: 'users', label: 'Users', title: 'Users', Panel: UsersPanel },
   { key: 'usage', label: 'Usage', title: 'Paid and rate-limited services', Panel: UsagePanel },
+  { key: 'aids', label: 'Aids', title: 'Who can prepare reading aids', Panel: AidsPanel },
   { key: 'feedback', label: 'Reports', title: 'Bug reports and feature requests', Panel: FeedbackPanel },
   { key: 'message', label: 'Message', title: 'Message users in Papol', Panel: AdminMessagePanel },
   { key: 'email', label: 'Email', title: 'Email users', Panel: EmailPanel },

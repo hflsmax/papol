@@ -4789,6 +4789,31 @@ a.button:hover {
   color: var(--ink-faint);
 }
 
+/* The admin's Aids: who may have reading aids prepared, each on a switch,
+   and the box that finds somebody to add. */
+.aids-list {
+  margin-top: var(--space-2);
+}
+
+.aids-find {
+  margin-top: var(--space-3);
+  max-width: 520px;
+}
+
+.aids-found {
+  margin-top: var(--space-2);
+}
+
+.aids-found li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+}
+
 /* ---------- Comments ---------- */
 
 .comment-section h4 {
