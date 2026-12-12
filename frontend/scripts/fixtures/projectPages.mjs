@@ -183,6 +183,9 @@ const markSubject = (n, page, down) => ({ key: `annotation:a9000000-0000-4000-80
 const personalMarks = [
   { uuid: 'e1b2c3d4-0000-4000-8000-000000000071', subject: markSubject(1, 6, 0.3), text: 'This is where the loop delay enters the model. Check it against our bench: we measured 1.3 frames, not one. #loop-delay #todo', created_at: hoursAgo(5) },
   { uuid: 'e1b2c3d4-0000-4000-8000-000000000072', subject: markSubject(2, 6, 0.7), text: 'The predictor here assumes #frozen-flow. Does it hold at our wind speeds? #question', created_at: hoursAgo(4) },
+  // And on what they clipped and painted there: a figure, and two lines.
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000073', subject: { ...markSubject(3, 8, 0.2), annotation_kind: 'clip', shows: { page: 8, x: 0.17, y: 0.075, w: 0.66, h: 0.236 } }, text: 'The table to rebuild with our own telemetry.', created_at: hoursAgo(3) },
+  { uuid: 'e1b2c3d4-0000-4000-8000-000000000074', subject: { ...markSubject(4, 5, 0.65), annotation_kind: 'ink', shows: INK_SHOWS }, text: 'Applied to each position separately: so is our predictor.', created_at: hoursAgo(2) },
 ];
 personal.push(...personalMarks);
 // Every dig the member wrote, as the Digs place lists them: the personal
@@ -381,6 +384,14 @@ const friendDig = {
   can_moderate: false, can_post: true, mentionable: [ana, ben], reactions: [reaction('💡', ['Ben Hall'])],
   posts: [{ ...post('f1000000-0000-4000-8000-000000000060', ben, 'It does flip. Table 3 in the Nakamura paper has the extended case.', hoursAgo(2), false), reactions: [reaction('👍', ['Ana Ruiz', 'Dana Okafor'], true)] }],
 };
+// A friend's dig at a place in the survey: on lines they painted.
+const FRIEND_MARK_DIG = 'e1b2c3d4-0000-4000-8000-000000000061';
+const friendMarkDig = {
+  uuid: FRIEND_MARK_DIG, created_at: hoursAgo(9), updated_at: hoursAgo(9), edited_at: null, project: null, owner: ana, is_mine: false,
+  subject: { ...markSubject(5, 5, 0.65), annotation_kind: 'ink', shows: INK_SHOWS, user_uuid: ANA, by: 'Ana Reyes' },
+  text: 'This is the part our integrator has no answer to.', can_moderate: false, posts: [],
+};
+const friendMarkDigListed = { uuid: FRIEND_MARK_DIG, project_uuid: null, created_at: friendMarkDig.created_at, updated_at: friendMarkDig.updated_at, owner: ana, is_mine: false, text: friendMarkDig.text, excerpt: friendMarkDig.text, subject: friendMarkDig.subject, post_count: 0, unread: 0, is_new: false, voices: [ana], last_post: null };
 const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
 const paperOut = (p) => ({ sha256: p.sha256, title: p.title, authors: p.authors, year: p.year, journal: p.journal });
 const friendState = () => ({ friends: [{ user: ana, since: daysAgo(30) }, { user: ben, since: daysAgo(12) }], requests: [{ user: mia, asked_at: hoursAgo(4), common: [paperOut(papers[1]), paperOut(papers[2])] }], sent: [], sent_people: [] });
@@ -666,8 +677,9 @@ function answer(method, path, search, sent = {}) {
     };
   }
   if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
-  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed] : [] };
+  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed, friendMarkDigListed] : [] };
   if (path === `/digs/${FRIEND_DIG}`) return friendDig;
+  if (path === `/digs/${FRIEND_MARK_DIG}`) return friendMarkDig;
   if (path === `/digs/${FRIEND_DIG}/posts` && method === 'POST') {
     friendDig.posts.push(postSent(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, sent));
     return friendDig;

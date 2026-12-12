@@ -56,6 +56,8 @@ const NO_TINT = "document.documentElement.style.setProperty('--chrome-lounge', '
 const PINNED = ['c2'.repeat(32), P_SURVEY];
 // How fond the member is of some of their papers in the pictures.
 const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.repeat(32), 1], ['c4'.repeat(32), 2]];
+// The pieces of the page a jacket's digs are on, all drawn.
+const JACKET_SHOWN = "document.querySelectorAll('.paper-jacket .dig-shown canvas').length === 3";
 // The first thread in the Lounge, opened on its jacket.
 const OPEN_THREAD = "const go = () => { const t = document.querySelector('.room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;";
 // Words written in the Lounge's box, one of them made bold with the bar,
@@ -560,6 +562,10 @@ const SHOTS = {
   // survey, still to be written on the other.
   'paper-dig': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-dig .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'center' }); return true;", size: wide },
   // The member's own digs at places in the paper, under their dig on the paper itself.
+  // The digs on a clip and on ink, on the paper's jacket: each shows the
+  // piece of the page it is on, the member's own and a friend's.
+  'paper-mark-digs-shown': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-mark-digs .talk-post') && document.querySelectorAll('.paper-friend-digs .talk-post').length > 1", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-mark-digs li:nth-child(2)').scrollIntoView({ block: 'start' }); return true;", shown: JACKET_SHOWN, size: { width: 1440, height: 1300 } },
+  'phone-paper-mark-digs-shown': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-mark-digs .talk-post') && document.querySelectorAll('.paper-friend-digs .talk-post').length > 1", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-mark-digs li:nth-child(2)').scrollIntoView({ block: 'start' }); return true;", shown: JACKET_SHOWN, size: { ...phone, height: 1400 } },
   'paper-mark-digs': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-mark-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'start' }); return true;", size: wide },
   'phone-paper-mark-digs': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-mark-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'start' }); return true;", size: phone },
   'paper-dig-empty': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-dig .talk-dig-new')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-dig').scrollIntoView({ block: 'center' }); return true;", size: wide },
@@ -718,6 +724,7 @@ try {
       }
       await new Promise((done) => setTimeout(done, 400));
     }
+    if (shot.shown) await browser.waitFor(shot.shown, { what: `${name} to show` });
     await browser.evaluate(`return ${settled};`);
     const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
     const file = join(resolve(outDir), `${name}.png`);
