@@ -6458,11 +6458,19 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
-.room-digs-toggle { display: inline-flex; flex: none; align-items: center; gap: 4px; width: auto; min-height: 0; padding: 0 2px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--accent-strong); font: 600 1.75rem/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
-.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible, .room-digs-toggle[aria-expanded='true'] { border: 0; background: none; color: var(--accent); }
-.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.room-digs-mark { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
+.room-head.has-digs { grid-template-columns: minmax(0, 1fr) 6rem 4.5rem 3.5rem; }
+.room-head.has-digs span:last-child { text-align: center; }
+/* Rows with no digs keep the column, so that every row's faces and day
+   stand under their own headings. */
+.room-rows.has-digs > .room-row > .room-row-head { padding-right: calc(3.5rem + var(--space-3)); }
+.room-digs-toggle { position: absolute; top: 50%; right: 0; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 3.5rem; min-height: 0; padding: 3px 0 4px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: 0 1px 0 rgba(var(--shade-rgb), 0.04); color: var(--accent-strong); cursor: pointer; transition: background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
+.room-digs-count { font: 400 1.375rem/1 var(--font-serif); font-variant-numeric: lining-nums tabular-nums; }
+.room-digs-word { display: inline-flex; align-items: center; gap: 1px; padding-left: 9px; color: var(--ink-faint); font: 600 var(--fs-2xs)/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible, .room-digs-toggle[aria-expanded='true'] { border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); }
+.room-digs-toggle:hover .room-digs-word, .room-digs-toggle:focus-visible .room-digs-word, .room-digs-toggle[aria-expanded='true'] .room-digs-word { color: var(--accent-strong); }
+.room-digs-mark { width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
 .room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
+@media (prefers-reduced-motion: reduce) { .room-digs-toggle { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
@@ -6693,7 +6701,9 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
-  .room-digs-toggle { order: 1; margin-left: auto; font-size: 1.5rem; }
+  .room-rows.has-digs > .room-row > .room-row-head { padding-right: 0; }
+  .room-digs-toggle { position: static; translate: none; order: 1; flex-direction: row; align-items: baseline; gap: 5px; width: auto; margin-left: auto; padding: 4px 6px; }
+  .room-digs-word { padding-left: 0; }
   /* On a phone the line is narrow, so the words get three of them, and the
      thread's own page has the rest. */
   .room-thread-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: none; white-space: normal; }

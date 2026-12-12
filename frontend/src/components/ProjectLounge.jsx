@@ -101,8 +101,9 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
 }
 
 // How many digs are gathered under a row, said after what the row says
-// of itself and pressed to unfold them there: plain words as tall as the
-// row, so that they are seen and read as something to press.
+// of itself and pressed to unfold them there. It has a column of its own
+// at the row's end, under the card's "Digs": the number in the title's
+// face over the word, as tall as the row.
 function DigsTail({ row, open, onToggle }) {
   const count = row.digs.length;
   const fresh = row.digs.some((each) => each.is_new);
@@ -111,8 +112,11 @@ function DigsTail({ row, open, onToggle }) {
         type="button" title={open ? 'Fold the digs' : 'Show the digs'} className="room-digs-toggle" aria-expanded={open} data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}
         aria-label={`${count} ${count === 1 ? 'dig' : 'digs'}${fresh ? ', new activity' : ''}`} onClick={onToggle}
       >
-        {count} {count === 1 ? 'dig' : 'digs'}
-        <svg className="room-digs-mark" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+        <span className="room-digs-count">{count}</span>
+        <span className="room-digs-word">
+          {count === 1 ? 'dig' : 'digs'}
+          <svg className="room-digs-mark" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+        </span>
     </button>
   );
 }
@@ -141,6 +145,7 @@ function useKept(key) {
 
 export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onOpenPaper, onStarted, onRead, onReadDig, renderDig, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
+  const hasDigs = rows.some((row) => row.digs?.length > 0);
   const [upTo, setUpTo] = useState(PAGE);
   // The dig opened under its row, kept for the visit as the tab is, and
   // the paper or board whose digs are unfolded.
@@ -224,8 +229,8 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
           />
           {/* With nothing done in the project yet there is only the box above. */}
           {rows.length > 0 && <div className="room-card">
-            <div className="room-head" aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span></div>
-            <ul className="room-rows" ref={list}>
+            <div className={`room-head${hasDigs ? ' has-digs' : ''}`} aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span>{hasDigs && <span>Digs</span>}</div>
+            <ul className={`room-rows${hasDigs ? ' has-digs' : ''}`} ref={list}>
               {rows.slice(0, shownTo).map((row) => {
                 const Row = ROWS[row.kind];
                 if (!Row) return null;
