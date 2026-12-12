@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import Avatar from './Avatar';
 import InboxPage from './InboxPage';
 import ActivityPanel from './ActivityPanel.jsx';
+import AnnouncementsPanel from './AnnouncementsPanel.jsx';
 import ProfilePage from './ProfilePage';
 import PreferencesPanel from './PreferencesPanel';
 import MacAppPanel from './MacAppPanel';
 
-const VIEWS = [['activity', 'Activity'], ['inbox', 'Inbox'], ['preferences', 'Preferences'], ['account', 'Account'], ['mac', 'Papol for Mac']];
+const VIEWS = [['activity', 'Activity'], ['inbox', 'Inbox'], ['announcements', 'Announcements'], ['preferences', 'Preferences'], ['account', 'Account'], ['mac', 'Papol for Mac']];
 
 // A member's own page on the web, reached by their avatar: who they are,
-// then one of what they have read, what has come for them,
+// then one of what they have read, what has come for them, the
+// announcements Papol emailed them,
 // their preferences, their account and Papol for Mac. What they have read is first and opens by default; /inbox opens
 // on what has come for them.
 export default function YouPage({ user, unreadCount, onUnread, onUserUpdated, onLogout, onSync, initialView = 'activity' }) {
@@ -50,6 +52,7 @@ export default function YouPage({ user, unreadCount, onUnread, onUserUpdated, on
       <div className="you-view" id="you-view" role="tabpanel" aria-labelledby={`you-tab-${view}`}>
         {view === 'inbox' && <InboxPage onUnread={onUnread} />}
         {view === 'activity' && <ActivityPanel />}
+        {view === 'announcements' && <AnnouncementsPanel />}
         {view === 'preferences' && <PreferencesPanel user={user} onUserUpdated={onUserUpdated} />}
         {view === 'mac' && <MacAppPanel />}
         {view === 'account' && (

@@ -3,7 +3,7 @@
 // database, not of a model held beside it.
 
 import limits from "../../../config/app_limits.json";
-import { all, one, type Row } from "../db";
+import { all, batch, insert, newUuid, now, one, type Row } from "../db";
 import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
 import { HELD_SEEN, nextRun } from "../jobs/digests";
@@ -276,9 +276,20 @@ export function adminRoutes(router: Router) {
     if (data.user_uuids !== undefined && data.user_uuids !== null && (!Array.isArray(data.user_uuids) || !data.user_uuids.length)) check.fail("user_uuids must name at least one user");
     check.done();
     if (!subject!.trim() || !body!.trim()) refuse(400, "An announcement needs a subject and a body");
-    const to = test ? [admin.email] : (await audienceOf(env, data.user_uuids)).map((r) => r.email);
+    const audience = test ? [] : await audienceOf(env, data.user_uuids);
+    const to = test ? [admin.email] : audience.map((r) => r.email);
     const job = queueAnnouncement(env.DB, to, subject!.trim(), body!.trim());
-    await job.statement.run();
+    // What is sent is kept, for its readers to find in Papol (GET
+    // /api/announcements): everyone's when it went to every open account,
+    // else the picked accounts'. A test is the admin's alone, and not kept.
+    const kept = { uuid: newUuid(), subject: subject!.trim(), body: body!.trim(), to_everyone: Array.isArray(data.user_uuids) ? 0 : 1, sent_at: now() };
+    await batch(env.DB, [
+      job.statement,
+      ...(test ? [] : [
+        insert(env.DB, "announcements", kept),
+        ...(kept.to_everyone ? [] : audience.map((r) => insert(env.DB, "announcement_recipients", { user_uuid: r.uuid, announcement_uuid: kept.uuid }))),
+      ]),
+    ]);
     await wake(env, [job.uuid]);
     return json({ job: job.uuid, recipient_count: to.length });
   });

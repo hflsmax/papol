@@ -126,3 +126,5 @@ directory: the owner reviews the letter there, where GitHub renders
 lists it under Draft: choosing it fills the subject and body, and it goes
 out as a formatted email with a plain-text copy. The owner sends it,
 first with Send a test to me, and decides when it goes to everyone.
+What goes to users is kept (`announcements`, migration 0075) and read
+in the Announcements tab of each member's own page; a test is not.

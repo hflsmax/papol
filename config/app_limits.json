@@ -20,6 +20,7 @@
     "board_group_items": 100,
     "ink_points": 4000,
     "notifications": 50,
+    "announcements": 200,
     "admin_table_rows": 500,
     "sent_email_pages": 5,
     "bibliography_results": 5,
