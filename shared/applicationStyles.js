@@ -6458,8 +6458,12 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
-.room-digs-toggle { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-soft); font: inherit; font-weight: 600; cursor: pointer; }
-.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.room-digs-toggle { display: inline-flex; align-items: center; gap: 3px; width: auto; min-height: 0; height: 1lh; margin: 0 0 0 8px; padding: 0 5px 0 6px; border: 0; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--accent-strong); font: inherit; font-weight: 600; line-height: inherit; vertical-align: top; cursor: pointer; transition: background var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible, .room-digs-toggle[aria-expanded='true'] { border: 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--card); }
+.room-digs-toggle:focus-visible { outline: 2px solid var(--focus-soft); outline-offset: 1px; }
+.room-digs-toggle .talk-glyph { flex: none; width: 14px; height: 14px; overflow: visible; }
+.room-digs-toggle .talk-glyph .talk-glyph-blade { fill: none; }
+@media (prefers-reduced-motion: reduce) { .room-digs-toggle { transition: none; } }
 .room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
 .room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
