@@ -38,6 +38,7 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import DigShown from './DigShown.jsx';
 import Fondness from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
@@ -63,17 +64,28 @@ function usePhone(query = '(max-width: 560px)') {
 // far down as the mark sits; the mark itself is its writer's and is not
 // drawn for anyone else.
 function FriendDigFocus({ dig, paper }) {
-  const { kind, page, down, annotation_uuid: markUuid } = dig.subject;
+  const { kind, page } = dig.subject;
   if (kind !== 'annotation' || !page) return WHOLE_PAPER;
-  // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
-  const place = appPath(dig.is_mine
-    ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
-    : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
   return (
     <span className="friend-dig-focus">
-      <a className="friend-dig-focus-on" href={place} data-document>on page {page}</a>
+      <a className="friend-dig-focus-on" href={digPlace(dig, paper)} data-document>on page {page}</a>
     </span>
   );
+}
+// Where a dig at a place opens the paper.
+function digPlace(dig, paper) {
+  const { page, down, annotation_uuid: markUuid } = dig.subject;
+  // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
+  return appPath(dig.is_mine
+    ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
+    : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
+}
+// What a dig on a clip or on ink is written about, drawn under its first
+// line as in a paper's brief: that piece of the page, ink with its paint,
+// a friend's too, since it is what their dig is on.
+function digLead(dig, paper) {
+  const { shows } = dig.subject;
+  return shows ? <DigShown paper={paper} shows={shows} href={digPlace(dig, paper)} /> : null;
 }
 const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-dig-focus-what">on the whole paper</span></span>;
 
@@ -644,7 +656,7 @@ export default function PaperJacket({
           {markDigs.map((dig) => (
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
               <TalkCard
-                inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
+                inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -1494,7 +1506,7 @@ export default function PaperJacket({
                     so what stands over it is what it is about: the whole
                     paper, or a place in it, which opens the paper there. */}
                 <TalkCard
-                  inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />}
+                  inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>
