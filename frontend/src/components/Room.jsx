@@ -132,8 +132,8 @@ function byPerson(lines) {
 }
 
 // In a project's lounge a row says how many digs are gathered under it and
-// unfolds them (`aside`, `open`): large, beside what the row says of itself.
-export function PaperRow({ row, currentUser, tail = null, aside = null, open = false }) {
+// unfolds them (`tail`, `open`).
+export function PaperRow({ row, currentUser, tail = null, open = false }) {
   const links = useContext(RoomLinks);
   return (
     <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
@@ -143,7 +143,6 @@ export function PaperRow({ row, currentUser, tail = null, aside = null, open = f
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
-        {aside}
         <span className="room-faces">
           {byPerson(row.lines).map(({ user, lines }) => (
             <PaperWho key={user.uuid} user={user} lines={lines} paper={row.paper} currentUser={currentUser} />
@@ -157,7 +156,7 @@ export function PaperRow({ row, currentUser, tail = null, aside = null, open = f
 
 // A board says who put it on a public shelf; in a project's lounge its row
 // carries lines of its own (`said`): who made it and who last added a card.
-export function BoardRow({ row, tail = null, aside = null, open = false }) {
+export function BoardRow({ row, tail = null, open = false }) {
   const links = useContext(RoomLinks);
   return (
     <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
@@ -168,7 +167,6 @@ export function BoardRow({ row, tail = null, aside = null, open = false }) {
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}{tail}</span>
         </div>
-        {aside}
         <span className="room-faces">
           {row.lines ? byPerson(row.lines).map(({ user, lines }) => (
             <Who key={user.uuid} user={user}>
