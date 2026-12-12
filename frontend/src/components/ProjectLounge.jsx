@@ -10,7 +10,6 @@ import { appPath } from '../base';
 import { loungeRows } from '../projectLounge.js';
 import { BoardRow, PaperRow, RoomLinks, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
-import PagePeek from './PagePeek.jsx';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -65,11 +64,10 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   const { dig } = row;
   const { subject } = dig;
   const about = subject.kind === 'annotation' && subject.paper_title ? subject.paper_title : subject.label;
-  const paper = subject.paper_sha256 ? { sha256: subject.paper_sha256 } : null;
-  const place = subject.kind === 'annotation' && subject.page ? <>, <PagePeek paper={paper} subject={subject}>page {subject.page}</PagePeek></> : '';
+  const place = subject.kind === 'annotation' && subject.page ? `, page ${subject.page}` : '';
   const what = subject.kind === 'card' ? 'Card' : 'Paper';
   const where = subject.kind === 'card' ? <>On the card “<PaperTitle title={subject.label} />”</>
-    : subject.kind === 'annotation' && subject.page ? <PagePeek paper={paper} subject={subject}>On page {subject.page}</PagePeek> : 'On the paper';
+    : subject.kind === 'annotation' && subject.page ? `On page ${subject.page}` : 'On the paper';
   // Opened, the dig says its own words and what it is on just below, so
   // the row is not drawn over it: it stays only for the keyboard and for
   // readers of the page aloud, and the dig folds when its own ground is

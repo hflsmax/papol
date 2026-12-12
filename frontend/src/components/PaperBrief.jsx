@@ -3,7 +3,6 @@ import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
 import DigShown from './DigShown.jsx';
-import PagePeek from './PagePeek.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { annotationViewerPath, findDigs, removePaperFromProject } from '../../../shared/api/projects.js';
 import { addToNook } from '../../../shared/api/papers.js';
@@ -147,7 +146,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                   projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} currentUser={currentUser}
                   about={(
                     <span className={`friend-dig-focus${d.subject.page ? ' is-page' : ''}`}>
-                      <PagePeek className="friend-dig-focus-on" href={place} data-document onClick={open(place)} paper={paper} subject={d.subject}>{d.subject.page ? `on page ${d.subject.page}` : <PaperTitle title={d.subject.label} />}</PagePeek>
+                      <a className="friend-dig-focus-on" href={place} data-document onClick={open(place)}>{d.subject.page ? `on page ${d.subject.page}` : <PaperTitle title={d.subject.label} />}</a>
                     </span>
                   )}
                   lead={d.subject.shows && <DigShown paper={paper} shows={d.subject.shows} href={place} onOpen={open(place)} />}

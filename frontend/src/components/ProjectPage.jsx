@@ -20,7 +20,6 @@ import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import DigShown from './DigShown.jsx';
-import PagePeek from './PagePeek.jsx';
 import Face from '../../../shared/ui/Face.jsx';
 import ProjectDoor, { keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
@@ -1063,9 +1062,6 @@ function subjectWords(subject) {
   return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
 }
 
-// The paper a dig's mark is on, as the project holds it.
-const paperOf = (project, subject) => project.papers.find((p) => p.sha256 === subject.paper_sha256) ?? (subject.paper_sha256 ? { sha256: subject.paper_sha256 } : null);
-
 // One dig, opened in the project's lounge (ProjectLounge.jsx): what it is
 // about, leading there, then the dig read as a conversation with the box
 // to post in.
@@ -1097,11 +1093,11 @@ function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
           </span>
         ) : subjectWords(d.subject).place && (
           <span className="friend-dig-focus is-page">
-            <PagePeek className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document paper={paperOf(project, d.subject)} subject={d.subject}>{subjectWords(d.subject).place}</PagePeek>
+            <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
           </span>
         )}
         lead={d.subject.shows && (
-          <DigShown paper={paperOf(project, d.subject)} shows={d.subject.shows} href={appPath(subjectHome(project, d.subject, d.uuid))} />
+          <DigShown paper={project.papers.find((p) => p.sha256 === d.subject.paper_sha256)} shows={d.subject.shows} href={appPath(subjectHome(project, d.subject, d.uuid))} />
         )}
       />
     </>

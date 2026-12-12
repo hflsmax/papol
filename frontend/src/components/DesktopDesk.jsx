@@ -18,7 +18,6 @@ import FolderImport from './FolderImport';
 import BoardCreateForm from './BoardCreateForm';
 import Glyph from './DesktopGlyph';
 import { DigTagChips, DigWords, digHome, digWhere, shownDigs, useAskedTag } from './DigsPlace';
-import PagePeek from './PagePeek.jsx';
 import { tagCounts } from '../../../shared/digTags.js';
 import { openDesktopDocumentWindow } from '../../../shared/desktopShell';
 import {
@@ -398,7 +397,7 @@ export function DesktopBrowser({
                 >
                   <span className="desktop-row-body">
                     <span className="desktop-row-title desktop-dig-words"><DigWords text={dig.text} /></span>
-                    <span className="desktop-row-meta"><PagePeek paper={{ sha256: dig.subject.paper_sha256 }} subject={dig.subject}>{where.on}</PagePeek>{written(dig.created_at) ? ` · ${written(dig.created_at)}` : ''}</span>
+                    <span className="desktop-row-meta">{[where.on, written(dig.created_at)].filter(Boolean).join(' · ')}</span>
                     <span className="desktop-row-sub">{[where.name, dig.project?.name].filter(Boolean).join(' · ')}</span>
                   </span>
                 </a>

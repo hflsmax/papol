@@ -23,7 +23,7 @@ import { json, type Router } from "../http";
 import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
-import { annotationDown, annotationShows, excerpt, onPublicShelf, projectsInLounge } from "./projects";
+import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
 import { threadRows } from "./threads";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -35,7 +35,7 @@ interface Line {
   did: "added" | "dug" | "posted";
   at: string;
   words?: string | null;
-  dig?: { uuid: string; page: number | null; down?: number | null; shows?: { page: number; x: number; y: number; w: number; h: number } | null; on: string | null; owner: unknown; post_count?: number; involved?: boolean };
+  dig?: { uuid: string; page: number | null; on: string | null; owner: unknown; post_count?: number; involved?: boolean };
 }
 
 const PUBLIC_SHELF = "JOIN shelves s ON s.uuid = c.shelf_uuid AND s.is_public = 1 AND s.deleted_at IS NULL";
@@ -85,14 +85,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   const shelved = onPublicShelf("d.user_uuid", "d.paper_sha256");
   const involved = `(d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine})
     OR EXISTS (SELECT 1 FROM dig_reactions x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine}))`;
-  const digOn = "d.uuid AS dig_uuid, d.user_uuid AS owner_uuid, d.paper_sha256, d.created_at AS dug_at, d.text, an.page AS on_page, an.kind AS on_kind, an.page AS annotation_page, an.kind AS annotation_kind, an.body AS annotation_body";
-  // Where in its page a dig is, for the peek the room gives at it: how far
-  // down, and the box a clip or ink covers. The ink itself stays its
-  // writer's, as it does on the paper's jacket.
-  const placeOf = (d: Row) => {
-    const shows = annotationShows(d);
-    return { down: d.on_page ? annotationDown(d) : null, shows: shows ? { page: shows.page, x: shows.x, y: shows.y, w: shows.w, h: shows.h } : null };
-  };
+  const digOn = "d.uuid AS dig_uuid, d.user_uuid AS owner_uuid, d.paper_sha256, d.created_at AS dug_at, d.text, an.page AS on_page, an.kind AS on_kind";
 
   const [added, changed, dug, posted, boards, joined] = (await env.DB.batch<Row>([
     // A paper put on a public shelf.
@@ -155,7 +148,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     owners.set(String(d.owner_uuid), who(d));
     say(d.paper_sha256, {
       user: who(d), did: "dug", at: d.dug_at as string, words: excerpt(String(d.text)),
-      dig: { uuid: String(d.dig_uuid), page: d.on_page as number | null, ...placeOf(d), on: d.on_kind as string | null, owner: who(d), post_count: Number(d.post_count) },
+      dig: { uuid: String(d.dig_uuid), page: d.on_page as number | null, on: d.on_kind as string | null, owner: who(d), post_count: Number(d.post_count) },
     });
   }
   // The latest post of each writer in each dig.
@@ -166,7 +159,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   for (const p of lastPost.values()) {
     say(p.paper_sha256, {
       user: who(p), did: "posted", at: p.posted_at as string, words: excerpt(String(p.body)),
-      dig: { uuid: String(p.dig_uuid), page: p.on_page as number | null, ...placeOf(p), on: p.on_kind as string | null, owner: owners.get(String(p.owner_uuid)) ?? null, involved: Boolean(p.involved) },
+      dig: { uuid: String(p.dig_uuid), page: p.on_page as number | null, on: p.on_kind as string | null, owner: owners.get(String(p.owner_uuid)) ?? null, involved: Boolean(p.involved) },
     });
   }
 

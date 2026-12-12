@@ -16,7 +16,6 @@ import { keep, kept } from '../lastMember';
 import { friendActs, loadFriends, useFriends } from '../friendsStore';
 import { InWay, WayShown } from './Way';
 import FriendButton from './FriendButton';
-import PagePeek from './PagePeek.jsx';
 import { friendsFolded, rememberFriendsFolded } from '../friendsFold.js';
 import { useNarrow } from '../useNarrow.js';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
@@ -45,16 +44,17 @@ const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journ
 function Line({ line, paper, currentUser }) {
   const links = useContext(RoomLinks);
   const whose = line.dig?.owner?.uuid === currentUser.uuid ? 'your' : line.dig?.owner?.uuid === line.user.uuid ? 'their' : `${first(line.dig?.owner)}’s`;
-  const did = line.did === 'added' ? 'Added it'
-      : line.did === 'dug' ? 'Dug'
-        : `Posted in ${whose} dig`;
+  const place = line.dig?.page ? ` on page ${line.dig.page}` : '';
+  const did = line.did === 'added' ? 'added it'
+      : line.did === 'dug' ? `dug${place}`
+        : `posted in ${whose} dig${place}`;
   const words = line.words && (
     <span className="room-words">“{line.words}”</span>
   );
   return (
     <li className={`room-line is-${line.did}`}>
       <span className="room-said">
-        <span className="room-did">{did}{line.dig?.page ? <> <PagePeek paper={paper} subject={line.dig}>on page {line.dig.page}</PagePeek></> : null}</span>
+        <span className="room-did">{did[0].toUpperCase() + did.slice(1)}</span>
         <time dateTime={line.at} title={when(line.at, { time: true })}>{when(line.at)}</time>
         {line.dig ? (
           <a className="room-dig-open" {...links.dig(paper.sha256, line.dig)}>
