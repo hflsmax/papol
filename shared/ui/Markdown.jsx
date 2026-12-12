@@ -264,14 +264,14 @@ function renderBlocks(blocks, key, bare = false, ctx = null) {
 // the words already describes.
 // `tagHref` says where a tag in the words leads, by its key: given only
 // where the reader wrote the words and they are a dig's own.
-export default function Markdown({ text, className, mentions, shortLinks, tagHref = null }) {
+export default function Markdown({ text, className, mentions, shortLinks, tagHref = null, onClick = undefined }) {
   if (!text) return null;
   const named = mentions?.length ? mentionPattern(mentions.map((m) => m.name)) : null;
   const short = shortLinks?.length ? new Set(shortLinks) : null;
   const ctx = named || short || tagHref ? { named, people: new Map((mentions ?? []).map((m) => [m.name, m.uuid])), short, tagHref } : null;
   const blocks = parseBlocks(String(text).replace(/\r\n?/g, '\n').split('\n'));
   return (
-    <div className={className ? `md ${className}` : 'md'}>
+    <div className={className ? `md ${className}` : 'md'} onClick={onClick}>
       {renderBlocks(blocks, 'md', false, ctx)}
     </div>
   );

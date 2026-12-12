@@ -95,6 +95,15 @@ function LinkCards({ links }) {
   );
 }
 
+// A press on words that are the reader's own opens them to be reworded.
+// Not a press on a link or a button in them, which does what it always
+// did, and not the end of a drag that picked some of them out to copy.
+export const editOnPress = (edit) => (event) => {
+  if (event.defaultPrevented || event.target.closest('a, button, summary, input, textarea, select')) return;
+  if (!window.getSelection()?.isCollapsed) return;
+  edit();
+};
+
 // One thing said: who, when, and their words. Its writer rewords it in
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
@@ -106,9 +115,11 @@ function LinkCards({ links }) {
 // `limit` is how long its words can be made. With `tagged` the words are a
 // dig's own, read by their writer: a "#word" in them is their tag, tinted,
 // leading to their digs that carry it, and offered while they reword.
+// With `pressToEdit` a press on their own words rewords them, as the pencil
+// does.
 export function Said({
   user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react,
-  lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
+  lead = null, tagged = false, pressToEdit = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
@@ -136,7 +147,7 @@ export function Said({
       </p>
       {lead}
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
+        : words && <Markdown className={`talk-post-body${pressToEdit && mine && onEdit ? ' is-pressed-to-edit' : ''}`} text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} onClick={pressToEdit && mine && onEdit ? editOnPress(onEdit) : undefined} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}

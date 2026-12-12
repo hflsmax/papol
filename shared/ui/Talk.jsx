@@ -630,7 +630,7 @@ export function TalkCard({
                   files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT} tagged={index === 0 && Boolean(post.is_mine)}
                   isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 ? about : null} lead={index === 0 ? lead : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
-                  editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
+                  editLabel="Edit" pressToEdit onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
                   removeLabel="Delete" onRemove={() => remove(post)}
                 />
               ))}

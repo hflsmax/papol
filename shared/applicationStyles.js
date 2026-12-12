@@ -4536,6 +4536,10 @@ a.button:hover {
   white-space: pre-wrap;
 }
 
+/* The reader's own words, which a press opens to be reworded: the pointer
+   over them is the one for text that takes typing. */
+.is-pressed-to-edit { cursor: text; }
+
 .inline-thought > .inline-edit {
   padding: 8px 12px;
   background: var(--vis-soft, var(--green-soft));

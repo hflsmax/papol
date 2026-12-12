@@ -34,6 +34,7 @@ import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/feat
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
+import { editOnPress } from '../../../shared/ui/Said.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
@@ -1387,7 +1388,16 @@ export default function PaperJacket({
                   </div>
                 </div>
               ) : paper.thought ? (
-                <p className="inline-thought-text">{paper.thought}</p>
+                // A press on the words rewords them, as "edit" does.
+                <p
+                  className="inline-thought-text is-pressed-to-edit"
+                  onClick={editOnPress(() => {
+                    setThoughtDraft(paper.thought || '');
+                    setEditingThought(true);
+                  })}
+                >
+                  {paper.thought}
+                </p>
               ) : (
                 <button
                   className="link-button"
