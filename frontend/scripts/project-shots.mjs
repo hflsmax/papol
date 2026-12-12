@@ -56,6 +56,8 @@ const NO_TINT = "document.documentElement.style.setProperty('--chrome-lounge', '
 const PINNED = ['c2'.repeat(32), P_SURVEY];
 // How fond the member is of some of their papers in the pictures.
 const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.repeat(32), 1], ['c4'.repeat(32), 2]];
+// A peek at a piece of a page, drawn.
+const PEEKED = "document.querySelector('.page-peek canvas')";
 // The first thread in the Lounge, opened on its jacket.
 const OPEN_THREAD = "const go = () => { const t = document.querySelector('.room-thread-open'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;";
 // Words written in the Lounge's box, one of them made bold with the bar,
@@ -246,6 +248,14 @@ const SHOTS = {
   // Digs: every dig the member wrote, gathered by the tags in them; narrowed
   // to one tag; on a phone; and in the Mac app, a dig picked and its paper
   // open beside the list.
+  // A peek at what a dig is on, from the words that say its page: in the
+  // Digs place, in a paper's brief (an anchor, then a clip), on a dig
+  // opened in a project's lounge, and on a friend's line in the Lounge.
+  'peek-digs': { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", pointer: [['move', '.desk-digs-table tbody tr:nth-child(2) .desk-dig-on']], shown: PEEKED, size: wide },
+  'peek-paper-anchor': { ...desk('papers', '.project-papers-panel .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'center' }); else setTimeout(go, 100); }; go(); return true;`), pointer: [['move', '.paper-brief-inside .paper-brief-dig:first-child .friend-dig-focus-on']], shown: PEEKED, size: wide },
+  'peek-desk-dig-ink': { ...dig('.project-talk-panel .dig-shown canvas', null, '', 'd9000000-0000-4000-8000-000000000002'), pointer: [['move', '.project-talk-panel .friend-dig-focus-on']], shown: PEEKED, size: wide },
+  'peek-room-clip': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", pointer: [['move', `.room-row:has(.room-title[href*="${paper}"]) .room-who:nth-child(2) .room-who-face`], ['move', `.room-row:has(.room-title[href*="${paper}"]) .room-who:nth-child(2) .room-did > :last-child`]], shown: PEEKED, size: wide },
+  'peek-room-anchor': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", pointer: [['move', { x: 5, y: 5 }], ['move', `.room-row:has(.room-title[href*="${paper}"]) .room-who:nth-child(3) .room-who-face`], ['move', `.room-row:has(.room-title[href*="${paper}"]) .room-who:nth-child(3) .room-did > :last-child`]], shown: PEEKED, size: wide },
   digs: { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", size: wide },
   'digs-tag': { path: '/digs?tag=loop-delay&shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words') && document.querySelector('.desk-tag.is-on')", size: wide },
   'phone-digs': { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", then: "document.querySelector('.desk-digs').scrollIntoView(); return true;", size: phone },
@@ -718,6 +728,7 @@ try {
       }
       await new Promise((done) => setTimeout(done, 400));
     }
+    if (shot.shown) await browser.waitFor(shot.shown, { what: `${name} to show` });
     await browser.evaluate(`return ${settled};`);
     const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
     const file = join(resolve(outDir), `${name}.png`);

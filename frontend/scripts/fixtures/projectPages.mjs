@@ -518,6 +518,9 @@ const roomRows = () => {
     // What the member did themselves, as their friends see it.
     { kind: 'paper', key: `paper:${papers[1].sha256}`, paper: paperOut(papers[1]), in_my_nook: true, at: hoursAgo(20), is_new: false, lines: [
       line(me, 'added', hoursAgo(20), { words: 'The delay estimate in section 3 is what we need.' }),
+      // Friends' digs at places in it: on a figure one clipped, and at an anchor.
+      line(ana, 'dug', hoursAgo(26), { words: 'This is the figure to rebuild with our own telemetry.', dig: { uuid: 'e1b2c3d4-0000-4000-8000-000000000071', page: 8, down: 0.2, shows: { page: 8, x: 0.17, y: 0.075, w: 0.66, h: 0.236 }, on: 'clip', owner: ana, post_count: 0 } }),
+      line(ben, 'dug', hoursAgo(28), { words: 'The delay they assume here is half ours.', dig: { uuid: 'e1b2c3d4-0000-4000-8000-000000000072', page: 3, down: 0.42, shows: null, on: 'anchor', owner: ben, post_count: 0 } }),
     ] },
     { kind: 'board', key: 'board:1', user: ana, board: { uuid: BOARD_MAP, name: 'Wavefront sensors compared', description: null, item_count: 7 }, at: daysAgo(4), is_new: false },
     { kind: 'paper', key: `paper:${P_PYRAMID}`, paper: paperOut(papers[3]), in_my_nook: false, at: daysAgo(9), is_new: false, lines: [
@@ -951,7 +954,7 @@ const isHeld = (path) => [...held].some((each) => (each.endsWith('*') ? path.sta
 function projectFixture(server) {
   // Every paper's PDF is the one fixture: a dig on a clip or on ink shows
   // the piece of its page it covers.
-  server.middlewares.use('/uploads/papers', (req, res) => {
+  server.middlewares.use('/uploads', (req, res) => {
     res.setHeader('Content-Type', 'application/pdf');
     createReadStream(new URL('./attention.pdf', import.meta.url)).pipe(res);
   });

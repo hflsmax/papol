@@ -43,7 +43,7 @@ export function loungeRows(project) {
       { user: paper.added_by, did: 'added', at: paper.added_at },
       ...under.filter((row) => row.dig.owner).map((row) => ({
         user: row.dig.owner, did: 'dug', at: row.dig.created_at, words: row.dig.excerpt ?? row.dig.text ?? null,
-        dig: { uuid: row.dig.uuid, page: row.dig.subject.page ?? null, on: row.dig.subject.annotation_kind ?? null, owner: row.dig.owner, post_count: row.dig.post_count },
+        dig: { uuid: row.dig.uuid, page: row.dig.subject.page ?? null, down: row.dig.subject.down ?? null, shows: row.dig.subject.shows ?? null, on: row.dig.subject.annotation_kind ?? null, owner: row.dig.owner, post_count: row.dig.post_count },
       })),
     ].sort((a, b) => b.at.localeCompare(a.at));
     rows.push({

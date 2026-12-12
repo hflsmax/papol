@@ -49,7 +49,7 @@ test("a paper's digs are gathered under its row, and a card's under its board", 
   assert.equal(paper.at, day(5));
   assert.equal(paper.is_new, true);
   assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did]), [['u-ana', 'dug'], ['u-dana', 'added']]);
-  assert.deepEqual(paper.lines[0].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
+  assert.deepEqual(paper.lines[0].dig, { uuid: 'd1', page: 4, down: null, shows: null, on: null, owner: ana, post_count: 1 });
   assert.deepEqual(rows.find((row) => row.key === 'b'.repeat(64)).digs, []);
   assert.deepEqual(rows.find((row) => row.key === 'board:b1').digs.map((row) => row.key), ['dig:d2']);
   // No dig is a row of its own while its paper or board has one.

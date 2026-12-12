@@ -6,6 +6,7 @@ import { plainTitle } from '../../../shared/texTitle.js';
 import { TalkGlyph } from '../../../shared/ui/Talk.jsx';
 import { appPath } from '../base';
 import { InWay } from './Way';
+import PagePeek from './PagePeek.jsx';
 
 // Digs: every dig the member wrote, wherever it lives, gathered in one
 // place and narrowed by the tags they typed in them. A tag is a "#word"
@@ -156,7 +157,7 @@ export default function DigsPlace({ digs, error, bare = false }) {
                       <td className="desk-col-title">
                         <a className="desk-dig-words" href={home.href} data-document={home.leaves ? '' : undefined}><DigWords text={dig.text} /></a>
                         <span className="desk-meta desk-dig-where">
-                          <span className="desk-dig-on">{where.on}</span>
+                          <PagePeek className="desk-dig-on" paper={{ sha256: dig.subject.paper_sha256 }} subject={dig.subject}>{where.on}</PagePeek>
                           <span>{where.name}</span>
                           {dig.project && <span className="desk-dig-project">{dig.project.name}</span>}
                           {/* On a phone the row has no columns: when goes here. */}

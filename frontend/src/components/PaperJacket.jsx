@@ -38,6 +38,7 @@ import { friendDigsOn } from '../../../shared/api/friends.js';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
+import PagePeek from './PagePeek.jsx';
 import Fondness from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
@@ -62,6 +63,9 @@ function usePhone(query = '(max-width: 560px)') {
 // whole paper, or a place in it. A place opens the paper on its page, as
 // far down as the mark sits; the mark itself is its writer's and is not
 // drawn for anyone else.
+// A friend's place without their ink: the words it was painted over are
+// shown, and the mark stays its writer's.
+const unmarked = (subject) => (subject.shows?.ink ? { ...subject, shows: { ...subject.shows, ink: undefined } } : subject);
 function FriendDigFocus({ dig, paper }) {
   const { kind, page, down, annotation_uuid: markUuid } = dig.subject;
   if (kind !== 'annotation' || !page) return WHOLE_PAPER;
@@ -71,7 +75,7 @@ function FriendDigFocus({ dig, paper }) {
     : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
   return (
     <span className="friend-dig-focus">
-      <a className="friend-dig-focus-on" href={place} data-document>on page {page}</a>
+      <PagePeek className="friend-dig-focus-on" href={place} data-document paper={paper} subject={dig.is_mine ? dig.subject : unmarked(dig.subject)}>on page {page}</PagePeek>
     </span>
   );
 }

@@ -6619,6 +6619,16 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .dig-shown-piece canvas { display: block; width: 100%; height: auto; }
 .dig-shown-piece:hover { border-color: var(--accent); }
 .dig-shown-piece:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* A peek at what a dig is on, over the words that say its page while the
+   pointer rests on them (PagePeek.jsx): the same piece of paper, white at
+   night too, lifted as a popover is. It is looked at and never pressed.
+   An anchor covers nothing, so its lines carry a gold mark at its height. */
+.page-peek { position: fixed; z-index: 130; display: block; box-sizing: content-box; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-md); pointer-events: none; animation: page-peek-in 0.12s ease-out; }
+.page-peek-piece { display: block; width: 100%; height: 100%; }
+.page-peek-piece canvas { display: block; width: 100%; height: 100%; }
+.page-peek-at { position: absolute; left: 0; width: 4px; height: 22px; margin-top: -11px; border-radius: 0 2px 2px 0; background: var(--gold-ink); }
+@keyframes page-peek-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page-peek { animation: none; } }
 .thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
