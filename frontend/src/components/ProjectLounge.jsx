@@ -102,7 +102,7 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
 
 // How many digs are gathered under a row, said after what the row says
 // of itself and pressed to unfold them there. It has a column of its own
-// at the row's end, under the card's "Digs": the number in the title's
+// at the row's start, beside the title and under the card's "Digs": the number in the title's
 // face over the word, as tall as the row.
 function DigsTail({ row, open, onToggle }) {
   const count = row.digs.length;
@@ -229,7 +229,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
           />
           {/* With nothing done in the project yet there is only the box above. */}
           {rows.length > 0 && <div className="room-card">
-            <div className={`room-head${hasDigs ? ' has-digs' : ''}`} aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span>{hasDigs && <span>Digs</span>}</div>
+            <div className={`room-head${hasDigs ? ' has-digs' : ''}`} aria-hidden="true">{hasDigs && <span>Digs</span>}<span>Title</span><span>Members</span><span>Latest</span></div>
             <ul className={`room-rows${hasDigs ? ' has-digs' : ''}`} ref={list}>
               {rows.slice(0, shownTo).map((row) => {
                 const Row = ROWS[row.kind];
