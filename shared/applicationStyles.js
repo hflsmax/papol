@@ -6458,13 +6458,10 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
-.room-digs-toggle { display: inline-flex; align-items: center; gap: 3px; width: auto; min-height: 0; height: 1lh; margin: 0 0 0 8px; padding: 0 5px 0 6px; border: 0; border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--accent-strong); font: inherit; font-weight: 600; line-height: inherit; vertical-align: top; cursor: pointer; transition: background var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
-.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible, .room-digs-toggle[aria-expanded='true'] { border: 0; background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--card); }
-.room-digs-toggle:focus-visible { outline: 2px solid var(--focus-soft); outline-offset: 1px; }
-.room-digs-toggle .talk-glyph { flex: none; width: 14px; height: 14px; overflow: visible; }
-.room-digs-toggle .talk-glyph .talk-glyph-blade { fill: none; }
-@media (prefers-reduced-motion: reduce) { .room-digs-toggle { transition: none; } }
-.room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
+.room-digs-toggle { display: inline-flex; flex: none; align-items: center; gap: 4px; width: auto; min-height: 0; padding: 0 2px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--accent-strong); font: 600 1.75rem/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible, .room-digs-toggle[aria-expanded='true'] { border: 0; background: none; color: var(--accent); }
+.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.room-digs-mark { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
 .room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
 @media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
 /* An opened dig has no row over it: its own ground folds it. */
@@ -6696,6 +6693,7 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
+  .room-digs-toggle { order: 1; margin-left: auto; font-size: 1.5rem; }
   /* On a phone the line is narrow, so the words get three of them, and the
      thread's own page has the rest. */
   .room-thread-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: none; white-space: normal; }

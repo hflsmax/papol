@@ -4,7 +4,7 @@ import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { startThread } from '../../../shared/api/friends.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
-import { TalkGlyph, when } from '../../../shared/ui/Talk.jsx';
+import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { appPath } from '../base';
 import { loungeRows } from '../projectLounge.js';
@@ -101,22 +101,19 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
 }
 
 // How many digs are gathered under a row, said after what the row says
-// of itself and pressed to unfold them there: a pill with the dig's own
-// mark, so that it reads as something to press.
+// of itself and pressed to unfold them there: plain words as tall as the
+// row, so that they are seen and read as something to press.
 function DigsTail({ row, open, onToggle }) {
   const count = row.digs.length;
   const fresh = row.digs.some((each) => each.is_new);
   return (
-    <>
-      <button
+    <button
         type="button" title={open ? 'Fold the digs' : 'Show the digs'} className="room-digs-toggle" aria-expanded={open} data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}
         aria-label={`${count} ${count === 1 ? 'dig' : 'digs'}${fresh ? ', new activity' : ''}`} onClick={onToggle}
       >
-        <TalkGlyph outline />
         {count} {count === 1 ? 'dig' : 'digs'}
         <svg className="room-digs-mark" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
-      </button>
-    </>
+    </button>
   );
 }
 
@@ -239,7 +236,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
-                      tail={row.digs?.length > 0 ? <DigsTail row={row} open={unfolded} onToggle={() => toggle(row)} /> : null}
+                      aside={row.digs?.length > 0 ? <DigsTail row={row} open={unfolded} onToggle={() => toggle(row)} /> : null}
                     />
                     {unfolded && (
                       <li className="room-row-open is-digs">
