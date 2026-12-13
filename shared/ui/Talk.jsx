@@ -242,7 +242,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // the one that says what the dig is about.
 // With conversation dates name only the day (the time shows on hover).
 // The box that posts comes when Reply is pressed, wherever a dig shows:
-// a word under the last thing said in it, beside the emoji button.
+// a word after the last thing said in it, beside the emoji button.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
 // `lead` is drawn under that line, over the dig's words: the piece of the

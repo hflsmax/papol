@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { setReaction, takeBackReaction } from '../api/reactions.js';
 import { allEmojis } from '../allEmojis.js';
 import EMOJIS from '../reactionEmojis.js';
@@ -10,8 +10,8 @@ import { useTips } from '../tip.js';
 // or 'post'), and whoever sees the thing sees them and sets their own.
 //
 // Two parts: the chips, under the words, one per emoji, and the button
-// that offers the emoji, at the end of that row, or after the date on the
-// line that says who and when while nothing is set. The chips are one per emoji, with how many set it once more than one has, there only
+// that offers the emoji, at the end of that row, or (Said.jsx) after the
+// last word or after the date while nothing is set. The chips are one per emoji, with how many set it once more than one has, there only
 // once somebody has. A chip pressed sets that emoji or takes the reader's own back.
 // Both answer with the reactions as they now stand (`onChanged`).
 //
@@ -132,6 +132,12 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
   const shut = () => { setOpen(false); setEvery(false); };
   useDismiss(open, self, shut);
   const pick = (emoji) => { shut(); toggle(emoji); };
+  // The menu opens rightward from the button where the window has the
+  // room, else leftward: the button stands wherever the words end.
+  const [rightward, setRightward] = useState(false);
+  useLayoutEffect(() => {
+    if (open) setRightward(self.current.getBoundingClientRect().left + 300 < window.innerWidth);
+  }, [open]);
   // The arrows walk the emoji: left and right along a row, up and down
   // between rows, however many the menu is wide. In the search field
   // they move its caret as they always do.
@@ -147,7 +153,7 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
     items[to]?.focus();
   };
   return (
-    <span ref={self} className={`reaction-add${open ? ' is-open' : ''} ${className}`}>
+    <span ref={self} className={`reaction-add${open ? ' is-open' : ''}${rightward ? ' opens-rightward' : ''} ${className}`}>
       <button
         type="button" className="reaction-add-button" aria-label="React" data-tip={open ? undefined : 'React'} aria-haspopup="true" aria-expanded={open}
         onClick={() => (open ? shut() : setOpen(true))}

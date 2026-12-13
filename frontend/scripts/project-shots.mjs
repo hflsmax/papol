@@ -171,7 +171,7 @@ const SHOTS = {
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   'desk-digs': { ...dig('.project-talk-panel .talk-post'), size: wide },
-  // The pointer over a dig: under the last thing said in it, the face that
+  // The pointer over a dig: after the last word said in it, the face that
   // offers the emoji and the word Reply beside it. In a project's Digs, under an unfolded
   // row of its lounge, and on a paper's jacket.
   'desk-digs-hover': { ...dig('.project-talk-panel .talk-post'), pointer: [['move', '.project-talk-panel .talk-post .talk-post-body']], size: wide },

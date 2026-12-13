@@ -61,15 +61,16 @@ try {
   assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'hello typed');
   await browser.evaluate('document.activeElement.blur(); return true;');
 
-  // Reply is a word under the last thing said in each dig, straight after
-  // the button that offers the emoji, both shown at rest.
+  // Reply is a word at the end of the last thing said in each dig, straight
+  // after the button that offers the emoji, both shown at rest: after the
+  // last word, or ending the row of emoji where some are set.
   assert.equal(await browser.evaluate(`return [...document.querySelectorAll('.project-papers-panel .talk-card')].filter((c) => c.querySelector('.talk-post')).every((c) => {
     const said = [...c.querySelectorAll('.talk-post')];
     const word = c.querySelectorAll('.talk-post-reply');
-    return word.length === 1 && word[0].closest('.talk-post') === said.at(-1) && word[0].parentElement.matches('.reactions')
+    return word.length === 1 && word[0].closest('.talk-post') === said.at(-1) && word[0].parentElement.matches('.reactions, .talk-post-body p > .talk-post-tail')
       && word[0].previousElementSibling?.matches('.reaction-add') && getComputedStyle(word[0].previousElementSibling.firstElementChild).opacity === '1'
       && word[0].textContent.trim() === 'Reply';
-  });`), true, 'Reply stands beside the emoji button under the last thing said in each dig');
+  });`), true, 'Reply stands beside the emoji button at the end of the last thing said in each dig');
 
   // Reply pressed brings the box that posts, with the caret in it; left
   // empty, it folds away again.

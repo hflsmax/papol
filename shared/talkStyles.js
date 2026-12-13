@@ -273,20 +273,20 @@ export const talkStyles = `
 .reaction:hover:not(:disabled), .reaction:focus-visible { border-color: var(--accent); background: var(--paper); color: var(--ink); outline: none; }
 .reaction.is-mine { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 /* At the end of a row of chips the emoji open from the row's start. */
-.reactions .reaction-menu { right: auto; left: -4px; }
-/* The row under the words is where what was said is answered: the button
-   that offers the emoji, larger there, and the word Reply beside it on
-   the last thing said in a dig. With Reply the button always shows. */
-.reactions .reaction-add-button { width: 26px; height: 26px; }
-.reactions .reaction-add-button svg { width: 18px; height: 18px; }
+/* Reply and the button that offers the emoji are the two ways to answer
+   what was said. On the last thing said in a dig they stand straight
+   after its last word, on that line and no taller than it; where emoji
+   are set they end that row instead. There both always show. */
+.reaction-add.opens-rightward .reaction-menu { right: auto; left: -4px; }
+.talk-post-tail { display: inline-flex; align-items: center; gap: 2px; margin: -4px 0 -4px 8px; vertical-align: middle; white-space: nowrap; }
+:is(.talk-post-tail, .reactions.has-reply) .reaction-add-button { opacity: 1; }
+:is(.talk-post-tail, .reactions.has-reply) .reaction-add-button svg { width: 17px; height: 17px; }
 .reactions.has-reply { gap: 6px; }
-.reactions.has-reply .reaction-add-button { opacity: 1; }
-.reactions .talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 5px; height: 26px; min-height: 0; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; --cap-room: 0px; }
-.reactions .talk-post-reply svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.reactions .talk-post-reply:hover, .reactions .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
-/* With no row, the button comes after the date, not at the line's far end. */
+.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
+.talk-post-reply svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+/* With neither, the button comes after the date, not at the line's far end. */
 .talk-post-head > .reaction-add { margin-block: -3px; }
-.talk-post-head > .reaction-add .reaction-menu { right: auto; left: -4px; }
 .reaction-tally { display: inline-flex; gap: 6px; white-space: nowrap; }
 /* Papol's own hint (shared/tip.js): the name of what is under the pointer,
    in the Navigator's dark label, hung on the body over the thing. */
