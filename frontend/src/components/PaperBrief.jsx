@@ -90,7 +90,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
             {where && <span>{where}</span>}
           </p>
         )}
-        <FondnessGroup entries={paper.users} of={['member', 'members']} long you={currentUser?.uuid} className="paper-brief-fondness" />
+        <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} className="paper-brief-fondness" />
         <div className="paper-brief-actions">
           <a className="button primary" href={viewer} data-document onClick={open(viewer)}>
             <span className="cap-text">Read</span>

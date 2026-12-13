@@ -897,7 +897,7 @@ export default function PaperJacket({
           </a>
         ))}
       </div>
-      <FondnessGroup entries={paper.also_read_by} of={['nook', 'nooks']} long you={currentUser.uuid} className="nooks-fondness" />
+      <FondnessGroup entries={paper.also_read_by} of={['nook', 'nooks']} you={currentUser.uuid} className="nooks-fondness" />
     </div>
   );
   return (
