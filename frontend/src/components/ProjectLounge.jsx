@@ -25,8 +25,8 @@ import ThreadJacket from './ThreadJacket';
  * desk has. So that a paper much dug on stays one row, its digs are
  * gathered under it, and a card's under its board: the row says how many.
  * A paper's title or a board's is the one thing to press on its row: it
- * unfolds the row where it is, its digs first when it has any, then its
- * jacket (`renderPaper`, `renderBoard`), and pressed again folds it. A dig opens under its own row as a thread does
+ * unfolds the row where it is, its jacket first (`renderPaper`,
+ * `renderBoard`), then its digs when it has any, and pressed again folds it. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
  * thing is open at a time.
@@ -243,6 +243,9 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                     />
                     {unfolded && (
                       <li className="room-row-open is-unfolded">
+                        <div className={`room-jacket is-${row.kind}`}>
+                          {row.kind === 'paper' ? renderPaper(row.paper.sha256, { plain: hasDigs }) : renderBoard(row.board.uuid)}
+                        </div>
                         {hasDigs && (
                           <ul className="room-rows room-digs" aria-label="Digs">
                             {row.digs.map((each) => (
@@ -253,9 +256,6 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                             ))}
                           </ul>
                         )}
-                        <div className={`room-jacket is-${row.kind}`}>
-                          {row.kind === 'paper' ? renderPaper(row.paper.sha256, { plain: hasDigs }) : renderBoard(row.board.uuid)}
-                        </div>
                       </li>
                     )}
                     {openThread && (
