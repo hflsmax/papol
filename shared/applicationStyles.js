@@ -6285,7 +6285,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-group { position: relative; display: inline-flex; align-items: center; }
 .fondness-group-mark { display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 3px 5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
 .fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
-.fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
+/* The heart's own middle is a little under its box's, and a digit's a little over its line's: the glyph is raised to meet the digits. */
+.fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); transform: translateY(-1px); }
 .fondness-group-pop { position: absolute; z-index: 40; top: calc(100% + 6px); right: -4px; display: grid; gap: 7px; width: max-content; max-width: min(18rem, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-sm)/1.2 var(--font-ui); text-align: left; cursor: default; visibility: hidden; opacity: 0; transition: opacity 0.12s 0.15s, visibility 0s 0.27s; }
 .fondness-group-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 .fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { visibility: visible; opacity: 1; transition-delay: 0.15s, 0s; }
@@ -6300,6 +6301,8 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .nooks-fondness { margin-left: 6px; }
 .nooks-fondness .fondness-group-pop, .paper-brief-fondness .fondness-group-pop { right: auto; left: -4px; }
 .paper-brief-fondness { margin-top: var(--space-2); margin-left: -5px; }
+/* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
+.project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
 .project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
 /* On a row of someone else's nook, at its end, centred against all of it. */
 .their-list li.is-fond { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }

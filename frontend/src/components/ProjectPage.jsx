@@ -1039,7 +1039,8 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 </span>
                 <span className="project-row-end">
                   <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
-                  {paper.is_new && <NewsDot />}
+                  {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
+                  <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
