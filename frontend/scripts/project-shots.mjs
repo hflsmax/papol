@@ -167,6 +167,8 @@ const SHOTS = {
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   'desk-digs': { ...dig('.project-talk-panel .talk-post'), size: wide },
+  // The paper with the most digs unfolded, and the first of its digs opened.
+  'desk-lounge-dig-open': { ...desk('lounge', '.project-lounge .room-digs .project-talk-panel .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (!t) return setTimeout(go, 100); t.closest('.room-row').querySelector('a.room-title').click(); const open = () => { const d = document.querySelector('.project-lounge .room-digs [data-dig]'); if (d) d.click(); else setTimeout(open, 100); }; open(); }; go(); return true;", '?shell=web'), size: wide },
   // A dig on ink and a dig on a clip, opened: each shows the piece of the
   // page it is on, under the line that says who wrote it.
   'desk-digs-ink': { ...dig('.project-talk-panel .dig-shown canvas', null, '', 'd9000000-0000-4000-8000-000000000002'), size: wide },
