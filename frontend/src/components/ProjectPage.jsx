@@ -594,9 +594,6 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
         <>
-          <p className="project-door-note">
-            {project.invitation.by.display_name} invited you. Members read its papers, boards and digs together, and see each other&rsquo;s notes on them.
-          </p>
           <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
