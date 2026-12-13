@@ -789,7 +789,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
         ) : (
           <div className="project-manage-field">
             <span className="project-manage-label">Fondness</span>
-            <p className="project-manage-value">{project.shows_fondness ? 'Members see each other’s fondness on this project’s papers.' : 'Not shown in this project.'}</p>
+            <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
           </div>
         )}
       </section>
