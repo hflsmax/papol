@@ -210,6 +210,8 @@ export const projectChoice = { fondness: true };
 // Whether the member has just joined the project by its invitation link,
 // and is still to be asked their preferences.
 const joined = { asks: false };
+// And whether a picture opens the project on someone let in without a card.
+export const joinedAsks = { yes: false };
 
 const project = {
   get asks_preferences() { return joined.asks; },
@@ -582,7 +584,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { joined.asks = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -824,7 +826,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
   if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
-  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? project : closed;
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : closed;
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of

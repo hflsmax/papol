@@ -22,7 +22,7 @@ import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
-import ProjectDoor, { keepersOf } from './ProjectDoor';
+import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
@@ -481,22 +481,13 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   );
 }
 
-// What a project asks someone who has just joined it, however they came:
-// the three choices Manage keeps under My preferences, the first two
-// already ticked and the third not, theirs to change before saving.
+// What a project asks someone who joined it without seeing its card (an
+// Accept pressed in their inbox or nook, or a keeper letting them in): the
+// three choices the card would have shown, theirs to change before saving.
 function JoinedPreferences({ project, act, onLater }) {
-  const [choices, setChoices] = useState({ shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+  const [choices, setChoices] = useState(JOINING_CHOICES);
   const [saving, setSaving] = useState(false);
   const dialogRef = useModalDialog(true, onLater);
-  const choice = (key, label) => (
-    <label className="project-manage-choice">
-      <input
-        type="checkbox" checked={choices[key]} disabled={saving}
-        onChange={(event) => setChoices((current) => ({ ...current, [key]: event.target.checked }))}
-      />
-      <strong>{label}</strong>
-    </label>
-  );
   const save = async () => {
     setSaving(true);
     const saved = await act(() => choosePreferences(project.uuid, choices));
@@ -509,10 +500,8 @@ function JoinedPreferences({ project, act, onLater }) {
         <div className="panel">
           <p className="kicker">You joined {project.name}</p>
           <h3 id="project-joined-title">My preferences</h3>
-          {choice('shows_in_nook', 'Show this project’s papers and boards in my nook')}
-          {choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
-          {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
-          <p className="meta project-joined-note">You can change these any time under Manage.</p>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={saving} />
+          <p className="meta project-join-note">You can change these any time under Manage.</p>
           <div className="form-actions">
             <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save'}
@@ -577,11 +566,15 @@ export function MemberList({ project, currentUser, act, onLeave }) {
 // instead, as in their inbox.
 function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
   const [asking, setAsking] = useState(false);
+  const [choices, setChoices] = useState(JOINING_CHOICES);
   const answer = async (call) => {
     setAsking(true);
     setError(null);
     try {
-      const answered = await call(project.uuid);
+      let answered = await call(project.uuid);
+      // What they ticked on the card goes with them. Not kept, the project
+      // asks again as it opens.
+      if (answered.asks_preferences) answered = await choosePreferences(project.uuid, choices).catch(() => answered);
       // Accepted, the answer is the project as a member sees it.
       onAnswered(answered.is_member ? answered : null);
     } catch (err) { setError(err.message); } finally { setAsking(false); }
@@ -604,6 +597,7 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
           <p className="project-door-note">
             {project.invitation.by.display_name} invited you. Members read its papers, boards and digs together, and see each other&rsquo;s notes on them.
           </p>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
               {asking ? 'Joining…' : 'Accept'}

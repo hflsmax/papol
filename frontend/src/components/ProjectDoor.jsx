@@ -8,6 +8,33 @@ export const joinNames = (names) => (names.length < 2 ? names[0] || ''
 // A project's keepers by name, all of them: whom an ask to join goes to.
 export const keepersOf = (project) => joinNames(project.members.filter((m) => m.is_keeper).map((m) => m.user.display_name));
 
+// What a newcomer is asked as they join: the three choices Manage keeps
+// under My preferences, the first two ticked and the third not.
+export const JOINING_CHOICES = { shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false };
+
+// Those three, to tick or untick: on the card someone joins from, over
+// its button, and in the dialog for whoever joined without seeing a card.
+export function JoinPreferences({ choices, onChoose, disabled = false, headed = false }) {
+  const choice = (key, label) => (
+    <label className="project-manage-choice">
+      <input
+        type="checkbox" checked={choices[key]} disabled={disabled}
+        onChange={(event) => onChoose({ ...choices, [key]: event.target.checked })}
+      />
+      <strong>{label}</strong>
+    </label>
+  );
+  return (
+    <div className="project-join-choices" role="group" aria-label="My preferences">
+      {headed && <h3>My preferences</h3>}
+      {choice('shows_in_nook', 'Show this project’s papers and boards in my nook')}
+      {choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
+      {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
+      {headed && <p className="meta project-join-note">You can change these any time under Manage.</p>}
+    </div>
+  );
+}
+
 // A project from outside: what it is called, who keeps it and who is in
 // it (and what it is about, where the server says: today only to members), over the one thing to do there (join by invitation, or ask
 // to be let in). A centred card, like the other one-decision pages.
