@@ -6,11 +6,9 @@
 // say — thought shown, summary kept. Tags are their user's alone, always:
 // `tags_public` is still stored and synced, and nothing reads it.
 //
-// Fondness is shown with the copy, and has no setting of its user's:
-// `ratings_public` (the column left from when copies had three ratings)
-// says only whether it was said since fondness came to be shown. One said
-// before that, when the heart read "Only you see this", was marked kept
-// back (migration 0076) and stays so until its user says it again.
+// Fondness is shown with the copy, every one of them, and has no setting
+// of its user's. `ratings_public` (the column left from when copies had
+// three ratings) is still stored and synced, and nothing reads it.
 
 import { type Row } from "../db";
 
@@ -31,7 +29,7 @@ export function shownFields(copy: Row) {
 
 // Whether others are shown how fond the copy's user is of the paper.
 export function fondnessShown(copy: Row): boolean {
-  return copy.rating_liking != null && Boolean(copy.ratings_public);
+  return copy.rating_liking != null;
 }
 
 // The four settings as the owner's own paper states them.

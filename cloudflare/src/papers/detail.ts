@@ -12,7 +12,7 @@ import { userPublic } from "../routes/boards";
 import { paperFileUrl } from "../files";
 import { writeSynced } from "../sync/write";
 import { displayedCopies } from "./list";
-import { fondnessShown, NEW_COPY_VISIBILITY, visibilityOut } from "./visibility";
+import { NEW_COPY_VISIBILITY, visibilityOut } from "./visibility";
 import { liveReadingLink } from "./sharables";
 
 export const PAPER_NAME_LENGTH = 32;
@@ -187,7 +187,6 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     fondness: null,
     // Whether others are shown it: false for one said before fondness
     // came to be shown, until it is said again.
-    fondness_shown: false,
     // Whether the viewer's digs on this paper are shown to their friends
     // and their projects (writingShown): on a public shelf, or not in
     // their nook at all.
@@ -206,7 +205,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     Object.assign(detail, {
       shelf_uuid: copy.shelf_uuid, copy_uuid: copy.uuid, summary: copy.summary, thought: copy.thought,
       is_public: Boolean(shelf?.is_public), digs_shown: Boolean(shelf?.is_public), is_author: Boolean(copy.is_author),
-      ...visibilityOut(copy), pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null, fondness_shown: fondnessShown(copy),
+      ...visibilityOut(copy), pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null,
       tags: await all(db, `SELECT t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
         WHERE l.copy_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY lower(t.name)`, copy.uuid),
       anchors: (await all<Row>(db, `SELECT * FROM annotations WHERE paper_sha256 = ? AND user_uuid = ? AND kind = 'anchor' AND deleted_at IS NULL

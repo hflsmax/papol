@@ -5,7 +5,7 @@
 
 import { all, type Row } from "../db";
 import { userPublic } from "../routes/boards";
-import { fondnessShown, shownFields } from "./visibility";
+import { shownFields } from "./visibility";
 
 export interface UserEntry {
   user: ReturnType<typeof userPublic>;
@@ -114,7 +114,6 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       // said in the open; to themselves, whatever they said, and whether
       // others are shown it.
       fondness: copy ? (hidePrivate ? shownFields(copy).fondness : copy.rating_liking ?? null) : null,
-      fondness_shown: copy ? fondnessShown(copy) : false,
     };
   });
 }

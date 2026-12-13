@@ -187,12 +187,12 @@ describe("a copy's fields", () => {
     const nookRow = async (reader: typeof ada) => (await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: reader.headers })).papers[0];
     const readerOf = async () => (await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0];
     // Nothing is said until its user says it.
-    expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({ fondness: null, fondness_shown: false });
-    expect(await nookRow(ada)).toMatchObject({ fondness: null, fondness_shown: false });
+    expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({ fondness: null });
+    expect(await nookRow(ada)).toMatchObject({ fondness: null });
     expect(await readerOf()).toMatchObject({ fondness: null });
 
-    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: 4 } })).toMatchObject({ fondness: 4, fondness_shown: true });
-    expect(await nookRow(ada)).toMatchObject({ fondness: 4, fondness_shown: true });
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: 4 } })).toMatchObject({ fondness: 4 });
+    expect(await nookRow(ada)).toMatchObject({ fondness: 4 });
     // On a public shelf, a visitor is shown it: in the nook and beside
     // their face on the paper. The visitor's own is still their own.
     expect(await nookRow(grace)).toMatchObject({ fondness: 4 });
@@ -200,7 +200,7 @@ describe("a copy's fields", () => {
     expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ fondness: null });
     // Kept where a replica reads it: the copy's own column.
     const logged = await row<{ row_json: string }>("SELECT row_json FROM _server_change_log WHERE row_uuid = ? ORDER BY sequence DESC LIMIT 1", copy);
-    expect(JSON.parse(logged!.row_json)).toMatchObject({ rating_liking: 4, ratings_public: true });
+    expect(JSON.parse(logged!.row_json)).toMatchObject({ rating_liking: 4 });
 
     for (const wrong of [0, 6, 2.5, "4"]) {
       expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: wrong } })).status).toBe(422);
@@ -211,30 +211,19 @@ describe("a copy's fields", () => {
     expect((await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by).toEqual([]);
     await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { shelf_uuid: await defaultShelf(ada) } });
     // Taken back.
-    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: null } })).toMatchObject({ fondness: null, fondness_shown: false });
+    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: null } })).toMatchObject({ fondness: null });
     expect(await nookRow(ada)).toMatchObject({ fondness: null });
     expect(await nookRow(grace)).toMatchObject({ fondness: null });
   });
 
-  it("keeps back a fondness said before it was shown, until it is said again", async () => {
+  it("shows a fondness said before fondness was shown, as any other", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     const digest = "e".repeat(64), name = digest.slice(0, 32);
-    const copy = await paperWithCopy(ada, digest, "Liked in private", { shelfUuid: await defaultShelf(ada) });
-    const nookRow = async (reader: typeof ada) => (await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: reader.headers })).papers[0];
-    // As every copy stood when fondness was its user's alone.
-    await exec("UPDATE copies SET rating_liking = 5 WHERE uuid = ?", copy);
-    const marking = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0076_"))!.queries;
-    for (const query of marking) await exec(query);
-    expect(await nookRow(ada)).toMatchObject({ fondness: 5, fondness_shown: false });
-    expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({ fondness: 5, fondness_shown: false });
-    expect(await nookRow(grace)).toMatchObject({ fondness: null });
-    expect((await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0]).toMatchObject({ fondness: null });
-    // The replicas are told it is kept back.
-    const logged = await row<{ row_json: string }>("SELECT row_json FROM _server_change_log WHERE row_uuid = ? ORDER BY sequence DESC LIMIT 1", copy);
-    expect(JSON.parse(logged!.row_json)).toMatchObject({ uuid: copy, rating_liking: 5, ratings_public: false, kept: true, thought_public: true });
-    // Said again, it is said in the open.
-    expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: 5 } })).toMatchObject({ fondness: 5, fondness_shown: true });
-    expect(await nookRow(grace)).toMatchObject({ fondness: 5 });
+    const copy = await paperWithCopy(ada, digest, "Liked long ago", { shelfUuid: await defaultShelf(ada) });
+    // As migration 0076 left one said back then: marked kept back. Nobody has that choice now.
+    await exec("UPDATE copies SET rating_liking = 5, ratings_public = 0 WHERE uuid = ?", copy);
+    expect((await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: grace.headers })).papers[0]).toMatchObject({ fondness: 5 });
+    expect((await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0]).toMatchObject({ fondness: 5 });
   });
 
   it("pins a copy for its user alone, and tells the replicas", async () => {

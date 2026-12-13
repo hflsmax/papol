@@ -131,17 +131,12 @@ test('fondness said on the Mac is written to its copy in the replica, and read b
   native.query('paper', { sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4 });
   await updatePaper(PAPER, { fondness: 4 });
   const [{ changes }] = native.argsOf('data_mutate');
-  // The copy keeps it in the column it has always had, and marks it said
-  // in the open.
-  assert.deepEqual(changes, [{ table: 'copies', uuid: copyUuid, operation: 'upsert', values: { rating_liking: 4, ratings_public: true } }]);
+  // The copy keeps it in the column it has always had.
+  assert.deepEqual(changes, [{ table: 'copies', uuid: copyUuid, operation: 'upsert', values: { rating_liking: 4 } }]);
   const { paperView } = await import('../../shared/nativeData.js');
   assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4 }).fondness, 4);
   assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: null }).fondness, null);
   assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid }).fondness, null);
-  // One said before fondness was shown is kept back until said again.
-  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4, ratings_public: 0 }).fondness_shown, false);
-  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: 4, ratings_public: 1 }).fondness_shown, true);
-  assert.equal(paperView({ sha256: PAPER, copy_uuid: copyUuid, rating_liking: null, ratings_public: 1 }).fondness_shown, false);
 });
 
 test('the native repository owns query names and parameter shapes', async () => {

@@ -40,15 +40,6 @@ export function FondnessGlyph({ level = 0, size = 16 }) {
   return <svg {...common}><path d={HEART} strokeDasharray="1.5 2.1" /></svg>;
 }
 
-// A padlock, as a private shelf wears in the rail.
-export function LockGlyph({ size = 12 }) {
-  return (
-    <svg className="lock-glyph" viewBox="0 0 16 16" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-      <rect x="3.5" y="7" width="9" height="6.5" rx="1.2" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-    </svg>
-  );
-}
-
 // How fond the member is of a paper they keep: one glyph, the one that
 // stands for the step they said. The pointer on it opens the five to
 // choose from, each with its word, and they close again as the pointer leaves; it has no hint of its
@@ -59,19 +50,15 @@ export function LockGlyph({ size = 12 }) {
 // kept; `onChanged` then reads the paper, or the list it is in, again.
 //
 // What is said is shown to whoever is shown the copy, and the five say so
-// under them. One said before fondness was shown (`shown` false) is still
-// its user's alone: it wears a padlock, and saying it again shows it.
+// under them. Nobody chooses otherwise: fondness has no setting.
 //
 // A pointer only passing over the glyph opens nothing (OPEN_AFTER), and
 // one that strays off the five for a moment does not lose them
 // (CLOSE_AFTER).
 const OPEN_AFTER = 90;
 const CLOSE_AFTER = 220;
-export default function Fondness({ sha256, fondness, shown = true, className = '', size = 18, onChanged }) {
+export default function Fondness({ sha256, fondness, className = '', size = 18, onChanged }) {
   const [level, setLevel] = useState(fondness ?? null);
-  const [seen, setSeen] = useState(shown);
-  useEffect(() => { setSeen(shown); }, [shown, fondness]);
-  const lock = Boolean(level) && !seen;
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
@@ -91,7 +78,6 @@ export default function Fondness({ sha256, fondness, shown = true, className = '
     const before = level;
     const next = step === level ? null : step;
     setLevel(next);
-    setSeen(true);
     clearTimeout(timer.current);
     close();
     setBusy(true);
@@ -100,7 +86,6 @@ export default function Fondness({ sha256, fondness, shown = true, className = '
       onChanged?.();
     } catch {
       setLevel(before);
-      setSeen(shown);
     } finally {
       setBusy(false);
     }
@@ -111,7 +96,7 @@ export default function Fondness({ sha256, fondness, shown = true, className = '
       <button
         type="button"
         className="fondness-mark"
-        aria-label={`${said}. ${lock ? 'Only you see this one' : 'Others see this with your copy'}. Change it`}
+        aria-label={`${said}. Others see this with your copy. Change it`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={(event) => {
@@ -123,7 +108,6 @@ export default function Fondness({ sha256, fondness, shown = true, className = '
           else { pressed.current = true; setOpen(true); }
         }}
       >
-        {lock && <LockGlyph size={11} />}
         <FondnessGlyph level={level ?? 0} size={size} />
       </button>
       {open && (
@@ -143,7 +127,7 @@ export default function Fondness({ sha256, fondness, shown = true, className = '
               </button>
             ))}
           </span>
-          <span className="fondness-seen">{lock ? 'Only you see this one. Choose again to show it.' : 'Others see this with your copy.'}</span>
+          <span className="fondness-seen">Others see this with your copy.</span>
         </span>
       )}
     </span>
@@ -183,7 +167,8 @@ export function FondnessGroup({ entries = [], of = ['person', 'people'], you = n
         aria-label={`Fondness ${group.mean.toFixed(1)} of ${FONDNESS_MAX}. ${whose}. Who said what`}
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((was) => !was); }}
       >
-        <FondnessGlyph level={group.level} size={16} />
+        {/* One heart whatever the mean: the number says how much. */}
+        <FondnessGlyph level={4} size={16} />
         <span className="fondness-group-mean">{group.mean.toFixed(1)}</span>
       </button>
       <span className="fondness-group-pop" role="group" aria-label="Who said what" onClick={(event) => event.stopPropagation()}>

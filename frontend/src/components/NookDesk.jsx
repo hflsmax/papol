@@ -651,7 +651,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
                         {/* How fond the member is of it: its glyph stays
                             once they have said, as a pin that is on does. */}
-                        <Fondness sha256={paper.sha256} fondness={paper.fondness} shown={paper.fondness_shown !== false} className="desk-fondness" size={16} onChanged={onChanged} />
+                        <Fondness sha256={paper.sha256} fondness={paper.fondness} className="desk-fondness" size={16} onChanged={onChanged} />
                         <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
                       </span>
                     )}

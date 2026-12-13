@@ -281,9 +281,6 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 export const pinnedNow = new Set();
 // How fond the member is of each paper they said so of, by sha256.
 export const fondnessNow = new Map();
-// The papers whose fondness the member said before fondness was shown:
-// still theirs alone, under a padlock.
-export const fondnessKept = new Set();
 // Whether the member has yet to dig the paper itself: their digs at places in it stay.
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
@@ -310,7 +307,6 @@ const listed = (p, mine = false) => {
     tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
     fondness: mine ? fondnessNow.get(p.sha256) ?? null : null,
-    fondness_shown: mine && fondnessNow.has(p.sha256) && !fondnessKept.has(p.sha256),
     users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, fondness: u.fondness ?? null, tags: [] })),
   };
 };

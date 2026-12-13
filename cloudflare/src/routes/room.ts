@@ -172,7 +172,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     // said so in the open and keep it on a public shelf.
     statement(env.DB,
       `SELECT c.paper_sha256, c.rating_liking, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
-       WHERE c.deleted_at IS NULL AND c.kept AND c.ratings_public AND c.rating_liking IS NOT NULL
+       WHERE c.deleted_at IS NULL AND c.kept AND c.rating_liking IS NOT NULL
          AND c.user_uuid IN (SELECT ${mine} UNION SELECT * FROM ${friends}) AND c.paper_sha256 IN (${marks})
        ORDER BY c.created_at, c.uuid`, ...digests),
   ])).map((r) => r.results) : [[], [], []];
