@@ -5829,7 +5829,16 @@ ${talkStyles}
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
 .project-row.is-selected, .project-row.is-selected:hover { background: var(--card); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
-.project-papers-panel { position: sticky; top: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
+.project-papers-panel { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
+/* Two scrollers, and the page still: the list and what is open beside it
+   are each held to the room the window has under the tabs (usePanes) and
+   scroll on their own, so neither moves the other and a brief longer than
+   the window is read to its end. A scroll that reaches a pane's end stops
+   there. The list keeps a little room around its rows for the open row's
+   shadow, which a scroller would cut. Under a row, on a narrow window,
+   the page is the one scroller. */
+.project-papers-view.is-wide > :is(.project-papers-list, .project-boards, .project-papers-panel) { box-sizing: border-box; max-height: var(--project-panes-height, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.project-papers-view.is-wide > :is(.project-papers-list, .project-boards) { margin: calc(-1 * var(--space-2)); padding: var(--space-2); }
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }

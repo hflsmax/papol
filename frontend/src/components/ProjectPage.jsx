@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -998,6 +998,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
 function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
+  const panes = usePanes(wide);
   const papers = project.papers;
   // Beside the list there is always a brief: the one picked, else the first
   // new paper, else the top one. Under a row it is only the one picked.
@@ -1034,7 +1035,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     e.currentTarget.querySelector(`[data-paper="${next.sha256}"]`)?.focus();
   };
   return (
-    <section className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
+    <section ref={panes} className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
       <div className="project-papers-list">
         {adder}
         <ul className="project-papers project-rows" onKeyDown={wide ? move : undefined}>
@@ -1077,7 +1078,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
         })}
         </ul>
       </div>
-      {wide && chosen && <div className="project-papers-panel">{brief(chosen)}</div>}
+      {wide && chosen && <div key={chosen.sha256} className="project-papers-panel">{brief(chosen)}</div>}
     </section>
   );
 }
@@ -1156,6 +1157,59 @@ function useWide(query = '(min-width: 1000px)') {
   return wide;
 }
 
+// The room a list and what is open beside it have on a wide window: from
+// where they start down to the foot of the window, less whatever the page
+// keeps under them. Each of the two is held to that height and scrolls on
+// its own, so the page itself stays still: a long brief is read to its end
+// with the list where it was, and the list is looked through with the
+// brief where it was. Kept on the section as `--project-panes-height`; on
+// a narrow window there is none, and the page is the one scroller.
+function usePanes(wide) {
+  const section = useRef(null);
+  useLayoutEffect(() => {
+    const view = section.current;
+    if (!wide || !view) return undefined;
+    // The Mac shell scrolls its pane, the web the window.
+    const pane = view.closest('.desktop-scroll');
+    const measure = () => {
+      const scroller = pane ?? document.scrollingElement;
+      const top = pane ? pane.getBoundingClientRect().top : 0;
+      // A page shorter than its window is stretched to it, and that slack
+      // would be counted as kept under the panes: for the measuring the
+      // section is padded until the page is surely the longer.
+      view.style.paddingBottom = `${scroller.clientHeight}px`;
+      const at = view.getBoundingClientRect();
+      const above = at.top - top + scroller.scrollTop;
+      const below = scroller.scrollHeight - above - at.height;
+      view.style.paddingBottom = '';
+      const room = Math.max(PANES_LEAST, Math.floor(scroller.clientHeight - above - below));
+      view.style.setProperty('--project-panes-height', `${room}px`);
+    };
+    measure();
+    // Measured again on the next frame, not as the page reports its new
+    // size: the measuring changes that size, and an observer answered
+    // within its own turn is reported as a loop.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const watch = new ResizeObserver(later);
+    watch.observe(view.closest('.project-page') ?? view);
+    window.addEventListener('resize', later);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      window.removeEventListener('resize', later);
+      view.style.removeProperty('--project-panes-height');
+    };
+  }, [wide]);
+  return section;
+}
+// On a window too short for it, the panes keep this much and the page
+// scrolls for the rest.
+const PANES_LEAST = 320;
+
 // The project's boards, which every member arranges, as a list read like
 // the papers: each board by its name and description. A board picked here
 // opens its jacket beside the list on a wide window, under its row on a
@@ -1165,6 +1219,7 @@ function useWide(query = '(min-width: 1000px)') {
 // else the latest. The last row makes one more.
 function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas, onChanged, onViewed }) {
   const wide = useWide();
+  const panes = usePanes(wide);
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board)
@@ -1200,7 +1255,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
     e.currentTarget.querySelector(`[data-board="${next.uuid}"]`)?.focus();
   };
   return (
-    <section className={`project-section project-papers-view project-boards-view${wide ? ' is-wide' : ''}`} aria-label="Boards">
+    <section ref={panes} className={`project-section project-papers-view project-boards-view${wide ? ' is-wide' : ''}`} aria-label="Boards">
       <ul className="project-papers project-boards project-rows" onKeyDown={wide ? move : undefined}>
         {boards.map((b) => {
           const selected = chosen?.uuid === b.uuid;
@@ -1235,7 +1290,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
         })}
         <NewBoard project={project} act={act} onMade={(uuid) => pick(uuid)} />
       </ul>
-      {wide && chosen && <div className="project-papers-panel project-boards-panel">{jacket(chosen)}</div>}
+      {wide && chosen && <div key={chosen.uuid} className="project-papers-panel project-boards-panel">{jacket(chosen)}</div>}
     </section>
   );
 }
