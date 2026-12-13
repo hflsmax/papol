@@ -295,7 +295,7 @@ ${commonStyles}
 .you-avatar { width: 56px; height: 56px; font-size: var(--fs-xl); }
 .you-name { margin: 0; font: 600 var(--fs-2xl) var(--font-serif); }
 .you-affiliation { margin: 2px 0 0; color: var(--ink-soft); font-style: italic; }
-/* Five tabs are wider than a phone: they wrap to a second line. */
+/* Six tabs are wider than a phone: they wrap to a second line. */
 .you-tabs { flex-wrap: wrap; margin-bottom: var(--space-4); }
 .you-who { flex: 1; min-width: 0; }
 .way-self .nav-avatar { margin: 0; vertical-align: 0; }
@@ -4248,6 +4248,50 @@ a.button:hover {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* ---------- Announcements ---------- */
+
+/* What Papol emailed a member, as a mail list: a subject and its day to a
+   line, in the Inbox's manner, and the letter on a card under the one
+   that is open. */
+.announcements { margin: 0; padding: 0; list-style: none; }
+.announcement { border-radius: var(--radius-lg); transition: background-color var(--motion-fast) var(--ease-out); }
+.announcement:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.announcement.is-open, .announcement.is-open:hover { margin: var(--space-1) 0 var(--space-3); background: var(--card); box-shadow: var(--shadow-sm); }
+.announcement-head { margin: 0; font: inherit; }
+.announcement-toggle,
+.announcement-toggle:hover:not(:disabled) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.announcement-subject { overflow: hidden; font-size: var(--fs-base); line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
+.announcement.is-open .announcement-subject { font: 600 var(--fs-xl)/1.3 var(--font-serif); white-space: normal; }
+.announcement-date { color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.announcements-none { margin: 0; }
+
+/* The letter itself: a column a line of words is easy to read across,
+   its pictures no wider than it. */
+.letter { max-width: 640px; padding: 0 var(--space-4) var(--space-4); font-size: var(--fs-base); line-height: 1.55; overflow-wrap: anywhere; }
+.letter p { margin: 0 0 var(--space-3); }
+.letter h3 { margin: var(--space-5) 0 var(--space-2); font: 600 var(--fs-lg)/1.35 var(--font-serif); }
+.letter h4 { margin: var(--space-4) 0 var(--space-1); font: 600 var(--fs-base)/1.4 var(--font-ui); }
+.letter > :first-child { margin-top: 0; }
+.letter > :last-child { margin-bottom: 0; }
+.letter img { display: block; max-width: 100%; height: auto; margin: var(--space-1) 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); }
+.letter ul { margin: 0 0 var(--space-3); padding-left: 22px; }
+.letter hr { margin: var(--space-4) 0; border: 0; border-top: 1px solid var(--line); }
+.letter code { font: var(--fs-sm) var(--font-mono); }
 
 /* ---------- Admin ---------- */
 

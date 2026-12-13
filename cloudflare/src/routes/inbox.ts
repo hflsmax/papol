@@ -146,6 +146,20 @@ export function inboxRoutes(router: Router) {
     return json({ message: "Admin message dismissed" });
   });
 
+  // ------------------------------------------------------- announcements
+
+  // Every announcement an admin emailed that is this user's to read,
+  // newest first: the ones sent to every account, whenever this one
+  // joined, and the ones sent to accounts picked, theirs among them. Each
+  // is the letter as it was written, in Markdown.
+  router.on("GET", "/api/announcements", async ({ request, env }) => {
+    const user = await currentUser(request, env);
+    return json(await all<Row>(env.DB,
+      `SELECT a.uuid, a.subject, a.body, a.sent_at FROM announcements a
+       WHERE a.to_everyone = 1 OR EXISTS (SELECT 1 FROM announcement_recipients r WHERE r.user_uuid = ? AND r.announcement_uuid = a.uuid)
+       ORDER BY a.sent_at DESC, a.uuid LIMIT ?`, user.uuid, limits.counts.announcements));
+  });
+
   // Broadcast a message to every account that exists when it is sent, or
   // to an audience the admin picked.
   router.on("POST", "/api/admin/messages", async ({ request, env }) => {

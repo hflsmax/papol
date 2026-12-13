@@ -111,7 +111,9 @@ describe("the schema", () => {
          AND upper(p.type) IN ('DATETIME', 'TIMESTAMP')`,
     ).all<{ tbl: string; col: string }>();
     const written = new Set(env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0074_"))!.queries.map((q) => q.match(/^UPDATE (\w+) SET "?(\w+)/)?.slice(1).join(".")));
+    // A table made since then has only ever held times in the one form.
+    const since = new Set(env.TEST_MIGRATIONS.filter((m) => m.name > "0074_").flatMap((m) => m.queries.map((q) => q.match(/^CREATE TABLE "?(\w+)/)?.[1])));
     expect(results.length).toBeGreaterThan(80);
-    expect(results.map((r) => `${r.tbl}.${r.col}`).filter((name) => !written.has(name))).toEqual([]);
+    expect(results.map((r) => `${r.tbl}.${r.col}`).filter((name) => !written.has(name) && !since.has(name.split(".")[0]))).toEqual([]);
   });
 });

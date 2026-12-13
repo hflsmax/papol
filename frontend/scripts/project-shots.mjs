@@ -575,6 +575,11 @@ const SHOTS = {
   'you-inbox': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", size: wide },
   // The member's page on its Papol for Mac tab.
   'you-mac': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", then: "document.getElementById('you-tab-mac').click(); return true;", settled: "document.querySelector('.preferences-mac-note')", size: wide },
+  // The member's page on its Announcements tab: the newest letter open,
+  // and an older one opened in its place.
+  'you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: wide },
+  'you-announcements-older': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); const press = () => { const all = document.querySelectorAll('.announcement-toggle'); if (all.length < 5) return setTimeout(press, 100); all[4].click(); }; press(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement:nth-child(5).is-open .letter img'))", size: wide },
+  'phone-you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: phone },
   'you-account': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-account').click(); return true;", settled: "document.querySelector('.profile-page')", size: wide },
   'phone-you': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", size: phone },
   // A line about an emoji set on the reader's reply, opened: it leads to the thread.

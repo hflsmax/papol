@@ -27,3 +27,9 @@ export function getPendingAdminMessages() {
 export function dismissAdminMessage(uuid) {
   return request(`/admin-messages/${uuid}/dismiss`, { method: 'POST' });
 }
+
+// Every announcement an admin emailed that is this member's to read,
+// newest first, each as the letter was written (Markdown).
+export function getAnnouncements() {
+  return request('/announcements');
+}

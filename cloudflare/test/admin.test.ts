@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { nextRun } from "../src/jobs/digests";
 import { groupSends, pendingEmails, pendingLoungeEmails } from "../src/routes/admin";
-import { call, count, exec, ok, paperWithCopy, register, row, rows, uuid, type Account } from "./helpers";
+import { call, count, exec, ok, paperWithCopy, register, row, rows, uuid, type Account, type Json } from "./helpers";
 
 async function admin(): Promise<Account> {
   const account = await register("admin@example.test", "Admin");
@@ -91,6 +91,43 @@ describe("the admin pages", () => {
     }
     expect((await call("POST", "/api/admin/announcements", { headers: boss.headers, json: { subject: "S", body: "B", user_uuids: [gone.uuid] } })).status).toBe(400);
     expect(await rows("SELECT uuid FROM jobs WHERE kind = 'send_announcement'")).toHaveLength(3);
+  });
+
+  it("keep what was announced for its readers: everyone's for all, a picked one for the picked, a test for nobody", async () => {
+    const boss = await admin(), reader = await register("kept-reader@example.test"), other = await register("kept-other@example.test");
+    const read = async (account: Account) => (await ok("GET", "/api/announcements", { headers: account.headers })).map((a: any) => a.subject);
+    // The letters sent before announcements were kept, written again as
+    // migration 0075 wrote them (every test starts on empty tables): six
+    // statements, whole, read newest first.
+    const letters = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0075_"))!.queries.filter((q) => /^INSERT INTO announcements\b/.test(q));
+    expect(letters).toHaveLength(6);
+    await env.DB.batch(letters.map((q) => env.DB.prepare(q)));
+    const before = await read(reader);
+    const first = await row<{ body: string }>("SELECT body FROM announcements WHERE subject = 'What''s new in Papol'");
+    expect(first!.body).toContain("\"Cited 7 times in this paper\"; ↑ and ↓ take you");
+    expect(first!.body.startsWith("# What's new in Papol\n\n*September 25, 2026*")).toBe(true);
+    expect(first!.body.endsWith("\n\nThe Papol team")).toBe(true);
+    expect(before).toEqual(["Organize your digs with tags", "Papol's navigation now works on scanned papers", "Dark mode in Viewer",
+      "Papol's new feature: Friends", "Telescoping: Papol is built for PL researchers", "What's new in Papol"]);
+
+    const send = (json: object) => ok("POST", "/api/admin/announcements", { headers: boss.headers, json });
+    await send({ subject: " To all ", body: "# To all\n\nHello\n" });
+    await send({ subject: "To one", body: "Only you", user_uuids: [reader.uuid] });
+    await send({ subject: "A test", body: "Not kept", test: true });
+
+    expect(await read(reader)).toEqual(expect.arrayContaining(["To one", "To all", ...before]));
+    expect((await read(reader)).slice(2)).toEqual(before);
+    expect(await read(other)).toEqual(["To all", ...before]);
+    expect(await read(boss)).toEqual(["To all", ...before]);
+    // Someone who joins afterwards reads what went to everyone.
+    expect(await read(await register("kept-late@example.test"))).toEqual(["To all", ...before]);
+    const newest = (await ok("GET", "/api/announcements", { headers: other.headers }) as unknown as Json[])[0];
+    expect(newest).toEqual({ uuid: expect.any(String), subject: "To all", body: "# To all\n\nHello", sent_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/) });
+    expect((await call("GET", "/api/announcements")).status).toBe(401);
+
+    // Closing an account takes its name off what it was picked for.
+    await ok("DELETE", "/api/auth/account", { headers: reader.headers, json: { confirm_email: reader.email } });
+    expect(await rows("SELECT 1 FROM announcement_recipients WHERE user_uuid = ?", reader.uuid)).toHaveLength(0);
   });
 
   it("say so when no email API is configured, rather than showing an empty record", async () => {
