@@ -287,7 +287,7 @@ async function chooseForAids(request: Request, env: Env, table: "users" | "proje
 }
 
 export function adminRoutes(router: Router) {
-  // Who may have reading aids prepared, and the switches that say so.
+  // Who may have reading aids prepared, and the lists the admin keeps of them.
   router.on("GET", "/api/admin/aids", async ({ request, env }) => {
     await requireAdmin(request, env);
     return json(await aidsChoices(env));

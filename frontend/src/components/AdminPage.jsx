@@ -760,31 +760,6 @@ function FeatureStatesPanel() {
   );
 }
 
-// One person or project the admin may choose, on a switch.
-function AidsChoice({ name, detail, on, busy, onChange }) {
-  return (
-    <li className="feature-state aids-choice">
-      <div className="feature-state-body">
-        <strong>{name}</strong>
-        <span>{detail}</span>
-      </div>
-      <button
-        className={`switch-toggle ${on ? 'on' : 'off'}`}
-        role="switch"
-        aria-checked={on}
-        aria-label={`${name}: ${on ? 'can prepare aids' : 'cannot prepare aids'}`}
-        disabled={busy}
-        onClick={() => onChange(!on)}
-      >
-        <span className="switch">
-          <span className="switch-knob" />
-          <span className="switch-text">{on ? 'On' : 'Off'}</span>
-        </span>
-      </button>
-    </li>
-  );
-}
-
 const personDetail = (person) => `${person.email}${person.affiliation ? ` · ${person.affiliation}` : ''}`;
 const projectDetail = (project) => [
   project.keeper ? `kept by ${project.keeper}` : null,
@@ -792,25 +767,70 @@ const projectDetail = (project) => [
   `${project.papers} ${project.papers === 1 ? 'paper' : 'papers'}`,
 ].filter(Boolean).join(' · ');
 
-// Who may have a paper's reading aids prepared, which Papol pays for: the
-// people chosen, for the papers in their own nook, and the projects
-// chosen, for the papers they hold. Somebody is chosen by looking for
-// them among the open accounts; a switch turned off stays in its list
-// until the page is left, so a slip is one press to undo.
+// One list of the Aids section: who is on it, each with a way off, and
+// a box that finds somebody else among `all` to add. `fields` are what
+// the box searches a row by.
+function AidsList({ id, label, addLabel, placeholder, empty, none, chosen, all, loading, fields, detail, nameOf, busy, onAdd, onRemove }) {
+  const [search, setSearch] = useState('');
+  const wanted = search.trim().toLowerCase();
+  const listed = new Set(chosen.map((row) => row.uuid));
+  const found = wanted
+    ? all.filter((row) => !listed.has(row.uuid) && fields(row).some((value) => value?.toLowerCase().includes(wanted))).slice(0, 8)
+    : [];
+  return (
+    <>
+      {chosen.length > 0 ? (
+        <ul className="feature-state-list aids-list" aria-label={label}>
+          {chosen.map((row) => (
+            <li key={row.uuid} className="feature-state aids-choice">
+              <div className="feature-state-body">
+                <strong>{nameOf(row)}</strong>
+                <span>{detail(row)}</span>
+              </div>
+              <button className="link-button danger" disabled={busy.has(row.uuid)} aria-label={`Remove ${nameOf(row)}`} onClick={() => onRemove(row)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="no-papers aids-choice">{empty}</p>}
+      <div className="form-group aids-find">
+        <label htmlFor={id}>{addLabel}</label>
+        <input id={id} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={placeholder} />
+        {wanted && (loading ? <Working label="Loading…" /> : (
+          <ul className="admin-recipient-list aids-found">
+            {found.map((row) => (
+              <li key={row.uuid}>
+                <span>
+                  <strong>{nameOf(row)}</strong>
+                  <small>{detail(row)}</small>
+                </span>
+                <button className="link-button" disabled={busy.has(row.uuid)} aria-label={`Add ${nameOf(row)}`} onClick={() => onAdd(row)}>
+                  Add
+                </button>
+              </li>
+            ))}
+            {found.length === 0 && <li className="no-comments">{none}</li>}
+          </ul>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Who may have a paper's reading aids prepared, which Papol pays for: a
+// list of people, for the papers in their own nook, and a list of
+// projects, for the papers they hold. Somebody is added by looking for
+// them, among the open accounts or the projects, and taken off by Remove.
 function AidsPanel() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(() => new Set());
-  const [search, setSearch] = useState('');
   const { recipients, loading } = useRecipients(setError);
 
   useEffect(() => {
     adminGetAids()
-      .then((d) => setData({
-        configured: d.configured,
-        people: d.people.map((person) => ({ ...person, on: true })),
-        projects: d.projects.map((project) => ({ ...project, on: project.can_prepare_aids })),
-      }))
+      .then((d) => setData({ configured: d.configured, people: d.people, projects: d.projects.filter((project) => project.can_prepare_aids), allProjects: d.projects }))
       .catch((e) => setError(e.message));
   }, []);
 
@@ -821,9 +841,7 @@ function AidsPanel() {
       await save(row.uuid, on);
       setData((current) => ({
         ...current,
-        [list]: current[list].some((each) => each.uuid === row.uuid)
-          ? current[list].map((each) => (each.uuid === row.uuid ? { ...each, on } : each))
-          : [...current[list], { ...row, on }],
+        [list]: on ? [...current[list].filter((each) => each.uuid !== row.uuid), row] : current[list].filter((each) => each.uuid !== row.uuid),
       }));
     } catch (e) {
       setError(e.message);
@@ -834,17 +852,10 @@ function AidsPanel() {
 
   if (!data) return error ? <div className="error" role="alert">{error}</div> : <div className="loading"><Working label="Loading…" /></div>;
 
-  const wanted = search.trim().toLowerCase();
-  const listed = new Set(data.people.map((person) => person.uuid));
-  const found = wanted
-    ? recipients.filter((account) => !listed.has(account.uuid)
-      && [account.display_name, account.email, account.affiliation].some((value) => value?.toLowerCase().includes(wanted))).slice(0, 8)
-    : [];
-
   return (
     <>
       <p className="panel-note">
-        Preparing a paper’s aids is a paid request to Claude, so it is for the people and projects chosen here.
+        Preparing a paper’s aids is a paid request to Claude, so it is for the people and projects listed here.
         Aids already prepared can be read by anyone who can open the paper. Admins can always prepare them.
       </p>
       {!data.configured && (
@@ -853,57 +864,32 @@ function AidsPanel() {
       {error && <div className="error" role="alert">{error}</div>}
 
       <div className="admin-users-head">
-        <h3>People <span className="admin-users-count">{data.people.filter((person) => person.on).length}</span></h3>
+        <h3>People <span className="admin-users-count">{data.people.length}</span></h3>
       </div>
-      <p className="panel-note">A person chosen can prepare aids for the papers in their own nook.</p>
-      {data.people.length > 0 && (
-        <ul className="feature-state-list aids-list" aria-label="People who can prepare aids">
-          {data.people.map((person) => (
-            <AidsChoice
-              key={person.uuid} name={person.display_name} detail={personDetail(person)} on={person.on}
-              busy={busy.has(person.uuid)} onChange={(on) => choose('people', person, on, adminSetAidsUser)}
-            />
-          ))}
-        </ul>
-      )}
-      <div className="form-group aids-find">
-        <label htmlFor="aids-find">Add a person</label>
-        <input
-          id="aids-find" type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by name, email, or affiliation…"
-        />
-        {wanted && (loading ? <Working label="Loading users…" /> : (
-          <ul className="admin-recipient-list aids-found">
-            {found.map((account) => (
-              <li key={account.uuid}>
-                <span>
-                  <strong>{account.display_name}</strong>
-                  <small>{personDetail(account)}</small>
-                </span>
-                <button className="link-button" disabled={busy.has(account.uuid)} onClick={() => choose('people', account, true, adminSetAidsUser)}>
-                  Let prepare aids
-                </button>
-              </li>
-            ))}
-            {found.length === 0 && <li className="no-comments">No other matching users.</li>}
-          </ul>
-        ))}
-      </div>
+      <p className="panel-note">A person on this list can prepare aids for the papers in their own nook.</p>
+      <AidsList
+        id="aids-find" label="People who can prepare aids" addLabel="Add a person" placeholder="Search by name, email, or affiliation…"
+        empty="Nobody yet." none="No other matching users."
+        chosen={data.people} all={recipients} loading={loading} busy={busy}
+        fields={(account) => [account.display_name, account.email, account.affiliation]}
+        nameOf={(account) => account.display_name} detail={personDetail}
+        onAdd={(account) => choose('people', account, true, adminSetAidsUser)}
+        onRemove={(account) => choose('people', account, false, adminSetAidsUser)}
+      />
 
       <div className="admin-users-head">
-        <h3>Projects <span className="admin-users-count">{data.projects.filter((project) => project.on).length}</span></h3>
+        <h3>Projects <span className="admin-users-count">{data.projects.length}</span></h3>
       </div>
-      <p className="panel-note">In a project chosen, anyone signed in can prepare aids for a paper the project holds.</p>
-      {data.projects.length > 0 ? (
-        <ul className="feature-state-list aids-list" aria-label="Projects whose papers can have aids prepared">
-          {data.projects.map((project) => (
-            <AidsChoice
-              key={project.uuid} name={project.name} detail={projectDetail(project)} on={project.on}
-              busy={busy.has(project.uuid)} onChange={(on) => choose('projects', project, on, adminSetAidsProject)}
-            />
-          ))}
-        </ul>
-      ) : <p className="no-papers">No projects yet.</p>}
+      <p className="panel-note">For a paper held by a project on this list, anyone signed in can prepare aids.</p>
+      <AidsList
+        id="aids-find-project" label="Projects whose papers can have aids prepared" addLabel="Add a project" placeholder="Search by project name or keeper…"
+        empty="No projects yet." none="No other matching projects."
+        chosen={data.projects} all={data.allProjects} loading={false} busy={busy}
+        fields={(project) => [project.name, project.keeper]}
+        nameOf={(project) => project.name} detail={projectDetail}
+        onAdd={(project) => choose('projects', project, true, adminSetAidsProject)}
+        onRemove={(project) => choose('projects', project, false, adminSetAidsProject)}
+      />
     </>
   );
 }

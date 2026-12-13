@@ -641,8 +641,8 @@ const SHOTS = {
   'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'mac-shelf-drop-form': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DROP, settled: "document.querySelector('#upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // Who may have reading aids prepared, on the admin page (run with
-  // PAPOL_ADMIN=1): the people and the projects chosen, each on a switch;
-  // then somebody looked for by name, to be chosen.
+  // PAPOL_ADMIN=1): the list of people and the list of projects chosen;
+  // then somebody looked for by name, to be added.
   'admin-users': { path: '/admin?shell=web', ready: "document.querySelector('.admin-users-table')", size: wide },
   'admin-aids': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", size: wide },
   'admin-aids-find': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", then: "const box = document.querySelector('#aids-find'); box.scrollIntoView({ block: 'center' }); box.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'an'); box.dispatchEvent(new Event('input', { bubbles: true })); return true;", settled: "document.querySelector('.aids-found li')", size: wide },
