@@ -5623,6 +5623,17 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-fondness { margin-top: var(--space-4); }
 .project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
+/* What a project asks someone who has just joined: the same three choices,
+   in a dialog over its desk. */
+.project-joined { max-width: 520px; }
+.project-joined .kicker { margin-bottom: var(--space-1); }
+.project-joined h3 { margin: 0 0 var(--space-4); }
+.project-joined .project-manage-choice { align-items: flex-start; }
+.project-joined .project-manage-choice input { margin-top: 1px; }
+.project-joined .project-manage-choice strong, .project-joined-note { font-family: var(--font-ui); }
+.project-joined .project-manage-choice strong { line-height: 1.3; }
+.project-joined-note { margin: var(--space-4) 0; }
+.project-joined .form-actions { justify-content: flex-end; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
 @media (max-width: 640px) {

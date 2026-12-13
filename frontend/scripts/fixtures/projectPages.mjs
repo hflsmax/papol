@@ -207,7 +207,12 @@ const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at:
 // The keeper's choice for the project: whether it shows fondness.
 export const projectChoice = { fondness: true };
 
+// Whether the member has just joined the project by its invitation link,
+// and is still to be asked their preferences.
+const joined = { asks: false };
+
 const project = {
+  get asks_preferences() { return joined.asks; },
   uuid: PROJECT, name: 'Adaptive optics control', created_at: daysAgo(20),
   description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
   get shows_fondness() { return projectChoice.fondness; },
@@ -577,7 +582,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { joined.asks = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -818,6 +823,7 @@ function answer(method, path, search, sent = {}) {
   // link lands; asking to join it is remembered for the rest of the visit.
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
+  if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
   if (path === `/project-invites/${INVITE}`) return method === 'POST' ? project : closed;
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
@@ -850,7 +856,7 @@ function answer(method, path, search, sent = {}) {
   }
   // The member's own choices for the project, set in Manage.
   if (path === `/projects/${PROJECT}/membership` && method === 'PUT') {
-    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) project[key] = Boolean(sent[key]);
+    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) { project[key] = Boolean(sent[key]); joined.asks = false; }
     return project;
   }
   // A dig written in the pictures: the member's own, kept for the visit.

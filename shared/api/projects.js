@@ -135,6 +135,12 @@ export function showInLounge(uuid, shows) {
   return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_in_lounge: shows });
 }
 
+// What someone who has just joined answers, the three together:
+// `shows_in_nook`, `shows_in_lounge` and `shows_private_shelf`.
+export function choosePreferences(uuid, choices) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', choices);
+}
+
 // A member's own colour for a project: what marks the papers of theirs
 // that it holds, in their nook.
 export function colorProject(uuid, color) {

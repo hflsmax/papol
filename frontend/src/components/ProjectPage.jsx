@@ -5,10 +5,11 @@ import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread, when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
+import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -90,6 +91,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     if (paper && next !== 'papers') onOpenPaper(null, { replace: true });
   };
   const [picked, pick] = usePicked(projectUuid);
+  // Someone who has just joined is asked their preferences; put away
+  // unanswered, the question waits for their next visit.
+  const [askedLater, setAskedLater] = useState(false);
+  useEffect(() => setAskedLater(false), [projectUuid]);
   const focusedPaper = paper
     ? project?.papers?.find((candidate) => paperName(candidate.sha256) === paper)?.sha256 ?? paper
     : picked;
@@ -365,6 +370,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
 
   return (
     <div className={`project-page${project.is_member ? ' is-desk' : ''}`}>
+      {project.asks_preferences && !askedLater && (
+        <JoinedPreferences project={project} act={act} onLater={() => setAskedLater(true)} />
+      )}
       {inToolbar ? (
         <>
           <InToolbar>
@@ -468,6 +476,49 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             onChanged={talked}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+// What a project asks someone who has just joined it, however they came:
+// the three choices Manage keeps under My preferences, the first two
+// already ticked and the third not, theirs to change before saving.
+function JoinedPreferences({ project, act, onLater }) {
+  const [choices, setChoices] = useState({ shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+  const [saving, setSaving] = useState(false);
+  const dialogRef = useModalDialog(true, onLater);
+  const choice = (key, label) => (
+    <label className="project-manage-choice">
+      <input
+        type="checkbox" checked={choices[key]} disabled={saving}
+        onChange={(event) => setChoices((current) => ({ ...current, [key]: event.target.checked }))}
+      />
+      <strong>{label}</strong>
+    </label>
+  );
+  const save = async () => {
+    setSaving(true);
+    const saved = await act(() => choosePreferences(project.uuid, choices));
+    // Refused, it is put away for now, so the page can say why.
+    if (!saved) onLater();
+  };
+  return (
+    <div className="modal-overlay">
+      <div ref={dialogRef} className="modal-box project-joined" role="dialog" aria-modal="true" aria-labelledby="project-joined-title" tabIndex="-1">
+        <div className="panel">
+          <p className="kicker">You joined {project.name}</p>
+          <h3 id="project-joined-title">My preferences</h3>
+          {choice('shows_in_nook', 'Show this project’s papers and boards in my nook')}
+          {choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
+          {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
+          <p className="meta project-joined-note">You can change these any time under Manage.</p>
+          <div className="form-actions">
+            <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

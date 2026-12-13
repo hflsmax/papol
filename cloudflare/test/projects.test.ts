@@ -867,4 +867,27 @@ describe("fondness in a project", () => {
     await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: false } });
     expect(await said()).toEqual(["Ana null", "Dana null"]);
   });
+
+  it("asks someone who joined for their preferences until they say them", async () => {
+    const dana = await register(), ana = await register(), ben = await register();
+    // Whoever starts a project is not joining it: nothing is asked.
+    const project = await start(dana);
+    expect(project.asks_preferences).toBe(false);
+    // By the link, the newcomer is asked, and nothing is chosen for them.
+    await invite(dana, project, ana);
+    const mine = () => ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
+    expect(await mine()).toMatchObject({ asks_preferences: true, shows_in_nook: false, shows_in_lounge: false, shows_private_shelf: false });
+    // A colour is not an answer.
+    expect((await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { color: "#12abef" } })).asks_preferences).toBe(true);
+    // The three said together are, and are kept as said.
+    const said = await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false } });
+    expect(said).toMatchObject({ asks_preferences: false, shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+    expect((await mine()).asks_preferences).toBe(false);
+    // Invited by name and accepting, the same question waits.
+    await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: dana.headers, json: { user_uuid: ben.uuid } });
+    expect((await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ben.headers })).asks_preferences).toBe(true);
+    // Nobody else is asked on their account.
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).asks_preferences).toBe(false);
+  });
+
 });
