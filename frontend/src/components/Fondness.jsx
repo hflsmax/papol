@@ -162,35 +162,32 @@ export function FondnessSaid({ fondness, className = '' }) {
 }
 
 // How fond a group is of a paper, as one heart: the glyph of the mean of
-// what its people said, the mean to one place, and whose average it is,
-// in words ("4.0 avg of 3 members"). `of` is what the people are called, one
-// and several (a project's members, the reader's friends, nooks). Where
-// one person alone said anything there is no mean to give: it is their
-// glyph, its word and their name ("Adore · Ben"). Under the pointer, or
-// pressed, it names who said what, fondest first. Nothing where nobody
-// said anything.
+// what its people said, and the mean to one place ("4.0"), with nothing
+// more on the row. Under the pointer, or pressed, it says whose average
+// it is ("Average of 3 members") and names who said what, fondest first.
+// `of` is what the people are called, one and several (a project's
+// members, the reader's friends, nooks). Nothing where nobody said
+// anything.
 export function FondnessGroup({ entries = [], of = ['person', 'people'], you = null, className = '' }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
   useDismiss(open, anchor, () => setOpen(false));
   const group = fondnessOf(entries);
   if (!group) return null;
-  const from = `avg of ${group.count} ${group.count === 1 ? of[0] : of[1]}`;
+  const whose = `Average of ${group.count} ${group.count === 1 ? of[0] : of[1]}`;
   const nameOf = (user) => (you && user.uuid === you ? 'You' : user.display_name);
-  const only = group.count === 1 ? group.said[0] : null;
-  const first = only && (you && only.user.uuid === you ? 'you' : String(only.user.display_name ?? '').trim().split(/\s+/)[0]);
   return (
     <span className={`fondness-group${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`} ref={anchor}>
       <button
         type="button" className="fondness-group-mark" aria-expanded={open}
-        aria-label={only ? `Fondness: ${fondnessSaid(only.fondness)}, from ${first}` : `Fondness ${group.mean.toFixed(1)} of ${FONDNESS_MAX}, the average of ${group.count} ${of[1]}. Who said what`}
+        aria-label={`Fondness ${group.mean.toFixed(1)} of ${FONDNESS_MAX}. ${whose}. Who said what`}
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((was) => !was); }}
       >
         <FondnessGlyph level={group.level} size={16} />
-        <span className="fondness-group-mean">{only ? FONDNESS_WORDS[only.fondness] : group.mean.toFixed(1)}</span>
-        <span className="fondness-group-count">{only ? `· ${first}` : from}</span>
+        <span className="fondness-group-mean">{group.mean.toFixed(1)}</span>
       </button>
       <span className="fondness-group-pop" role="group" aria-label="Who said what" onClick={(event) => event.stopPropagation()}>
+        <span className="fondness-group-from">{whose}</span>
         {group.said.map(({ user, fondness }) => (
           <span className="fondness-group-who" key={user.uuid}>
             <Avatar user={user} className="mini-avatar" />
