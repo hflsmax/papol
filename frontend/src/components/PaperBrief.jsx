@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
-import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { annotationViewerPath, findDigs, removePaperFromProject } from '../../../shared/api/projects.js';
@@ -90,7 +89,6 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
             {where && <span>{where}</span>}
           </p>
         )}
-        <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} className="paper-brief-fondness" />
         <div className="paper-brief-actions">
           <a className="button primary" href={viewer} data-document onClick={open(viewer)}>
             <span className="cap-text">Read</span>

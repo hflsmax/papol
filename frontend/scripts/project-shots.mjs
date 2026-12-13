@@ -380,14 +380,14 @@ const SHOTS = {
   // Fondness as others are shown it: one heart for the friends in the
   // Lounge's row, and who said what under the pointer; a friend's own on
   // each row of their nook; one heart for the nooks on a jacket; one for
-  // a project's members on its rows and in a brief. And the member's own
+  // a project's members on its rows. And the member's own
   // said before fondness was shown: under a padlock, the five saying so.
   'room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", size: { width: 1440, height: 1080 } },
   'room-fondness-who': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", pointer: [['move', '.room-row .fondness-group-mark']], size: { width: 1440, height: 1080 } },
   'phone-room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", then: "document.querySelector('.room-row .fondness-group').scrollIntoView({ block: 'center' }); return true;", size: phone },
   'jacket-fondness': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, fond: [[P_SURVEY, 5]], ready: "document.querySelector('.nooks-row .fondness-group')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", pointer: [['move', '.nooks-row .fondness-group-mark']], size: { width: 1440, height: 640 } },
   'desk-paper-fondness': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 760 } },
-  'desk-paper-fondness-who': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.paper-brief-fondness .fondness-group-mark']], size: { width: 1440, height: 760 } },
+  'desk-paper-fondness-who': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.project-paper.is-selected .fondness-group-mark']], size: { width: 1440, height: 760 } },
   'phone-desk-fondness': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
   'nook-fondness-kept': { path: '/?shell=web', pins: PINNED, fond: FOND, fondKept: [P_SURVEY, 'c1'.repeat(32)], ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(1) .fondness-mark']], shown: "document.querySelector('.fondness-pop')", size: wide },
   'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
