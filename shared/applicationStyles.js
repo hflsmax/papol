@@ -6527,11 +6527,26 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
-.room-digs-toggle { display: inline-flex; align-items: center; gap: 2px; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-soft); font: inherit; font-weight: 600; cursor: pointer; }
-.room-digs-toggle:hover:not(:disabled), .room-digs-toggle:focus-visible { border: 0; background: none; color: var(--accent); text-decoration: underline; }
-.room-digs-mark { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .12s; }
-.room-digs-toggle[aria-expanded='true'] .room-digs-mark { rotate: 90deg; }
-@media (prefers-reduced-motion: reduce) { .room-digs-mark { transition: none; } }
+.room-digs-said { color: var(--ink-soft); font-weight: 600; }
+/* A paper's row or a board's unfolded from its title: its digs, then its
+   jacket, each a card of its own inside the band. */
+.room-row-open.is-unfolded { display: grid; gap: var(--space-3); }
+.room-jacket { min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+/* With digs under it the jacket and their list are one card. */
+.room-row-open.is-unfolded:has(> .room-digs) { gap: 0; }
+.room-row-open.is-unfolded > .room-jacket:has(+ .room-digs) { border-radius: var(--radius) var(--radius) 0 0; }
+.room-row-open.is-unfolded > .room-jacket.is-board:has(+ .room-digs) .panel { border-radius: var(--radius) var(--radius) 0 0; }
+.room-row-open.is-unfolded > .room-jacket + .room-digs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.room-row-open.is-unfolded > .room-jacket + .room-digs > .room-row:first-child { border-radius: 0; }
+/* The row just above already says where the paper appeared and when. */
+.room-jacket .paper-brief-cite { display: none; }
+.room-jacket .paper-brief-actions { margin-top: 0; }
+/* Who added the paper is said beside the ways in, not across the card. */
+.room-jacket .paper-brief-actions .project-paper-added { margin-left: var(--space-2); }
+.room-jacket.is-board { padding: 0; border: 0; background: none; }
+.room-jacket.is-board .panel { margin: 0; box-shadow: none; }
+.room-row.is-paper .room-title, .room-row.is-board .room-title { cursor: pointer; }
+.room-row.is-paper .room-title:hover, .room-row.is-board .room-title:hover { color: var(--accent); text-decoration: underline; }
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
 .room-row-open .project-talk-panel.is-folding { position: relative; top: auto; }
@@ -6548,7 +6563,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
-.room-row-open.is-digs { padding: 0 var(--space-3) var(--space-3); }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .room-digs .room-row-open { padding: 6px var(--space-3); }

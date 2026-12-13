@@ -447,7 +447,22 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
           <ProjectLounge
             project={project} currentUser={currentUser} thread={thread}
             onOpenThread={(uuid, options) => { chooseView('lounge'); onOpenThread?.(uuid, options); }}
-            onOpenPaper={openPaper}
+            onUnfolded={(row) => {
+              const opened = row.kind === 'paper' ? project.papers.find((x) => x.sha256 === row.paper.sha256) : boards.find((b) => b.uuid === row.board.uuid);
+              if (opened?.is_new) void readItem(row.kind, row.kind === 'paper' ? opened.sha256 : opened.uuid, opened.news_through);
+            }}
+            renderPaper={(sha256) => {
+              const opened = project.papers.find((x) => x.sha256 === sha256);
+              return opened && (
+                <PaperBrief
+                  key={sha256} project={project} paper={opened} currentUser={currentUser} underRow inLounge plain
+                  onChanged={reload} onRead={onRead}
+                />
+              );
+            }}
+            renderBoard={(uuid) => (
+              <BoardJacket key={uuid} boardUuid={uuid} onOpen={onOpenCanvas} hideBack held noPapers onChanged={talked} onDeleted={talked} />
+            )}
             onStarted={(started) => setProject((current) => withStarted(current, started))}
             onRead={(row) => { void readItem('thread', row.thread.uuid, row.news_through); }}
             onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}

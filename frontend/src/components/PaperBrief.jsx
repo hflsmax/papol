@@ -26,7 +26,9 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // Library's jacket says what the paper is, the brief says what this group
 // makes of it: its digs, one per member who wrote about it, each on its
 // own, with yours, or the line to write it, first.
-export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, onChanged, onRead }) {
+// Where its digs are already listed (under the paper's row in the lounge),
+// the brief is `plain`: what the paper is and the ways in, without them.
+export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, plain = false, inLounge = false, onChanged, onRead }) {
   const [notice, setNotice] = useState(null);
   const [digs, setDigs] = useState(null);
   const subject = `paper:${paper.sha256}`;
@@ -34,7 +36,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   const loadDigs = useCallback(() => findDigs(project.uuid, subject)
     .then((found) => setDigs(found.digs ?? []))
     .catch((err) => setNotice(err.message)), [project.uuid, subject]);
-  useEffect(() => { setDigs(null); loadDigs(); }, [loadDigs]);
+  useEffect(() => { setDigs(null); if (!plain) loadDigs(); }, [loadDigs, plain]);
 
   const act = async (work) => {
     setNotice(null);
@@ -49,7 +51,8 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   };
 
   const isMe = (user) => user.uuid === currentUser?.uuid;
-  const canTakeOut = project.is_keeper || isMe(paper.added_by);
+  // Taking a paper out is done in the Papers tab, not under its row in the lounge.
+  const canTakeOut = !inLounge && (project.is_keeper || isMe(paper.added_by));
   // The paper opens with this project on: every member's marks on it.
   const viewer = appPath(annotationViewerPath(project.uuid, paper.sha256));
   const where = [paper.journal, paper.year].filter(Boolean).join(' · ');
@@ -104,7 +107,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
       </header>
       {notice && <div className="error" role="alert">{notice}</div>}
 
-      {digs && (
+      {!plain && digs && (
         <section className="paper-brief-digs" aria-label="Digs">
           {/* Yours first, or the line to write it, then the others', as
               the Digs tab lists them. Yours is one card from the
@@ -132,7 +135,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
         </section>
       )}
 
-      {inside.length > 0 && (
+      {!plain && inside.length > 0 && (
         <section className="paper-brief-inside" aria-label="Digs inside the paper">
           {/* Each says its place in the paper on its first line, after who
               and when, as a dig does on the paper's jacket; the place opens

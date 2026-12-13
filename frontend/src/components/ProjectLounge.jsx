@@ -6,7 +6,6 @@ import { plainWords } from '../../../shared/markdownFormat.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
-import { appPath } from '../base';
 import { loungeRows } from '../projectLounge.js';
 import { BoardRow, PaperRow, RoomLinks, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
@@ -24,8 +23,10 @@ import ThreadJacket from './ThreadJacket';
  *
  * The project's digs are here too, and this is the one list of them the
  * desk has. So that a paper much dug on stays one row, its digs are
- * gathered under it, and a card's under its board: the row says how many
- * and unfolds them. A dig opens under its own row as a thread does
+ * gathered under it, and a card's under its board: the row says how many.
+ * A paper's title or a board's is the one thing to press on its row: it
+ * unfolds the row where it is, its jacket first (`renderPaper`,
+ * `renderBoard`), then its digs when it has any, and pressed again folds it. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
  * thing is open at a time.
@@ -101,20 +102,15 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
 }
 
 // How many digs are gathered under a row, said after what the row says
-// of itself and pressed to unfold them there.
-function DigsTail({ row, open, onToggle }) {
+// of itself. It is not pressed: the row's title unfolds them.
+function DigsTail({ row }) {
   const count = row.digs.length;
-  const fresh = row.digs.some((each) => each.is_new);
   return (
     <>
       {' · '}
-      <button
-        type="button" className="room-digs-toggle" aria-expanded={open} data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}
-        aria-label={`${count} ${count === 1 ? 'dig' : 'digs'}${fresh ? ', new activity' : ''}`} onClick={onToggle}
-      >
+      <span className="room-digs-said" data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}>
         {count} {count === 1 ? 'dig' : 'digs'}
-        <svg className="room-digs-mark" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
-      </button>
+      </span>
     </>
   );
 }
@@ -141,7 +137,7 @@ function useKept(key) {
   return [value, keep];
 }
 
-export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onOpenPaper, onStarted, onRead, onReadDig, renderDig, onChanged }) {
+export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaper, renderBoard, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
   const [upTo, setUpTo] = useState(PAGE);
   // The dig opened under its row, kept for the visit as the tab is, and
@@ -168,30 +164,6 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     return () => { onChanged?.(); };
   }, [thread]);
 
-  const links = useMemo(() => {
-    // A paper opens on its brief in the Papers tab, which is not a place
-    // of its own in every frame: the link is pressed, not followed.
-    const paper = (sha256) => ({
-      href: '#papers',
-      onClick: (event) => { event.preventDefault(); onOpenPaper?.(sha256); },
-    });
-    return {
-      paper,
-      // A dig named on a face's card: its paper's digs unfold, with it open.
-      dig: (sha256, named) => ({
-        href: '#dig',
-        onClick: (event) => { event.preventDefault(); if (thread) onOpenThread(null, { replace: true }); setGroup(sha256); setPickedDig(named.uuid); },
-      }),
-      board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
-      // A thread opens under its own row, at its own address, and the row
-      // pressed again folds it away: the list is never left, so there is
-      // nothing to step back from.
-      thread: (uuid) => ({
-        href: '#thread', 'aria-expanded': thread === uuid,
-        onClick: (event) => { event.preventDefault(); onOpenThread(thread === uuid ? null : uuid, { replace: true }); },
-      }),
-    };
-  }, [here, onOpenPaper, onOpenThread, thread]);
   // One thing is open at a time: a dig opened folds the thread, and a
   // thread opened folds the dig.
   const openDig = (uuid) => {
@@ -199,10 +171,38 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     setPickedDig(pickedDig === uuid && !thread ? null : uuid);
   };
   useEffect(() => { if (thread) setPickedDig(null); }, [thread]);
-  // A row's digs unfold under it, and fold again with whichever was open.
-  const toggle = (row) => {
-    if (group === row.key && row.digs.some((each) => each.dig.uuid === pickedDig)) setPickedDig(null);
-    setGroup(group === row.key ? null : row.key);
+  // A paper's row or a board's unfolds under it, and folds again with
+  // whichever of its digs was open. Unfolded, it is read.
+  const toggle = (key) => {
+    const row = rows.find((each) => each.key === key);
+    if (group === key && row?.digs?.some((each) => each.dig.uuid === pickedDig)) setPickedDig(null);
+    if (group !== key && row) onUnfolded?.(row);
+    setGroup(group === key ? null : key);
+  };
+  const links = {
+    // A paper's title unfolds its row, where its digs and its brief are:
+    // the list is not left, so the link is pressed, not followed.
+    paper: (sha256) => ({
+      href: '#paper', 'aria-expanded': group === sha256,
+      onClick: (event) => { event.preventDefault(); toggle(sha256); },
+    }),
+    // A dig named on a face's card: its paper's row unfolds, with it open.
+    dig: (sha256, named) => ({
+      href: '#dig',
+      onClick: (event) => { event.preventDefault(); if (thread) onOpenThread(null, { replace: true }); setGroup(sha256); setPickedDig(named.uuid); },
+    }),
+    // And a board's title its row, where its jacket is.
+    board: (uuid) => ({
+      href: '#board', 'aria-expanded': group === `board:${uuid}`,
+      onClick: (event) => { event.preventDefault(); toggle(`board:${uuid}`); },
+    }),
+    // A thread opens under its own row, at its own address, and the row
+    // pressed again folds it away: the list is never left, so there is
+    // nothing to step back from.
+    thread: (uuid) => ({
+      href: '#thread', 'aria-expanded': thread === uuid,
+      onClick: (event) => { event.preventDefault(); onOpenThread(thread === uuid ? null : uuid, { replace: true }); },
+    }),
   };
   // A thread arrived at by its address may be far down the list: its row
   // is shown, and brought into view once.
@@ -233,23 +233,29 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                 if (!Row) return null;
                 const openThread = row.kind === 'thread' && row.thread.uuid === thread;
                 const openedDig = row.kind === 'dig' && row.dig.uuid === dig?.uuid;
-                const unfolded = row.digs?.length > 0 && group === row.key;
+                const unfolded = (row.kind === 'paper' || row.kind === 'board') && group === row.key;
+                const hasDigs = row.digs?.length > 0;
                 return (
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
-                      tail={row.digs?.length > 0 ? <DigsTail row={row} open={unfolded} onToggle={() => toggle(row)} /> : null}
+                      tail={hasDigs ? <DigsTail row={row} /> : null}
                     />
                     {unfolded && (
-                      <li className="room-row-open is-digs">
-                        <ul className="room-rows room-digs" aria-label="Digs">
-                          {row.digs.map((each) => (
-                            <React.Fragment key={each.key}>
-                              <DigRow row={each} under onOpenDig={openDig} open={each.dig.uuid === dig?.uuid} />
-                              {each.dig.uuid === dig?.uuid && <OpenDig className={row.kind === 'paper' ? ' of-paper' : ''} onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
-                            </React.Fragment>
-                          ))}
-                        </ul>
+                      <li className="room-row-open is-unfolded">
+                        <div className={`room-jacket is-${row.kind}`}>
+                          {row.kind === 'paper' ? renderPaper(row.paper.sha256) : renderBoard(row.board.uuid)}
+                        </div>
+                        {hasDigs && (
+                          <ul className="room-rows room-digs" aria-label="Digs">
+                            {row.digs.map((each) => (
+                              <React.Fragment key={each.key}>
+                                <DigRow row={each} under onOpenDig={openDig} open={each.dig.uuid === dig?.uuid} />
+                                {each.dig.uuid === dig?.uuid && <OpenDig className={row.kind === 'paper' ? ' of-paper' : ''} onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
+                              </React.Fragment>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     )}
                     {openThread && (

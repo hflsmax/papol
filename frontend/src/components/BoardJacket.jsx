@@ -55,7 +55,7 @@ const paperByline = (paper) => {
 
 export default function BoardJacket({
   boardUuid, onOpen, onBack, backHref, backLabel = 'Back',
-  hideBack = false, held = false, onChanged, onDeleted, onLoaded, refreshKey, paperLink = paperHref,
+  hideBack = false, held = false, noPapers = false, onChanged, onDeleted, onLoaded, refreshKey, paperLink = paperHref,
 }) {
   const [board, setBoard] = useState(() => kept(`board:${boardUuid}`));
   const [error, setError] = useState(null);
@@ -289,7 +289,8 @@ export default function BoardJacket({
           <button type="button" className="primary" onClick={open}>Open board</button>
         </div>
 
-        {papers.length > 0 && (
+        {/* Under its row in a project's lounge the jacket is short: no list of papers. */}
+        {!noPapers && papers.length > 0 && (
           <section className="board-jacket-section" aria-labelledby="board-jacket-papers">
             <h4 className="kicker" id="board-jacket-papers">Papers on this board</h4>
             <ul className="board-jacket-papers">
