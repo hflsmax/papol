@@ -374,6 +374,100 @@ test('reads the entry a destination names, not the column it lands beside', asyn
   assert.doesNotMatch(raw, /v-hacd/, 'the next entry must not bleed in');
 });
 
+// A page as hyperref and acmart set one, for the three tests below: text
+// items with their widths, and one `cite.*` destination.
+const hyperrefPage = (items, target, width = 612) => {
+  const page = {
+    getViewport: () => ({ width, height: 792, scale: 1 }),
+    getTextContent: async () => ({
+      items: items.map(([str, x, y, w]) => ({ str, width: w, transform: [1, 0, 0, 1, x, y] })),
+    }),
+  };
+  return {
+    numPages: 3,
+    getDestination: async () => [{}, { name: 'XYZ' }, ...target, null],
+    getPageIndex: async () => 1,
+    getPage: async () => page,
+  };
+};
+
+test('reads the entry under a hyperref destination, not the tail of the one above', async () => {
+  // Two numbered columns as acmart sets them. hyperref raises "cite.*" a
+  // line, onto the baseline of the line before: here the DOI the entry
+  // above carried over, which opens with a number and a full stop.
+  const doc = hyperrefPage([
+    ['[15]', 54, 321.5, 13.2], ['Erin Lamport. 2011. On the Verification of Runtimes.', 72.2, 321.5, 222],
+    ['[24]', 318, 321.5, 13.2], ['Jonathan Ragan-Kelley and Saman Amarasinghe.', 336.1, 321.5, 223],
+    ['In', 72.2, 311.5, 8], ['Proceedings of the 21th ACM SIGPLAN', 83, 311.5, 150],
+    ['2013. Halide: A Language and Compiler. doi:10.1145/', 336.1, 311.5, 223],
+    ['Conference. doi:10.1145/1000011.2000011', 72.2, 301.6, 200],
+    ['2491956.2462176', 335.9, 301.6, 62],
+    ['[16]', 54, 291.6, 13.2], ['Ivan Liskov. 2002. On the Design of Lazy Compilers.', 72.2, 291.6, 223],
+    ['[25]', 318, 291.6, 13.2], ['Carol Ramsay and Bob Tarjan. 2017. Functional', 336.1, 291.6, 223],
+    ['In', 72.2, 281.6, 8], ['Proceedings of the 37th ACM SIGPLAN', 83, 281.6, 150],
+    ['Clustering of Programs by Behaviour. USA, 171–', 336.1, 281.6, 223],
+    ['Conference. doi:10.1145/1000016.2000016', 72.2, 271.7, 200],
+    ['182. doi:10.1145/1000017.2000017', 336.1, 271.7, 150],
+    ['[17]', 54, 261.7, 13.2], ['Barbara Liskov. 1974. Programming with abstract data types.', 72.2, 261.7, 223],
+    ['[26]', 318, 261.7, 13.2], ['Judy Reynolds. 2018. On the Implementation of Compilers.', 336.1, 261.7, 223],
+  ], [317.955, 301.569]);
+
+  const raw = await readNamedReference(doc, 'cite.functionalclustering');
+
+  assert.match(raw, /^Carol Ramsay and Bob Tarjan\. 2017\. Functional Clustering/);
+  assert.match(raw, /171– 182\. doi:10\.1145\/1000017\.2000017$/, 'a page number carried over a line is not the next entry');
+  assert.doesNotMatch(raw, /Halide|2462176/, 'the entry above must not be read');
+  assert.doesNotMatch(raw, /Liskov|Reynolds/, 'neither the column alongside nor the next entry');
+
+  // The entry above ends at the entry, and keeps the DOI it carried over.
+  const above = hyperrefPage((await (await doc.getPage(2)).getTextContent()).items
+    .map((item) => [item.str, item.transform[4], item.transform[5], item.width]), [317.955, 331.4]);
+  assert.equal(
+    await readNamedReference(above, 'cite.halide'),
+    'Jonathan Ragan-Kelley and Saman Amarasinghe. 2013. Halide: A Language and Compiler. doi:10.1145/ 2491956.2462176',
+  );
+});
+
+test('reads an author-year entry in the column its destination is set beside', async () => {
+  // No numbers to read the columns off. The destination is where the label
+  // would be: in the gutter, over the end of the column before.
+  const doc = hyperrefPage([
+    ['Alice Kay. 2005.', 54, 281.6, 62.8], ['On the Design of Incremental Languages', 122.6, 281.6, 171.6],
+    ['doi:10.1145/1000015.2000015', 327.9, 281.6, 150.9],
+    ['Distributed Software. In', 64, 271.7, 92.7], ['Proceedings of the 40th ACM SIG-', 160.1, 271.7, 134.9],
+    ['Judy Quinlan. 2016. On the Semantics of Parallel Compilers for', 318, 271.7, 240.2],
+    ['PLAN Conference on Programming Language Design.', 63.5, 261.7, 231.5],
+    ['Distributed Software. In', 327.9, 261.7, 92.7], ['Proceedings of the 26th ACM SIG-', 424, 261.7, 134.9],
+    ['doi:10.1145/1000030.2000030', 64, 251.8, 150.9],
+    ['PLAN Conference', 327.4, 251.8, 70], ['(Seattle)', 400, 251.8, 40], ['. Associa-', 440.5, 251.8, 35.1],
+    ['Alice Knuth, Frank Reynolds, and Frank Jones.', 54, 241.8, 241.7],
+    ['tion for Computing Machinery, 161–172.', 327.9, 241.8, 231.7],
+    ['2010. On the Semantics of Program Synthesis.', 63.8, 231.8, 200],
+    ['Carol Ramsay, Grace Pierce, and Bob Tarjan. 2017.', 318, 231.8, 240],
+  ], [290.281, 281.63]);
+
+  assert.equal(
+    await readNamedReference(doc, 'cite.quinlan'),
+    'Judy Quinlan. 2016. On the Semantics of Parallel Compilers for Distributed Software. In Proceedings of the 26th ACM SIG- PLAN Conference (Seattle) . Associa- tion for Computing Machinery, 161–172.',
+  );
+});
+
+test('ends a numbered entry where the next number is, wider or not', async () => {
+  // Numbers are set flush right: "[9]" begins right of where "[10]" does.
+  const doc = hyperrefPage([
+    ['2000006', 63.8, 436.1, 29.6],
+    ['[9]', 50.06, 426.1, 9], ['Frank Hejlsberg and Heidi Chen. 2009. On the Verification of Typed Systems.', 64, 426.1, 377],
+    ['In', 64, 416.2, 7.7], ['Proceedings of the 44th ACM SIGPLAN Conference.', 74.5, 416.2, 366],
+    ['[10]', 45.83, 406.2, 13.2], ['Bob Hoare. 2007. On the Implementation of Incremental Systems.', 64, 406.2, 377],
+    ['In', 64, 396.2, 7.7], ['Proceedings of the 17th ACM SIGPLAN Conference.', 74.5, 396.2, 366],
+  ], [50.062, 436.065], 486);
+
+  assert.equal(
+    await readNamedReference(doc, 'cite.k34'),
+    'Frank Hejlsberg and Heidi Chen. 2009. On the Verification of Typed Systems. In Proceedings of the 44th ACM SIGPLAN Conference.',
+  );
+});
+
 test('follows a destination set at a page break to the entry overleaf', async () => {
   // The first entry of a bibliography page has its annotation set at the foot of
   // the page before, where nothing is numbered at all.
