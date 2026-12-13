@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessKept, fondnessNow, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -377,6 +377,19 @@ const SHOTS = {
   // That row's glyph pressed: the five to choose from, the pointer on the fourth.
   'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
   // And pressed.
+  // Fondness as others are shown it: one heart for the friends in the
+  // Lounge's row, and who said what under the pointer; a friend's own on
+  // each row of their nook; one heart for the nooks on a jacket; one for
+  // a project's members on its rows and in a brief. And the member's own
+  // said before fondness was shown: under a padlock, the five saying so.
+  'room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", size: { width: 1440, height: 1080 } },
+  'room-fondness-who': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", pointer: [['move', '.room-row .fondness-group-mark']], size: { width: 1440, height: 1080 } },
+  'phone-room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", then: "document.querySelector('.room-row .fondness-group').scrollIntoView({ block: 'center' }); return true;", size: phone },
+  'jacket-fondness': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, fond: [[P_SURVEY, 5]], ready: "document.querySelector('.nooks-row .fondness-group')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", pointer: [['move', '.nooks-row .fondness-group-mark']], size: { width: 1440, height: 640 } },
+  'desk-paper-fondness': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 760 } },
+  'desk-paper-fondness-who': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.paper-brief-fondness .fondness-group-mark']], size: { width: 1440, height: 760 } },
+  'phone-desk-fondness': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
+  'nook-fondness-kept': { path: '/?shell=web', pins: PINNED, fond: FOND, fondKept: [P_SURVEY, 'c1'.repeat(32)], ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['move', '.desk-table tbody tr:nth-child(1) .fondness-mark']], shown: "document.querySelector('.fondness-pop')", size: wide },
   'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
   // The pointer on a row's glyph, not pressed: the five open under it, and
   // no hint. On a row that says nothing yet, and on one that does.
@@ -688,6 +701,8 @@ try {
     held.clear();
     pinnedNow.clear();
     fondnessNow.clear();
+    fondnessKept.clear();
+    for (const sha256 of shot.fondKept ?? []) fondnessKept.add(sha256);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
     shelvedNow.clear();

@@ -636,6 +636,9 @@ export function paperView(row) {
   paper.pinned = Boolean(row.pinned);
   // How much its user likes it, 1 to 5, kept in the copy's `rating_liking`.
   paper.fondness = row.rating_liking ?? null;
+  // Whether others are shown it: not one said before fondness came to be
+  // shown, which the copy marks in `ratings_public` until it is said again.
+  paper.fondness_shown = paper.fondness != null && (row.ratings_public === undefined || row.ratings_public === null || Boolean(row.ratings_public));
   for (const field of PAPER_LISTS) paper[field] ??= [];
   return paper;
 }

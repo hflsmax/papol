@@ -366,7 +366,8 @@ export function paperRoutes(router: Router) {
       }
       for (const [key, value] of Object.entries(rest)) {
         // Fondness is kept in the column the copy has had from the start.
-        if (key === "fondness") { mine.rating_liking = (value ?? null) as number | null; continue; }
+        // Said here, it is said in the open: others are shown it from now.
+        if (key === "fondness") { mine.rating_liking = (value ?? null) as number | null; mine.ratings_public = 1; continue; }
         mine[key] = key === "is_author" || key === "pinned" || (FIELD_VISIBILITY as readonly string[]).includes(key) ? (value ? 1 : 0) : value;
       }
     }

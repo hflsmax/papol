@@ -6274,6 +6274,38 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* The five hang a little under the glyph; the gap between is theirs too,
    so a pointer crossing it from the glyph has not left them. */
 .fondness-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+/* Who is shown what was said: a line under the five. */
+.fondness-seen { max-width: 268px; padding: 0 4px 2px; color: var(--ink-faint); font: 400 var(--fs-2xs)/1.35 var(--font-ui); }
+/* Another person's fondness: their glyph and its word. */
+.fondness-said { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-sm)/1 var(--font-ui); white-space: nowrap; }
+.fondness-said .fondness-glyph { flex: none; color: var(--accent); }
+/* A group's fondness as one heart: the glyph of the mean, the mean and
+   how many said. Who said what opens under it, for the pointer on it, the
+   keyboard in it, or a press. */
+.fondness-group { position: relative; display: inline-flex; align-items: center; }
+.fondness-group-mark { display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 3px 5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
+.fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
+.fondness-group-count { color: var(--ink-faint); font-weight: 400; font-size: var(--fs-xs); }
+.fondness-group-pop { position: absolute; z-index: 40; top: calc(100% + 6px); right: -4px; display: grid; gap: 7px; width: max-content; max-width: min(18rem, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-sm)/1.2 var(--font-ui); text-align: left; cursor: default; visibility: hidden; opacity: 0; transition: opacity 0.12s 0.15s, visibility 0s 0.27s; }
+.fondness-group-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+.fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { visibility: visible; opacity: 1; transition-delay: 0.15s, 0s; }
+.fondness-group-from { padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink-faint); font-size: var(--fs-xs); }
+.fondness-group-who { display: grid; grid-template-columns: 20px minmax(0, 1fr) 15px 3.2em; align-items: center; gap: 7px; }
+.fondness-group-who .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.fondness-group-who .fondness-glyph { color: var(--accent); }
+.fondness-group-name { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+/* In the Lounge it stands before the faces; on a jacket after them, opening to the right; in a brief under the citation. */
+.room-fondness { flex: none; z-index: 1; }
+.room-row-head:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { z-index: 22; }
+.nooks-fondness { margin-left: 6px; }
+.nooks-fondness .fondness-group-pop, .paper-brief-fondness .fondness-group-pop { right: auto; left: -4px; }
+.paper-brief-fondness { margin-top: var(--space-2); margin-left: -5px; }
+.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
+/* On a row of someone else's nook, at its end, centred against all of it. */
+.their-list li.is-fond { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+.their-list li.is-fond > :not(.their-fondness) { grid-column: 1; }
+.their-fondness { grid-column: 2; grid-row: 1 / span 3; align-self: center; min-width: 4.6em; }
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */

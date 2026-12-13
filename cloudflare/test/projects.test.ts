@@ -835,3 +835,28 @@ describe("a project in its members' nooks", () => {
     expect(await newIn(dana)).toBe(0);
   });
 });
+
+describe("fondness in a project", () => {
+  it("is each member's beside the paper, and never tells of a private shelf they did not open", async () => {
+    const dana = await register("dana@example.test", "Dana"), ana = await register("ana@example.test", "Ana");
+    const name = A_PAPER.slice(0, 32);
+    await copyOf(dana, A_PAPER, "Liked by the group");
+    await copyOf(ana, A_PAPER, "Liked by the group");
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const said = async () => ((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).papers[0].users as any[])
+      .map((u) => `${u.user.display_name} ${u.fondness}`).sort();
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
+    await ok("PUT", `/api/papers/${name}`, { headers: dana.headers, json: { fondness: 5 } });
+    await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { fondness: 3 } });
+    expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+    // Moved to a private shelf, hers is not said.
+    const shelf = await ok("POST", "/api/shelves", { headers: ana.headers, json: { name: "Mine", color: "#123456", is_public: false } });
+    await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { shelf_uuid: shelf.uuid } });
+    expect(await said()).toEqual(["Ana null", "Dana 5"]);
+    // Until she chooses that this project reads what is there.
+    await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: true } });
+    expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+  });
+});

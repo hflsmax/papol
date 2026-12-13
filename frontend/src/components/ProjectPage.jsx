@@ -19,6 +19,7 @@ import { InWay } from './Way';
 import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
+import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
 import ProjectDoor, { keepersOf } from './ProjectDoor';
@@ -1037,6 +1038,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
+                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
                   {paper.is_new && <NewsDot />}
                 </span>
               </li>
