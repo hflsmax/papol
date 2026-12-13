@@ -5996,6 +5996,8 @@ ${talkStyles}
 .project-invitation-card .kicker { margin: 0 0 var(--space-2); }
 .project-door-about { margin: var(--space-2) 0 0; color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.5; overflow-wrap: anywhere; }
 .project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+/* Over a newcomer's preferences there is no rule: they follow the people closely. */
+.project-door-people:has(~ .project-join-choices) { padding-bottom: 0; border-bottom: 0; }
 .project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .project-invitation-card .error { margin-top: var(--space-4); }
 /* An invitation answered at the door: Accept takes the width, Not now beside it. */
