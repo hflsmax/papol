@@ -167,7 +167,8 @@ export function FondnessGroup({ entries = [], of = ['person', 'people'], you = n
         aria-label={`Fondness ${group.mean.toFixed(1)} of ${FONDNESS_MAX}. ${whose}. Who said what`}
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((was) => !was); }}
       >
-        <FondnessGlyph level={group.level} size={16} />
+        {/* One heart whatever the mean: the number says how much. */}
+        <FondnessGlyph level={4} size={16} />
         <span className="fondness-group-mean">{group.mean.toFixed(1)}</span>
       </button>
       <span className="fondness-group-pop" role="group" aria-label="Who said what" onClick={(event) => event.stopPropagation()}>
