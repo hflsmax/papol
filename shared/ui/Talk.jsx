@@ -242,7 +242,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // the one that says what the dig is about.
 // With conversation dates name only the day (the time shows on hover).
 // The box that posts comes when Reply is pressed, wherever a dig shows:
-// a button on each thing said, beside the one that offers the emoji.
+// a word on the line of the last thing said in it, after its date.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
 // `lead` is drawn under that line, over the dig's words: the piece of the
@@ -276,19 +276,14 @@ export function TalkCard({
   const [error, setError] = useState(null);
   const [body, setBody] = useState('');
   // The box that posts is not there until Reply is pressed, on the line
-  // of anything said in the dig; it folds away again when left empty. A dig shows as what was said, not as a
+  // of the last thing said in the dig; it folds away again when left empty. A dig shows as what was said, not as a
   // box to fill, and a page of many digs is not a page of many boxes.
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
   // Another dig brought into the card starts at the word again.
   useEffect(() => { setReplying(false); }, [discussion?.uuid]);
-  // Reply pressed: the box comes at the dig's foot with the caret in it
-  // (ThreadComposer.jsx), or takes the caret again if it was there already.
-  const openReply = () => {
-    setReplying(true);
-    card.current?.querySelector('.talk-reply-box .md-field')?.focus({ preventScroll: true });
-  };
-  // Pressed far up a long dig, the box is brought into sight.
+  // The box comes under the line Reply was pressed on, and is brought
+  // into sight where the page ends short of it.
   useEffect(() => {
     if (replying) card.current?.querySelector('.talk-reply-box')?.scrollIntoView({ block: 'nearest' });
   }, [replying]);
@@ -641,7 +636,7 @@ export function TalkCard({
                   files={post.files} mentions={post.mentions} people={index === 0 ? [] : people} limit={POST_LIMIT} tagged={index === 0 && Boolean(post.is_mine)}
                   isNew={unread > 0 && index >= posts.length - unread} dateOnly={conversation} afterTime={index === 0 ? about : null} lead={index === 0 ? lead : null}
                   actionsLabel={index === 0 ? 'Dig actions' : 'Post actions'} react={currentUser ? reactionsOf(post) : null}
-                  onReply={!personal || discussion.can_post ? openReply : null}
+                  onReply={index === posts.length - 1 && !replying && (!personal || discussion.can_post) ? () => setReplying(true) : null}
                   editLabel="Edit" onEdit={() => setEditing({ uuid: post.uuid, body: post.body })} edit={editOf(post)}
                   removeLabel="Delete" onRemove={() => remove(post)}
                 />
@@ -653,8 +648,8 @@ export function TalkCard({
 
       {error && <p className="talk-card-error" role="alert">{error}</p>}
       {/* The box a reply in a thread is written in. It comes when Reply
-          is pressed, on the line of anything said (Said.jsx), and goes
-          when it is left empty. */}
+          is pressed, on the line of the last thing said (Said.jsx), and
+          goes when it is left empty. */}
       {discussion && (!personal || discussion.can_post) && replying && (
         <ThreadComposer
           key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}

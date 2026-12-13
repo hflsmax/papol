@@ -87,6 +87,11 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.45; }
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
+/* The word Reply stands on the head line of the last thing said in a dig,
+   after its date: always shown, and no line of its own. */
+.talk-post-head .talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
+.talk-post-head .talk-post-reply svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.talk-post-head .talk-post-reply:hover, .talk-post-head .talk-post-reply:focus-visible { background: none; color: var(--accent); outline: none; }
 /* Edit and Delete sit on the post's own head line, at its end, in every
    place a dig is read: the brief, the Digs tab and the viewer's margin. */
 .talk-post-actions { display: inline-flex; gap: 2px; margin: -3px -4px -3px auto; }
@@ -239,10 +244,8 @@ export const talkStyles = `
    words), the keyboard inside it, or its emoji open. A finger has no
    hover, so there it always shows. */
 @media (hover: hover) {
-  :is(.reaction-add-button, .talk-post-reply) { opacity: 0; transition: opacity .12s; }
+  .reaction-add-button { opacity: 0; transition: opacity .12s; }
   :is(.talk-post, .thread-jacket):hover .reaction-add-button, .talk-post:focus-within .reaction-add-button, .reaction-add-button:focus-visible, .reaction-add.is-open .reaction-add-button { opacity: 1; }
-  /* Reply stands beside it and comes and goes with it. */
-  .talk-post:is(:hover, :focus-within) .talk-post-reply, .talk-post-reply:focus-visible { opacity: 1; }
   .thread-jacket:hover .talk-post:not(:hover) .reaction-add:not(.is-open) .reaction-add-button:not(:focus-visible) { opacity: 0; }
 }
 .reaction-menu { position: absolute; top: calc(100% + 4px); right: -4px; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-md); }

@@ -61,9 +61,14 @@ try {
   assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'hello typed');
   await browser.evaluate('document.activeElement.blur(); return true;');
 
-  // Reply stands on the dig's own line, straight after the button that
-  // offers the emoji.
-  assert.equal(await browser.evaluate("return document.querySelector('.project-papers-panel .talk-post-reply').previousElementSibling?.className.split(' ')[0];"), 'reaction-add', 'Reply stands beside the emoji button');
+  // Reply is a word on the head line of the last thing said in each dig,
+  // shown at rest, and takes no line of its own.
+  assert.equal(await browser.evaluate(`return [...document.querySelectorAll('.project-papers-panel .talk-card')].filter((c) => c.querySelector('.talk-post')).every((c) => {
+    const said = [...c.querySelectorAll('.talk-post')];
+    const word = c.querySelectorAll('.talk-post-reply');
+    return word.length === 1 && word[0].closest('.talk-post') === said.at(-1) && word[0].parentElement.matches('.talk-post-head')
+      && word[0].textContent.trim() === 'Reply' && getComputedStyle(word[0]).opacity === '1';
+  });`), true, 'Reply stands on the last line said in each dig');
 
   // Reply pressed brings the box that posts, with the caret in it; left
   // empty, it folds away again.
