@@ -16,10 +16,40 @@ describe("the admin pages", () => {
   it("are for admins only", async () => {
     const user = await register();
     for (const [method, path] of [["GET", "/api/admin/feedback"], ["GET", "/api/admin/tables"], ["GET", "/api/admin/tables/users"], ["POST", "/api/admin/sql"],
-      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/usage"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/pending"], ["GET", "/api/admin/emails/pending/lounge"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"]]) {
-      expect((await call(method, path, { headers: user.headers, ...(method === "POST" ? { json: {} } : {}) })).status, `${method} ${path}`).toBe(403);
+      ["POST", "/api/admin/announcements"], ["GET", "/api/admin/usage"], ["GET", "/api/admin/emails"], ["GET", "/api/admin/emails/pending"], ["GET", "/api/admin/emails/pending/lounge"], ["GET", "/api/admin/emails/some-id"], ["GET", "/api/admin/users"],
+      ["GET", "/api/admin/aids"], ["PUT", `/api/admin/aids/users/${user.uuid}`], ["PUT", "/api/admin/aids/projects/some-project"]]) {
+      expect((await call(method, path, { headers: user.headers, ...(method !== "GET" ? { json: { can_prepare_aids: true } } : {}) })).status, `${method} ${path}`).toBe(403);
     }
     expect((await call("GET", "/api/admin/tables")).status).toBe(401);
+  });
+
+  it("choose who may have reading aids prepared: people by name, and every project, the chosen first", async () => {
+    const boss = await admin(), zed = await register("zed@example.test", "Zed"), amy = await register("amy@example.test", "Amy"), gone = await register("left@example.test");
+    const loops = await ok("POST", "/api/projects", { headers: amy.headers, json: { name: "Loops" } });
+    const birds = await ok("POST", "/api/projects", { headers: zed.headers, json: { name: "Birds" } });
+    await paperWithCopy(zed, "c".repeat(64), "A paper");
+    await ok("POST", `/api/projects/${birds.uuid}/papers`, { headers: zed.headers, json: { paper_sha256: "c".repeat(64) } });
+
+    // Nobody and no project until the admin says so; an admin is not listed for being one.
+    expect(await ok("GET", "/api/admin/aids", { headers: boss.headers })).toEqual({
+      configured: false, people: [],
+      projects: [{ uuid: birds.uuid, name: "Birds", keeper: "Zed", members: 1, papers: 1, can_prepare_aids: false }, { uuid: loops.uuid, name: "Loops", keeper: "Amy", members: 1, papers: 0, can_prepare_aids: false }],
+    });
+    for (const user of [zed, amy]) await ok("PUT", `/api/admin/aids/users/${user.uuid}`, { headers: boss.headers, json: { can_prepare_aids: true } });
+    await ok("PUT", `/api/admin/aids/projects/${loops.uuid}`, { headers: boss.headers, json: { can_prepare_aids: true } });
+    const chosen = await ok("GET", "/api/admin/aids", { headers: boss.headers });
+    expect(chosen.people.map((p: any) => [p.display_name, p.email])).toEqual([["Amy", "amy@example.test"], ["Zed", "zed@example.test"]]);
+    expect(chosen.projects.map((p: any) => [p.name, p.can_prepare_aids])).toEqual([["Loops", true], ["Birds", false]]);
+    await ok("PUT", `/api/admin/aids/users/${zed.uuid}`, { headers: boss.headers, json: { can_prepare_aids: false } });
+    expect((await ok("GET", "/api/admin/aids", { headers: boss.headers })).people.map((p: any) => p.display_name)).toEqual(["Amy"]);
+
+    // Only what is there, and only yes or no.
+    await exec("UPDATE users SET deleted_at = ? WHERE uuid = ?", new Date().toISOString(), gone.uuid);
+    expect((await call("PUT", `/api/admin/aids/users/${gone.uuid}`, { headers: boss.headers, json: { can_prepare_aids: true } })).status).toBe(404);
+    expect((await call("PUT", "/api/admin/aids/projects/no-such-project", { headers: boss.headers, json: { can_prepare_aids: true } })).status).toBe(404);
+    expect((await call("PUT", `/api/admin/aids/users/${amy.uuid}`, { headers: boss.headers, json: { can_prepare_aids: "yes" } })).status).toBe(422);
+    await ok("DELETE", `/api/projects/${loops.uuid}`, { headers: amy.headers });
+    expect((await ok("GET", "/api/admin/aids", { headers: boss.headers })).projects.map((p: any) => p.name)).toEqual(["Birds"]);
   });
 
   it("list every report, open ones first and newest first, and mark one done or open again", async () => {

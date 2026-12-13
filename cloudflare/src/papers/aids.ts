@@ -27,8 +27,9 @@
 // the job's key. Every phrase kept is one the page it names really
 // prints, so the aids of a paper can only ever point into that paper.
 //
-// What it costs is held down three ways: a paper is annotated once, ever,
-// and only when a signed-in reader asks; a reader starts no more than
+// What it costs is held down four ways: a paper is annotated once, ever,
+// and only when a signed-in reader asks; only for a reader or a project
+// the admin chose (mayPrepare); a reader starts no more than
 // `reading_aids.papers_per_user_per_day`; and no more papers are sent in
 // a calendar month than `reading_aids.papers_per_month`.
 //
@@ -110,19 +111,35 @@ async function startedSince(db: D1Database, since: Date, userUuid: string | null
 export type Asked =
   | { status: "ready"; url: string }
   | { status: "pending" | "failed" }
-  // None kept, and not this reader's to have prepared: while the aids are
-  // tested only an admin prepares them. Kept aids are anyone's to read.
+  // None kept, and not this reader's to have prepared (mayPrepare). Kept
+  // aids are anyone's to read.
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
   | { status: "none"; can_prepare: boolean; why?: string };
 
+// Whether a reader may have this paper's aids prepared. The admin chooses
+// who (migration 0075, the admin page's Aids): a person, for the papers
+// kept in their own nook; and a project, for the papers it holds, which
+// anyone signed in may then have prepared, a member or not. An admin may
+// anywhere. "nook" is a chosen person asking about a paper that is not in
+// their nook: theirs to prepare once it is.
+async function mayPrepare(env: Env, sha256: string, user: User | null): Promise<"yes" | "nook" | "no"> {
+  if (!user) return "no";
+  if (user.is_admin) return "yes";
+  if (await one(env.DB, `SELECT 1 FROM project_papers pp JOIN projects p ON p.uuid = pp.project_uuid
+      WHERE pp.paper_sha256 = ? AND p.deleted_at IS NULL AND p.can_prepare_aids = 1 LIMIT 1`, sha256)) return "yes";
+  if (!user.can_prepare_aids) return "no";
+  return (await one(env.DB, "SELECT 1 FROM copies WHERE paper_sha256 = ? AND user_uuid = ? AND deleted_at IS NULL AND kept", sha256, user.uuid)) ? "yes" : "nook";
+}
+
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
   if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: `/${aidsKey(sha256)}` };
-  if (!user?.is_admin) return { status: "off" };
+  const may = await mayPrepare(env, sha256, user);
+  if (may === "no") return { status: "off" };
   if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
-  if (!user) return { status: "none", can_prepare: false, why: "Sign in to prepare reading aids." };
+  if (may === "nook") return { status: "none", can_prepare: false, why: "Add this paper to your nook to prepare its reading aids." };
   const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);
   if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
   if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 10 * 60 * 1000) return { status: "failed" };

@@ -82,3 +82,17 @@ export function adminListUsers({ activeDays, newDays } = {}) {
 export function adminGetUsage({ days } = {}) {
   return request(`/admin/usage${days ? `?days=${days}` : ''}`);
 }
+
+// Who may have reading aids prepared: the people the admin chose, and
+// every project with whether it is chosen.
+export function adminGetAids() {
+  return request('/admin/aids');
+}
+
+export function adminSetAidsUser(uuid, chosen) {
+  return jsonRequest(`/admin/aids/users/${uuid}`, 'PUT', { can_prepare_aids: chosen });
+}
+
+export function adminSetAidsProject(uuid, chosen) {
+  return jsonRequest(`/admin/aids/projects/${uuid}`, 'PUT', { can_prepare_aids: chosen });
+}

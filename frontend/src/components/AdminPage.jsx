@@ -19,6 +19,9 @@ import {
   adminGetEmail,
   adminListUsers,
   adminGetUsage,
+  adminGetAids,
+  adminSetAidsUser,
+  adminSetAidsProject,
 } from '../../../shared/api/admin.js';
 import appLimits from '../../../shared/appLimits.js';
 import { nextSort, sortIndicator, sortRows } from '../adminSort.js';
@@ -757,6 +760,140 @@ function FeatureStatesPanel() {
   );
 }
 
+const personDetail = (person) => `${person.email}${person.affiliation ? ` · ${person.affiliation}` : ''}`;
+const projectDetail = (project) => [
+  project.keeper ? `kept by ${project.keeper}` : null,
+  `${project.members} ${project.members === 1 ? 'member' : 'members'}`,
+  `${project.papers} ${project.papers === 1 ? 'paper' : 'papers'}`,
+].filter(Boolean).join(' · ');
+
+// One list of the Aids section: who is on it, each with a way off, and
+// a box that finds somebody else among `all` to add. `fields` are what
+// the box searches a row by.
+function AidsList({ id, label, addLabel, placeholder, empty, none, chosen, all, loading, fields, detail, nameOf, busy, onAdd, onRemove }) {
+  const [search, setSearch] = useState('');
+  const wanted = search.trim().toLowerCase();
+  const listed = new Set(chosen.map((row) => row.uuid));
+  const found = wanted
+    ? all.filter((row) => !listed.has(row.uuid) && fields(row).some((value) => value?.toLowerCase().includes(wanted))).slice(0, 8)
+    : [];
+  return (
+    <>
+      {chosen.length > 0 ? (
+        <ul className="feature-state-list aids-list" aria-label={label}>
+          {chosen.map((row) => (
+            <li key={row.uuid} className="feature-state aids-choice">
+              <div className="feature-state-body">
+                <strong>{nameOf(row)}</strong>
+                <span>{detail(row)}</span>
+              </div>
+              <button className="link-button danger" disabled={busy.has(row.uuid)} aria-label={`Remove ${nameOf(row)}`} onClick={() => onRemove(row)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="no-papers aids-choice">{empty}</p>}
+      <div className="form-group aids-find">
+        <label htmlFor={id}>{addLabel}</label>
+        <input id={id} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={placeholder} />
+        {wanted && (loading ? <Working label="Loading…" /> : (
+          <ul className="admin-recipient-list aids-found">
+            {found.map((row) => (
+              <li key={row.uuid}>
+                <span>
+                  <strong>{nameOf(row)}</strong>
+                  <small>{detail(row)}</small>
+                </span>
+                <button className="link-button" disabled={busy.has(row.uuid)} aria-label={`Add ${nameOf(row)}`} onClick={() => onAdd(row)}>
+                  Add
+                </button>
+              </li>
+            ))}
+            {found.length === 0 && <li className="no-comments">{none}</li>}
+          </ul>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Who may have a paper's reading aids prepared, which Papol pays for: a
+// list of people, for the papers in their own nook, and a list of
+// projects, for the papers they hold. Somebody is added by looking for
+// them, among the open accounts or the projects, and taken off by Remove.
+function AidsPanel() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(() => new Set());
+  const { recipients, loading } = useRecipients(setError);
+
+  useEffect(() => {
+    adminGetAids()
+      .then((d) => setData({ configured: d.configured, people: d.people, projects: d.projects.filter((project) => project.can_prepare_aids), allProjects: d.projects }))
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const choose = async (list, row, on, save) => {
+    setError(null);
+    setBusy((current) => new Set(current).add(row.uuid));
+    try {
+      await save(row.uuid, on);
+      setData((current) => ({
+        ...current,
+        [list]: on ? [...current[list].filter((each) => each.uuid !== row.uuid), row] : current[list].filter((each) => each.uuid !== row.uuid),
+      }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy((current) => { const next = new Set(current); next.delete(row.uuid); return next; });
+    }
+  };
+
+  if (!data) return error ? <div className="error" role="alert">{error}</div> : <div className="loading"><Working label="Loading…" /></div>;
+
+  return (
+    <>
+      <p className="panel-note">
+        Preparing a paper’s aids is a paid request to Claude, so it is for the people and projects listed here.
+        Aids already prepared can be read by anyone who can open the paper. Admins can always prepare them.
+      </p>
+      {!data.configured && (
+        <p className="panel-note">Reading aids are not set up on this Papol (no ANTHROPIC_API_KEY), so nobody can prepare them yet.</p>
+      )}
+      {error && <div className="error" role="alert">{error}</div>}
+
+      <div className="admin-users-head">
+        <h3>People <span className="admin-users-count">{data.people.length}</span></h3>
+      </div>
+      <p className="panel-note">A person on this list can prepare aids for the papers in their own nook.</p>
+      <AidsList
+        id="aids-find" label="People who can prepare aids" addLabel="Add a person" placeholder="Search by name, email, or affiliation…"
+        empty="Nobody yet." none="No other matching users."
+        chosen={data.people} all={recipients} loading={loading} busy={busy}
+        fields={(account) => [account.display_name, account.email, account.affiliation]}
+        nameOf={(account) => account.display_name} detail={personDetail}
+        onAdd={(account) => choose('people', account, true, adminSetAidsUser)}
+        onRemove={(account) => choose('people', account, false, adminSetAidsUser)}
+      />
+
+      <div className="admin-users-head">
+        <h3>Projects <span className="admin-users-count">{data.projects.length}</span></h3>
+      </div>
+      <p className="panel-note">For a paper held by a project on this list, anyone signed in can prepare aids.</p>
+      <AidsList
+        id="aids-find-project" label="Projects whose papers can have aids prepared" addLabel="Add a project" placeholder="Search by project name or keeper…"
+        empty="No projects yet." none="No other matching projects."
+        chosen={data.projects} all={data.allProjects} loading={false} busy={busy}
+        fields={(project) => [project.name, project.keeper]}
+        nameOf={(project) => project.name} detail={projectDetail}
+        onAdd={(project) => choose('projects', project, true, adminSetAidsProject)}
+        onRemove={(project) => choose('projects', project, false, adminSetAidsProject)}
+      />
+    </>
+  );
+}
+
 const PLATFORM = { macos: 'Mac', web: 'Web' };
 
 // One list of users with what each has made. `when` is the column the list
@@ -1245,6 +1382,7 @@ function DatabasePanel() {
 const SECTIONS = [
   { key: 'users', label: 'Users', title: 'Users', Panel: UsersPanel },
   { key: 'usage', label: 'Usage', title: 'Paid and rate-limited services', Panel: UsagePanel },
+  { key: 'aids', label: 'Aids', title: 'Who can prepare reading aids', Panel: AidsPanel },
   { key: 'feedback', label: 'Reports', title: 'Bug reports and feature requests', Panel: FeedbackPanel },
   { key: 'message', label: 'Message', title: 'Message users in Papol', Panel: AdminMessagePanel },
   { key: 'email', label: 'Email', title: 'Email users', Panel: EmailPanel },
