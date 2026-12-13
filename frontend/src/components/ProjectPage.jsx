@@ -455,7 +455,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               const opened = project.papers.find((x) => x.sha256 === sha256);
               return opened && (
                 <PaperBrief
-                  key={sha256} project={project} paper={opened} currentUser={currentUser} underRow plain={plain}
+                  key={sha256} project={project} paper={opened} currentUser={currentUser} underRow inLounge plain={plain}
                   onChanged={reload} onRead={onRead}
                 />
               );

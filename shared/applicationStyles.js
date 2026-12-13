@@ -6469,6 +6469,9 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-row-open.is-unfolded > .room-jacket.is-board:has(+ .room-digs) .panel { border-radius: var(--radius) var(--radius) 0 0; }
 .room-row-open.is-unfolded > .room-jacket + .room-digs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .room-row-open.is-unfolded > .room-jacket + .room-digs > .room-row:first-child { border-radius: 0; }
+/* The row just above already says where the paper appeared and when. */
+.room-jacket .paper-brief-cite { display: none; }
+.room-jacket .paper-brief-actions { margin-top: 0; }
 /* Who added the paper is said beside the ways in, not across the card. */
 .room-jacket .paper-brief-actions .project-paper-added { margin-left: var(--space-2); }
 .room-jacket.is-board { padding: 0; border: 0; background: none; }

@@ -28,7 +28,7 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // own, with yours, or the line to write it, first.
 // Where its digs are already listed (under the paper's row in the lounge),
 // the brief is `plain`: what the paper is and the ways in, without them.
-export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, plain = false, onChanged, onRead }) {
+export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, plain = false, inLounge = false, onChanged, onRead }) {
   const [notice, setNotice] = useState(null);
   const [digs, setDigs] = useState(null);
   const subject = `paper:${paper.sha256}`;
@@ -51,7 +51,8 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   };
 
   const isMe = (user) => user.uuid === currentUser?.uuid;
-  const canTakeOut = project.is_keeper || isMe(paper.added_by);
+  // Taking a paper out is done in the Papers tab, not under its row in the lounge.
+  const canTakeOut = !inLounge && (project.is_keeper || isMe(paper.added_by));
   // The paper opens with this project on: every member's marks on it.
   const viewer = appPath(annotationViewerPath(project.uuid, paper.sha256));
   const where = [paper.journal, paper.year].filter(Boolean).join(' · ');
