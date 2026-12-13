@@ -66,10 +66,11 @@ export function parseRoute(pathname = window.location.pathname || '/') {
 }
 
 // The pages a visitor is asked to sign in for, in place, when they arrive
-// signed out.
+// signed out. An invitation to a project is not one: its link says what
+// it leads to before anyone signs in or joins Papol (InvitationPage).
 export const SIGN_IN_PAGES = new Set([
   'nook', 'shelf', 'marked', 'digs', 'room', 'thread', 'inbox', 'admin', 'profile',
-  'projects', 'project', 'invitation',
+  'projects', 'project',
 ]);
 
 // The canvas and the viewer are built and served apart from this app, so
@@ -87,5 +88,5 @@ export function returnAfterSignIn(candidate) {
   if (!path.startsWith('/') || path.startsWith('//')) return '/';
   if (OTHER_SURFACES.some((start) => path.startsWith(start))) return path;
   const { page } = parseRoute(path.split(/[?#]/)[0]);
-  return page === 'paper' || page === 'board' || SIGN_IN_PAGES.has(page) ? path : '/';
+  return page === 'paper' || page === 'board' || page === 'invitation' || SIGN_IN_PAGES.has(page) ? path : '/';
 }

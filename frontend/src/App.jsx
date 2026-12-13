@@ -24,7 +24,7 @@ import ProjectsPage from './components/ProjectsPage';
 import YouPage from './components/YouPage';
 import ProjectPage from './components/ProjectPage';
 import InvitationPage from './components/InvitationPage';
-import { listProjects, markPresent } from '../../shared/api/projects.js';
+import { invitationPath, listProjects, markPresent } from '../../shared/api/projects.js';
 import { ROOM, ROOM_PATH, WayBar, WayFoot, WayShown } from './components/Way';
 import { getRoomNews } from '../../shared/api/friends.js';
 import { forgetFriends, useFriends } from './friendsStore.js';
@@ -1351,8 +1351,9 @@ export default function App({ startupUser = null, startupError = null }) {
               About
             </a>
           </nav>
+          {/* From an invitation, signing in leads back to it. */}
           {mode === 'guest' && (
-            <button className="primary" onClick={() => navigate('/signin')}>
+            <button className="primary" onClick={() => navigate(route.page === 'invitation' ? `/signin?next=${encodeURIComponent(invitationPath(route.code))}` : '/signin')}>
               Sign in
             </button>
           )}
