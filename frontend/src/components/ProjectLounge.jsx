@@ -244,7 +244,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                     {unfolded && (
                       <li className="room-row-open is-unfolded">
                         <div className={`room-jacket is-${row.kind}`}>
-                          {row.kind === 'paper' ? renderPaper(row.paper.sha256, { plain: hasDigs }) : renderBoard(row.board.uuid)}
+                          {row.kind === 'paper' ? renderPaper(row.paper.sha256) : renderBoard(row.board.uuid)}
                         </div>
                         {hasDigs && (
                           <ul className="room-rows room-digs" aria-label="Digs">
