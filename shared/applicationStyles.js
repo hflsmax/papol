@@ -6003,6 +6003,11 @@ ${talkStyles}
 .project-door-answer .project-door-ask { flex: 1; padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 .project-invitation-card button.full-width { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 a.project-door-way { display: block; font-family: var(--font-ui); text-align: center; }
+/* A visitor's way in from an invitation: Sign up is the one filled action
+   (the anchor equivalent of button.primary), and signing in a line under it. */
+a.project-door-way.primary { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); border-color: var(--accent); background: var(--accent); color: var(--ink-inverse); }
+a.project-door-way.primary:hover { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--ink-inverse); }
+.project-door-signin { margin: var(--space-3) 0 0; color: var(--ink-soft); font: var(--fs-sm)/1.5 var(--font-ui); text-align: center; }
 /* Asked: a quiet green notice where the button was. */
 .project-door-asked { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--green-line); border-radius: var(--radius); background: var(--green-soft); color: var(--green-ink); font: var(--fs-sm)/1.5 var(--font-ui); }
 .project-door-asked svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

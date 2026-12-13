@@ -826,7 +826,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
   if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
-  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : closed;
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.', paper_count: 14, board_count: 2 };
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of
@@ -1027,14 +1027,16 @@ function projectFixture(server) {
   });
 }
 
-// The tab is a member's before the app loads: a token where the app keeps
+// The tab is a member's before the app loads (or, where the address says
+// ?visitor=1, nobody's): a token where the app keeps
 // it, no Mac banner, and the Lounge's tip already seen unless the address
 // asks for it (?tip=lounge), and likewise the tip on the way back to the
 // nook (?tip=nook) and the tip on the way back from a jacket (?tip=jacket).
 const signIn = () => ({
   name: 'project-fixture-sign-in',
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
-    localStorage.setItem('papol_token', 'fixture');
+    if (location.search.includes('visitor=1')) localStorage.removeItem('papol_token');
+    else localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
     if (location.search.includes('tip=lounge')) localStorage.removeItem('papol_learn_lounge');
     else localStorage.setItem('papol_learn_lounge', 'seen');

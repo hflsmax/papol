@@ -445,6 +445,11 @@ const SHOTS = {
   // Joined without seeing a card (an Accept in the inbox, or let in by a
   // keeper): the project asks as it opens.
   'joined-asked': { ...desk('papers', '.project-joined'), asksJoined: true, size: wide },
+  // The same link followed by a visitor who is not signed in: what the
+  // project is, and the way to an account. And Sign up pressed.
+  'invitation-visitor': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
+  'phone-invitation-visitor': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card h2')", size: phone },
+  'invitation-visitor-signup': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card a.primary')", then: "document.querySelector('.project-invitation-card a.primary').click(); return true;", settled: "document.querySelector('.auth-card #auth-email')", size: wide },
   'invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
   'inbox-ask': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", size: wide },
   'bazaar-projects': { path: '/projects?shell=web', ready: "document.querySelector('.projects-row.closed')", size: wide },

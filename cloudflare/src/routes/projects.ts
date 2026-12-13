@@ -9,7 +9,7 @@
 // whatever shelf, with what each copy lets be seen.
 
 import limits from "../../../config/app_limits.json";
-import { currentUser, type User } from "../auth";
+import { currentUser, optionalUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
@@ -135,11 +135,12 @@ function memberOut(member: Member & Row, showPresence = false, meUuid?: string) 
 }
 
 // What anyone signed in sees of a project: that it exists, and who is in it.
-function summaryOut(project: Project, members: (Member & Row)[], me: User) {
-  const mine = members.find((m) => m.user_uuid === me.uuid);
+// A visitor holding its invitation link, who is nobody yet, sees the same.
+function summaryOut(project: Project, members: (Member & Row)[], me: User | null) {
+  const mine = me ? members.find((m) => m.user_uuid === me.uuid) : undefined;
   return {
     uuid: project.uuid, name: project.name, created_at: project.created_at,
-    members: members.map((member) => memberOut(member, Boolean(mine), me.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
+    members: members.map((member) => memberOut(member, Boolean(mine), me?.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
     // The reader's own colour for it; none for a project they are not in.
     color: mine?.color ?? null,
     // And whether they have its papers and boards listed in their nook.
@@ -762,13 +763,22 @@ export function projectRoutes(router: Router) {
     return json({ invite_code: null });
   });
 
-  // What an invitation is to, before accepting it.
+  // What an invitation is to, before accepting it. The link is the key:
+  // whoever holds it may join, so it says what the project is about and
+  // how much is in it as well as who, and says it to a visitor who has
+  // not signed in or joined Papol yet, who reads it before deciding to.
   router.on("GET", "/api/project-invites/:code", async ({ request, env, params }) => {
-    const me = await currentUser(request, env);
+    const me = await optionalUser(request, env);
     const project = isShareCode(params.code)
       ? await one<Project>(env.DB, "SELECT * FROM projects WHERE invite_code = ? AND deleted_at IS NULL", params.code) : null;
     if (!project) refuse(404, "This invitation is no longer open");
-    return json(summaryOut(project, await membersOf(env, [project.uuid]), me));
+    const [members, held] = await Promise.all([
+      membersOf(env, [project.uuid]),
+      one<{ papers: number; boards: number }>(env.DB,
+        `SELECT (SELECT COUNT(*) FROM project_papers WHERE project_uuid = ?1) AS papers,
+                (SELECT COUNT(*) FROM project_boards WHERE project_uuid = ?1) AS boards`, project.uuid),
+    ]);
+    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: held?.boards ?? 0 });
   });
 
   router.on("POST", "/api/project-invites/:code", async ({ request, env, params }) => {
