@@ -6288,7 +6288,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
 .fondness.is-said .fondness-mark { color: var(--accent); }
 .fondness-mark:hover:not(:disabled), .fondness-mark:focus-visible, .fondness.is-open .fondness-mark { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
-.fondness-mark .lock-glyph { color: var(--ink-faint); }
 .fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
 .fondness-steps { display: flex; gap: 2px; }
 .fondness-step { display: grid; justify-items: center; gap: 4px; width: 52px; min-height: 0; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--accent); font: 400 var(--fs-2xs) var(--font-ui); line-height: 1; cursor: pointer; }

@@ -760,7 +760,7 @@ export default function PaperJacket({
   // the pointer is on it.
   const ownTools = hasEntry && (
     <>
-      <Fondness sha256={paper.sha256} fondness={paper.fondness} shown={paper.fondness_shown !== false} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
+      <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
         className="icon-button danger-icon is-quiet"
