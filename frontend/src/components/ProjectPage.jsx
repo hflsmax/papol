@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -19,6 +19,7 @@ import { InWay } from './Way';
 import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
+import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
 import ProjectDoor, { keepersOf } from './ProjectDoor';
@@ -790,6 +791,22 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
+        {/* The project's own choice, its keeper's to make and off to
+            begin with: until it is on, nobody's fondness is shown here. */}
+        {keeper ? (
+          <label className="project-manage-choice project-manage-fondness">
+            <input
+              type="checkbox" checked={Boolean(project.shows_fondness)}
+              onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
+            />
+            <strong>Share members&rsquo; fondness with each other</strong>
+          </label>
+        ) : (
+          <div className="project-manage-field">
+            <span className="project-manage-label">Fondness</span>
+            <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
+          </div>
+        )}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
         {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}
@@ -1052,7 +1069,9 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
-                  {paper.is_new && <NewsDot />}
+                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
+                  {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
+                  <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}

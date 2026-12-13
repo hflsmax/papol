@@ -5,13 +5,15 @@
 
 import { all, type Row } from "../db";
 import { userPublic } from "../routes/boards";
-import { shownFields } from "./visibility";
+import { fondnessShown, shownFields } from "./visibility";
 
 export interface UserEntry {
   user: ReturnType<typeof userPublic>;
   is_author: boolean;
   thought: string | null;
   summary: string | null;
+  // How fond they are of the paper, 1 to 5, when they said so in the open.
+  fondness: number | null;
   tags: { uuid: string; name: string }[];
 }
 
@@ -24,19 +26,28 @@ export function displayedCopies(db: D1Database, digests: string[]): Promise<Map<
 
 // Every copy these users keep of these papers, on whatever shelf: the
 // members of a project, who joined it trusting each other. Of each copy,
-// still only what its user lets be seen.
-export function membersCopies(db: D1Database, digests: string[], userUuids: string[]): Promise<Map<string, UserEntry[]>> {
+// still only what its user lets be seen. Their fondness is said here as
+// their writing on the paper is (shownIn): from a public shelf, or from
+// any shelf by a member who chose to show the project their private ones
+// (`open`), so that it never tells of a paper kept in private. And only
+// in a project whose keeper turned fondness on (`fondness`): elsewhere
+// nobody's is said, the reader's own included.
+export function membersCopies(db: D1Database, digests: string[], userUuids: string[], open: Set<string> = new Set(), fondness = false): Promise<Map<string, UserEntry[]>> {
   if (!userUuids.length) return Promise.resolve(new Map());
-  return shownCopies(db, digests, { where: `AND c.user_uuid IN (${userUuids.map(() => "?").join(",")})`, binds: userUuids });
+  return shownCopies(db, digests, {
+    where: `AND c.user_uuid IN (${userUuids.map(() => "?").join(",")})`, binds: userUuids,
+    fond: (row) => fondness && (Boolean(row.shelf_public) || open.has(row.user_uuid as string)),
+  });
 }
 
-async function shownCopies(db: D1Database, digests: string[], { join = "", where = "", binds = [] as string[] }): Promise<Map<string, UserEntry[]>> {
+async function shownCopies(db: D1Database, digests: string[], { join = "", where = "", binds = [] as string[], fond = (_row: Row) => true }): Promise<Map<string, UserEntry[]>> {
   const shown = new Map<string, UserEntry[]>();
   if (!digests.length) return shown;
   const rows = await all<Row>(
     db,
     `SELECT c.uuid, c.paper_sha256, c.is_author, c.thought, c.summary,
-            c.thought_public, c.summary_public, c.tags_public,
+            c.thought_public, c.summary_public, c.tags_public, c.rating_liking, c.ratings_public,
+            (SELECT x.is_public FROM shelves x WHERE x.uuid = c.shelf_uuid AND x.deleted_at IS NULL) AS shelf_public,
             u.uuid AS user_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
      FROM copies c ${join} JOIN users u ON u.uuid = c.user_uuid
      WHERE c.deleted_at IS NULL AND c.kept ${where} AND c.paper_sha256 IN (${digests.map(() => "?").join(",")})
@@ -47,7 +58,7 @@ async function shownCopies(db: D1Database, digests: string[], { join = "", where
     const entries = shown.get(row.paper_sha256 as string) ?? [];
     entries.push({
       user: userPublic({ uuid: row.user_uuid, display_name: row.display_name, affiliation: row.affiliation, avatar_path: row.avatar_path, email: row.email, email_public: row.email_public }),
-      is_author: Boolean(row.is_author), ...shownFields(row), tags: [],
+      is_author: Boolean(row.is_author), ...shownFields(row), ...(fond(row) ? {} : { fondness: null }), tags: [],
     });
     shown.set(row.paper_sha256 as string, entries);
   }
@@ -99,8 +110,11 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       copy_uuid: copy?.uuid ?? null,
       // Pinned to the top of the nook being listed: its user's own to see.
       pinned: copy && !hidePrivate ? Boolean(copy.pinned) : false,
-      // How much the nook's user likes the paper: theirs alone to see.
-      fondness: copy && !hidePrivate ? copy.rating_liking ?? null : null,
+      // How fond the nook's user is of the paper: to a visitor, what they
+      // said in the open; to themselves, whatever they said, and whether
+      // others are shown it.
+      fondness: copy ? (hidePrivate ? shownFields(copy).fondness : copy.rating_liking ?? null) : null,
+      fondness_shown: copy ? fondnessShown(copy) : false,
     };
   });
 }

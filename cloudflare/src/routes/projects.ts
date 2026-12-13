@@ -30,6 +30,8 @@ export interface Project extends Row {
   name: string;
   description: string | null;
   invite_code: string | null;
+  // The keeper's choice: whether members' fondness is shown on its papers.
+  shows_fondness: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -339,7 +341,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
-    membersCopies(env.DB, digests, members.map((m) => m.user_uuid)),
+    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid)), Boolean(project.shows_fondness)),
     digsFrom(env, digRows, me),
     // The project's lounge: every thread started in it, newest talk first.
     threadRows(env, me, "", member.seen_at, project.uuid, member.uuid),
@@ -355,6 +357,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   return {
     ...summaryOut(project, members, me),
     description: project.description,
+    shows_fondness: Boolean(project.shows_fondness),
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
@@ -647,7 +650,7 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const data = await readJson<Row>(request);
     const at = now();
-    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
+    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
     const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
@@ -709,11 +712,17 @@ export function projectRoutes(router: Router) {
     const project = await liveProject(env, params.uuid);
     const member = await keeping(env, project, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it or says what it is about, one at a time.
+    // A keeper renames it, says what it is about, or turns its fondness
+    // on or off, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
+    if (data.shows_fondness !== undefined) {
+      const check = validate.checking();
+      project.shows_fondness = check.boolean("shows_fondness", data.shows_fondness) ? 1 : 0;
+      check.done();
+    }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_fondness: project.shows_fondness, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 

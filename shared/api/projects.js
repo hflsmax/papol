@@ -51,6 +51,12 @@ export function describeProject(uuid, description) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { description });
 }
 
+// The keeper's choice: whether this project shows how fond its members
+// are of its papers.
+export function showFondness(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_fondness: shows });
+}
+
 export function deleteProject(uuid) {
   return request(`/projects/${uuid}`, { method: 'DELETE' });
 }

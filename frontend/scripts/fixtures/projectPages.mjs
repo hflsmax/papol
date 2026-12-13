@@ -53,35 +53,35 @@ const papers = [
   {
     sha256: P_LEARN, title: 'Learning wavefront control from few examples', authors: "[\"R. Gomez\", \"T. Lindqvist\", \"P. Ferreira\"]",
     journal: 'Nature Photonics', year: 2025, doi: null, added_by: ben, added_at: hoursAgo(5), is_new: true, in_my_nook: false,
-    users: [{ user: ben, thought: 'Worth trying on the bench this month.' }],
+    users: [{ user: ben, thought: 'Worth trying on the bench this month.', fondness: 5 }],
     board_uuids: [BOARD_PLAN],
   },
   {
     sha256: P_ERROR, title: 'Error dynamics in adaptive optics loops', authors: "[\"L. Chen\", \"M. Patel\"]",
     journal: 'Optics Letters', year: 2024, doi: '10.1364/OL.512345', added_by: me, added_at: daysAgo(3), is_new: false, in_my_nook: true,
     users: [
-      { user: ana, thought: 'Section 3 is where our model breaks.' },
-      { user: me, thought: 'The clearest account of why the loop lags.' },
-      { user: ben, thought: null },
+      { user: ana, thought: 'Section 3 is where our model breaks.', fondness: 4 },
+      { user: me, thought: 'The clearest account of why the loop lags.', fondness: 5 },
+      { user: ben, thought: null, fondness: 3 },
     ],
     board_uuids: [BOARD_PLAN, BOARD_MAP],
   },
   {
     sha256: P_SURVEY, title: 'A survey of predictive control for telescopes', authors: "[\"S. Olsen\"]",
     journal: 'Annual Review of Astronomy and Astrophysics', year: 2023, doi: '10.1146/annurev-astro-052622-031943', added_by: ana, added_at: daysAgo(6), is_new: false, in_my_nook: true,
-    users: [{ user: ana, thought: 'Skim §4 and §7; the rest is history.' }, { user: me, thought: null }],
+    users: [{ user: ana, thought: 'Skim §4 and §7; the rest is history.', fondness: 3 }, { user: ben, thought: null, fondness: 4 }, { user: me, thought: null }],
     board_uuids: [BOARD_MAP],
   },
   {
     sha256: P_PYRAMID, title: 'Pyramid wavefront sensing under strong scintillation', authors: "[\"K. Nakamura\", \"J. Vidal\", \"A. Rossi\", \"H. Berger\"]",
     journal: 'Journal of Astronomical Telescopes, Instruments, and Systems', year: 2022, doi: null, added_by: ana, added_at: daysAgo(9), is_new: false, in_my_nook: false,
-    users: [{ user: ana, thought: null }],
+    users: [{ user: ana, thought: null, fondness: 2 }],
     board_uuids: [],
   },
   {
     sha256: P_VIBES, title: 'Vibration rejection with learned disturbance models', authors: "[\"F. Moreau\", \"D. Okafor\"]",
     journal: null, year: 2026, doi: null, added_by: mia, added_at: hoursAgo(26), is_new: true, in_my_nook: true,
-    users: [{ user: mia, thought: 'Our own preprint, for the record.' }, { user: me, thought: null }],
+    users: [{ user: mia, thought: 'Our own preprint, for the record.', fondness: 4 }, { user: me, thought: null }],
     board_uuids: [],
   },
 ];
@@ -204,9 +204,13 @@ const myDigs = () => [
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, posts: [] });
 
+// The keeper's choice for the project: whether it shows fondness.
+export const projectChoice = { fondness: true };
+
 const project = {
   uuid: PROJECT, name: 'Adaptive optics control', created_at: daysAgo(20),
   description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
+  get shows_fondness() { return projectChoice.fondness; },
   members: [
     { user: me, is_keeper: true, joined_at: daysAgo(20) },
     { user: ana, is_keeper: false, joined_at: daysAgo(19) },
@@ -218,7 +222,9 @@ const project = {
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
   // Someone the keeper invited by name, who has not answered yet.
   invitations: [{ user: outsiders[1], invited_at: daysAgo(1) }],
-  boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
+  boards, digs,
+  // Nobody's fondness is said while the keeper has it off.
+  get papers() { return papers.map((p) => ({ ...p, users: projectChoice.fondness ? p.users : p.users.map((u) => ({ ...u, fondness: null })), file_path: `papers/${p.sha256}.pdf` })); },
 };
 
 // The project's lounge: its threads as rows, the first of them news.
@@ -275,6 +281,9 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 export const pinnedNow = new Set();
 // How fond the member is of each paper they said so of, by sha256.
 export const fondnessNow = new Map();
+// The papers whose fondness the member said before fondness was shown:
+// still theirs alone, under a padlock.
+export const fondnessKept = new Set();
 // Whether the member has yet to dig the paper itself: their digs at places in it stay.
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
@@ -291,6 +300,8 @@ export const listedInNook = { yes: false };
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
+// How fond the member and their friends are of a paper, as the Lounge is told.
+const roomFondness = (p) => p.users.filter((u) => u.fondness && [ME, ANA, BEN].includes(u.user.uuid)).map((u) => ({ user: u.user, fondness: u.fondness }));
 const listed = (p, mine = false) => {
   const own = p.users.find((u) => u.user.uuid === ME);
   return {
@@ -299,7 +310,8 @@ const listed = (p, mine = false) => {
     tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
     fondness: mine ? fondnessNow.get(p.sha256) ?? null : null,
-    users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, tags: [] })),
+    fondness_shown: mine && fondnessNow.has(p.sha256) && !fondnessKept.has(p.sha256),
+    users: p.users.map((u) => ({ user: u.user, is_author: false, thought: u.thought, summary: null, fondness: u.fondness ?? null, tags: [] })),
   };
 };
 
@@ -312,18 +324,18 @@ const THEIR_SHELVES = [
 ];
 const THEIR_EXTRA = [
   { sha256: digest(0xb1), title: 'Adaptive optics for astronomy', authors: '["J. M. Beckers"]', journal: 'Annual Review of Astronomy and Astrophysics', year: 1993, shelf: 2, thought: 'Still the best first read.', days: 40 },
-  { sha256: digest(0xb2), title: 'Wavefront sensing with a pyramid: a tutorial', authors: '["R. Ragazzoni"]', journal: 'Journal of Modern Optics', year: 1996, shelf: 1, thought: null, days: 20 },
-  { sha256: digest(0xb3), title: 'Predictive control with a Kalman filter on the Keck AO system', authors: '["S. Cetre", "M. van Kooten", "R. Jensen-Clem"]', journal: 'SPIE', year: 2024, shelf: 0, thought: 'The tuning appendix is gold.', days: 2 },
-  { sha256: digest(0xb4), title: 'Non-common path aberrations: a review', authors: '["N. Vigan", "K. Dohlen"]', journal: 'Astronomy & Astrophysics', year: 2019, shelf: 1, thought: null, days: 12 },
+  { sha256: digest(0xb2), title: 'Wavefront sensing with a pyramid: a tutorial', authors: '["R. Ragazzoni"]', journal: 'Journal of Modern Optics', year: 1996, shelf: 1, thought: null, days: 20, fondness: 4 },
+  { sha256: digest(0xb3), title: 'Predictive control with a Kalman filter on the Keck AO system', authors: '["S. Cetre", "M. van Kooten", "R. Jensen-Clem"]', journal: 'SPIE', year: 2024, shelf: 0, thought: 'The tuning appendix is gold.', days: 2, fondness: 5 },
+  { sha256: digest(0xb4), title: 'Non-common path aberrations: a review', authors: '["N. Vigan", "K. Dohlen"]', journal: 'Astronomy & Astrophysics', year: 2019, shelf: 1, thought: null, days: 12, fondness: 1 },
 ];
 function theirNook(owner) {
   const takes = papers.filter((p) => p.users.some((u) => u.user.uuid === owner.uuid)).map((p, i) => {
     const own = p.users.find((u) => u.user.uuid === owner.uuid);
-    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought };
+    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought, fondness: own.fondness ?? null };
   });
   const extra = owner.uuid === ANA ? THEIR_EXTRA.map((x) => ({
-    ...listed({ ...x, added_at: daysAgo(x.days), users: [{ user: owner, thought: x.thought }] }),
-    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought,
+    ...listed({ ...x, added_at: daysAgo(x.days), users: [{ user: owner, thought: x.thought, fondness: x.fondness ?? null }] }),
+    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought, fondness: x.fondness ?? null,
   })) : [];
   const all = [...takes, ...extra].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const shelves = THEIR_SHELVES.slice(0, owner.uuid === ANA ? 3 : 1).map((s) => ({ ...s, paper_count: all.filter((p) => p.shelf_uuid === s.uuid).length, board_count: 0 }));
@@ -518,20 +530,20 @@ const threadRow = (thread, isNew) => {
 const roomRows = () => {
   const line = (user, did, at, more = {}) => ({ user, did, at, words: null, dig: null, ...more });
   const rows = [
-    { kind: 'paper', key: `paper:${P_SURVEY}`, paper: paperOut(papers[2]), in_my_nook: true, at: hoursAgo(2), is_new: true, lines: [
+    { kind: 'paper', key: `paper:${P_SURVEY}`, paper: paperOut(papers[2]), fondness: roomFondness(papers[2]), in_my_nook: true, at: hoursAgo(2), is_new: true, lines: [
       line(ben, 'posted', hoursAgo(2), { words: friendDig.posts[0].body, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
       line(ana, 'dug', hoursAgo(7), { words: friendDig.text, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
     ] },
-    { kind: 'paper', key: `paper:${P_LEARN}`, paper: paperOut(papers[0]), in_my_nook: false, at: hoursAgo(5), is_new: true, lines: [
+    { kind: 'paper', key: `paper:${P_LEARN}`, paper: paperOut(papers[0]), fondness: roomFondness(papers[0]), in_my_nook: false, at: hoursAgo(5), is_new: true, lines: [
       line(ben, 'thought', hoursAgo(5), { words: 'Worth trying on the bench this month.' }),
       line(ana, 'added', hoursAgo(30)),
     ] },
     // What the member did themselves, as their friends see it.
-    { kind: 'paper', key: `paper:${papers[1].sha256}`, paper: paperOut(papers[1]), in_my_nook: true, at: hoursAgo(20), is_new: false, lines: [
+    { kind: 'paper', key: `paper:${papers[1].sha256}`, paper: paperOut(papers[1]), fondness: roomFondness(papers[1]), in_my_nook: true, at: hoursAgo(20), is_new: false, lines: [
       line(me, 'added', hoursAgo(20), { words: 'The delay estimate in section 3 is what we need.' }),
     ] },
     { kind: 'board', key: 'board:1', user: ana, board: { uuid: BOARD_MAP, name: 'Wavefront sensors compared', description: null, item_count: 7 }, at: daysAgo(4), is_new: false },
-    { kind: 'paper', key: `paper:${P_PYRAMID}`, paper: paperOut(papers[3]), in_my_nook: false, at: daysAgo(9), is_new: false, lines: [
+    { kind: 'paper', key: `paper:${P_PYRAMID}`, paper: paperOut(papers[3]), fondness: roomFondness(papers[3]), in_my_nook: false, at: daysAgo(9), is_new: false, lines: [
       line(ana, 'added', daysAgo(9)),
     ] },
     { kind: 'project', key: `project:${closed.uuid}`, project: { uuid: closed.uuid, name: closed.name, description: 'Which sensor for which seeing.', member_count: 3, is_member: false, asked: false }, at: daysAgo(11), is_new: false, lines: [{ user: ana, did: 'joined', at: daysAgo(11) }] },
@@ -924,7 +936,7 @@ function answer(method, path, search, sent = {}) {
     const mine = (found.in_my_nook ?? true) && !removedNow.has(found.sha256);
     // The paper's tags are those its row in the nook shows.
     const tagged = [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][papers.filter((p) => p.in_my_nook).indexOf(found)] ?? [];
-    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
+    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, fondness: u.fondness ?? null, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
   }
   // A paper's time, from its Effort in the nook: two sittings a day apart.
   const time = path.match(/^\/activity\/paper\/([0-9a-f]+)$/);

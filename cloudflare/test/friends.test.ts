@@ -613,3 +613,27 @@ describe("the Lounge", () => {
     expect(await count("project_asks")).toBe(0);
   });
 });
+
+describe("fondness in the Lounge", () => {
+  it("is each friend's own beside the paper, where they said it in the open", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), mary = await register("mary@example.test", "Mary");
+    await befriend(ada, grace);
+    await paperWithCopy(ada, digest("a"), "Liked by friends", { shelfUuid: await defaultShelf(ada) });
+    const keeps = async (account: Account) => exec("INSERT INTO copies (uuid, paper_sha256, user_uuid, shelf_uuid, is_author, created_at, updated_at, revision) VALUES (?, ?, ?, ?, 0, ?, ?, 0)",
+      uuid(), digest("a"), account.uuid, await defaultShelf(account), new Date().toISOString(), new Date().toISOString());
+    await keeps(grace);
+    // Not a friend of Ada's: hers is not in Ada's Lounge.
+    await keeps(mary);
+    const said = async (reader: Account) => ((await room(reader)).rows as any[]).find((r) => r.kind === "paper").fondness
+      .map((f: any) => `${f.user.display_name} ${f.fondness}`).sort();
+    expect(await said(ada)).toEqual([]);
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: ada.headers, json: { fondness: 5 } });
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { fondness: 3 } });
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: mary.headers, json: { fondness: 1 } });
+    expect(await said(ada)).toEqual(["Ada 5", "Grace 3"]);
+    expect(await said(grace)).toEqual(["Ada 5", "Grace 3"]);
+    // Kept on a private shelf, a copy says nothing here.
+    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { shelf_uuid: await privateShelf(grace) } });
+    expect(await said(ada)).toEqual(["Ada 5"]);
+  });
+});

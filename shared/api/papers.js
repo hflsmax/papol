@@ -460,12 +460,14 @@ async function localCopyUuid(uuid) {
 export async function updatePaper(uuid, data) {
   const localFields = new Set([
     'summary', 'shelf_uuid', 'tag_uuids',
-    'pinned', 'rating_liking', ...FIELD_VISIBILITY,
+    'pinned', 'rating_liking', 'ratings_public', ...FIELD_VISIBILITY,
   ]);
   // The replica is written by column, and a copy keeps fondness in
-  // `rating_liking`; the service is told `fondness`.
+  // `rating_liking`; the service is told `fondness`. Said now, it is said
+  // in the open, which the copy marks in `ratings_public` (the service
+  // does the same for what it is told).
   const { fondness, ...others } = data;
-  const columns = 'fondness' in data ? { ...others, rating_liking: fondness } : data;
+  const columns = 'fondness' in data ? { ...others, rating_liking: fondness, ratings_public: true } : data;
   if (nativeDataActive() && Object.keys(columns).every((key) => localFields.has(key))) {
     const copyUuid = await localCopyUuid(uuid);
     if (!copyUuid) return rememberPaperIdentity(await onServer(() => jsonRequest(`/papers/${paperName(uuid)}`, 'PUT', data)));

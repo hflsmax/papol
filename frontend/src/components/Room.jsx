@@ -6,6 +6,7 @@ import {
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
+import { FondnessGroup } from './Fondness';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import Face, { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
@@ -143,6 +144,11 @@ export function PaperRow({ row, currentUser, tail = null, open = false }) {
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
+        {/* The reader's own is among them when they said it: then they are people, not all friends. */}
+        <FondnessGroup
+          entries={row.fondness} you={currentUser?.uuid} className="room-fondness"
+          of={(row.fondness ?? []).some((said) => said.user.uuid === currentUser?.uuid) ? ['person', 'people'] : ['friend', 'friends']}
+        />
         <span className="room-faces">
           {byPerson(row.lines).map(({ user, lines }) => (
             <PaperWho key={user.uuid} user={user} lines={lines} paper={row.paper} currentUser={currentUser} />

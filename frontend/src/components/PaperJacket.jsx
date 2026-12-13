@@ -39,7 +39,7 @@ import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
 import DigShown from './DigShown.jsx';
-import Fondness from './Fondness';
+import Fondness, { FondnessGroup } from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import { Select } from '../../../shared/ui/Select';
@@ -760,7 +760,7 @@ export default function PaperJacket({
   // the pointer is on it.
   const ownTools = hasEntry && (
     <>
-      <Fondness sha256={paper.sha256} fondness={paper.fondness} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
+      <Fondness sha256={paper.sha256} fondness={paper.fondness} shown={paper.fondness_shown !== false} className="jacket-fondness" size={19} onChanged={() => loadPaper()} />
       <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="icon-button jacket-pin" size={19} onChanged={() => loadPaper()} />
       <button
         className="icon-button danger-icon is-quiet"
@@ -897,6 +897,7 @@ export default function PaperJacket({
           </a>
         ))}
       </div>
+      <FondnessGroup entries={paper.also_read_by} of={['nook', 'nooks']} you={currentUser.uuid} className="nooks-fondness" />
     </div>
   );
   return (
