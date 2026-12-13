@@ -10,7 +10,7 @@ const about = page.slice(page.indexOf('function ProjectDescription'), page.index
 const styles = readFileSync(new URL('../../shared/applicationStyles.js', import.meta.url), 'utf8');
 
 test('the description sits under the name in the bar on the web and in the toolbar on the Mac', () => {
-  const line = String.raw`<div className="project-title-line">\s*\{title\}\s*<ExperimentalBadge \/>\s*<\/div>\s*\{about\}\s*<\/div>`;
+  const line = String.raw`<div className="project-title-line">\s*\{title\}\s*<\/div>\s*\{about\}\s*<\/div>`;
   assert.match(page, new RegExp(String.raw`<div className="project-title-row">\s*` + line));
   assert.match(page, new RegExp(String.raw`<div className="project-toolbar talk-host" data-toolbar-title>\s*` + line));
   assert.match(styles, /\.project-title-row \{ display: flex; flex-direction: column;/);
