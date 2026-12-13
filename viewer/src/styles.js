@@ -2021,12 +2021,10 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 /* Inside, the card keeps the margin's one column: owners, posts and the
    box all start where the line's name did. */
 .dig-margin-card .talk-card.is-inline .talk-card-owners { flex-wrap: wrap; margin: 0 0 6px; padding: 0; }
-/* The word Reply sits close under the last post, and the card ends close
-   under it: the posts' own foot and the line's slack are not added to
-   the gap the word already keeps. */
+/* The card ends close under the last post: the posts' own foot is not
+   added to the card's edge. */
 .dig-margin-card .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
 .dig-margin-card .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
-.dig-margin-card .talk-card.is-conversation .talk-reply { display: flex; margin-top: 2px; margin-bottom: -2px; }
 /* A dig being written wears no face of its own: the margin's face beside
    it is the writer's. */
 .dig-margin-card .talk-dig-new { grid-template-columns: minmax(0, 1fr) auto; }

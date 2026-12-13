@@ -12,6 +12,7 @@ import PaperTitle from './PaperTitle.jsx';
 import { ReactionAdd, ReactionChips } from './Reactions.jsx';
 import { FileGlyph } from './ThreadComposer.jsx';
 import { when } from './when.js';
+import { useTips } from '../tip.js';
 
 /**
  * One thing said, wherever talk is read: a thread's own words and each
@@ -99,6 +100,8 @@ function LinkCards({ links }) {
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
+// `onReply` opens the box that answers it, from a button beside the one
+// that offers the emoji: both are ways to answer what was said.
 // `lead` is what a thread started from, drawn under its starter's name.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
@@ -107,9 +110,10 @@ function LinkCards({ links }) {
 // dig's own, read by their writer: a "#word" in them is their tag, tinted,
 // leading to their digs that carry it, and offered while they reword.
 export function Said({
-  user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react,
+  user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react, onReply = null,
   lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
+  useTips();
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
       <p className="talk-post-head">
@@ -118,9 +122,14 @@ export function Said({
         <time dateTime={at} title={dateOnly ? when(at, { time: true }) : undefined}>{when(at, { time: !dateOnly })}</time>
         {afterTime}
         {isNew && <span className="visually-hidden">New</span>}
-        {!edit && (react || (mine && (onEdit || onRemove))) && (
+        {!edit && (react || onReply || (mine && (onEdit || onRemove))) && (
           <span className="talk-post-actions" role="group" aria-label={actionsLabel}>
             {react && <ReactionAdd {...react} />}
+            {onReply && (
+              <button type="button" className="talk-post-reply" aria-label="Reply" data-tip="Reply" onClick={onReply}>
+                <ActionGlyph name="reply" />
+              </button>
+            )}
             {mine && onEdit && (
               <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
                 <ActionGlyph name="edit" />

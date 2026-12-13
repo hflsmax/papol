@@ -198,12 +198,6 @@ export const talkStyles = `
 /* Under a dig: in its card over the page, the box stands at the card's
    foot; in a dig read as a conversation, it starts where the posts do and
    is set at their size. */
-/* Until it is pressed, that box is the word Reply, where the box will stand. */
-.talk-card .talk-reply { flex: none; margin: var(--space-2) var(--space-3) var(--space-3); }
-.talk-card.is-conversation .talk-reply { margin: var(--space-1) 0 0 24px; }
-.talk-card .talk-reply button { display: inline-flex; align-items: center; gap: 6px; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
-.talk-card .talk-reply button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.talk-card .talk-reply button:hover, .talk-card .talk-reply button:focus-visible { background: none; color: var(--accent); }
 .talk-card .thread-composer.talk-reply-box { flex: none; margin: var(--space-2) var(--space-3) var(--space-3); padding: var(--space-2); }
 .talk-card .thread-composer.talk-reply-box:not(.is-open) { padding: 5px var(--space-2); }
 .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-1) 0 0 24px; }
@@ -245,8 +239,10 @@ export const talkStyles = `
    words), the keyboard inside it, or its emoji open. A finger has no
    hover, so there it always shows. */
 @media (hover: hover) {
-  .reaction-add-button { opacity: 0; transition: opacity .12s; }
+  :is(.reaction-add-button, .talk-post-reply) { opacity: 0; transition: opacity .12s; }
   :is(.talk-post, .thread-jacket):hover .reaction-add-button, .talk-post:focus-within .reaction-add-button, .reaction-add-button:focus-visible, .reaction-add.is-open .reaction-add-button { opacity: 1; }
+  /* Reply stands beside it and comes and goes with it. */
+  .talk-post:is(:hover, :focus-within) .talk-post-reply, .talk-post-reply:focus-visible { opacity: 1; }
   .thread-jacket:hover .talk-post:not(:hover) .reaction-add:not(.is-open) .reaction-add-button:not(:focus-visible) { opacity: 0; }
 }
 .reaction-menu { position: absolute; top: calc(100% + 4px); right: -4px; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-md); }

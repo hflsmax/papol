@@ -85,6 +85,8 @@ const SHOTS = {
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },
+  // The pointer over that dig: Reply shows beside the face that offers the emoji.
+  'project-dig-hover': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', over: '.dig-margin-card .talk-post .talk-post-body', size: { width: 1440, height: 1100 } },
   // With no room past the margin, their dig opens over the page under its
   // face, on a white card of its own.
   'project-dig-narrow': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: { width: 1100, height: 800 } },
@@ -156,6 +158,12 @@ try {
     await browser.evaluate(`return ${settled};`);
     if (shot.then) { await browser.evaluate(shot.then); await new Promise((done) => setTimeout(done, 400)); }
     if (shot.settled) await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to settle` });
+    // The pointer brought to rest over something, as a hand would.
+    if (shot.over) {
+      const { x, y } = await browser.evaluate(`const box = document.querySelector('${shot.over}').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 };`);
+      await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+      await new Promise((done) => setTimeout(done, 400));
+    }
     await browser.evaluate(`return ${settled};`);
     const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
     const file = join(resolve(outDir), `${name}.png`);

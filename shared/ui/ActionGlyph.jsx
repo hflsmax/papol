@@ -21,6 +21,7 @@ export default function ActionGlyph({ name }) {
     // The actions of a paper's jacket.
     share: <><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" /></>,
     project: <><path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" /><path d="M12 11v5M9.5 13.5h5" /></>,
+    reply: <path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1" />,
     edit: <><path d="M5 19h4L19 9l-4-4L5 15Z" /><path d="M13 7l4 4" /></>,
   };
 
