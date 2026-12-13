@@ -7,7 +7,6 @@ import ProjectMembers from './ProjectMembers';
 import { keepersOf } from './ProjectDoor';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { forgetArrivals } from './ProjectPage';
-import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { keep, kept } from '../lastMember';
 
@@ -99,7 +98,6 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
     <div className="projects-page">
       <div className="projects-head">
         <h2>Projects</h2>
-        <ExperimentalBadge />
         {projects && !naming && (
           <button type="button" onClick={() => setNaming(true)}>New project</button>
         )}

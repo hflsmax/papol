@@ -16,7 +16,6 @@ import { DESKTOP } from '../../../shared/desktopShell';
 import { copyText } from '../../../shared/nativeData.js';
 import { InToolbar } from './DesktopChrome';
 import { InWay } from './Way';
-import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
@@ -372,7 +371,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             <div className="project-toolbar talk-host" data-toolbar-title>
               <div className="project-title-line">
                 {title}
-                <ExperimentalBadge />
               </div>
               {about}
             </div>
@@ -387,7 +385,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               <div className="project-title-row">
                 <div className="project-title-line">
                   {title}
-                  <ExperimentalBadge />
                 </div>
                 {about}
               </div>
