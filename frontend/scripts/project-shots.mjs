@@ -171,8 +171,8 @@ const SHOTS = {
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   'desk-digs': { ...dig('.project-talk-panel .talk-post'), size: wide },
-  // The pointer over a dig: Reply is a word on the line of the last thing
-  // said in it, and the face that offers the emoji shows at that line's end. In a project's Digs, under an unfolded
+  // The pointer over a dig: under the last thing said in it, the face that
+  // offers the emoji and the word Reply beside it. In a project's Digs, under an unfolded
   // row of its lounge, and on a paper's jacket.
   'desk-digs-hover': { ...dig('.project-talk-panel .talk-post'), pointer: [['move', '.project-talk-panel .talk-post .talk-post-body']], size: wide },
   'desk-lounge-dig-hover': { ...desk('lounge', '.project-lounge .room-digs .project-talk-panel .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (!t) return setTimeout(go, 100); t.closest('.room-row').querySelector('a.room-title').click(); const open = () => { const d = document.querySelector('.project-lounge .room-digs [data-dig]'); if (d) d.click(); else setTimeout(open, 100); }; open(); }; go(); return true;", '?shell=web'), pointer: [['move', '.project-lounge .room-digs .project-talk-panel .talk-post .talk-post-body']], size: wide },

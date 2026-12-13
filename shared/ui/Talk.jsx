@@ -242,7 +242,7 @@ const talkKey = (projectUuid, topic) => `${projectUuid}|${topic.subject}|${topic
 // the one that says what the dig is about.
 // With conversation dates name only the day (the time shows on hover).
 // The box that posts comes when Reply is pressed, wherever a dig shows:
-// a word on the line of the last thing said in it, after its date.
+// a word under the last thing said in it, beside the emoji button.
 // `prompt` is what the box that starts my dig says while it is empty.
 // `about` is drawn on the dig's own line, after its date: what the dig is on.
 // `lead` is drawn under that line, over the dig's words: the piece of the
@@ -275,14 +275,14 @@ export function TalkCard({
   const [discussion, setDiscussion] = useState(() => seenTalk.get(talkKey(projectUuid, topic))?.discussion);
   const [error, setError] = useState(null);
   const [body, setBody] = useState('');
-  // The box that posts is not there until Reply is pressed, on the line
-  // of the last thing said in the dig; it folds away again when left empty. A dig shows as what was said, not as a
+  // The box that posts is not there until Reply is pressed, under the
+  // last thing said in the dig; it folds away again when left empty. A dig shows as what was said, not as a
   // box to fill, and a page of many digs is not a page of many boxes.
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
   // Another dig brought into the card starts at the word again.
   useEffect(() => { setReplying(false); }, [discussion?.uuid]);
-  // The box comes under the line Reply was pressed on, and is brought
+  // The box comes where Reply was pressed, and is brought
   // into sight where the page ends short of it.
   useEffect(() => {
     if (replying) card.current?.querySelector('.talk-reply-box')?.scrollIntoView({ block: 'nearest' });
@@ -648,8 +648,8 @@ export function TalkCard({
 
       {error && <p className="talk-card-error" role="alert">{error}</p>}
       {/* The box a reply in a thread is written in. It comes when Reply
-          is pressed, on the line of the last thing said (Said.jsx), and
-          goes when it is left empty. */}
+          is pressed, under the last thing said (Said.jsx), and goes
+          when it is left empty. */}
       {discussion && (!personal || discussion.can_post) && replying && (
         <ThreadComposer
           key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}

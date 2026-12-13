@@ -9,9 +9,9 @@ import { useTips } from '../tip.js';
 // dig and a post in one each take them (`kind` is 'thread', 'reply', 'dig'
 // or 'post'), and whoever sees the thing sees them and sets their own.
 //
-// Two parts, drawn apart: the button that offers the emoji, on the line
-// that says who and when, beside Edit and Delete; and the chips, under
-// the words, one per emoji, with how many set it once more than one has, there only
+// Two parts: the chips, under the words, one per emoji, and the button
+// that offers the emoji, at the end of that row, or after the date on the
+// line that says who and when while nothing is set. The chips are one per emoji, with how many set it once more than one has, there only
 // once somebody has. A chip pressed sets that emoji or takes the reader's own back.
 // Both answer with the reactions as they now stand (`onChanged`).
 //
@@ -182,9 +182,9 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
 
 // The chips: each emoji set on the thing, with how many set it; the
 // reader's own are marked. `withAdd` ends the row with the button that
-// offers the emoji, where the thing has no line of its own to hold it.
+// offers the emoji, and whatever else is handed in (the word Reply) after it.
 // With nothing set and no button, nothing is drawn.
-export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd = false, className = '' }) {
+export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd = false, className = '', children = null }) {
   const toggle = useToggle(kind, uuid, reactions, onChanged);
   useTips();
   if (!reactions.length && !withAdd) return null;
@@ -201,6 +201,7 @@ export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd =
         </button>
       ))}
       {withAdd && <ReactionAdd kind={kind} uuid={uuid} reactions={reactions} onChanged={onChanged} />}
+      {children}
     </p>
   );
 }

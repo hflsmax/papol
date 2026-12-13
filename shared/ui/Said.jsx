@@ -99,8 +99,11 @@ function LinkCards({ links }) {
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
-// `onReply` opens the box that answers it, from the word Reply on its
-// line, after the date: seen at rest, and no line of its own.
+// `onReply` opens the box that answers it, from the word Reply in the row
+// under its words, beside the button that offers the emoji: the two ways
+// to answer what was said, at the left, where the words end. That button
+// stands in the row whenever there is one (emoji set, or Reply); with no
+// row it comes after the date, so no line is kept for it.
 // `lead` is what a thread started from, drawn under its starter's name.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
@@ -112,6 +115,10 @@ export function Said({
   user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react, onReply = null,
   lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
+  const reply = !edit && onReply ? (
+    <button type="button" className="talk-post-reply" onClick={onReply}><ActionGlyph name="reply" />Reply</button>
+  ) : null;
+  const inRow = Boolean(react) && !edit && (react.reactions?.length > 0 || Boolean(reply));
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
       <p className="talk-post-head">
@@ -120,12 +127,9 @@ export function Said({
         <time dateTime={at} title={dateOnly ? when(at, { time: true }) : undefined}>{when(at, { time: !dateOnly })}</time>
         {afterTime}
         {isNew && <span className="visually-hidden">New</span>}
-        {!edit && onReply && (
-          <button type="button" className="talk-post-reply" onClick={onReply}><ActionGlyph name="reply" />Reply</button>
-        )}
-        {!edit && (react || (mine && (onEdit || onRemove))) && (
+        {react && !edit && !inRow && <ReactionAdd {...react} />}
+        {!edit && mine && (onEdit || onRemove) && (
           <span className="talk-post-actions" role="group" aria-label={actionsLabel}>
-            {react && <ReactionAdd {...react} />}
             {mine && onEdit && (
               <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
                 <ActionGlyph name="edit" />
@@ -144,7 +148,8 @@ export function Said({
         : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
-      {react && <ReactionChips {...react} />}
+      {react ? <ReactionChips {...react} withAdd={inRow} className={reply ? 'has-reply' : ''}>{reply}</ReactionChips>
+        : reply && <p className="reactions has-reply">{reply}</p>}
     </li>
   );
 }
