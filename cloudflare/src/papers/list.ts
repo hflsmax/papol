@@ -29,12 +29,14 @@ export function displayedCopies(db: D1Database, digests: string[]): Promise<Map<
 // still only what its user lets be seen. Their fondness is said here as
 // their writing on the paper is (shownIn): from a public shelf, or from
 // any shelf by a member who chose to show the project their private ones
-// (`open`), so that it never tells of a paper kept in private.
-export function membersCopies(db: D1Database, digests: string[], userUuids: string[], open: Set<string> = new Set()): Promise<Map<string, UserEntry[]>> {
+// (`open`), so that it never tells of a paper kept in private. And only
+// in a project whose keeper turned fondness on (`fondness`): elsewhere
+// nobody's is said, the reader's own included.
+export function membersCopies(db: D1Database, digests: string[], userUuids: string[], open: Set<string> = new Set(), fondness = false): Promise<Map<string, UserEntry[]>> {
   if (!userUuids.length) return Promise.resolve(new Map());
   return shownCopies(db, digests, {
     where: `AND c.user_uuid IN (${userUuids.map(() => "?").join(",")})`, binds: userUuids,
-    fond: (row) => Boolean(row.shelf_public) || open.has(row.user_uuid as string),
+    fond: (row) => fondness && (Boolean(row.shelf_public) || open.has(row.user_uuid as string)),
   });
 }
 

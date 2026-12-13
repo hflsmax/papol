@@ -850,6 +850,11 @@ describe("fondness in a project", () => {
     expect(await said()).toEqual(["Ana null", "Dana null"]);
     await ok("PUT", `/api/papers/${name}`, { headers: dana.headers, json: { fondness: 5 } });
     await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { fondness: 3 } });
+    // A project says nobody's until its keeper turns fondness on; a member cannot.
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).shows_fondness).toBe(false);
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
+    expect((await call("PUT", `/api/projects/${project.uuid}`, { headers: ana.headers, json: { shows_fondness: true } })).status).toBe(403);
+    expect((await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: true } })).shows_fondness).toBe(true);
     expect(await said()).toEqual(["Ana 3", "Dana 5"]);
     // Moved to a private shelf, hers is not said.
     const shelf = await ok("POST", "/api/shelves", { headers: ana.headers, json: { name: "Mine", color: "#123456", is_public: false } });
@@ -858,5 +863,8 @@ describe("fondness in a project", () => {
     // Until she chooses that this project reads what is there.
     await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: true } });
     expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+    // Turned off again, it is gone for everyone.
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: false } });
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
   });
 });

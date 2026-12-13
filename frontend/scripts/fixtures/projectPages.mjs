@@ -204,9 +204,13 @@ const myDigs = () => [
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, posts: [] });
 
+// The keeper's choice for the project: whether it shows fondness.
+export const projectChoice = { fondness: true };
+
 const project = {
   uuid: PROJECT, name: 'Adaptive optics control', created_at: daysAgo(20),
   description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
+  get shows_fondness() { return projectChoice.fondness; },
   members: [
     { user: me, is_keeper: true, joined_at: daysAgo(20) },
     { user: ana, is_keeper: false, joined_at: daysAgo(19) },
@@ -218,7 +222,9 @@ const project = {
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
   // Someone the keeper invited by name, who has not answered yet.
   invitations: [{ user: outsiders[1], invited_at: daysAgo(1) }],
-  boards, digs, papers: papers.map((p) => ({ ...p, file_path: `papers/${p.sha256}.pdf` })),
+  boards, digs,
+  // Nobody's fondness is said while the keeper has it off.
+  get papers() { return papers.map((p) => ({ ...p, users: projectChoice.fondness ? p.users : p.users.map((u) => ({ ...u, fondness: null })), file_path: `papers/${p.sha256}.pdf` })); },
 };
 
 // The project's lounge: its threads as rows, the first of them news.

@@ -8,7 +8,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -776,6 +776,22 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
+        {/* The project's own choice, its keeper's to make and off to
+            begin with: until it is on, nobody's fondness is shown here. */}
+        {keeper ? (
+          <label className="project-manage-choice project-manage-fondness">
+            <input
+              type="checkbox" checked={Boolean(project.shows_fondness)}
+              onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
+            />
+            <strong>Show members&rsquo; fondness on this project&rsquo;s papers</strong>
+          </label>
+        ) : (
+          <div className="project-manage-field">
+            <span className="project-manage-label">Fondness</span>
+            <p className="project-manage-value">{project.shows_fondness ? 'Members see each other’s fondness on this project’s papers.' : 'Not shown in this project.'}</p>
+          </div>
+        )}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
         {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}
