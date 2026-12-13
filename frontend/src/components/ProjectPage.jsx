@@ -879,7 +879,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             type="checkbox" checked={Boolean(project.shows_in_nook)}
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
-          <strong>Show this project&rsquo;s papers and boards in my nook</strong>
+          <strong>Show this project&rsquo;s content in my Nook</strong>
         </label>
         <label className="project-manage-choice">
           <input

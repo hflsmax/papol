@@ -27,7 +27,7 @@ export function JoinPreferences({ choices, onChoose, disabled = false, headed = 
   return (
     <div className="project-join-choices" role="group" aria-label="My preferences">
       {headed && <h3>My preferences</h3>}
-      {choice('shows_in_nook', 'Show this project’s papers and boards in my nook')}
+      {choice('shows_in_nook', 'Show this project’s content in my Nook')}
       {choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
       {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
       {headed && <p className="meta project-join-note">You can change these any time under Manage.</p>}
