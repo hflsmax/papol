@@ -784,7 +784,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
               type="checkbox" checked={Boolean(project.shows_fondness)}
               onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
             />
-            <strong>Show members&rsquo; fondness on this project&rsquo;s papers</strong>
+            <strong>Share members&rsquo; fondness with each other</strong>
           </label>
         ) : (
           <div className="project-manage-field">
