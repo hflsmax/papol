@@ -12,7 +12,8 @@ import { PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 // Cmd+Tab, on wheel events that cannot be cancelled, which is how Safari
 // sends all but a gesture's first: the browser scrolls for those, and the
 // page must not scroll as well. Fails if the scroll was set in either, or
-// if the paper did not scroll.
+// if the paper did not scroll. Between the two, a scroll that begins a hair
+// across: see below.
 //
 //   node scripts/scroll-glide-smoke.mjs [out dir] [name]
 const [outDir, name = 'after-glide'] = process.argv.slice(2);
@@ -71,6 +72,33 @@ try {
   expect(after.made > before.made, 'no page was made on the way: the flick was too short to try anything');
   expect(after.sets.length === 0, `the scroll was set while the paper glided: ${after.sets.join(', ')}`);
 
+  // A scroll down that begins a hair more across than down, as a hand
+  // often does. The swipe guard prevents that first event, as it must for
+  // a swipe (swipeBack.js), and Safari then leaves the whole gesture to the
+  // page: let through, the rest scrolled under the fingers and stopped dead
+  // as they lifted. Every event of the run should be the page's, and the
+  // paper should go as far as the wheel says.
+  await browser.evaluate(`
+    window.__wheels = [];
+    document.addEventListener('wheel', (e) => window.__wheels.push({ ours: e.defaultPrevented, down: e.deltaY }));
+    return true;`);
+  const wheelAt = (deltaX, deltaY) => browser.send('Input.dispatchMouseEvent', {
+    type: 'mouseWheel', x: 720, y: 450, deltaX, deltaY,
+  });
+  await wheelAt(-1, 0);
+  await pause(16);
+  for (let i = 0; i < 40; i += 1) { await wheelAt(0, Math.max(2, Math.round(40 * 0.93 ** i))); await pause(16); }
+  await pause(1500);
+  const slanted = await state();
+  const wheels = await browser.evaluate('return window.__wheels.splice(0);');
+  // The browser may send fewer events than were asked for, each for more.
+  const asked = wheels.reduce((sum, wheel) => sum + wheel.down, 0);
+  console.log('began across', JSON.stringify({ from: after.top, to: slanted.top, asked, ours: wheels.filter((wheel) => wheel.ours).length, wheels: wheels.length }));
+  expect(wheels.length > 10 && wheels.every((wheel) => wheel.ours), 'a scroll that began across was left half to the browser');
+  // To within the rounding of each step to a device pixel.
+  expect(Math.abs(slanted.top - after.top - asked) <= asked * 0.08, 'a scroll that began across did not go as far as the wheel said');
+  await state();
+
   // The rest of a glide, as Safari sends it: wheel events that cannot be
   // cancelled, Cmd coming down part way. Sent from the page, since the
   // browser's own are always cancellable here; nothing scrolls for them, so
@@ -88,9 +116,9 @@ try {
     return true;`);
   await pause(1500);
   const held = await state();
-  console.log('cmd mid-glide', JSON.stringify({ before: after.top, after: held }));
+  console.log('cmd mid-glide', JSON.stringify({ before: slanted.top, after: held }));
   expect(held.sets.length === 0, `the page scrolled for wheel events the browser was already scrolling for: ${held.sets.join(', ')}`);
-  expect(held.top === after.top, 'the paper was scrolled twice over');
+  expect(held.top === slanted.top, 'the paper was scrolled twice over');
 
   if (outDir) {
     await mkdir(outDir, { recursive: true });

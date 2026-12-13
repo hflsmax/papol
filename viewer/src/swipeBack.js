@@ -45,11 +45,76 @@ export function swipesPastEdge(event, path, overflowOf) {
   return true;
 }
 
-export function keepSwipesFromHistory(target = window) {
+/// Whether an element has further to scroll the way `deltaY` points.
+export function scrollsDown(element, deltaY, overflowY) {
+  if (!SCROLLS.has(overflowY)) return false;
+  const room = element.scrollHeight - element.clientHeight;
+  if (room < 1) return false;
+  return deltaY < 0 ? element.scrollTop >= 1 : element.scrollTop <= room - 1;
+}
+
+/// What a wheel event would have scrolled, were it left to the browser: the
+/// nearest thing it passes through with further to go each way, and by how
+/// much. `styleOf` gives an element's computed style.
+export function scrollsOf(event, path, styleOf) {
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+  const turned = event.shiftKey && !event.deltaX;
+  const across = (turned ? event.deltaY : event.deltaX) * unit;
+  const down = (turned ? 0 : event.deltaY) * unit;
+  const found = [];
+  let wantAcross = across !== 0;
+  let wantDown = down !== 0;
+  for (const element of path) {
+    if (!wantAcross && !wantDown) break;
+    if (!element || element.nodeType !== 1) continue;
+    const style = styleOf(element);
+    const left = wantAcross && scrollsAcross(element, across, style.overflowX) ? across : 0;
+    const top = wantDown && scrollsDown(element, down, style.overflowY) ? down : 0;
+    if (left) wantAcross = false;
+    if (top) wantDown = false;
+    if (left || top) found.push({ element, left, top });
+  }
+  return found;
+}
+
+// Momentum sends an event a frame; a hand that stops and starts again takes
+// longer than this (shared/wheelZoom.js keeps the same).
+export const SWIPE_RUN_GAP = 150;
+
+// Safari decides at a gesture's first wheel event who scrolls for all of
+// it. Prevented there, the gesture is the page's to its end: Safari goes on
+// scrolling under the fingers for the events that are let through, but
+// with nothing held to scroll once they lift, and the paper stops dead
+// where a glide should begin. And a scroll down the paper often begins a
+// hair more across than down, which is all a swipe is known by as it
+// begins. So a run of the wheel whose first event is prevented here is
+// scrolled here to its end, glide and all: every event of it is prevented,
+// and what it would have scrolled is scrolled by hand.
+export function keepSwipesFromHistory(target = window, {
+  styleOf = (element) => getComputedStyle(element),
+  gap = SWIPE_RUN_GAP,
+} = {}) {
+  let last = -Infinity;
+  let ours = false;
   const onWheel = (event) => {
+    const now = event.timeStamp ?? Date.now();
+    const fresh = now - last > gap;
+    last = now;
+    if (fresh) ours = false;
+    // A pinch or a zoom begun in the middle is its own listeners' to answer.
+    if (event.ctrlKey || event.metaKey) ours = false;
     if (event.defaultPrevented || !event.cancelable) return;
-    const overflowOf = (element) => getComputedStyle(element).overflowX;
-    if (swipesPastEdge(event, event.composedPath(), overflowOf)) event.preventDefault();
+    const path = event.composedPath();
+    if (ours) {
+      event.preventDefault();
+      for (const { element, left, top } of scrollsOf(event, path, styleOf)) {
+        element.scrollBy({ left, top, behavior: 'instant' });
+      }
+      return;
+    }
+    if (!swipesPastEdge(event, path, (element) => styleOf(element).overflowX)) return;
+    event.preventDefault();
+    ours = fresh;
   };
   // Capturing, so a listener further in that stops the event does not hide
   // it; not passive, or the default could not be prevented.
