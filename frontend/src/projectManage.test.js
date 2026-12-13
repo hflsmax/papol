@@ -94,6 +94,26 @@ test('someone not in a project sees its door, where asking to join is', () => {
   assert.match(invitation, /title="This invitation is closed"[\s\S]*?href=\{appPath\('\/projects'\)\}/);
 });
 
+test('an invitation link opens on the project for a visitor, with the way to an account and back', async () => {
+  const { parseRoute, returnAfterSignIn, SIGN_IN_PAGES } = await import('./routes.js');
+  // Signed out, the invitation is shown, not the sign-in page in its place.
+  assert.equal(SIGN_IN_PAGES.has(parseRoute('/projects/join/Ab3dE5gH9k').page), false);
+  // Signing up or in from it leads back to it, where joining is.
+  assert.equal(returnAfterSignIn('/projects/join/Ab3dE5gH9k'), '/projects/join/Ab3dE5gH9k');
+  const invitation = readFileSync(new URL('./components/InvitationPage.jsx', import.meta.url), 'utf8');
+  const visitor = invitation.slice(invitation.indexOf('if (!currentUser)'), invitation.indexOf('<ProjectDoor kicker="Invitation" project={project} currentUser={currentUser}>'));
+  assert.match(visitor, /const back = `\?next=\$\{encodeURIComponent\(invitationPath\(code\)\)\}`;/);
+  assert.match(visitor, /href=\{appPath\(`\/join\$\{back\}`\)\}>Sign up to join<\/a>/);
+  assert.match(visitor, /href=\{appPath\(`\/signin\$\{back\}`\)\}>Sign in<\/a>/);
+  // No Join button for nobody: joining takes an account.
+  assert.doesNotMatch(visitor, /acceptInvitation|onClick=\{join\}/);
+  // What the project holds is said on its door, where the server says.
+  const door = readFileSync(new URL('./components/ProjectDoor.jsx', import.meta.url), 'utf8');
+  assert.match(door, /\[some\(project\.paper_count, 'paper'\), some\(project\.board_count, 'board'\)\]\.filter\(Boolean\)\.join\(' · '\)/);
+  // A visitor's faces are not links: a nook would only ask them to sign in.
+  assert.match(door, /linked=\{Boolean\(currentUser\)\}/);
+});
+
 test('a keeper invites, and never adds: picking someone sends an invitation they answer', () => {
   assert.doesNotMatch(page, /addMember|>Add<\/button>/);
   const invite = page.slice(page.indexOf('function InvitePerson'), page.indexOf('// The one invitation link'));

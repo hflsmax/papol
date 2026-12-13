@@ -135,6 +135,17 @@ describe("joining by invitation", () => {
     expect(preview).toMatchObject({ name: "Error dynamics", is_member: false });
     expect(preview.members).toHaveLength(2);
 
+    // A visitor who has not signed in reads what the link leads to, and
+    // what the project is about, before joining Papol: the link is the key.
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { description: "Where the loop loses phase." } });
+    const visiting = await ok("GET", `/api/project-invites/${code}`);
+    expect(visiting).toMatchObject({ name: "Error dynamics", description: "Where the loop loses phase.", paper_count: 0, board_count: 0, is_member: false, is_keeper: false });
+    expect(visiting.members.map((m: { user: { display_name: string }; is_keeper: boolean }) => m.is_keeper)).toEqual([true, false]);
+    // Nobody's presence is told to them, and joining still takes an account.
+    expect(visiting.members.every((m: { user: { online?: boolean } }) => m.user.online === undefined)).toBe(true);
+    expect((await call("POST", `/api/project-invites/${code}`)).status).toBe(401);
+    expect((await call("GET", "/api/project-invites/Zz9zz9zz9z")).status).toBe(404);
+
     // A member who is not a keeper cannot see or hand out the link.
     const asAna = await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
     expect(asAna).toMatchObject({ is_member: true, is_keeper: false, invite_code: null });

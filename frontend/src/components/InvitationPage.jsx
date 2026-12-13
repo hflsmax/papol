@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
-import { acceptInvitation, previewInvitation } from '../../../shared/api/projects.js';
+import { acceptInvitation, invitationPath, previewInvitation } from '../../../shared/api/projects.js';
 import { appPath } from '../base';
 import ProjectDoor, { ProjectDoorClosed } from './ProjectDoor';
 
-// Where an invitation link lands: which project, who keeps it, and one
-// button to join.
+// Where an invitation link lands: which project, what it is about, who
+// keeps it, and one button to join. A visitor who is not signed in reads
+// the same, and is offered an account instead: signing up, or signing in,
+// brings them back here to join.
 export default function InvitationPage({ code, currentUser, onOpenProject, onChanged }) {
   const [project, setProject] = useState(null);
   const [closed, setClosed] = useState(false);
@@ -49,6 +51,22 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
       setJoining(false);
     }
   };
+
+  if (!currentUser) {
+    const back = `?next=${encodeURIComponent(invitationPath(code))}`;
+    const keeper = project.members.find((m) => m.is_keeper)?.user.display_name;
+    return (
+      <ProjectDoor kicker="Invitation" project={project} currentUser={null}>
+        <p className="project-door-note">
+          {keeper ? `${keeper} keeps` : 'Its members keep'} this project on Papol, where a group reads papers together. Members read its papers, boards and digs, and add their own.
+        </p>
+        <a className="button primary project-door-way" href={appPath(`/join${back}`)}>Sign up to join</a>
+        <p className="project-door-signin">
+          Already have an account? <a href={appPath(`/signin${back}`)}>Sign in</a>
+        </p>
+      </ProjectDoor>
+    );
+  }
 
   return (
     <ProjectDoor kicker="Invitation" project={project} currentUser={currentUser}>

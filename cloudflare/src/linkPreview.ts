@@ -341,7 +341,7 @@ async function keepPicture(env: Env, location: string): Promise<string | null> {
 // said, each open to anyone who is signed in and holds the link, as
 // whoever reads the thread is and does: an invitation to a project (its
 // name, who keeps it and how many are in it: what anyone signed in sees
-// of a project, and not what it is about, which is its members' alone) and a paper (its title,
+// of a project, and not what it is about, which its members and whoever follows the link itself are told) and a paper (its title,
 // authors, year and journal). Anything else of Papol's is seen by some and
 // not by others, and stays the link alone. Nothing is kept: a project
 // renamed is renamed on its card, and an invitation closed has none.
