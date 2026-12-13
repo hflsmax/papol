@@ -5,10 +5,11 @@ import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread, when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
+import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -21,7 +22,7 @@ import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
-import ProjectDoor, { keepersOf } from './ProjectDoor';
+import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
@@ -90,6 +91,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     if (paper && next !== 'papers') onOpenPaper(null, { replace: true });
   };
   const [picked, pick] = usePicked(projectUuid);
+  // Someone who has just joined is asked their preferences; put away
+  // unanswered, the question waits for their next visit.
+  const [askedLater, setAskedLater] = useState(false);
+  useEffect(() => setAskedLater(false), [projectUuid]);
   const focusedPaper = paper
     ? project?.papers?.find((candidate) => paperName(candidate.sha256) === paper)?.sha256 ?? paper
     : picked;
@@ -365,6 +370,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
 
   return (
     <div className={`project-page${project.is_member ? ' is-desk' : ''}`}>
+      {project.asks_preferences && !askedLater && (
+        <JoinedPreferences project={project} act={act} onLater={() => setAskedLater(true)} />
+      )}
       {inToolbar ? (
         <>
           <InToolbar>
@@ -473,6 +481,38 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   );
 }
 
+// What a project asks someone who joined it without seeing its card (an
+// Accept pressed in their inbox or nook, or a keeper letting them in): the
+// three choices the card would have shown, theirs to change before saving.
+function JoinedPreferences({ project, act, onLater }) {
+  const [choices, setChoices] = useState(JOINING_CHOICES);
+  const [saving, setSaving] = useState(false);
+  const dialogRef = useModalDialog(true, onLater);
+  const save = async () => {
+    setSaving(true);
+    const saved = await act(() => choosePreferences(project.uuid, choices));
+    // Refused, it is put away for now, so the page can say why.
+    if (!saved) onLater();
+  };
+  return (
+    <div className="modal-overlay">
+      <div ref={dialogRef} className="modal-box project-joined" role="dialog" aria-modal="true" aria-labelledby="project-joined-title" tabIndex="-1">
+        <div className="panel">
+          <p className="kicker">You joined {project.name}</p>
+          <h3 id="project-joined-title">My preferences</h3>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={saving} />
+          <p className="meta project-join-note">You can change these any time under Manage.</p>
+          <div className="form-actions">
+            <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Who is in the project, each with what can be done about them: you can
 // leave, and the keeper hands keeping to someone else or removes them. A
 // project has one keeper, so making someone keeper is handing it on,
@@ -526,11 +566,15 @@ export function MemberList({ project, currentUser, act, onLeave }) {
 // instead, as in their inbox.
 function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
   const [asking, setAsking] = useState(false);
+  const [choices, setChoices] = useState(JOINING_CHOICES);
   const answer = async (call) => {
     setAsking(true);
     setError(null);
     try {
-      const answered = await call(project.uuid);
+      let answered = await call(project.uuid);
+      // What they ticked on the card goes with them. Not kept, the project
+      // asks again as it opens.
+      if (answered.asks_preferences) answered = await choosePreferences(project.uuid, choices).catch(() => answered);
       // Accepted, the answer is the project as a member sees it.
       onAnswered(answered.is_member ? answered : null);
     } catch (err) { setError(err.message); } finally { setAsking(false); }
@@ -550,9 +594,7 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
         <>
-          <p className="project-door-note">
-            {project.invitation.by.display_name} invited you. Members read its papers, boards and digs together, and see each other&rsquo;s notes on them.
-          </p>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
               {asking ? 'Joining…' : 'Accept'}
@@ -834,7 +876,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             type="checkbox" checked={Boolean(project.shows_in_nook)}
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
-          <strong>Show this project&rsquo;s papers and boards in my nook</strong>
+          <strong>Show this project&rsquo;s content in my Nook</strong>
         </label>
         <label className="project-manage-choice">
           <input

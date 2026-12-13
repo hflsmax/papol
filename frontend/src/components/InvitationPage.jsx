@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
-import { acceptInvitation, invitationPath, previewInvitation } from '../../../shared/api/projects.js';
+import { acceptInvitation, choosePreferences, invitationPath, previewInvitation } from '../../../shared/api/projects.js';
 import { appPath } from '../base';
-import ProjectDoor, { ProjectDoorClosed } from './ProjectDoor';
+import ProjectDoor, { JOINING_CHOICES, JoinPreferences, ProjectDoorClosed } from './ProjectDoor';
 
 // Where an invitation link lands: which project, what it is about, who
-// keeps it, and one button to join. A visitor who is not signed in reads
-// the same, and is offered an account instead: signing up, or signing in,
-// brings them back here to join.
+// keeps it, and one button to join, over the preferences the newcomer
+// joins with. A visitor who is not signed in reads the same, without
+// the preferences, and is offered an account instead: signing up, or
+// signing in, brings them back here to join.
 export default function InvitationPage({ code, currentUser, onOpenProject, onChanged }) {
   const [project, setProject] = useState(null);
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState(null);
   const [joining, setJoining] = useState(false);
+  const [choices, setChoices] = useState(JOINING_CHOICES);
 
   useEffect(() => {
     let active = true;
@@ -44,6 +46,9 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
     setError(null);
     try {
       const joined = await acceptInvitation(code);
+      // What they ticked on the card goes with them. Not kept, the project
+      // asks again as it opens.
+      if (joined.asks_preferences) await choosePreferences(joined.uuid, choices).catch(() => {});
       onChanged?.();
       onOpenProject(joined.uuid, { replace: true });
     } catch (err) {
@@ -80,7 +85,7 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
         </>
       ) : (
         <>
-          <p className="project-door-note">Joining lets you read its papers, boards and digs, and add your own.</p>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={joining} headed />
           <button type="button" className="primary full-width" onClick={join} disabled={joining} aria-busy={joining}>
             {joining ? 'Joining…' : 'Join project'}
           </button>

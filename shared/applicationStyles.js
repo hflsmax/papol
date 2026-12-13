@@ -5623,6 +5623,21 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-fondness { margin-top: var(--space-4); }
 .project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
+/* What a newcomer joins with: the same three choices, on the card they
+   join from, over its button. */
+.project-join-choices { margin: var(--space-4) 0; font-family: var(--font-ui); text-align: left; }
+.project-join-choices h3 { margin: 0 0 var(--space-3); font-size: var(--fs-md); }
+.project-join-choices .project-manage-choice { align-items: flex-start; }
+.project-join-choices .project-manage-choice input { margin-top: 1px; }
+.project-join-choices .project-manage-choice strong { line-height: 1.3; }
+.project-join-note { margin: var(--space-3) 0 0; font-family: var(--font-ui); }
+/* And for whoever joined without seeing a card, in a dialog over the
+   project's desk. */
+.project-joined { max-width: 520px; }
+.project-joined .kicker { margin-bottom: var(--space-1); }
+.project-joined h3 { margin: 0 0 var(--space-4); }
+.project-joined .project-join-note { margin: var(--space-4) 0; }
+.project-joined .form-actions { justify-content: flex-end; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
 @media (max-width: 640px) {
@@ -5981,6 +5996,8 @@ ${talkStyles}
 .project-invitation-card .kicker { margin: 0 0 var(--space-2); }
 .project-door-about { margin: var(--space-2) 0 0; color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.5; overflow-wrap: anywhere; }
 .project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+/* Over a newcomer's preferences there is no rule: they follow the people closely. */
+.project-door-people:has(~ .project-join-choices) { padding-bottom: 0; border-bottom: 0; }
 .project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .project-invitation-card .error { margin-top: var(--space-4); }
 /* An invitation answered at the door: Accept takes the width, Not now beside it. */
