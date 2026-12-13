@@ -66,7 +66,6 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
         </>
       ) : (
         <>
-          <p className="project-door-note">Joining lets you read its papers, boards and digs, and add your own.</p>
           <JoinPreferences choices={choices} onChoose={setChoices} disabled={joining} headed />
           <button type="button" className="primary full-width" onClick={join} disabled={joining} aria-busy={joining}>
             {joining ? 'Joining…' : 'Join project'}
