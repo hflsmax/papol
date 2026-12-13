@@ -6463,6 +6463,14 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    jacket, each a card of its own inside the band. */
 .room-row-open.is-unfolded { display: grid; gap: var(--space-3); }
 .room-jacket { min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+/* With digs under it the jacket and their list are one card. */
+.room-row-open.is-unfolded:has(> .room-digs) { gap: 0; }
+.room-row-open.is-unfolded > .room-jacket:has(+ .room-digs) { border-radius: var(--radius) var(--radius) 0 0; }
+.room-row-open.is-unfolded > .room-jacket.is-board:has(+ .room-digs) .panel { border-radius: var(--radius) var(--radius) 0 0; }
+.room-row-open.is-unfolded > .room-jacket + .room-digs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.room-row-open.is-unfolded > .room-jacket + .room-digs > .room-row:first-child { border-radius: 0; }
+/* Who added the paper is said beside the ways in, not across the card. */
+.room-jacket .paper-brief-actions .project-paper-added { margin-left: var(--space-2); }
 .room-jacket.is-board { padding: 0; border: 0; background: none; }
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }
 .room-row.is-paper .room-title, .room-row.is-board .room-title { cursor: pointer; }

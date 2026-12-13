@@ -461,7 +461,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               );
             }}
             renderBoard={(uuid) => (
-              <BoardJacket key={uuid} boardUuid={uuid} onOpen={onOpenCanvas} hideBack held onChanged={talked} onDeleted={talked} />
+              <BoardJacket key={uuid} boardUuid={uuid} onOpen={onOpenCanvas} hideBack held noPapers onChanged={talked} onDeleted={talked} />
             )}
             onStarted={(started) => setProject((current) => withStarted(current, started))}
             onRead={(row) => { void readItem('thread', row.thread.uuid, row.news_through); }}
