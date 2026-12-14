@@ -422,8 +422,11 @@ function acrossOf(caption: Rect, own: Line[], ground: Ground): { x0: number; x1:
 // column. However tall, and however much space inside it. A piece that
 // starts there is the float's whole, even where it runs on past the
 // caption (a caption set beside its drawing).
-function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean): { rect: Rect; pieces: Piece[]; blank?: boolean; parts?: number } {
+function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below", claimed: Rect[], taken: Set<Piece>, tableOnly: boolean, ruled: Rect | null = null): { rect: Rect; pieces: Piece[]; blank?: boolean; parts?: number } {
   const x = acrossOf(caption, own, ground);
+  // Between a table's own rules (float.ruled) nothing bounds it: its cells
+  // can be paragraphs, and its row labels bold over them.
+  const cell = (r: Rect) => !!ruled && r.y0 >= ruled.y0 - 1 && r.y1 <= ruled.y1 + 1 && gapBetween(r, ruled).xs > 0;
   // A table's rule runs the table's whole width, and its caption may not:
   // "Table 1  Example VSAs" is short of one column over a table ruled
   // across both. The rule nearest the caption on the table's side, within
@@ -451,7 +454,7 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
   // Text bounds a float where it runs over or under the caption itself;
   // beside it, it is text wrapped around the float.
   const bounds = [
-    ...ground.bounds.filter((l) => !own.includes(l)).map(rectOf).filter((b) => Math.min(b.x1, over.x1) - Math.max(b.x0, over.x0) > 0),
+    ...ground.bounds.filter((l) => !own.includes(l)).map(rectOf).filter((b) => Math.min(b.x1, over.x1) - Math.max(b.x0, over.x0) > 0 && !cell(b)),
     ...claimed.filter((b) => Math.min(b.x1, x.x1) - Math.max(b.x0, x.x0) > 0),
   ];
   // A table is text and rules: a picture after them is where the next
@@ -470,7 +473,7 @@ function band(caption: Rect, own: Line[], ground: Ground, side: "above" | "below
     const firstText = solid.find((p) => p.text);
     const near = (a: Piece, b: Piece) => (side === "below" ? a.y0 - b.y0 : b.y1 - a.y1) <= 2 * ground.type.leading;
     if (firstPicture && (solid[0] === firstPicture || (firstText && near(firstPicture, firstText)))) tableOnly = false;
-    else for (const p of ahead) if (!p.text && !p.thin) bounds.push(p);
+    else for (const p of ahead) if (!p.text && !p.thin && !cell(p)) bounds.push(p);
   }
   const limit = side === "above"
     ? Math.max(0, most(bounds.filter((b) => b.y1 <= caption.y0 + 1).map((b) => b.y1)))
@@ -568,6 +571,39 @@ function ruledUnder(caption: Rect, own: Line[], ground: Ground, claimed: Rect[])
   return { rect: union([span, ...within, ...(over ? [over] : [])]), rule: FLOAT_RULED.id };
 }
 
+// A table set between rules (float.ruled) — booktabs: a rule right under
+// its caption, and the rules as wide as it down the page. The table runs
+// to the last of them with nothing of the page's between: no other
+// caption, no float already sized, and no line set to the paper's own
+// measure or the rule's whole width — a paragraph resuming under the
+// table, where a cell's lines fill only their column of it.
+function ruledTable(caption: Rect, own: Line[], ground: Ground, claimed: Rect[]): Rect | null {
+  const { type, page } = ground;
+  const thin = ground.graphics.filter((g) => !g.image && g.y1 - g.y0 < 1.5 && g.x1 - g.x0 > 4 * type.bodySize
+    && g.x0 >= type.text.x0 - type.leading && g.x1 <= type.text.x1 + type.leading).sort((a, b) => a.y0 - b.y0);
+  const opening = thin.find((g) => g.y0 >= caption.y1 - 1 && g.y0 - caption.y1 <= 2 * type.leading && gapBetween(g, caption).xs > 0);
+  if (!opening) return null;
+  const between = (r: Rect, from: number, to: number) => r.y0 >= from - 1 && r.y1 <= to + 1 && gapBetween(r, opening).xs > 0;
+  if (ground.bounds.some((l) => !own.includes(l) && between(rectOf(l), caption.y1, opening.y0))) return null;
+  // One rule each height: a rule is often painted twice over itself.
+  const same = thin.filter((r) => r.y0 > opening.y0 + 1 && Math.abs(r.x0 - opening.x0) <= 2 && Math.abs(r.x1 - opening.x1) <= 2);
+  const others = [...ground.captions.filter((c) => c !== own).flat().map(rectOf), ...claimed];
+  // Running text: no gaps between cells, and as wide as a column of the
+  // paper (but for a paragraph's indent), or as the table.
+  const fills = (l: Line, c: { x0: number; x1: number }) => l.x0 >= c.x0 - 1 && l.x0 <= c.x0 + 2 * l.size && Math.abs(l.x1 - c.x1) <= 2;
+  const running = page.lines.filter((l) => !l.furniture && !own.includes(l) && !hasCellGap(l) && [...type.columns, opening].some((c) => fills(l, c)));
+  let closing = opening;
+  for (const r of same) {
+    if (others.some((b) => b.y0 > closing.y1 && b.y0 < r.y0 + 1 && gapBetween(b, opening).xs > 0)) break;
+    if (running.some((l) => between(rectOf(l), closing.y1, r.y0))) break;
+    closing = r;
+  }
+  if (closing === opening) return null;
+  const rect: Rect = { x0: Math.min(caption.x0, opening.x0), y0: caption.y0, x1: Math.max(caption.x1, opening.x1), y1: closing.y1 };
+  explain?.(`  ruled table: rules ${show(opening)} to ${show(closing)}`);
+  return rect;
+}
+
 // The ruled float over a caption: from the rule over the caption up to the
 // nearest rule as wide as it, with no prose, heading, caption or other
 // float between them (float.ruled-above).
@@ -616,7 +652,21 @@ function extentOf(kind: string, paragraph: Line[], ground: Ground, claimed: Rect
     const ruled = ruledUnder(caption, paragraph, ground, claimed);
     if (ruled) return { ...ruled, fixed: true };
   }
-  const { rect, pieces, blank, parts } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure");
+  // A table between rules is all that is set between them, and what the
+  // band under its caption finds past the last of them (a note).
+  const ruled = kind === "table" ? ruledTable(caption, paragraph, ground, claimed) : null;
+  const { rect, pieces, blank, parts } = band(caption, paragraph, ground, kind === "figure" ? "above" : "below", claimed, taken, kind !== "figure", ruled);
+  if (ruled) {
+    // Past the last rule, only what follows on from it line by line: the
+    // labels of a figure set under the table are not its note.
+    let box = ruled;
+    for (const p of [...pieces].sort((a, b) => a.y0 - b.y0)) {
+      if (p.y0 - box.y1 > ground.type.leading) break;
+      box = union([box, p]);
+      taken.add(p);
+    }
+    return { rect: box, rule: FLOAT_RULED.id, fixed: false };
+  }
   pieces.forEach((p) => taken.add(p));
   const rule = kind === "figure" ? FLOAT_FIGURE_EXTENT.id : FLOAT_TABLE_EXTENT.id;
   return { rect, rule: pieces.length || blank || parts ? rule : FLOAT_CAPTION_PARAGRAPH.id, fixed: false };
