@@ -427,6 +427,29 @@ describe("the paper", () => {
     ]);
   });
 
+  it("reads a list labelled by each work's name, whatever the label looks like, and links the citations of it", async () => {
+    const pdf = writtenPdf([
+      [60, 740, "Programs were once edited as trees [Intentional Programming], and are"],
+      [60, 728, "now rewritten by search [egg, Halide]; prompts are the new source [Software 3.0]."],
+      [60, 716, "A bracket that labels nothing [see below] cites nothing, nor does [Online]."],
+      [60, 300, "References", 12],
+      [60, 280, "[egg] Max Willsey and Chandrakana Nandi. 2021. egg: Fast and extensible"],
+      [60, 268, "equality saturation. POPL 5, 1-29."],
+      [60, 256, "[Halide] Jonathan Ragan-Kelley and Connelly Barnes. 2013. Halide: A language"],
+      [60, 244, "[Online] and compiler for image processing pipelines. PLDI, 519-530."],
+      [60, 232, "[Intentional Programming] Charles Simonyi. 1995. The Death of Computer"],
+      [60, 220, "Languages, the Birth of Intentional Programming. Microsoft Research."],
+      [60, 208, "[Software 3.0] Andrej Karpathy. 2025. Software Is Changing (Again)."],
+      [60, 196, "[Online] Talk at the AI Startup School, San Francisco."],
+    ].map(([x, y, text]) => [y < 300 && !text.startsWith("[") ? x + 10 : x, y, text]));
+    const { references, citations } = (await analyzeWithRules(pdf)).analysis;
+    assert.deepEqual(references.map((r) => r.raw.slice(0, 16)), ["Max Willsey and ", "Jonathan Ragan-K", "Charles Simonyi.", "Andrej Karpathy."]);
+    assert.match(references[1].raw, /\[Online\] and compiler/);
+    assert.deepEqual(citations.map((c) => [c.label, c.keys]), [
+      ["[Intentional Programming]", ["b2"]], ["[egg, Halide]", ["b0", "b1"]], ["[Software 3.0]", ["b3"]],
+    ]);
+  });
+
   it("reads IJCAI's references, each headed by how the text cites it, and links the et al. citations to them", async () => {
     const pdf = writtenPdf([
       [60, 740, "Games are played without human help [Genesereth et"],

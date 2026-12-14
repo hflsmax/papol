@@ -10,7 +10,7 @@
 
 import { least, most } from "./numbers";
 import type { Entry, Bibliography } from "./bibliography";
-import { normalizeName, unspaced } from "./bibliography";
+import { labelKey, normalizeName, unspaced } from "./bibliography";
 import { boxesOf, offsetIn, scannedPage, type Box, type Flow, type Layout, type Line } from "./layout";
 import {
   CITE_AUTHOR_YEAR_GROUP, CITE_AUTHOR_YEAR_NARRATIVE, CITE_BRACKET, CITE_BRACKET_NOTATION, CITE_BRACKET_RANGE, CITE_BRACKET_SCANNED, CITE_LABEL, CITE_PAREN, CITE_SUPERSCRIPT, NOT_A_NAME,
@@ -325,7 +325,10 @@ function labelHits(flows: Flow[], entries: Entry[], size: (p: number) => [number
     const re = new RegExp(CITE_LABEL.pattern!.source, "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(flow.text))) {
-      const labels = m.groups!.list.split(/\s*,\s*/);
+      // The whole of it one label ("[Lost in the Middle]", and a label
+      // with a comma of its own), else a list of them.
+      const whole = labelKey(m.groups!.list);
+      const labels = byLabel.has(whole) ? [whole] : m.groups!.list.split(/\s*[,;]\s*/).map(labelKey);
       if (!labels.every((l) => byLabel.has(l))) continue;
       const boxes = boxesOf(flow, m.index, m.index + m[0].length, size);
       if (!boxes.length) continue;
