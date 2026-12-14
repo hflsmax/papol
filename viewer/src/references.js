@@ -671,7 +671,28 @@ export async function readNamedReference(doc, dest) {
   }
   // What labels the entry is not part of it: its number, or the name a
   // paper gives its references in place of one ("[Halide]", "[Knu84]").
-  return gathered.join(' ').replace(numbered ? marker : ENTRY_LABEL, '').trim() || null;
+  return gathered.reduce(joinLines, '').replace(numbered ? marker : ENTRY_LABEL, '').trim() || null;
+}
+
+// An address or identifier a line was too short for: it began before the
+// break ("doi:10.1145/", "https://www.cs.") and what follows is the rest of
+// it, which never opens with a capital and a word ("Retrieved …").
+const BROKEN_ADDRESS = /(?:^|\s)(?:https?:\/\/|doi:|arxiv:)\S*[\/.\-_:=]$/i;
+const REST_OF_ADDRESS = /^[^\sA-Z]\S*[\d\/._=-]|^\d/;
+
+/**
+ * One more printed line onto what has been read. A line's end is a space,
+ * except in the middle of something: an address carries straight on, and a
+ * word hyphenated to fit is whole again ("Program-" "ming"). A hyphen
+ * before a capital is the word's own ("Locality-" "Aware").
+ */
+function joinLines(read, line) {
+  if (!read) return line;
+  if (BROKEN_ADDRESS.test(read) && REST_OF_ADDRESS.test(line)) return read + line;
+  if (/\p{L}-$/u.test(read) && /^\p{L}/u.test(line)) {
+    return (/^\p{Ll}/u.test(line) ? read.slice(0, -1) : read) + line;
+  }
+  return `${read} ${line}`;
 }
 
 /**

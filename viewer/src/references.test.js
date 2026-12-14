@@ -424,7 +424,7 @@ test('reads the entry under a hyperref destination, not the tail of the one abov
     .map((item) => [item.str, item.transform[4], item.transform[5], item.width]), [317.955, 331.4]);
   assert.equal(
     await readNamedReference(above, 'cite.halide'),
-    'Jonathan Ragan-Kelley and Saman Amarasinghe. 2013. Halide: A Language and Compiler. doi:10.1145/ 2491956.2462176',
+    'Jonathan Ragan-Kelley and Saman Amarasinghe. 2013. Halide: A Language and Compiler. doi:10.1145/2491956.2462176',
   );
 });
 
@@ -448,7 +448,7 @@ test('reads an author-year entry in the column its destination is set beside', a
 
   assert.equal(
     await readNamedReference(doc, 'cite.quinlan'),
-    'Judy Quinlan. 2016. On the Semantics of Parallel Compilers for Distributed Software. In Proceedings of the 26th ACM SIG- PLAN Conference (Seattle) . Associa- tion for Computing Machinery, 161–172.',
+    'Judy Quinlan. 2016. On the Semantics of Parallel Compilers for Distributed Software. In Proceedings of the 26th ACM SIG-PLAN Conference (Seattle) . Association for Computing Machinery, 161–172.',
   );
 });
 
