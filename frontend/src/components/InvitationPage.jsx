@@ -59,12 +59,8 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
 
   if (!currentUser) {
     const back = `?next=${encodeURIComponent(invitationPath(code))}`;
-    const keeper = project.members.find((m) => m.is_keeper)?.user.display_name;
     return (
       <ProjectDoor kicker="Invitation" project={project} currentUser={null}>
-        <p className="project-door-note">
-          {keeper ? `${keeper} keeps` : 'Its members keep'} this project on Papol, where a group reads papers together. Members read its papers, boards and digs, and add their own.
-        </p>
         <a className="button primary project-door-way" href={appPath(`/join${back}`)}>Sign up to join</a>
         <p className="project-door-signin">
           Already have an account? <a href={appPath(`/signin${back}`)}>Sign in</a>
