@@ -247,6 +247,8 @@ describe("what a friend sees", () => {
       [onPaper.uuid, "The bound in section 3 is loose", ada.uuid, null],
       [onAnchor.uuid, "Here it fails", ada.uuid, 4],
     ]);
+    // Each comes whole, as it is read by itself, so the jacket asks once.
+    for (const d of seen.digs) expect(d.whole).toEqual(await ok("GET", `/api/digs/${d.uuid}`, { headers: grace.headers }));
     expect((await ok("GET", `/api/papers/${name("b")}/friend-digs`, { headers: grace.headers })).digs).toEqual([]);
     expect((await call("GET", `/api/digs/${hidden.uuid}`, { headers: grace.headers })).status).toBe(404);
     // Someone who is not a friend still sees none of it.

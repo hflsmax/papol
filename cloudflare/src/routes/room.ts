@@ -229,11 +229,15 @@ export function roomRoutes(router: Router) {
   router.on("GET", "/api/room", async ({ request, env }) => {
     const me = await currentUser(request, env);
     const mine = userLiteral(me.uuid);
-    const friendCount = (await statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>())?.n ?? 0;
-    const feed = await latest(env, me, undefined, true);
-    // And the projects the member asked to read here too, whole: their
-    // rows are composed by the page, as in the project's own lounge.
-    return json({ friend_count: friendCount, seen_at: me.room_seen_at ?? null, ...feed, projects: await projectsInLounge(env, me) });
+    // The three are asked for together: none waits on another.
+    const [counted, feed, projects] = await Promise.all([
+      statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>(),
+      latest(env, me, undefined, true),
+      // And the projects the member asked to read here too, whole: their
+      // rows are composed by the page, as in the project's own lounge.
+      projectsInLounge(env, me),
+    ]);
+    return json({ friend_count: counted?.n ?? 0, seen_at: me.room_seen_at ?? null, ...feed, projects });
   });
 
   // The room was opened: what is in it now is no longer new.

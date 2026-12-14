@@ -149,6 +149,23 @@ export async function membership(env: Env, project: Project, user: User): Promis
   return member ?? refuse(403, "Only members can open this project");
 }
 
+// A project and the reader's place in it, read in one trip: what nearly
+// every route here begins with. Not there, it is not found; there and not
+// theirs, it is for its members.
+export async function memberIn(env: Env, uuid: string, user: User): Promise<{ project: Project; member: Member }> {
+  const [found, placed] = await env.DB.batch<Row>([
+    statement(env.DB, "SELECT * FROM projects WHERE uuid = ? AND deleted_at IS NULL", uuid),
+    statement(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", uuid, user.uuid),
+  ]);
+  const project = (found.results[0] as Project | undefined) ?? refuse(404, "Project not found");
+  const member = (placed.results[0] as Member | undefined) ?? refuse(403, "Only members can open this project");
+  return { project, member };
+}
+export async function keeperIn(env: Env, uuid: string, user: User): Promise<{ project: Project; member: Member }> {
+  const found = await memberIn(env, uuid, user);
+  return found.member.is_keeper ? found : refuse(403, "Only a keeper can do that");
+}
+
 export async function keeping(env: Env, project: Project, user: User): Promise<Member> {
   const member = await membership(env, project, user);
   return member.is_keeper ? member : refuse(403, "Only a keeper can do that");
@@ -387,12 +404,13 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
 // A dig as a line in a list: whose it is, its subject, how long it has
 // run, and whether others have written since this member looked, the dig
 // itself counting as the first thing written.
-export async function digsOf(env: Env, projectUuid: string, me: User, member: Member, only?: string) {
-  const { results } = await digsStatement(env, projectUuid, me, member, only).all<Row>();
+// `only` keeps it to one dig, `subject` to the digs on one thing.
+export async function digsOf(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
+  const { results } = await digsStatement(env, projectUuid, me, member, only, subject).all<Row>();
   return digsFrom(env, results, me);
 }
 
-function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string) {
+function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
   return statement(env.DB,
     `SELECT d.*, ${SUBJECT_COLUMNS},
             (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
@@ -401,8 +419,8 @@ function digsStatement(env: Env, projectUuid: string, me: User, member: Member, 
             (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
      FROM digs d ${SUBJECT_JOINS}
      LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ORDER BY d.updated_at DESC, d.uuid`,
-    member.seen_at, me.uuid, member.seen_at, me.uuid, member.uuid, ...(only ? [only] : []));
+     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ${subject ? "AND d.subject = ?" : ""} ORDER BY d.updated_at DESC, d.uuid`,
+    member.seen_at, me.uuid, member.seen_at, me.uuid, member.uuid, ...(only ? [only] : []), ...(subject ? [subject] : []));
 }
 
 // The last post in each dig and everyone who spoke, read together.
@@ -674,8 +692,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/reads", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const kind = String(data.kind ?? "");
     const item = String(data.item ?? "");
@@ -707,8 +724,7 @@ export function projectRoutes(router: Router) {
 
   router.on("PUT", "/api/projects/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await keeping(env, project, me);
+    const { project, member } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     // A keeper renames it, says what it is about, or turns its fondness
     // on or off, one at a time.
@@ -726,8 +742,7 @@ export function projectRoutes(router: Router) {
 
   router.on("DELETE", "/api/projects/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     await batch(env.DB, [statement(env.DB, "UPDATE projects SET deleted_at = ?, invite_code = NULL, updated_at = ? WHERE uuid = ?", now(), now(), project.uuid)]);
     return json({ message: "Project deleted" });
   });
@@ -738,8 +753,7 @@ export function projectRoutes(router: Router) {
   // one. Revoking it leaves everyone who joined in place.
   router.on("POST", "/api/projects/:uuid/invite", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     if (!project.invite_code) {
       project.invite_code = newShareCode();
       await batch(env.DB, [statement(env.DB, "UPDATE projects SET invite_code = ?, updated_at = ? WHERE uuid = ?", project.invite_code, now(), project.uuid)]);
@@ -749,8 +763,7 @@ export function projectRoutes(router: Router) {
 
   router.on("DELETE", "/api/projects/:uuid/invite", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     await batch(env.DB, [statement(env.DB, "UPDATE projects SET invite_code = NULL, updated_at = ? WHERE uuid = ?", now(), project.uuid)]);
     return json({ invite_code: null });
   });
@@ -793,8 +806,7 @@ export function projectRoutes(router: Router) {
   // for. An address nobody chose to show is matched whole, never in part.
   router.on("GET", "/api/projects/:uuid/people", async ({ request, env, params, url }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     const asked = tidy(url.searchParams.get("q") ?? "").toLowerCase();
     if (!asked) return json([]);
     const like = `%${asked.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -817,8 +829,7 @@ export function projectRoutes(router: Router) {
   // answered Not now.
   router.on("POST", "/api/projects/:uuid/invitations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const userUuid = check.string("user_uuid", data.user_uuid, { min: 1, max: 64 });
@@ -862,8 +873,7 @@ export function projectRoutes(router: Router) {
   // unshown, so that inviting again is not a second invitation.
   router.on("DELETE", "/api/projects/:uuid/invitations/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const invitation = await one<Row>(env.DB, "SELECT uuid, declined_at FROM project_invitations WHERE project_uuid = ? AND user_uuid = ? AND withdrawn_at IS NULL", project.uuid, params.user);
     if (!invitation) refuse(404, "They are not invited");
     await batch(env.DB, [
@@ -910,8 +920,7 @@ export function projectRoutes(router: Router) {
   // told, and the keeper can still invite them by name.
   router.on("POST", "/api/projects/:uuid/asks/:user/accept", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const ask = await one<Row>(env.DB,
       `SELECT a.uuid FROM project_asks a JOIN users u ON u.uuid = a.user_uuid AND u.deleted_at IS NULL
        WHERE a.project_uuid = ? AND a.user_uuid = ?`, project.uuid, params.user);
@@ -926,8 +935,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/asks/:user/decline", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const ask = await one<Row>(env.DB, "SELECT uuid FROM project_asks WHERE project_uuid = ? AND user_uuid = ? AND declined_at IS NULL", project.uuid, params.user);
     if (!ask) refuse(404, "They have not asked to join");
     await batch(env.DB, [
@@ -944,8 +952,7 @@ export function projectRoutes(router: Router) {
   // included.
   router.on("PUT", "/api/projects/:uuid/membership", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await membership(env, project, me);
+    const { project, member: mine } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     if (data.shows_private_shelf === undefined && data.color === undefined && data.shows_in_nook === undefined && data.shows_in_lounge === undefined) refuse(422, "shows_private_shelf, shows_in_nook, shows_in_lounge or color is required");
@@ -962,8 +969,7 @@ export function projectRoutes(router: Router) {
 
   router.on("PUT", "/api/projects/:uuid/members/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const isKeeper = check.boolean("is_keeper", data.is_keeper);
@@ -985,8 +991,7 @@ export function projectRoutes(router: Router) {
   // Leaving, or a keeper removing someone. What they added stays.
   router.on("DELETE", "/api/projects/:uuid/members/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await membership(env, project, me);
+    const { project, member: mine } = await memberIn(env, params.uuid, me);
     if (params.user !== me.uuid && !mine.is_keeper) refuse(403, "Only a keeper can do that");
     const member = params.user === me.uuid ? mine
       : await one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, params.user);
@@ -1003,8 +1008,7 @@ export function projectRoutes(router: Router) {
   // replica (boardReplica), so nobody's nook holds it.
   router.on("POST", "/api/projects/:uuid/boards", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await membership(env, project, me);
+    const { project } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const name = check.string("name", data.name, { min: 1, max: limits.text.board_name });
@@ -1024,8 +1028,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/papers", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const digest = check.string("paper_sha256", data.paper_sha256, { pattern: DIGEST });
@@ -1049,16 +1052,25 @@ export function projectRoutes(router: Router) {
   // what the project reads.
   router.on("GET", "/api/projects/:uuid/papers/:sha256/annotations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const digest = params.sha256.toLowerCase();
-    if (!(await one(env.DB, "SELECT 1 FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, digest))) {
-      refuse(404, "That paper is not in this project");
-    }
-    const members = await membersOf(env, [project.uuid]);
-    const rows = await all<Row>(env.DB,
-      `SELECT a.*, ${shownIn("m", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
-       WHERE a.paper_sha256 = ? AND a.deleted_at IS NULL AND a.kind != 'note' ORDER BY a.created_at, a.uuid`, project.uuid, digest);
+    // Whether the project holds the paper, who is in it, the marks on the
+    // paper and the reader's shelf for it, in one trip.
+    const [held, members, rows, shelves] = (await env.DB.batch<Row>([
+      statement(env.DB, "SELECT 1 FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, digest),
+      membersStatement(env, [project.uuid]),
+      statement(env.DB,
+        `SELECT a.*, ${shownIn("m", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
+         WHERE a.paper_sha256 = ? AND a.deleted_at IS NULL AND a.kind != 'note' ORDER BY a.created_at, a.uuid`, project.uuid, digest),
+      // Which shelf the reader keeps the paper on decides whether the project
+      // sees their digs and ink, unless they chose that it reads what is on
+      // their private shelves too; none while they don't keep it.
+      statement(env.DB,
+        `SELECT s.is_public FROM copies c JOIN shelves s ON s.uuid = c.shelf_uuid AND s.deleted_at IS NULL
+         WHERE c.user_uuid = ? AND c.paper_sha256 = ? AND c.deleted_at IS NULL LIMIT 1`, me.uuid, digest),
+    ])).map((r) => r.results) as [Row[], (Member & Row)[], Row[], Row[]];
+    if (!held.length) refuse(404, "That paper is not in this project");
+    const shelf = shelves[0] ?? null;
     const people = new Map(members.map((m) => [m.user_uuid, userPublic({ ...m, uuid: m.user_uuid })]));
     const paperKey = `paper:${digest}`;
     const pins = await pinsOf(env, project.uuid, me, member, [paperKey, ...rows.map((a) => `annotation:${a.uuid}`)]);
@@ -1071,12 +1083,6 @@ export function projectRoutes(router: Router) {
     const shown = rows.filter(drawn);
     const places = rows.filter((a) => !drawn(a) && `annotation:${a.uuid}` in annotationPins);
     const out = (a: Row) => { const { shared: _shared, ...rest } = a; return { ...annotationOut(rest), user: people.get(String(a.user_uuid)) ?? null }; };
-    // Which shelf the reader keeps the paper on decides whether the project
-    // sees their digs and ink, unless they chose that it reads what is on
-    // their private shelves too; none while they don't keep it.
-    const shelf = await one<Row>(env.DB,
-      `SELECT s.is_public FROM copies c JOIN shelves s ON s.uuid = c.shelf_uuid AND s.deleted_at IS NULL
-       WHERE c.user_uuid = ? AND c.paper_sha256 = ? AND c.deleted_at IS NULL LIMIT 1`, me.uuid, digest);
     return json({
       project: { uuid: project.uuid, name: project.name, members: members.map((projectMember) => memberOut(projectMember)) },
       me: me.uuid,
@@ -1093,8 +1099,7 @@ export function projectRoutes(router: Router) {
   // Whoever added a paper, or a keeper, can take it out again.
   router.on("DELETE", "/api/projects/:uuid/papers/:sha256", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const entry = await one<{ uuid: string; added_by: string }>(env.DB,
       "SELECT uuid, added_by FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, params.sha256.toLowerCase());
     if (!entry) refuse(404, "That paper is not in this project");
