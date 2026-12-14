@@ -269,8 +269,8 @@ export const FLOAT_TABLE_EXTENT = rule({
 });
 export const FLOAT_RULED = rule({
   id: "float.ruled", stage: "float",
-  summary: "An algorithm or listing with rules under its caption, as wide as each other, runs down to the last of them before a bound — whatever is set between.",
-  why: "Algorithms are set in the text's own font and size, so they read as running text; the rules around them are what bounds them.",
+  summary: "An algorithm or listing with rules under its caption, as wide as each other, runs down to the last of them before a bound — whatever is set between. So does a table with a rule right under its caption: down to the last rule as wide with nothing of the page's between — no other caption or float, and no line set to the paper's own measure or the rule's whole width (the text resuming under the table) — and on through a note that follows that rule line by line.",
+  why: "Algorithms are set in the text's own font and size, so they read as running text; the rules around them are what bounds them. A table's cells can be paragraphs too, justified in the text's own type, and its row labels bold over them: Amarasinghe's tables of a word and what it means ended at their header row.",
 });
 export const FLOAT_RULED_ABOVE = rule({
   id: "float.ruled-above", stage: "float",

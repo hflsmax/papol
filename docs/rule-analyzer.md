@@ -143,7 +143,10 @@ kind, puts a kind away at a press, and says what is under the pointer.
   a page of more than 5,000 strokes has its small ones taken together
   square by square, four points a side (`page.ts`). Touching strokes are taken as one piece
   (`float.piece`). A frame around a caption, and an algorithm or booktabs
-  table set between rules, are rules of their own. Tables are sized
+  table set between rules, are rules of their own: a table with a rule
+  right under its caption runs to the last rule as wide, whatever its cells
+  read as, unless a line set to the paper's measure comes between
+  (`float.ruled`). Tables are sized
   before figures. Then the mentions of each in the text. A float is a box
   of its own (`paper_floats`); a link names the float it goes to, and the
   viewer brings the float's box into view a little below the middle of the
