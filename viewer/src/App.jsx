@@ -73,6 +73,7 @@ import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
 import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
+import { holdTexAccents, joinTexAccents, joinTexMarks, withTexText } from '../../shared/texText.js';
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
@@ -318,7 +319,8 @@ function paperWords(scroller) {
 // Selected or painted text as a reader means it: PDF line wrapping undone,
 // hyphenated line breaks rejoined, paragraphs kept.
 function excerptFromPaper(text, scroller) {
-  return cleanExcerptText(text, { knownWords: paperWords(scroller) });
+  // "≠" and "↦" are each two glyphs in TeX's fonts, one after the other.
+  return joinTexMarks(cleanExcerptText(text, { knownWords: paperWords(scroller) }));
 }
 
 function plainExcerpt(text = '') {
@@ -485,18 +487,20 @@ function selectedTextWithoutPdfCitations(range, scroller) {
       selectedCharacters.push(character);
       characters.push(character);
     }
-    spans.push({ characters: selectedCharacters, box: pieceBox });
+    spans.push({ characters: selectedCharacters, box: pieceBox, tex: span.hasAttribute('data-tex') });
   }
 
   const omitted = superscriptCitationIndexes(characters, citationBoxes);
-  const pieces = spans.map(({ characters: spanCharacters, box }) => ({
-    text: spanCharacters
+  const pieces = spans.map(({ characters: spanCharacters, box, tex }) => {
+    const text = spanCharacters
       .filter(({ citation }) => !omitted.has(citation))
-      .map(({ text }) => text)
-      .join(''),
-    box,
-  })).filter(({ text }) => text);
-  return joinTextPieces(pieces);
+      .map(({ text: character }) => character)
+      .join('');
+    // TeX sets an accent before its letter, and in a span before the
+    // letter's: "Poincar´" and "e" (texText.js).
+    return { text: tex ? holdTexAccents(text) : text, box };
+  }).filter(({ text }) => text);
+  return joinTexAccents(joinTextPieces(pieces));
 }
 
 function paperAuthors(authors) {
@@ -1734,7 +1738,9 @@ export default function App() {
         setSearchFinder({
           doc,
           words,
-          finder: createPdfFinder(withOcrText(doc, words?.pages, words?.helpers), {
+          // The text search reads is the text the pages are laid with: a
+          // scan's better words, and TeX's symbols as printed (texText.js).
+          finder: createPdfFinder(withTexText(withOcrText(doc, words?.pages, words?.helpers)), {
             EventBus: viewer.EventBus,
             PDFFindController: viewer.PDFFindController,
             normalizeUnicode: pdfjs.normalizeUnicode,

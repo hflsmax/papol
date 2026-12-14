@@ -1,0 +1,23 @@
+% A page set in TeX's own fonts with no map to Unicode, as pdfTeX leaves
+% them unless asked: what tex-copy-smoke.mjs copies from.
+%   pdflatex tex-symbols.tex   (TeX Live 2023; amssymb, stmaryrd)
+\documentclass[12pt]{article}
+\usepackage[paperwidth=150mm,paperheight=110mm,margin=14mm]{geometry}
+\usepackage{amssymb,stmaryrd}
+\pdfgentounicode=0 \pdfcompresslevel=9 \pdfobjcompresslevel=2 \pdfminorversion=5
+\pagestyle{empty}\parindent=0pt\parskip=9pt
+\begin{document}
+\textbf{Symbols and accents in TeX's fonts}
+
+The join exists when $\sqcup r_2 \le \sqcap r_1$ holds.
+
+Stores satisfy $m \mapsto v$ and $m \notin S$ and $a \neq b$.
+
+Typing reads $\Gamma \vdash e : \top$ at level $\ell$.
+
+We write $\llbracket e \rrbracket$ and $\lfloor x \rfloor$ for $x \in \mathbb{R}$.
+
+Henri Poincar\'e, Paul Erd\H{o}s, Bernhard Sch\"olkopf, Fran\c{c}ois Pottier.
+
+A na\"{\i}ve caf\'e in Vi\d{e}t Nam, by Ji\v{r}\'{\i} \v{C}ech.
+\end{document}
