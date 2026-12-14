@@ -428,6 +428,8 @@ const SHOTS = {
   // The pointer on the jacket's glyph, not pressed: the same five.
   'nook-paper-fondness-pointer': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: `${NO_LESSON} document.querySelector('.desk-title').click(); return true;`, settled: "document.querySelector('.jacket-fondness.is-said')", pointer: [['move', '.jacket-fondness .fondness-mark']], size: wide },
   'mac-nook-fondness': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
+  // The same in the Mac shell, its glyph pressed: the five.
+  'mac-nook-fondness-open': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); const go = () => { const b = document.querySelector('.jacket-fondness .fondness-mark'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.jacket-fondness .fondness-pop')", size: wide },
   // In the Mac shell a pinned paper is chosen: its pin is in its own pane.
   'mac-nook-pinned': { path: '/?shell=desktop', pins: PINNED, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-pin.is-on')", size: wide },
   // A paper's own pane on the web, pinned from there.
