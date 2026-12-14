@@ -858,14 +858,14 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
                 type="checkbox" checked={project.shows_boards !== false}
                 onChange={(event) => act(() => showBoards(project.uuid, event.target.checked))}
               />
-              <strong>Show Boards in this project</strong>
+              <strong>Show Boards</strong>
             </label>
             <label className="project-manage-choice">
               <input
                 type="checkbox" checked={project.shows_lounge !== false}
                 onChange={(event) => act(() => showLounge(project.uuid, event.target.checked))}
               />
-              <strong>Show the Lounge in this project</strong>
+              <strong>Show Lounge</strong>
             </label>
             {hiddenViews(project) && (
               <p className="meta project-manage-hidden" role="status">

@@ -125,7 +125,7 @@ test('a keeper invites, and never adds: picking someone sends an invitation they
 
 test('a keeper chooses whether the project shows its Boards and its Lounge, and a hidden one is no view', () => {
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
-  assert.match(manage, /\{keeper && \(\s*<>[\s\S]*showBoards\(project\.uuid, event\.target\.checked\)[\s\S]*Show Boards in this project[\s\S]*showLounge\(project\.uuid, event\.target\.checked\)[\s\S]*Show the Lounge in this project/);
+  assert.match(manage, /\{keeper && \(\s*<>[\s\S]*showBoards\(project\.uuid, event\.target\.checked\)[\s\S]*Show Boards[\s\S]*showLounge\(project\.uuid, event\.target\.checked\)[\s\S]*Show Lounge/);
   assert.match(manage, /Nothing is deleted/);
   // A member is not asked to list a lounge the project does not have.
   assert.match(manage, /project\.shows_lounge !== false && \(\s*<label className="project-manage-choice">[\s\S]*showInLounge\(/);
