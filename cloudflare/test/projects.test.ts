@@ -428,6 +428,11 @@ describe("a paper with the project on", () => {
     const withDig = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers });
     expect(withDig.annotations.map((a: any) => a.uuid)).toEqual([anas.uuid]);
     expect(withDig.places.map((a: any) => [a.uuid, a.kind, a.page])).toEqual([[danas.uuid, "anchor", 2]]);
+    // The dig at it is Ana's to read by its place, as a paper's brief asks
+    // for it; the anchor is still not hers to dig.
+    const atPlace = await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${danas.uuid}`, { headers: ana.headers });
+    expect(atPlace).toMatchObject({ mine: null, digs: [{ uuid: dig.uuid, is_mine: false }], subject: { key: `annotation:${danas.uuid}`, page: 2 } });
+    expect((await call("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `annotation:${danas.uuid}`, text: "Mine too" } })).status).toBe(404);
     // Ana's ink sits by its highest point, measured from the top of the page.
     const onInk = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${anas.uuid}`, text: "Same as eq. 3" } });
     expect(onInk.subject).toMatchObject({ annotation_kind: "ink", page: 1, down: 0.8, paper_sha256: A_PAPER, label: "On page 1" });

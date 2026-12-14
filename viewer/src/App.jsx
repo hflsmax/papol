@@ -4895,7 +4895,12 @@ export default function App() {
     const anchor = shownAnchors.find((n) => n.uuid === wantedAnnotationUuid);
     const stroke = anchor ? null : shownInk.find((s) => s.uuid === wantedAnnotationUuid);
     const clip = anchor || stroke ? null : shownClips.find((c) => c.uuid === wantedAnnotationUuid);
-    const found = anchor ?? stroke ?? clip;
+    // Another member's anchor or clip is not drawn here, and comes as a
+    // place alone, for the dig written at it: the page is brought there and
+    // the dig opened, with no mark to pick out.
+    const places = projectView?.places ?? [];
+    const place = anchor || stroke || clip ? null : [...anchorsIn(places), ...clipsIn(places)].find((a) => a.uuid === wantedAnnotationUuid);
+    const found = anchor ?? stroke ?? clip ?? place;
     if (!found) return;
     landed.current = true;
     const down = annotationDown(found);
@@ -4911,13 +4916,13 @@ export default function App() {
       scroller.scrollTo({ top: scroller.scrollTop + page.top + down * page.height - box.top - box.height / 2 });
       const line = marginLinesRef.current.find((l) => l.annotation === found.uuid);
       if (line) openInMargin(line, wantedDigUuid, false, true);
-      else setLanding({ annotation: found.uuid, dig: wantedDigUuid });
+      else if (!place) setLanding({ annotation: found.uuid, dig: wantedDigUuid });
       if (anchor) setActiveAnchorUuid(anchor.uuid);
       if (stroke) setSelectedInk({ uuid: stroke.uuid, groupUuid: stroke.group_uuid || null });
       if (clip) setSelectedClipUuid(clip.uuid);
     };
     land();
-  }, [wantedAnnotationUuid, doc, scale, shownAnchors, shownInk, shownClips]);
+  }, [wantedAnnotationUuid, doc, scale, shownAnchors, shownInk, shownClips, projectView]);
   // The landing opens its dig once: when the reader moves off the
   // annotation, picking it again later opens its pin as any press does.
   useEffect(() => {
