@@ -678,6 +678,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       {telescope?.tag && <span className="telescope-tag">{telescope.tag}</span>}
       <canvas ref={canvasRef} className="clip-canvas" />
       {bar}
+      {/* Where the bar will stand, kept for it while it is away: a pointer
+          brought there straight from the page, not over the clip, has
+          reached for the clip all the same and meets the bar. */}
+      {!bar && reachable && <span className={`clip-reach${readOnly ? ' is-theirs' : ''}`} aria-hidden="true" />}
       {(selected || hovered) && !readOnly && (
         <span
           className="clip-resize"
