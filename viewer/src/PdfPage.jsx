@@ -1384,15 +1384,18 @@ function PdfPage({
           wrapper.remove();
           return;
         }
-        // Which spans hold text from a TeX font: copying joins an accent to
-        // its letter in those alone (selectedTextWithoutPdfCitations).
+        // Which spans hold text from a TeX font, and which of those its
+        // mathematics: copying joins an accent to its letter, writes a
+        // subscript as one and a blackboard letter as that letter in those
+        // alone (selectedTextWithoutPdfCitations).
         let spanAt = 0;
         for (const item of textContent.items) {
           if (item.str === undefined) continue;
           const span = layer.textDivs[spanAt];
           spanAt += 1;
           if (!item.tex || !span) continue;
-          span.setAttribute('data-tex', '');
+          span.setAttribute('data-tex', item.tex);
+          if (item.face) span.setAttribute('data-tex-face', item.face);
           // pdf.js leaves a lone character at its own width, which was the
           // printed one while the span spelled the glyph's code in the
           // PDF's font. Respelled, it is set in whatever font has the

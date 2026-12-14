@@ -73,10 +73,11 @@ import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
 import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
-import { holdTexAccents, joinTexAccents, joinTexMarks, withTexText } from '../../shared/texText.js';
+import { holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, withTexText } from '../../shared/texText.js';
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
+import { withScripts } from './scriptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
 import { nearMarkedPlace } from './blankDoubleClick.js';
@@ -487,20 +488,29 @@ function selectedTextWithoutPdfCitations(range, scroller) {
       selectedCharacters.push(character);
       characters.push(character);
     }
-    spans.push({ characters: selectedCharacters, box: pieceBox, tex: span.hasAttribute('data-tex') });
+    spans.push({
+      characters: selectedCharacters,
+      box: pieceBox,
+      span: span.getBoundingClientRect(),
+      tex: span.getAttribute('data-tex'),
+      face: span.getAttribute('data-tex-face'),
+    });
   }
 
   const omitted = superscriptCitationIndexes(characters, citationBoxes);
-  const pieces = spans.map(({ characters: spanCharacters, box, tex }) => {
-    const text = spanCharacters
+  const pieces = spans.map(({ characters: spanCharacters, box, span, tex, face }) => {
+    let text = spanCharacters
       .filter(({ citation }) => !omitted.has(citation))
       .map(({ text: character }) => character)
       .join('');
+    // A blackboard "E" is on the page as a plain one (texText.js).
+    if (face) text = inTexFace(text, face);
     // TeX sets an accent before its letter, and in a span before the
-    // letter's: "Poincar´" and "e" (texText.js).
-    return { text: tex ? holdTexAccents(text) : text, box };
+    // letter's: "Poincar´" and "e".
+    return { text: tex ? holdTexAccents(text) : text, box, span, tex };
   }).filter(({ text }) => text);
-  return joinTexAccents(joinTextPieces(pieces));
+  // "r" and a smaller, lower "2" are "r₂" (scriptText.js).
+  return joinTexAccents(joinTextPieces(withScripts(pieces)));
 }
 
 function paperAuthors(authors) {

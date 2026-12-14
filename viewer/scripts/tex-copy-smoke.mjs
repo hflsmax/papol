@@ -38,11 +38,13 @@ const copied = () => browser.evaluate('const last = window.__copies.at(-1); retu
 // Each line of the page: words that begin it and end it as pdf.js reads
 // them with or without this, and what Copy is to give.
 const LINES = [
-  { name: 'symbols', from: 'The join exists when', to: 'holds.', gives: 'The join exists when ⊔r2 ≤ ⊓r1 holds.' },
+  { name: 'symbols', from: 'The join exists when', to: 'holds.', gives: 'The join exists when ⊔r₂ ≤ ⊓r₁ holds.' },
   { name: 'two-glyph-signs', from: 'Stores satisfy', to: '.', gives: 'Stores satisfy m ↦ v and m ∉ S and a ≠ b.' },
   { name: 'turnstile', from: 'Typing reads', to: '.', gives: 'Typing reads Γ ⊢ e: ⊤ at level ℓ.' },
   { name: 'brackets', from: 'We write', to: '.', gives: 'We write ⟦e⟧ and ⌊x⌋ for x ∈ ℝ.' },
   { name: 'accents', from: 'Henri Poincar', to: 'cois Pottier.', gives: 'Henri Poincaré, Paul Erdős, Bernhard Schölkopf, François Pottier.' },
+  { name: 'indices', from: 'Indices', to: '3', gives: 'Indices x²ᵢ + eₙ₊₁ ≤ t^ℓⱼ and pc_ε, with a note.3' },
+  { name: 'letters', from: 'Then', to: '.', gives: 'Then 𝔼[n] ∈ 𝔽 and 𝔤 ⊆ 𝔖.' },
   { name: 'more-accents', from: 'A na', to: 'Cech.', gives: 'A naïve café in Vie.t Nam, by Jiří Čech.' },
 ];
 

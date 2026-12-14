@@ -28,13 +28,78 @@ import { TEX_FONT_CODES, TEX_GLYPH_NAMES } from './texGlyphs.js';
  * "LXTSUB+CMSY10" is cmsy, as is "CMSY7". The six letters are a subset's tag.
  */
 export function texFamily(fontName) {
-  if (typeof fontName !== 'string') return null;
-  const name = fontName.replace(/^[A-Z]{6}\+/, '').toLowerCase();
-  const sized = /^([a-z]+[a-z0-9]*?)\d*(?:[-_~.].*)?$/.exec(name)?.[1];
+  const [name, sized] = stems(fontName);
   for (const family of [name, sized]) {
     if (family && Object.hasOwn(TEX_FONT_CODES, family)) return family;
   }
   return null;
+}
+
+// A font's name without its subset's tag, and that without its size.
+function stems(fontName) {
+  if (typeof fontName !== 'string') return [];
+  const name = fontName.replace(/^[A-Z]{6}\+/, '').toLowerCase();
+  return [name, /^([a-z]+[a-z0-9]*?)\d*(?:[-_~.].*)?$/.exec(name)?.[1]];
+}
+
+// The fonts TeX sets mathematics in. A digit under a letter of one of
+// these is a subscript, where one raised after a word is a footnote's.
+const MATH = /^(?:cmmib?|cmb?sy|cmex|msam|msbm|stmary|eu(?:fm|fb|rm|rb|sm|sb|ex)|rsfs|lasy|wasy|[tp]xb?(?:sy[abc]?|mia?|exa?)|r[tp]xb?mi|bbm(?:ss|bx)?|bbold|dsrom|dsss)$/;
+
+/** Whether a PDF font is one of TeX's for mathematics. */
+export function texMath(fontName) {
+  return stems(fontName).some((stem) => stem && MATH.test(stem));
+}
+
+// The fonts whose letters are a face of their own, which Unicode has as
+// letters of their own: blackboard bold and Fraktur.
+const FACES = [
+  [/^(?:msbm|[tp]xb?syb|dsrom|dsss)$/, 'bb'],
+  [/^(?:bbm(?:ss|bx)?|bbold)$/, 'bb-all'],
+  [/^eufm$/, 'frak'],
+  [/^eufb$/, 'frak-bold'],
+];
+
+/**
+ * The face a PDF font's letters are printed in, where the font is nothing
+ * else: "bb" (capitals, and the digit one), "bb-all" (small letters and
+ * digits too), "frak", "frak-bold", or null.
+ */
+export function texFace(fontName) {
+  for (const stem of stems(fontName)) {
+    const face = stem && FACES.find(([family]) => family.test(stem));
+    if (face) return face[1];
+  }
+  return null;
+}
+
+// Unicode's mathematical letters run in order from a first one, but for
+// the few that had a place of their own before the rest were added.
+const ALPHABETS = {
+  bb: { A: 0x1D538, a: 0x1D552, 0: 0x1D7D8, own: { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' } },
+  frak: { A: 0x1D504, a: 0x1D51E, own: { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' } },
+  'frak-bold': { A: 0x1D56C, a: 0x1D586, own: {} },
+};
+
+/**
+ * Text from a font of one face (texFace) with its letters as Unicode's of
+ * that face: "E" in blackboard bold is "𝔼". For the words as they leave
+ * the page: on it they stay plain, since these letters are two characters
+ * long and a line of text keeps its length.
+ */
+export function inTexFace(text, face) {
+  const alphabet = ALPHABETS[face === 'bb-all' ? 'bb' : face];
+  if (!alphabet || !text) return text;
+  const small = face !== 'bb';
+  return text.replace(/[A-Za-z0-9]/g, (letter) => {
+    if (alphabet.own[letter]) return alphabet.own[letter];
+    if (letter >= 'A' && letter <= 'Z') return String.fromCodePoint(alphabet.A + letter.charCodeAt(0) - 65);
+    if (letter >= 'a' && letter <= 'z') return small ? String.fromCodePoint(alphabet.a + letter.charCodeAt(0) - 97) : letter;
+    // Blackboard digits: every one in a font that has them all, else the
+    // one, which is the indicator function's.
+    if (alphabet[0] && (face === 'bb-all' || letter === '1')) return String.fromCodePoint(alphabet[0] + Number(letter));
+    return letter;
+  });
 }
 
 const single = (text) => typeof text === 'string' && text.length === 1;
@@ -105,8 +170,9 @@ export function respelled(text, spelling) {
 /**
  * A page's text (pdf.js's getTextContent) with TeX's glyphs spelled as
  * printed. The items are the same in number, order and length; one that is
- * changed is a copy marked `tex` and `respelled`, and any other from a TeX
- * font a copy marked `tex`, for whoever joins its accents later. Fonts the page has not been drawn with yet are not
+ * changed is a copy marked `respelled`, and every one from a TeX font a copy
+ * marked `tex` ("math" or "text") and, where its letters are blackboard
+ * bold or Fraktur, `face`: for whoever takes the words off the page. Fonts the page has not been drawn with yet are not
  * known, and their text is given as pdf.js read it.
  */
 export function texTextContent(content, page) {
@@ -119,7 +185,11 @@ export function texTextContent(content, page) {
       try {
         if (page.commonObjs.has(id)) font = page.commonObjs.get(id);
       } catch { font = null; }
-      fonts.set(id, font ? { spelling: texSpelling(font), tex: Boolean(texFamily(font.name)) } : null);
+      const face = font && texFace(font.name);
+      const math = font && texMath(font.name);
+      fonts.set(id, font ? {
+        spelling: texSpelling(font), tex: Boolean(texFamily(font.name) || face || math), face, math,
+      } : null);
     }
     return fonts.get(id);
   };
@@ -130,7 +200,13 @@ export function texTextContent(content, page) {
     if (!font || (!font.spelling && !font.tex)) return item;
     changed = true;
     const str = respelled(item.str, font.spelling);
-    return { ...item, str, tex: true, ...(str === item.str ? {} : { respelled: true }) };
+    return {
+      ...item,
+      str,
+      tex: font.math ? 'math' : 'text',
+      ...(font.face ? { face: font.face } : {}),
+      ...(str === item.str ? {} : { respelled: true }),
+    };
   });
   return changed ? { ...content, items: read } : content;
 }

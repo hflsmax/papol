@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {
-  holdTexAccents, joinTexAccents, joinTexMarks, respelled, texFamily, texSpelling, texTextContent, withTexText,
+  holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, respelled, texFace, texFamily, texMath, texSpelling, texTextContent,
+  withTexText,
 } from '../../shared/texText.js';
 
 // pdf.js's reading of a font with no map to Unicode: each code as the
@@ -114,6 +115,27 @@ test('an accent is joined to the letter after it, in text from a TeX font', () =
   assert.equal(joinTexAccents('it´s'), 'it´s');
 });
 
+test('a font of one face has its letters written in that face', () => {
+  assert.equal(texFace('LGFXAE+MSBM10'), 'bb');
+  assert.equal(texFace('BBM10'), 'bb-all');
+  assert.equal(texFace('HLJNOO+EUFM10'), 'frak');
+  assert.equal(texFace('EUFB7'), 'frak-bold');
+  assert.equal(texFace('CMSY10'), null);
+  assert.equal(texFace('Times-Roman'), null);
+  assert.equal(inTexFace('E[X] ∈ R', 'bb'), '𝔼[𝕏] ∈ ℝ');
+  // The AMS font's small letters and digits are other symbols; the one is the indicator's.
+  assert.equal(inTexFace('k 1 2', 'bb'), 'k 𝟙 2');
+  assert.equal(inTexFace('k 1 2', 'bb-all'), '𝕜 𝟙 𝟚');
+  assert.equal(inTexFace('g ⊆ S, H', 'frak'), '𝔤 ⊆ 𝔖, ℌ');
+  assert.equal(inTexFace('gS', 'frak-bold'), '𝖌𝕾');
+  assert.equal(inTexFace('E', null), 'E');
+});
+
+test('TeX\'s mathematics fonts are told from its text fonts', () => {
+  for (const name of ['XBLYCJ+CMMI10', 'CMSY7', 'CMEX10', 'MSAM10', 'MSBM10', 'stmary8', 'EUFM10', 'txsy', 'rtxmi']) assert.equal(texMath(name), true, name);
+  for (const name of ['CMR10', 'CMTT10', 'CMBX12', 'Times-Roman', undefined]) assert.equal(texMath(name), false, String(name));
+});
+
 test('a page of a paper with no map to Unicode reads as it is printed', async () => {
   const data = new Uint8Array(await readFile(new URL('../scripts/fixtures/tex-symbols.pdf', import.meta.url)));
   const task = getDocument({ data, verbosity: 0, fontExtraProperties: true });
@@ -140,6 +162,13 @@ test('a page of a paper with no map to Unicode reads as it is printed', async ()
     assert.match(text, /Henri Poincaré, Paul Erdős, Bernhard Schölkopf, François Pottier\./);
     assert.match(text, /A naïve café/);
     assert.match(text, /Jiří Čech/);
+    // Which items are mathematics, and which a face of their own.
+    const marked = (str) => read.items.find((item) => item.str === str);
+    assert.equal(marked('ℝ').tex, 'math');
+    assert.equal(marked('ℝ').face, 'bb');
+    assert.equal(marked('E').face, 'bb');
+    assert.equal(marked('g').face, 'frak');
+    assert.equal(read.items.find((item) => item.str.startsWith('Henri')).tex, 'text');
 
     // Search reads the same text, a page at a time.
     const searched = await (await withTexText(doc).getPage(1)).getTextContent({ disableNormalization: true });
