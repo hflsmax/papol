@@ -9,7 +9,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showFondness, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -832,28 +832,12 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
-        {/* The project's own choice, its keeper's to make and off to
-            begin with: until it is on, nobody's fondness is shown here. */}
-        {keeper ? (
-          <label className="project-manage-choice project-manage-fondness">
-            <input
-              type="checkbox" checked={Boolean(project.shows_fondness)}
-              onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
-            />
-            <strong>Share members&rsquo; fondness with each other</strong>
-          </label>
-        ) : (
-          <div className="project-manage-field">
-            <span className="project-manage-label">Fondness</span>
-            <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
-          </div>
-        )}
         {/* What the project has, its keeper's to choose and both on to
             begin with: off, the tab is gone for every member, and what it
             held is kept for when it is turned on again. */}
         {keeper && (
           <>
-            <label className="project-manage-choice">
+            <label className="project-manage-choice project-manage-shows">
               <input
                 type="checkbox" checked={project.shows_boards !== false}
                 onChange={(event) => act(() => showBoards(project.uuid, event.target.checked))}

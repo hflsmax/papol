@@ -30,7 +30,8 @@ export interface Project extends Row {
   name: string;
   description: string | null;
   invite_code: string | null;
-  // The keeper's choice: whether members' fondness is shown on its papers.
+  // Left from when showing members' fondness was the keeper's choice: a
+  // project always shows it now, and nothing reads this.
   shows_fondness: number;
   // The keeper's two choices of what the project has: its boards, and its
   // lounge. On to begin with; off, the thing is no member's to see.
@@ -367,7 +368,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
-    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid)), Boolean(project.shows_fondness)),
+    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid))),
     digsFrom(env, digRows, me),
     // The project's lounge: every thread started in it, newest talk first;
     // none of them while its keeper has the lounge off.
@@ -384,7 +385,6 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   return {
     ...summaryOut(project, members, me),
     description: project.description,
-    shows_fondness: Boolean(project.shows_fondness),
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
@@ -744,15 +744,10 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { project, member } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it, says what it is about, or turns its fondness,
-    // its boards or its lounge on or off, one at a time.
+    // A keeper renames it, says what it is about, or turns its boards or
+    // its lounge on or off, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
-    if (data.shows_fondness !== undefined) {
-      const check = validate.checking();
-      project.shows_fondness = check.boolean("shows_fondness", data.shows_fondness) ? 1 : 0;
-      check.done();
-    }
     for (const choice of ["shows_boards", "shows_lounge"] as const) {
       if (data[choice] === undefined) continue;
       const check = validate.checking();
@@ -760,7 +755,7 @@ export function projectRoutes(router: Router) {
       check.done();
     }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_fondness: project.shows_fondness, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 

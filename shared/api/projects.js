@@ -45,12 +45,6 @@ export function describeProject(uuid, description) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { description });
 }
 
-// The keeper's choice: whether this project shows how fond its members
-// are of its papers.
-export function showFondness(uuid, shows) {
-  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_fondness: shows });
-}
-
 // The keeper's two choices of what the project has: its Boards, and its
 // Lounge. Off, the thing is shown to no member; what it held is kept.
 export function showBoards(uuid, shows) {
