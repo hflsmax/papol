@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Avatar from './Avatar';
 import InboxPage from './InboxPage';
 import ActivityPanel from './ActivityPanel.jsx';
@@ -6,16 +6,21 @@ import AnnouncementsPanel from './AnnouncementsPanel.jsx';
 import ProfilePage from './ProfilePage';
 import PreferencesPanel from './PreferencesPanel';
 import MacAppPanel from './MacAppPanel';
+import NewsDot from '../../../shared/ui/NewsDot.jsx';
+import { useAnnouncementsNew } from '../../../shared/useAnnouncementsNew.js';
 
 const VIEWS = [['activity', 'Activity'], ['inbox', 'Inbox'], ['announcements', 'Announcements'], ['preferences', 'Preferences'], ['account', 'Account'], ['mac', 'Papol for Mac']];
 
 // A member's own page on the web, reached by their avatar: who they are,
 // then one of what they have read, what has come for them, the
-// announcements Papol emailed them,
+// announcements Papol emailed them (a tab that wears the gold dot until
+// they have opened it once: useAnnouncementsNew.js),
 // their preferences, their account and Papol for Mac. What they have read is first and opens by default; /inbox opens
 // on what has come for them.
 export default function YouPage({ user, unreadCount, onUnread, onUserUpdated, onLogout, onSync, initialView = 'activity' }) {
   const [view, setView] = useState(initialView);
+  const [announcementsNew, announcementsOpened] = useAnnouncementsNew();
+  useEffect(() => { if (view === 'announcements') announcementsOpened(); }, [view, announcementsNew, announcementsOpened]);
   const move = (e) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
@@ -46,6 +51,7 @@ export default function YouPage({ user, unreadCount, onUnread, onUserUpdated, on
             {v === 'inbox' && unreadCount > 0 && (
               <span className="project-tab-new" aria-label={`${unreadCount} unread`}><span className="project-tab-label">{unreadCount}</span></span>
             )}
+            {v === 'announcements' && announcementsNew && view !== v && <NewsDot />}
           </button>
         ))}
       </nav>

@@ -124,6 +124,15 @@ export const FORBID_DOWNLOAD_TIP = {
   unsetLabel: 'Not shown',
 };
 
+export const ANNOUNCEMENTS_NEW = {
+  key: 'papol_learn_announcements',
+  value: 'seen',
+  name: 'Announcements dot',
+  description: 'The gold dot on the Announcements tab of a user’s own page, shown until they open the tab.',
+  setLabel: 'Opened',
+  unsetLabel: 'Not opened',
+};
+
 export const RETURN_PILL_HIDDEN = {
   key: 'papol_link_return_pill',
   value: 'hidden',
@@ -171,6 +180,7 @@ export const FEATURE_STATES = [
   NOOK_TIP,
   JACKET_TIP,
   FORBID_DOWNLOAD_TIP,
+  ANNOUNCEMENTS_NEW,
   RETURN_PILL_HIDDEN,
   ANNOTATION_STORAGE_NOTICE_HIDDEN,
   MAC_HANDOFF_RETIRED,

@@ -5673,6 +5673,12 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
   .project-tab > .news-dot { display: block; width: auto; height: auto; border-radius: 0; background: none; text-box: trim-both cap alphabetic; }
   .project-tab > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
 }
+/* The dot on a member's own Announcements tab follows a word that is all
+   small letters after its first, and at the middle of the capitals it read
+   as riding high: there it is drawn at the middle of the small letters. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .you-tabs .project-tab > .news-dot::before { translate: 0 calc(3.5px - .5ex); }
+}
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
   .project-tabs-row > .project-mark-all { padding: 6px; margin-right: calc(-1 * 6px); }
