@@ -6757,26 +6757,34 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
-/* The starter's words are the thread's subject, not one message among
-   many: a larger face and name, the words at the size a passage is quoted
-   at, and the replies under a counted rule. A reply is drawn as before. */
+/* A thread reads as one conversation: its starter's words and every reply
+   are set at one size and one leading, with one size of name and date.
+   The starter's words are still the thread's subject, so they stand at
+   the panel's edge under a larger face, and the replies hang a step in
+   under a counted rule, each with its face in the margin and its words
+   under its writer's name. */
 /* The page's spaces keep one scale: 8px between what belongs together (the
    passage and its paper, words and their reactions), 12px between the
    parts of one post, 16px between replies, and 20px over the line that
    counts them. The first and last things said stand on the panel's own
    padding. */
+.thread-jacket-said { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
+.thread-jacket-said .talk-post-head { font-size: var(--fs-sm); }
+.thread-jacket-said .talk-post-head b { font-size: var(--fs-base); }
+.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-said .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
+.thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
+.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-said .reactions { margin-top: var(--space-2); }
 .thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
-.thread-jacket-replies .talk-post + .talk-post { margin-top: var(--space-1); }
-.thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
-.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); font-size: var(--fs-sm); }
-.thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
-.thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
-.thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
-.thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
-.thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
-.thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; font-size: 13px; }
 .thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-3); }
-.thread-jacket-opening .reactions { margin-top: var(--space-2); }
+.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-replies .talk-post { padding-top: var(--space-2); padding-bottom: var(--space-2); padding-left: calc(var(--space-2) + var(--thread-step)); }
+.thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
+.thread-jacket-replies .talk-post-head { margin: 0 0 2px calc(-1 * var(--thread-step)); }
+.thread-jacket-replies .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
 /* What a thread started from, behind one rule: the passage or the clip,
    and under it the paper it is from. */
 .thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
@@ -6801,6 +6809,16 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
 .thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
+/* Its face stands under the replies' faces, and its line is set at the
+   size the thread is read at. */
+.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: 1.55; }
+.thread-composer.thread-jacket-reply:not(.is-open) { padding: 6px var(--space-2); }
+.thread-composer.thread-jacket-reply .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr); }
+.thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.thread-composer.thread-jacket-reply .mini-avatar, .thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 24px; height: 24px; font-size: 11px; }
+.thread-composer.thread-jacket-reply.is-open .mini-avatar { margin-top: 3px; }
+.thread-composer.thread-jacket-reply :is(.thread-composer-files, .error) { margin-left: 0; padding-left: calc(24px + var(--space-2)); }
+.thread-composer.thread-jacket-reply .thread-composer-bar-row { padding-left: calc(24px + var(--space-2) - 6px); }
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 
