@@ -5515,13 +5515,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
   .project-people-list .project-person .project-person-actions button { --cap-room: 0px; padding-block: calc(var(--space-2) + 1px); text-box: trim-both cap alphabetic; }
 }
 
-/* Online status belongs to a member's chip, not their identity everywhere.
-   The card-coloured keyline keeps the dot legible over any avatar colour. */
-.project-presence-avatar { position: relative; display: inline-flex; flex: none; }
-.project-presence-dot { position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; background: var(--green); box-shadow: 0 0 0 2px var(--card); }
-.project-seat .project-presence-dot { box-shadow: 0 0 0 2px var(--paper); }
-.project-seat:hover .project-presence-dot { box-shadow: 0 0 0 2px var(--fill); }
-
 
 /* Sections: a serif word and a faint count; no small caps, no boxes. */
 .project-section + .project-section { margin-top: var(--space-7); }
