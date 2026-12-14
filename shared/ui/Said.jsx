@@ -101,7 +101,8 @@ function LinkCards({ links }) {
 // `react` is its reactions and what setting one does (Reactions.jsx).
 // `onReply` opens the box that answers it, from the word Reply. All that
 // is done to what was said stands together (emoji, Reply, Edit, Delete),
-// where it takes no line of its own: see `place` below.
+// after the date on its top line, so it takes no line of its own and is
+// in the same place on everything said.
 // `lead` is what a thread started from, drawn under its starter's name.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
@@ -135,12 +136,6 @@ export function Said({
       )}
     </span>
   ) : null;
-  // Where it stands, so that it never takes a line of its own unless it
-  // must. With emoji set, it ends their row. Else, on the last thing said
-  // in a dig, it follows the last word (or keeps a row, where something is
-  // attached under the words); on anything else it follows the date.
-  const chips = react?.reactions?.length > 0;
-  const place = chips ? 'row' : !onReply ? 'head' : words && links.length === 0 && files.length === 0 ? 'tail' : 'row';
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
       <p className="talk-post-head">
@@ -149,15 +144,14 @@ export function Said({
         <time dateTime={at} title={dateOnly ? when(at, { time: true }) : undefined}>{when(at, { time: !dateOnly })}</time>
         {afterTime}
         {isNew && <span className="visually-hidden">New</span>}
-        {place === 'head' && actions}
+        {actions}
       </p>
       {lead}
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} tail={place === 'tail' ? actions : null} />}
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
-      {react ? <ReactionChips {...react}>{place === 'row' ? actions : null}</ReactionChips>
-        : place === 'row' && actions && <p className="reactions">{actions}</p>}
+      {react && <ReactionChips {...react} />}
     </li>
   );
 }

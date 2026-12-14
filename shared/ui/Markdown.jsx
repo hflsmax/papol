@@ -210,10 +210,9 @@ function parseBlocks(lines) {
 
 // Inside a list item a paragraph carries no <p> of its own: the item is
 // already the block, and the extra tag only adds vertical space.
-function renderBlocks(blocks, key, bare = false, ctx = null, tail = null) {
+function renderBlocks(blocks, key, bare = false, ctx = null) {
   return blocks.map((block, n) => {
     const k = `${key}-${n}`;
-    const end = n === blocks.length - 1 ? tail : null;
     switch (block.type) {
       case 'heading': {
         const Tag = `h${Math.min(block.level + 3, 6)}`;
@@ -253,7 +252,7 @@ function renderBlocks(blocks, key, bare = false, ctx = null, tail = null) {
         return bare ? (
           <React.Fragment key={k}>{renderInline(block.text, k, ctx)}</React.Fragment>
         ) : (
-          <p key={k}>{renderInline(block.text, k, ctx)}{end}</p>
+          <p key={k}>{renderInline(block.text, k, ctx)}</p>
         );
     }
   });
@@ -265,9 +264,7 @@ function renderBlocks(blocks, key, bare = false, ctx = null, tail = null) {
 // the words already describes.
 // `tagHref` says where a tag in the words leads, by its key: given only
 // where the reader wrote the words and they are a dig's own.
-// `tail` is drawn straight after the last word, on its line: in the last
-// paragraph, or in a line of its own where the words end with anything else.
-export default function Markdown({ text, className, mentions, shortLinks, tagHref = null, tail = null }) {
+export default function Markdown({ text, className, mentions, shortLinks, tagHref = null }) {
   if (!text) return null;
   const named = mentions?.length ? mentionPattern(mentions.map((m) => m.name)) : null;
   const short = shortLinks?.length ? new Set(shortLinks) : null;
@@ -275,8 +272,7 @@ export default function Markdown({ text, className, mentions, shortLinks, tagHre
   const blocks = parseBlocks(String(text).replace(/\r\n?/g, '\n').split('\n'));
   return (
     <div className={className ? `md ${className}` : 'md'}>
-      {renderBlocks(blocks, 'md', false, ctx, tail)}
-      {tail && blocks.at(-1)?.type !== 'para' && <p>{tail}</p>}
+      {renderBlocks(blocks, 'md', false, ctx)}
     </div>
   );
 }

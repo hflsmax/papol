@@ -85,7 +85,7 @@ const SHOTS = {
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },
-  // The pointer over that dig: the emoji face and the word Reply after the last word said.
+  // The pointer over that dig: the emoji face and the word Reply on the top line of the last thing said.
   'project-dig-hover': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', over: '.dig-margin-card .talk-post .talk-post-body', size: { width: 1440, height: 1100 } },
   // With no room past the margin, their dig opens over the page under its
   // face, on a white card of its own.

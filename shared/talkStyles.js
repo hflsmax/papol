@@ -92,13 +92,10 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
 /* All that is done to what was said stands together, in every place it
-   is read: the emoji button, Reply, Edit and Delete. On the last thing
-   said in a dig, straight after the last word, on that line and no taller
-   than it; on the rest, after the date; and where emoji are set, ending
-   their row. So it takes no line of its own. */
-.talk-post-actions { display: inline-flex; align-items: center; gap: 2px; margin: -4px 0 -4px 8px; vertical-align: middle; white-space: nowrap; }
-.reactions > .talk-post-actions { margin: 0 0 0 2px; }
-.talk-post-head > .talk-post-actions { margin: -3px 0; }
+   is read: the emoji button, Reply (on the last thing said in a dig),
+   Edit and Delete. After the date on the top line, so it takes no line of
+   its own and is in the same place on everything said. */
+.talk-post-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -3px 0; white-space: nowrap; }
 .talk-post-actions > button:not(.talk-post-reply) { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
 .talk-post-actions svg { display: block; width: 14px; height: 14px; }
 .talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -106,7 +103,7 @@ export const talkStyles = `
 .talk-post-actions > button:not(.talk-post-reply):hover:not(:disabled), .talk-post-actions > button:not(.talk-post-reply):focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
-.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
+.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; box-sizing: border-box; padding: 2px 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
 .talk-post-actions .talk-post-reply svg { width: 15px; height: 15px; stroke-width: 1.8; }
 .talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 /* Always shown on the last thing said in a dig and on the reader's own;

@@ -11,7 +11,7 @@ import { useTips } from '../tip.js';
 //
 // Two parts: the chips, under the words, one per emoji, and the button
 // that offers the emoji, which stands with the rest of what is done to
-// the thing (Said.jsx): after its last word, or ending the chips. The chips are one per emoji, with how many set it once more than one has, there only
+// the thing (Said.jsx), after the date on its top line. The chips are one per emoji, with how many set it once more than one has, there only
 // once somebody has. A chip pressed sets that emoji or takes the reader's own back.
 // Both answer with the reactions as they now stand (`onChanged`).
 //
@@ -187,13 +187,11 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
 }
 
 // The chips: each emoji set on the thing, with how many set it; the
-// reader's own are marked. Whatever is handed in ends the row: what is
-// done to the thing (Said.jsx). With nothing set and nothing handed in,
-// nothing is drawn.
-export function ReactionChips({ kind, uuid, reactions = [], onChanged, className = '', children = null }) {
+// reader's own are marked. With nothing set, nothing is drawn.
+export function ReactionChips({ kind, uuid, reactions = [], onChanged, className = '' }) {
   const toggle = useToggle(kind, uuid, reactions, onChanged);
   useTips();
-  if (!reactions.length && !children) return null;
+  if (!reactions.length) return null;
   return (
     <p className={`reactions ${className}`} role="group" aria-label="Reactions">
       {reactions.map((reaction) => (
@@ -206,7 +204,6 @@ export function ReactionChips({ kind, uuid, reactions = [], onChanged, className
           {reaction.count > 1 && <span className="reaction-count" aria-hidden="true">{reaction.count}</span>}
         </button>
       ))}
-      {children}
     </p>
   );
 }
