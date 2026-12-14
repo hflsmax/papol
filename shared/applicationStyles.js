@@ -6275,11 +6275,47 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    lit as the pin is. The pin is there for a pinned paper; all four are
    there for a row under the pointer or holding focus. Where nothing
    hovers the pin alone is there, faint, and the rest are on the jacket. */
-.pin-button, .desk-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.pin-button, .desk-tool, .row-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible, .row-tool:hover:not(:disabled), .row-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
+/* The same glyphs on a paper's row in a list that is not my nook's
+   (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
+   it, and add it to my nook, or a tick, lit, when I keep it. As in the
+   nook they are there for a row under the pointer or holding focus; a
+   finger has no hover, so there they always show. They stand by the
+   paper's name, at the row's left, where the pointer already is: straight
+   after the title and the line under it, at the middle of the row's
+   height. So a paper's words take only their own width, and the glyphs
+   push the rest of the row to its right-hand end. */
+.paper-quick { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.paper-quick .hint-anchor { display: inline-flex; }
+.row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
+.row-tool:disabled { opacity: .45; cursor: default; }
+.room-row.is-paper .room-row-text { flex: 0 1 auto; }
+/* One step, the nook's, from the words to the book and from the book to
+   the tray. */
+.room-quick { gap: 12px; margin: -4px auto -4px 4px; }
+.project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
+.project-row-words { min-width: 0; }
+/* The book, the tray and the heart after them stand one step apart, the
+   step the nook's tools keep. */
+.project-paper .paper-quick { gap: 12px; margin-right: -1px; }
+/* Hidden, they take no room: only the row under the pointer gives its
+   words' width to them, and every other row keeps its own. */
+@media (hover: hover) {
+  .paper-quick { display: none; }
+  :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  .room-row.is-paper .room-row-head:not(:hover, :focus-within) .room-row-text { flex: 1; }
+}
+@media (pointer: coarse) { .row-tool { padding: 8px; } }
+/* On a phone the words fill the row's width, and the glyphs stand at the
+   end of the row's last line, across from the faces. */
+@media (max-width: 640px) {
+  .room-row.is-paper .room-row-text { flex: 1 1 100%; }
+  .room-quick { order: 5; margin: -5px -8px -5px auto; }
+}
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }

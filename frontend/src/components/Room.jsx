@@ -3,10 +3,12 @@ import { Working } from '../../../shared/ui/Waiting.js';
 import {
   findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
+import { annotationViewerPath } from '../../../shared/api/projects.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { FondnessGroup } from './Fondness';
+import PaperQuick from './PaperQuick';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import Face, { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
@@ -32,10 +34,15 @@ const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 // instead: its paper's brief, its board and its thread in its own frame.
 export const RoomLinks = createContext({
   paper: (sha256) => ({ href: appPath(`/paper/${paperName(sha256)}`) }),
+  // The viewer, from the glyph on a paper's row. A project's rows open it
+  // with the project on, and say what follows a paper added to my nook
+  // from its row (`added`).
+  read: (sha256) => READ(sha256),
   dig: (sha256, dig) => ({ href: appPath(`/paper/${paperName(sha256)}#dig-${dig.uuid}`) }),
   board: (uuid) => ({ href: appPath(`/board/${uuid}`) }),
   thread: (uuid) => ({ href: appPath(`/thread/${uuid}`) }),
 });
+const READ = (sha256) => ({ href: appPath(`/viewer/?pdf=${sha256}`) });
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
 
 // What someone did with a paper, in a line: their face, the act, their
@@ -144,6 +151,8 @@ export function PaperRow({ row, currentUser, tail = null, open = false }) {
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
+        {/* Read it, and add it to my nook, without opening its jacket first. */}
+        <PaperQuick paper={row.paper} inNook={row.in_my_nook} read={(links.read ?? READ)(row.paper.sha256)} onAdded={links.added} className="room-quick" />
         {/* The reader's own is among them when they said it: then they are people, not all friends. */}
         <FondnessGroup
           entries={row.fondness} you={currentUser?.uuid} className="room-fondness"
@@ -499,6 +508,7 @@ function InProject({ row, currentUser }) {
   const here = `/project/${project.uuid}`;
   const links = useMemo(() => ({
     paper: (sha256) => ({ href: appPath(`${here}/paper/${paperName(sha256)}`) }),
+    read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
     dig: () => ({ href: appPath(`${here}#lounge`) }),
     board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
     thread: (uuid) => ({ href: appPath(`${here}/thread/${uuid}`) }),

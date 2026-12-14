@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { startThread } from '../../../shared/api/friends.js';
+import { annotationViewerPath } from '../../../shared/api/projects.js';
+import { appPath } from '../base';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
@@ -193,6 +195,10 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
       href: '#paper', 'aria-expanded': group === sha256,
       onClick: (event) => { event.preventDefault(); toggle(sha256); },
     }),
+    // The glyphs on a paper's row: it is read with the project on, and one
+    // added to my nook is said so in its brief too.
+    read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
+    added: onChanged,
     // A dig named on a face's card: its paper's row unfolds, with it open.
     dig: (sha256, named) => ({
       href: '#dig',

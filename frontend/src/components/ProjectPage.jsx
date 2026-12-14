@@ -31,6 +31,7 @@ import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
+import PaperQuick from './PaperQuick';
 import { withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
@@ -1057,6 +1058,12 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
     />
   );
+  // The viewer opened from a row's glyph, as the brief's Read opens it.
+  const readHere = (href) => (e) => {
+    if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onRead(href);
+  };
   const move = (e) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step || !chosen || e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
@@ -1084,16 +1091,23 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
               >
                 <div className="project-row-text">
-                  <h4 className="project-card-title">
-                    <button
-                      type="button" className="project-row-open" data-paper={paper.sha256}
-                      aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
-                      onClick={choose}
-                    >
-                      <PaperTitle title={paper.title} />
-                    </button>
-                  </h4>
-                  <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                  <div className="project-row-words">
+                    <h4 className="project-card-title">
+                      <button
+                        type="button" className="project-row-open" data-paper={paper.sha256}
+                        aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
+                        onClick={choose}
+                      >
+                        <PaperTitle title={paper.title} />
+                      </button>
+                    </h4>
+                    <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                  </div>
+                  {/* Read it, and add it to my nook, from the row. */}
+                  <PaperQuick
+                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                  />
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
