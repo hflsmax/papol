@@ -487,6 +487,46 @@ test('reads an entry labelled with a name, from under its destination to the nex
   );
 });
 
+test('a hyperref citation is the reference printed under its destination, not the nearest one read', async () => {
+  // The reading has the entries either side of "[Intentional Programming]"
+  // and not that one: the nearest it has under the destination is the next.
+  const items = [
+    ['[Halide]', 45.8, 229, 30], ['Jonathan Ragan-Kelley and Saman Amarasinghe. 2013. Halide: A Language.', 80, 229, 360],
+    ['doi:10.1145/2491956.2462176', 57.8, 219, 120],
+    ['[Intentional Programming]', 45.8, 209, 95], ['Charles Simonyi. 1995. The Death of Computer Languages.', 144, 209, 290],
+    ['Technical Report MSR-TR-95-52. Microsoft Research.', 57.8, 199, 220],
+    ['[Ithemal]', 45.8, 189, 32], ['Charith Mendis and Michael Carbin. 2019. Ithemal: Accurate Estimation.', 82, 189, 350],
+    ['In', 57.8, 179, 8], ['Proceedings of the 36th International Conference on Machine Learning.', 68, 179, 300],
+  ];
+  const bibliography = (await hyperrefPage(items, [0, 0], 486).getPage());
+  const page = {
+    ...bibliography,
+    getViewport: () => ({ width: 486, height: 720, scale: 1, transform: [1, 0, 0, 1, 0, 0], convertToViewportPoint: (x, y) => [x, 720 - y] }),
+    getAnnotations: async () => [
+      { subtype: 'Link', dest: 'cite.intentionalprogramming', rect: [200, 400, 300, 410] },
+      { subtype: 'Link', dest: 'cite.halide', rect: [200, 380, 240, 390] },
+    ],
+  };
+  const tops = { 'cite.halide': 239, 'cite.intentionalprogramming': 219 };
+  const doc = {
+    numPages: 12,
+    getPage: async () => page,
+    getDestination: async (dest) => [{}, { name: 'XYZ' }, 45.828, tops[dest], null],
+    getPageIndex: async () => 11,
+  };
+  const references = [
+    { uuid: 'b17', index: 17, page: 12, y: (720 - 235) / 720, raw: 'Jonathan Ragan-Kelley and Saman Amarasinghe. 2013. Halide: A Language. doi:10.1145/ 2491956.2462176' },
+    { uuid: 'b19', index: 19, page: 12, y: (720 - 195) / 720, raw: 'Charith Mendis and Michael Carbin. 2019. Ithemal: Accurate Estimation. In Proceedings of the 36th International Conference on Machine Learning.' },
+  ];
+
+  const { citations } = await pageOverlays(doc, 7, { references, citations: [], links: [] });
+
+  const missed = citations.find((c) => c.y > 0.42);
+  assert.equal(missed.referenceUuid, 'pdf:cite.intentionalprogramming', 'not the next entry down, which is another work');
+  assert.equal(citations.find((c) => c.y > 0.45).referenceUuid, 'b17', 'an entry the reading has is that reference');
+  assert.match(await readNamedReference(doc, 'cite.intentionalprogramming'), /^Charles Simonyi\. 1995\..*Microsoft Research\.$/);
+});
+
 test('follows a destination set at a page break to the entry overleaf', async () => {
   // The first entry of a bibliography page has its annotation set at the foot of
   // the page before, where nothing is numbered at all.

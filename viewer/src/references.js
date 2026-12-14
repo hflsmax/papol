@@ -403,6 +403,20 @@ async function fromAnnotations(doc, pageNumber, references, analyzed = []) {
       citations.push({ referenceUuid: numbered.uuid, label: null, ...box, exact: true });
       continue;
     }
+    // hyperref's own name for an entry says exactly which is meant, and the
+    // entry is printed under it. Where it lands says less: the reading can
+    // miss an entry (one labelled "[Intentional Programming]", say), and the
+    // nearest entry it did read is then the next one down, a different work.
+    // So the entry is read where the destination is, and it is the analyzed
+    // reference that prints the same words, or one the reading does not have.
+    const under = references.length && HYPERREF.test(link.dest) ? await entryUnder(doc, link.dest) : null;
+    if (under) {
+      const same = referencePrinting(references, under);
+      citations.push(same
+        ? { referenceUuid: same.uuid, label: null, ...box, exact: true }
+        : namedCitation(link.dest, box));
+      continue;
+    }
     const reference = spot && references.length ? referenceAt(references, spot) : null;
     if (reference) {
       citations.push({ referenceUuid: reference.uuid, label: null, ...box, exact: true });
@@ -427,6 +441,36 @@ async function fromAnnotations(doc, pageNumber, references, analyzed = []) {
   }
 
   return { citations, links: elsewhere };
+}
+
+// hyperref names a bibliography destination after the entry's key.
+const HYPERREF = /^cite\./i;
+
+const entriesRead = new WeakMap();
+/** The entry printed under a named destination, read once a document. */
+function entryUnder(doc, dest) {
+  let read = entriesRead.get(doc);
+  if (!read) entriesRead.set(doc, read = new Map());
+  if (!read.has(dest)) read.set(dest, readNamedReference(doc, dest).catch(() => null));
+  return read.get(dest);
+}
+
+// What two readings of one entry agree on, however each broke its lines:
+// its letters and digits.
+const lettersOf = (text) => String(text ?? '').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+// How much of an entry's opening has to be the same: its first authors and
+// year, which no two entries of a bibliography share.
+const SAME_OPENING = 40;
+
+/** The analyzed reference that prints these words, if the reading has it. */
+export function referencePrinting(references, printed) {
+  const words = lettersOf(printed);
+  if (words.length < 12) return null;
+  return references.find((reference) => {
+    const raw = lettersOf(reference.raw);
+    const length = Math.min(SAME_OPENING, words.length, raw.length);
+    return length >= 12 && raw.slice(0, length) === words.slice(0, length);
+  }) ?? null;
 }
 
 // Publishers name a bibliography destination after the entry's printed
@@ -617,7 +661,7 @@ export async function readNamedReference(doc, dest) {
     // as under the destination reads the wrong entry whenever it happens to
     // open with a number — the "10." of a DOI carried over, the "2013." of a
     // year — so the entry begins strictly under where its destination is.
-    const hyperref = /^cite\./i.test(dest);
+    const hyperref = HYPERREF.test(dest);
     const under = hyperref ? targetY - RAISED : targetY + 2;
     // /XYZ often carries the destination's x, and that says which column.
     const x = target[1]?.name === 'XYZ' && typeof target[2] === 'number' ? target[2] : 0;
