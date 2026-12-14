@@ -851,11 +851,6 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
               />
               <strong>Show Lounge</strong>
             </label>
-            {hiddenViews(project) && (
-              <p className="meta project-manage-hidden" role="status">
-                {hiddenViews(project)} hidden from every member. Nothing is deleted: turn it back on and it is as it was.
-              </p>
-            )}
           </>
         )}
       </section>
@@ -969,12 +964,6 @@ const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
 // The views a project has: all four, less the Boards and the Lounge its
 // keeper turned off (shows_boards, shows_lounge).
 export const viewsOf = (project) => VIEWS.filter(([v]) => !(v === 'boards' && project?.shows_boards === false) && !(v === 'lounge' && project?.shows_lounge === false));
-// What the keeper turned off, said in Manage: "Boards are", "The Lounge
-// is", "Boards and the Lounge are"; nothing while both are on.
-export const hiddenViews = (project) => {
-  const boards = project?.shows_boards === false, lounge = project?.shows_lounge === false;
-  return boards && lounge ? 'Boards and the Lounge are' : boards ? 'Boards are' : lounge ? 'The Lounge is' : null;
-};
 
 // The desk shows one of its things at a time. The view is kept for
 // the visit, so coming back from the viewer or a board lands where you were.
