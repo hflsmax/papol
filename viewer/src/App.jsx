@@ -103,7 +103,6 @@ import {
   setFeatureState,
 } from '../../shared/featureStates';
 import { useHintsKnown } from '../../shared/useHintsKnown.js';
-import { closeAnnotationStorageNotice, showsAnnotationStorageNotice } from './annotationStorageNotice.js';
 import DesktopNav from '../../shared/ui/DesktopNav.jsx';
 import DesktopSyncingStatus from '../../shared/ui/DesktopSyncingStatus.jsx';
 import CompatibilityGate from '../../shared/ui/CompatibilityGate.jsx';
@@ -1582,26 +1581,7 @@ export default function App() {
     setSignInOffer(true);
   }, [fromALink]);
 
-  // Where annotations are kept, said as each paper opens: not in the PDF.
-  // The tick is only read when the notice is put away, however that is.
-  const [storageNotice, setStorageNotice] = useState(false);
-  const [storageNoticeOptOut, setStorageNoticeOptOut] = useState(false);
-  const offeredStorageNotice = useRef(false);
-  useEffect(() => {
-    if (!firstPageReady || !hintsAreKnown || offeredStorageNotice.current) return;
-    offeredStorageNotice.current = true;
-    if (showsAnnotationStorageNotice({ signedIn: signedInHere(), neverAnnotatable })) setStorageNotice(true);
-  }, [firstPageReady, hintsAreKnown, neverAnnotatable]);
-  // Behind any other window the bar hangs, and never put away unseen.
-  const storageNoticeShown = storageNotice && nookStep === 'idle' && !nookPromptOpen
-    && !paperInfoOpen && !signInOffer;
-  const closeStorageNotice = () => {
-    if (!storageNoticeShown) return;
-    closeAnnotationStorageNotice(storageNoticeOptOut);
-    setStorageNotice(false);
-  };
-
-  const paperPopupOpen = paperInfoOpen || nookPromptOpen || signInOffer || storageNoticeShown;
+  const paperPopupOpen = paperInfoOpen || nookPromptOpen || signInOffer;
 
   // Everything hung from the paper menu is the same kind of transient
   // window, even though the contents differ. A click beyond the menu puts
@@ -1611,7 +1591,6 @@ export default function App() {
     setPaperInfoOpen(false);
     setNookPromptOpen(false);
     setSignInOffer(false);
-    closeStorageNotice();
   }, { escape: false });
 
   // The lesson stands under the link it is about: once the page moves
@@ -1927,7 +1906,6 @@ export default function App() {
         setPaperInfoOpen(false);
         setNookPromptOpen(false);
         setSignInOffer(false);
-        closeStorageNotice();
         return;
       }
       if (e.key === 'Escape' && marginOpen) {
@@ -5752,7 +5730,6 @@ export default function App() {
                 setPaperInfoOpen((open) => !open);
                 setNookPromptOpen(false);
                 setSignInOffer(false);
-                closeStorageNotice();
               }}
               aria-expanded={paperInfoOpen}
               aria-haspopup="dialog"
@@ -5869,7 +5846,7 @@ export default function App() {
                               ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one.'
                               : 'Only you can see your digs and ink because this paper is on a private shelf.'}
                         </span>
-                        <label className="storage-notice-opt-out">
+                        <label className="tip-opt-out">
                           <input
                             type="checkbox"
                             checked={projectVisibilityTipNever}
@@ -5947,28 +5924,6 @@ export default function App() {
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>
                   <button type="button" className="primary" onClick={signInFromOffer}>Sign in</button>
-                </div>
-              </div>
-            )}
-            {storageNoticeShown && (
-              <div className="paper-info-pop nook-ask storage-notice" role="dialog" aria-labelledby="storage-notice-title" data-tauri-drag-region="false">
-                <button type="button" className="dismiss-button card-x" onClick={closeStorageNotice} aria-label="Close" title="Close">
-                  ×
-                </button>
-                <strong id="storage-notice-title">Annotations aren’t in the PDF</strong>
-                <p>
-                  Papol keeps your anchors, ink, clips and digs separately from the PDF file.
-                </p>
-                <label className="storage-notice-opt-out">
-                  <input
-                    type="checkbox"
-                    checked={storageNoticeOptOut}
-                    onChange={(event) => setStorageNoticeOptOut(event.target.checked)}
-                  />
-                  Don’t show again
-                </label>
-                <div className="nook-ask-actions">
-                  <button type="button" className="primary" onClick={closeStorageNotice}>OK</button>
                 </div>
               </div>
             )}

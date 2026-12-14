@@ -405,7 +405,6 @@ const signIn = () => ({
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
     localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
-    localStorage.setItem('papol_annotation_storage_notice', 'hidden');
     // The two lessons most pictures are not about, seen once as the tab
     // first opens: the app asks for hints as it opens and not again, so a
     // script cannot set them under an open page. One that is about a
