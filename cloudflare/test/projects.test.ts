@@ -397,6 +397,34 @@ describe("people going", () => {
 });
 
 describe("a paper with the project on", () => {
+  it("reads every dig on the paper and at the places in it in one answer, each as it is read by itself", async () => {
+    const dana = await register(), ana = await register(), ben = await register();
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await copyOf(dana, A_PAPER, "Loss Curves");
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const mark = await ok("POST", `/api/papers/${A_PAPER.slice(0, 32)}/annotations`, { headers: dana.headers, json: { kind: "anchor", page: 2, body: { anchor: { type: "point", x: 0.5, y: 0.5 } } } });
+    const atMark = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${mark.uuid}`, text: "Which panel?" } });
+    const onPaper = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `paper:${A_PAPER}`, text: "Worth a second read" } });
+    await ok("POST", `/api/digs/${atMark.uuid}/posts`, { headers: ana.headers, json: { body: "The left one" } });
+    await ok("POST", `/api/digs/${atMark.uuid}/posts`, { headers: dana.headers, json: { body: "Yes" } });
+
+    const whole = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/digs`, { headers: ana.headers });
+    expect(whole.digs.map((d: any) => [d.uuid, d.is_mine, d.subject.key, d.posts.map((p: any) => p.body)]).sort()).toEqual([
+      [atMark.uuid, false, `annotation:${mark.uuid}`, ["The left one", "Yes"]],
+      [onPaper.uuid, true, `paper:${A_PAPER}`, []],
+    ].sort());
+    for (const read of whole.digs) expect(read).toEqual(await ok("GET", `/api/digs/${read.uuid}`, { headers: ana.headers }));
+
+    // A card with no dig named asks for the list whole: the reader's own, else the latest.
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=paper:${A_PAPER}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ana.headers }));
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${mark.uuid}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${atMark.uuid}`, { headers: ana.headers }));
+
+    // Nobody outside the project is answered, and no paper it does not hold.
+    expect((await call("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/digs`, { headers: ben.headers })).status).toBe(403);
+    expect((await call("GET", `/api/projects/${project.uuid}/papers/${B_PAPER}/digs`, { headers: ana.headers })).status).toBe(404);
+  });
+
   it("shows every member's annotations on it, whose each is, and takes a dig on one", async () => {
     const dana = await register(), ana = await register(), ben = await register();
     const project = await start(dana);

@@ -699,8 +699,8 @@ function answer(method, path, search, sent = {}) {
       projects: project.shows_in_lounge ? [project] : [],
     };
   }
-  if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
-  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed, friendMarkDigListed] : [] };
+  if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at }, whole: personalOf(d) })) : [] };
+  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [{ ...friendDigListed, whole: friendDig }, { ...friendMarkDigListed, whole: friendMarkDig }] : [] };
   if (path === `/digs/${FRIEND_DIG}`) return friendDig;
   if (path === `/digs/${FRIEND_MARK_DIG}`) return friendMarkDig;
   if (path === `/digs/${FRIEND_DIG}/posts` && method === 'POST') {
@@ -879,6 +879,9 @@ function answer(method, path, search, sent = {}) {
     digs.push(made);
     return digOf(made.uuid);
   }
+  // A paper's brief: every dig on the paper and in it, each whole.
+  const briefed = method === 'GET' && path.match(new RegExp(`^/projects/${PROJECT}/papers/([0-9a-f]{64})/digs$`));
+  if (briefed) return { digs: digs.filter((x) => x.subject.key === `paper:${briefed[1]}` || x.subject.paper_sha256 === briefed[1]).map((x) => digOf(x.uuid)) };
   if (path === `/projects/${PROJECT}/digs`) {
     const key = search.get('subject');
     const on = digs.filter((x) => x.subject.key === key);

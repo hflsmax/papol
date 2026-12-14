@@ -41,7 +41,7 @@ import { friendSees, friendsOf, notice, userLiteral } from "./friends";
 import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
 import { reactionsIn } from "./reactions";
 import { forgetDig, writeDig } from "../sync/write";
-import { digsFrom, digsOf, excerpt, inProject, liveProject, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, shownIn, type Member, type Project } from "./projects";
+import { digsFrom, digsOf, excerpt, inProject, keeperIn, liveProject, memberIn, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, shownIn, type Member, type Project } from "./projects";
 
 const DIGEST = /^[0-9a-f]{64}$/;
 
@@ -99,17 +99,23 @@ async function mentionable(env: Env, me: User, dig: Dig): Promise<Row[]> {
 // What a post carries and whom it names, by post, for every post in a
 // dig, and whom the reader can name there: read in one go.
 type Named = { uuid: string; name: string };
-async function carriedIn(env: Env, dig: Dig, me: User) {
-  const files = new Map<string, Row[]>();
-  const named = new Map<string, Named[]>();
-  const [attached, mentions, people] = (await env.DB.batch<Row>([
+function carriedStatements(env: Env, dig: Dig, me: User): D1PreparedStatement[] {
+  return [
     statement(env.DB, "SELECT uuid, post_uuid, sha256, name, mime, size FROM dig_post_files WHERE dig_uuid = ? ORDER BY position", dig.uuid),
     statement(env.DB, "SELECT post_uuid, user_uuid, name FROM dig_mentions WHERE dig_uuid = ? ORDER BY created_at, uuid", dig.uuid),
     mentionableIn(env, me, dig),
-  ])).map((r) => r.results);
+  ];
+}
+function carriedFrom(attached: Row[], mentions: Row[], people: Row[]) {
+  const files = new Map<string, Row[]>();
+  const named = new Map<string, Named[]>();
   for (const row of attached) files.set(String(row.post_uuid), [...(files.get(String(row.post_uuid)) ?? []), row]);
   for (const row of mentions) named.set(String(row.post_uuid), [...(named.get(String(row.post_uuid)) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
   return { files, named, people };
+}
+async function carriedIn(env: Env, dig: Dig, me: User) {
+  const [attached, mentions, people] = (await env.DB.batch<Row>(carriedStatements(env, dig, me))).map((r) => r.results);
+  return carriedFrom(attached, mentions, people);
 }
 
 // What naming people in a post comes to, as naming a friend in a thread
@@ -251,7 +257,7 @@ async function ownDigsOn(env: Env, me: User, subject: string) {
   const { results } = await statement(env.DB,
     `SELECT d.*, ${SUBJECT_COLUMNS}, 0 AS post_count, 0 AS unread, d.user_uuid AS voices
      FROM digs d ${SUBJECT_JOINS} WHERE d.project_uuid IS NULL AND d.user_uuid = ? AND d.subject = ?`, me.uuid, subject).all<Row>();
-  return digsFrom(env, results, me);
+  return { rows: results, digs: await digsFrom(env, results, me) };
 }
 
 // The member's own dig on a subject: on a card, the one written in the
@@ -262,12 +268,15 @@ function mine(env: Env, project: Project, subject: Subject, me: User) {
     : one<Dig>(env.DB, "SELECT * FROM digs WHERE project_uuid IS NULL AND subject = ? AND user_uuid = ?", subject.subject, me.uuid);
 }
 
-async function subjectRow(env: Env, projectUuid: string | null, subject: Subject): Promise<Row> {
-  return (await one<Row>(env.DB,
+function subjectStatement(env: Env, projectUuid: string | null, subject: Subject): D1PreparedStatement {
+  return statement(env.DB,
     `SELECT d.*, ${SUBJECT_COLUMNS}
      FROM (SELECT ? AS subject, ? AS project_uuid, ? AS paper_sha256, ? AS board_item_uuid, ? AS annotation_uuid) d
      ${SUBJECT_JOINS}`,
-    subject.subject, projectUuid, subject.paper_sha256, subject.board_item_uuid, subject.annotation_uuid))!;
+    subject.subject, projectUuid, subject.paper_sha256, subject.board_item_uuid, subject.annotation_uuid);
+}
+async function subjectRow(env: Env, projectUuid: string | null, subject: Subject): Promise<Row> {
+  return (await subjectStatement(env, projectUuid, subject).first<Row>())!;
 }
 
 // A dig and where it is read. A dig on a card is read in its project. A
@@ -294,8 +303,7 @@ export async function openDig(env: Env, uuid: string, me: User): Promise<{ dig: 
     if (!(await one(env.DB, `SELECT 1 FROM digs d WHERE d.uuid = ? AND ${friendSees(userLiteral(me.uuid))}`, dig.uuid))) refuse(404, "Dig not found");
     return { dig, project: null, member: OWN, open: true };
   }
-  const project = await liveProject(env, dig!.project_uuid);
-  const member = await membership(env, project, me);
+  const { project, member } = await memberIn(env, dig!.project_uuid, me);
   // A dig written in a project is on a card of one of its boards, and is
   // kept unread while the project's boards are off.
   if (!project.shows_boards) refuse(404, "Dig not found");
@@ -306,36 +314,55 @@ const PERSON = "u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u
 
 // A dig as its card reads it: its owner's text, then every post in order.
 async function digOut(env: Env, dig: Dig, project: Project | null, me: User, member: Member, open = Boolean(project)) {
-  const posts = await all<Row>(env.DB,
-    `SELECT dp.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-     WHERE dp.dig_uuid = ? ORDER BY dp.created_at, dp.uuid`, dig.uuid);
-  const owner = await one<Row>(env.DB, `SELECT ${PERSON} FROM users u WHERE u.uuid = ?`, dig.user_uuid);
-  const ownerOut = owner ? userPublic(owner) : null;
-  // The emoji set on the dig's own words, and on each post.
-  const reacted = (await reactionsIn(env, "dig", [dig.uuid], me)).get(dig.uuid);
-  const carried = await carriedIn(env, dig, me);
-  const postOut = (p: Row) => ({
-    uuid: p.uuid, user: userPublic({ ...p, uuid: p.user_uuid }), body: p.body,
-    created_at: p.created_at, edited_at: p.edited_at, is_mine: p.user_uuid === me.uuid,
-    files: (carried.files.get(String(p.uuid)) ?? []).map((f) => fileOut(env, f, "dig-files")), mentions: carried.named.get(String(p.uuid)) ?? [],
-    reactions: reacted?.get(String(p.uuid)) ?? [],
+  return (await digsOut(env, [{ dig, project, open }], me))[0];
+}
+
+// Several digs read where one reader reads them all, each as its card
+// reads it: everything they hold is asked for in one trip, and the emoji
+// set on them in a second, however many they are.
+const PER_DIG = 6;
+type Read = { dig: Dig; project: { uuid: string; name: string } | null; open: boolean };
+async function digsOut(env: Env, reads: Read[], me: User) {
+  if (!reads.length) return [];
+  const digs = reads.map((r) => r.dig);
+  // The emoji set on each dig's own words, and on each post, asked for alongside.
+  const reacting = reactionsIn(env, "dig", digs.map((dig) => dig.uuid), me);
+  const read = (await env.DB.batch<Row>(digs.flatMap((dig) => [
+    statement(env.DB,
+      `SELECT dp.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
+       WHERE dp.dig_uuid = ? ORDER BY dp.created_at, dp.uuid`, dig.uuid),
+    statement(env.DB, `SELECT ${PERSON} FROM users u WHERE u.uuid = ?`, dig.user_uuid),
+    ...carriedStatements(env, dig, me),
+    subjectStatement(env, dig.project_uuid, dig),
+  ]))).map((r) => r.results);
+  const reactions = await reacting;
+  return reads.map(({ dig, project, open }, nth) => {
+    const [posts, owners, attached, mentions, people, subjects] = read.slice(nth * PER_DIG, (nth + 1) * PER_DIG);
+    const reacted = reactions.get(dig.uuid);
+    const carried = carriedFrom(attached, mentions, people);
+    const postOut = (p: Row) => ({
+      uuid: p.uuid, user: userPublic({ ...p, uuid: p.user_uuid }), body: p.body,
+      created_at: p.created_at, edited_at: p.edited_at, is_mine: p.user_uuid === me.uuid,
+      files: (carried.files.get(String(p.uuid)) ?? []).map((f) => fileOut(env, f, "dig-files")), mentions: carried.named.get(String(p.uuid)) ?? [],
+      reactions: reacted?.get(String(p.uuid)) ?? [],
+    });
+    return {
+      uuid: dig.uuid, created_at: dig.created_at, updated_at: dig.updated_at,
+      // Its version: a replica that holds a later one of its own shows its
+      // own words (shared/api/projects.js).
+      revision: dig.revision ?? 1,
+      project: project && { uuid: project.uuid, name: project.name },
+      subject: subjectOut(subjects[0]),
+      owner: owners[0] ? userPublic(owners[0]) : null, is_mine: dig.user_uuid === me.uuid,
+      text: dig.text, edited_at: dig.edited_at, reactions: reacted?.get("") ?? [],
+      // Whether the reader may post here: always in a project; outside one,
+      // a friend may, and its writer once somebody has.
+      can_post: open || posts.length > 0,
+      // Whom the reader can name in a post here.
+      mentionable: carried.people.map(userPublic),
+      posts: posts.map(postOut),
+    };
   });
-  return {
-    uuid: dig.uuid, created_at: dig.created_at, updated_at: dig.updated_at,
-    // Its version: a replica that holds a later one of its own shows its
-    // own words (shared/api/projects.js).
-    revision: dig.revision ?? 1,
-    project: project && { uuid: project.uuid, name: project.name },
-    subject: subjectOut(await subjectRow(env, dig.project_uuid, dig)),
-    owner: ownerOut, is_mine: dig.user_uuid === me.uuid,
-    text: dig.text, edited_at: dig.edited_at, reactions: reacted?.get("") ?? [],
-    // Whether the reader may post here: always in a project; outside one,
-    // a friend may, and its writer once somebody has.
-    can_post: open || posts.length > 0,
-    // Whom the reader can name in a post here.
-    mentionable: carried.people.map(userPublic),
-    posts: posts.map(postOut),
-  };
 }
 
 function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid()): Row {
@@ -391,7 +418,26 @@ async function usersByUuid(env: Env, uuids: string[]) {
 
 // Every dig on one subject, by who wrote last.
 async function digsOn(env: Env, project: Project, me: User, member: Member, subject: string) {
-  return (await digsOf(env, project.uuid, me, member)).filter((d) => d.subject.key === subject);
+  return digsOf(env, project.uuid, me, member, undefined, subject);
+}
+
+// Digs outside any project (a paper's, or a mark's on it) that the reader
+// is listed (their own, their friends'), each whole as it is read by
+// itself (openDig): in a project of the reader's that sees it, where there
+// is one, and otherwise open to post in for a friend, and for its writer
+// once somebody has. By dig, for the list to carry.
+async function wholeOf(env: Env, digs: Dig[], me: User): Promise<Map<string, unknown>> {
+  if (!digs.length) return new Map();
+  const seen = (await env.DB.batch<{ uuid: string; name: string }>(digs.map((dig) => statement(env.DB,
+    `SELECT pr.uuid, pr.name FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL, digs d
+     WHERE d.uuid = ? AND m.user_uuid = ? AND ${inProject("m.project_uuid")} ORDER BY m.joined_at, m.uuid LIMIT 1`, dig.uuid, me.uuid)))).map((r) => r.results[0] ?? null);
+  const whole = await digsOut(env, digs.map((dig, nth) => ({ dig, project: seen[nth], open: Boolean(seen[nth]) || dig.user_uuid !== me.uuid })), me);
+  return new Map(whole.map((d) => [d.uuid, d]));
+}
+// The list with each of its digs whole.
+async function listedWhole(env: Env, rows: Row[], me: User) {
+  const [digs, whole] = await Promise.all([digsFrom(env, rows, me), wholeOf(env, rows as Dig[], me)]);
+  return digs.map((d) => ({ ...d, whole: whole.get(String(d.uuid)) ?? null }));
 }
 
 async function postIn(env: Env, uuid: string, me: User) {
@@ -406,21 +452,37 @@ export function digRoutes(router: Router) {
   // among them if they have one, and what it is about.
   router.on("GET", "/api/projects/:uuid/digs", async ({ request, env, params, url }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const subject = await subjectOf(env, project, url.searchParams.get("subject"), me, true);
     const digs = await digsOn(env, project, me, member, subject.subject);
+    const mine = digs.find((d) => d.is_mine)?.uuid ?? null;
+    // Asked for with `whole`, the dig a card opens on (the reader's own,
+    // else the latest) comes with the list, and is not asked for next.
+    const opens = url.searchParams.has("whole") ? mine ?? digs[0]?.uuid ?? null : null;
+    const opened = opens ? await one<Dig>(env.DB, "SELECT * FROM digs WHERE uuid = ?", opens) : null;
     return json({
-      mine: digs.find((d) => d.is_mine)?.uuid ?? null, digs,
+      mine, digs,
       project: { uuid: project.uuid, name: project.name }, subject: subjectOut(await subjectRow(env, project.uuid, subject)),
+      ...(opened ? { whole: (await digsOut(env, [{ dig: opened, project, open: true }], me))[0] } : {}),
     });
+  });
+
+  // A paper's brief in a project: every dig the project reads on the
+  // paper and at the places in it, each whole, with what was posted in it.
+  // One answer for the page, where each dig was once asked for by itself.
+  router.on("GET", "/api/projects/:uuid/papers/:sha256/digs", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const { project } = await memberIn(env, params.uuid, me);
+    const digest = await paperIn(env, project, params.sha256);
+    const digs = await all<Dig>(env.DB,
+      `SELECT d.* FROM digs d WHERE d.paper_sha256 = ? AND ${inProject(projectLiteral(project.uuid))} ORDER BY d.updated_at DESC, d.uuid`, digest);
+    return json({ digs: await digsOut(env, digs.map((dig) => ({ dig, project, open: true })), me) });
   });
 
   // Digging a subject: the member's own dig on it, with its text.
   router.on("POST", "/api/projects/:uuid/digs", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const subject = await subjectOf(env, project, data.subject, me);
     if (await mine(env, project, subject, me)) refuse(409, "You have dug this already");
@@ -463,8 +525,10 @@ export function digRoutes(router: Router) {
   router.on("GET", "/api/digs", async ({ request, env, url }) => {
     const me = await currentUser(request, env);
     const subject = await ownSubjectOf(env, me, url.searchParams.get("subject"));
-    const digs = await ownDigsOn(env, me, subject.subject);
-    return json({ mine: digs[0]?.uuid ?? null, digs, project: null, subject: subjectOut(await subjectRow(env, null, subject)) });
+    const { rows, digs } = await ownDigsOn(env, me, subject.subject);
+    // The reader's own comes whole with the list, and is not asked for next.
+    const whole = url.searchParams.has("whole") ? (await wholeOf(env, rows.slice(0, 1) as Dig[], me)).get(String(rows[0]?.uuid)) : null;
+    return json({ mine: digs[0]?.uuid ?? null, digs, project: null, subject: subjectOut(await subjectRow(env, null, subject)), ...(whole ? { whole } : {}) });
   });
 
   router.on("POST", "/api/digs", async ({ request, env }) => {
@@ -511,7 +575,7 @@ export function digRoutes(router: Router) {
        WHERE d.project_uuid IS NULL AND d.user_uuid = ? AND d.paper_sha256 = ? AND d.annotation_uuid IS NOT NULL
          AND an.user_uuid = d.user_uuid AND an.deleted_at IS NULL
        ORDER BY an.page, d.created_at, d.uuid`, me.uuid, paper.sha256).all<Row>();
-    const digs = await digsFrom(env, results, me);
+    const digs = await listedWhole(env, results, me);
     // Down the page within a page; SQLite's sort is stable, so two at one height keep the order written.
     digs.sort((a: any, b: any) => (a.subject.page ?? 0) - (b.subject.page ?? 0) || (a.subject.down ?? 0) - (b.subject.down ?? 0));
     return json({ digs });
@@ -529,7 +593,7 @@ export function digRoutes(router: Router) {
               (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
        FROM digs d ${SUBJECT_JOINS} WHERE d.paper_sha256 = ? AND ${friendSees(userLiteral(me.uuid))}
        ORDER BY d.annotation_uuid IS NOT NULL, an.page, d.created_at, d.uuid`, paper.sha256).all<Row>();
-    return json({ digs: await digsFrom(env, results, me) });
+    return json({ digs: await listedWhole(env, results, me) });
   });
 
   router.on("GET", "/api/digs/:uuid", async ({ request, env, params }) => {

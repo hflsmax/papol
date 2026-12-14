@@ -216,25 +216,42 @@ async function onceSent(send) {
 async function withPosts(local) {
   if (inOfflineMode()) return local;
   try {
-    const served = await request(`/digs/${local.uuid}`);
-    return (local.revision ?? 0) > (served.revision ?? 0)
-      ? { ...served, text: local.text, edited_at: local.edited_at ?? served.edited_at, subject: local.subject }
-      : served;
+    return latestWords(local, await request(`/digs/${local.uuid}`));
   } catch {
     return local;
   }
+}
+function latestWords(local, served) {
+  return (local.revision ?? 0) > (served.revision ?? 0)
+    ? { ...served, text: local.text, edited_at: local.edited_at ?? served.edited_at, subject: local.subject }
+    : served;
+}
+
+// Every dig a project reads on one of its papers and at the places in it,
+// each whole, with what was posted in it: what the paper's brief shows, in
+// one answer (PaperBrief.jsx). On the Mac the reader's own are worded as
+// the replica words them, as one read by itself is.
+export async function digsOnPaper(projectUuid, paperSha256) {
+  const { digs } = await request(`/projects/${projectUuid}/papers/${paperSha256}/digs`);
+  if (!nativeDataActive()) return digs;
+  return Promise.all(digs.map(async (served) => {
+    const local = served.is_mine ? await localDig(served.uuid).catch(() => null) : null;
+    return local ? latestWords(local, served) : served;
+  }));
 }
 
 // Every dig on a subject (one per member who started one), the reader's
 // own among them, and what it is about. With no project, the reader's own
 // personal dig on it, if any: nobody else sees it.
-export async function findDigs(projectUuid, subject) {
+// Asked for `whole`, the service sends the dig a card opens on (the
+// reader's own, else the latest) with the list, as `whole`.
+export async function findDigs(projectUuid, subject, { whole = false } = {}) {
   const key = subjectKey(subject);
   if (!projectUuid && nativeDataActive()) {
     const found = await findLocalDigs(key);
     if (found) return found;
   }
-  const query = `digs?subject=${encodeURIComponent(key)}`;
+  const query = `digs?subject=${encodeURIComponent(key)}${whole ? '&whole=1' : ''}`;
   return request(projectUuid ? `/projects/${projectUuid}/${query}` : `/${query}`);
 }
 
