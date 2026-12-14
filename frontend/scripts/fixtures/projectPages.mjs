@@ -288,6 +288,8 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 export const pinnedNow = new Set();
 // How fond the member is of each paper they said so of, by sha256.
 export const fondnessNow = new Map();
+// The summaries the member has written in this visit, by paper.
+const summaryNow = new Map();
 // Whether the member has yet to dig the paper itself: their digs at places in it stay.
 export const undug = { yes: false };
 // The papers the member has removed from their nook in a picture, by sha256.
@@ -310,7 +312,7 @@ const listed = (p, mine = false) => {
   const own = p.users.find((u) => u.user.uuid === ME);
   return {
     doi: p.doi, title: p.title, authors: p.authors, journal: p.journal, year: p.year, file_path: `papers/${p.sha256}.pdf`, sha256: p.sha256,
-    created_at: p.added_at, summary: null, thought: mine ? own?.thought ?? null : null, is_public: mine ? true : null, is_author: mine ? false : null,
+    created_at: p.added_at, summary: mine ? summaryNow.get(p.sha256) ?? null : null, thought: mine ? own?.thought ?? null : null, is_public: mine ? true : null, is_author: mine ? false : null,
     tags: [], shelf_uuid: mine ? shelvedNow.get(p.sha256) ?? SHELF.uuid : null, copy_uuid: mine ? `ac${p.sha256.slice(2, 8)}-0000-4000-8000-000000000001` : null, effort: null,
     pinned: mine && pinnedNow.has(p.sha256),
     fondness: mine ? fondnessNow.get(p.sha256) ?? null : null,
@@ -576,6 +578,12 @@ function answer(method, path, search, sent = {}) {
     const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(fond[1]))?.sha256;
     if (sha256 && sent.fondness) fondnessNow.set(sha256, sent.fondness);
     else if (sha256) fondnessNow.delete(sha256);
+  }
+  const summed = method === 'PUT' && 'summary' in sent && path.match(/^\/papers\/([0-9a-f]+)$/);
+  if (summed) {
+    const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(summed[1]))?.sha256;
+    if (sha256 && sent.summary) summaryNow.set(sha256, sent.summary);
+    else if (sha256) summaryNow.delete(sha256);
   }
   // A paper moved to another of the member's shelves: kept there.
   const shelving = method === 'PUT' && typeof sent.shelf_uuid === 'string' && path.match(/^\/papers\/([0-9a-f]+)$/);
