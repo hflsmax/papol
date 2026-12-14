@@ -9,7 +9,8 @@ import RowGlyph from './RowGlyph';
 /**
  * What is done with a paper straight from its row, without opening it:
  * read it, and add it to my nook. Each a glyph, drawn and lit as the
- * tools at the end of a row of the nook are (NookDesk.jsx). On a paper's
+ * tools at the end of a row of the nook are (NookDesk.jsx), and there as
+ * they are: under the pointer or with focus, and always for a finger. On a paper's
  * row in the Lounge and in a project's lounge (Room.jsx), and in a
  * project's Papers (ProjectPage.jsx).
  *

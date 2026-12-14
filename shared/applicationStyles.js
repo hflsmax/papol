@@ -6283,12 +6283,26 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
 /* The same glyphs on a paper's row in a list that is not my nook's
    (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
-   it, and add it to my nook. Always there, since a finger has no hover
-   and the second says whether I keep the paper: a tick, lit, when I do. */
+   it, and add it to my nook, or a tick, lit, when I keep it. As in the
+   nook they are there for a row under the pointer or holding focus; a
+   finger has no hover, so there they always show. In the Lounge their
+   place is kept in the row. A project's Papers is a narrow list, so
+   there they come over the row's end, on a ground of their own, and the
+   titles keep their width. */
 .paper-quick { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 .paper-quick .hint-anchor { display: inline-flex; }
+/* In the Lounge's rows the book, the tray and the heart after them stand
+   one step apart, the step the nook's tools keep. */
+.room-quick { gap: 12px; margin-right: -1px; }
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) {
+  .paper-quick { opacity: 0; transition: opacity .12s; }
+  :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { opacity: 1; }
+  .project-row-end { position: relative; }
+  .project-row .paper-quick { position: absolute; top: 50%; right: calc(100% + var(--space-2)); translate: 0 -50%; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); box-shadow: 0 1px 4px rgba(var(--shade-rgb), 0.1); pointer-events: none; }
+  .project-row:is(:hover, :focus-within) .paper-quick, .project-row .paper-quick:has(.hint-pop) { pointer-events: auto; }
+}
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
