@@ -6357,7 +6357,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    so a pointer crossing it from the glyph has not left them. */
 .fondness-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 /* Who is shown what was said: a line under the five. */
-.fondness-seen { max-width: 268px; padding: 0 4px 2px; color: var(--ink-faint); font: 400 var(--fs-2xs)/1.35 var(--font-ui); }
 /* Another person's fondness: their glyph and its word. */
 .fondness-said { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-sm)/1 var(--font-ui); white-space: nowrap; }
 .fondness-said .fondness-glyph { flex: none; color: var(--accent); }

@@ -96,7 +96,7 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
       <button
         type="button"
         className="fondness-mark"
-        aria-label={`${said}. Others see this with your copy. Change it`}
+        aria-label={`${said}. Change it`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={(event) => {
@@ -127,7 +127,6 @@ export default function Fondness({ sha256, fondness, className = '', size = 18, 
               </button>
             ))}
           </span>
-          <span className="fondness-seen">Others see this with your copy.</span>
         </span>
       )}
     </span>
