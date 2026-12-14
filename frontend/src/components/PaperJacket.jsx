@@ -43,6 +43,7 @@ import Fondness, { FondnessGroup } from './Fondness';
 import { takeEditAsked } from '../editAsked.js';
 import { REMOVE_PAPER_ASK } from '../removePaperAsk.js';
 import { Select } from '../../../shared/ui/Select';
+import { editOnDoubleClick } from '../../../shared/ui/editOnDoubleClick.js';
 
 // Whether the window is as narrow as a phone's: the width the stylesheet
 // lays the jacket out for a phone at.
@@ -1400,7 +1401,12 @@ export default function PaperJacket({
                   </div>
                 </div>
               ) : paper.thought ? (
-                <p className="inline-thought-text">{paper.thought}</p>
+                <p
+                  className="inline-thought-text"
+                  {...editOnDoubleClick(() => { setThoughtDraft(paper.thought || ''); setEditingThought(true); })}
+                >
+                  {paper.thought}
+                </p>
               ) : (
                 <button
                   className="link-button"
@@ -1469,7 +1475,7 @@ export default function PaperJacket({
               </div>
             ) : paper.summary ? (
               <div className="summary-text">
-                <Markdown text={paper.summary} />
+                <Markdown text={paper.summary} {...editOnDoubleClick(() => { setSummaryDraft(paper.summary || ''); setEditingSummary(true); })} />
               </div>
             ) : (
               <button

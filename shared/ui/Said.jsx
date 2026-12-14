@@ -3,6 +3,7 @@ import appLimits from '../appLimits.js';
 import { appPath, backendPath } from '../appUrls.js';
 import { formatBytes } from '../waiting.js';
 import ActionGlyph from './ActionGlyph.jsx';
+import { editOnDoubleClick } from './editOnDoubleClick.js';
 import Face from './Face.jsx';
 import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
@@ -96,7 +97,8 @@ function LinkCards({ links }) {
 }
 
 // One thing said: who, when, and their words. Its writer rewords it in
-// place and can take it back. `edit` is the rewording under way, if this
+// place, from the pencil or by double-clicking the words, and can take it
+// back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
 // `onReply` opens the box that answers it, from the word Reply. All that
@@ -148,7 +150,7 @@ export function Said({
       </p>
       {lead}
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />
-        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} />}
+        : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} {...editOnDoubleClick(mine && onEdit)} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
       {files.length > 0 && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
