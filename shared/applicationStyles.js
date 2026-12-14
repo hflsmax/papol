@@ -6294,6 +6294,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* In the Lounge's rows the book, the tray and the heart after them stand
    one step apart, the step the nook's tools keep. */
 .room-quick { gap: 12px; margin-right: -1px; }
+/* Where no heart follows them, the faces do, at that same step, however
+   few they are: the faces then take only their own width, at the same
+   place, and the glyphs stand beside the first of them. */
+.room-quick:has(+ .room-faces) { margin-right: 4px; }
+.room-quick + .room-faces { width: auto; }
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
 @media (hover: hover) {
