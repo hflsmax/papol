@@ -658,9 +658,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     {!paper.kept && (
                       <span className="desk-row-projects">
                         {projectsOf(paper, nook.projects).map((p) => (
-                          <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>
-                            <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />{p.name}
-                          </a>
+                          <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>{p.name}</a>
                         ))}
                       </span>
                     )}

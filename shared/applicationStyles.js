@@ -6222,7 +6222,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    about under the pointer. */
 .desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
 .desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
-.desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
+.desk-row-project { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
 .desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
 /* A project's card has a hairline border the rows below have not: its
    mark steps back over it, so the marks stand in one column down the
