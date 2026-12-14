@@ -82,7 +82,7 @@ import { nearMarkedPlace } from './blankDoubleClick.js';
 import { anchorKeyAction, isEditingTarget } from './anchorKeys';
 import { pageAtLine } from './readingPage';
 import { readSections } from './sections';
-import { printedCard, readPaper, READING, UNREAD } from './paperReading.js';
+import { entryFields, printedCard, readPaper, READING, UNREAD } from './paperReading.js';
 import ReturnPill from './ReturnPill';
 import PaperDrop from './PaperDrop.jsx';
 import Navigator from './Navigator';
@@ -2244,10 +2244,16 @@ export default function App() {
             // printed; "27" is entry 27, the 27th of the list.
             const key = String(inlineReference.key ?? '');
             const ask = source?.references?.lookUp || lookUpViewerReference;
+            const printed = raw.split(/\s+/).filter(Boolean).join(' ');
+            // Its title and year as the rules read them in the line: the
+            // indexes are searched by title. A line they cannot read is
+            // still looked up as printed.
+            const fields = await entryFields(printed).catch(() => ({}));
             const full = await ask(paper.sha256, {
+              ...fields,
               key: key || raw.slice(0, 40),
               index: /^\d+$/.test(key) ? Math.max(0, Number(key) - 1) : 0,
-              raw: raw.split(/\s+/).filter(Boolean).join(' '),
+              raw: printed,
             });
             setReference((current) => current?.uuid === referenceUuid ? { ...current, ...full, uuid: referenceUuid } : current);
           })
