@@ -1101,23 +1101,23 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
               >
                 <div className="project-row-text">
-                  <h4 className="project-card-title">
-                    <button
-                      type="button" className="project-row-open" data-paper={paper.sha256}
-                      aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
-                      onClick={choose}
-                    >
-                      <PaperTitle title={paper.title} />
-                    </button>
-                  </h4>
-                  {/* Read it, and add it to my nook, from the row. */}
-                  <div className="project-row-byline">
+                  <div className="project-row-words">
+                    <h4 className="project-card-title">
+                      <button
+                        type="button" className="project-row-open" data-paper={paper.sha256}
+                        aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
+                        onClick={choose}
+                      >
+                        <PaperTitle title={paper.title} />
+                      </button>
+                    </h4>
                     <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
-                    <PaperQuick
-                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
-                      read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
-                    />
                   </div>
+                  {/* Read it, and add it to my nook, from the row. */}
+                  <PaperQuick
+                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                  />
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
