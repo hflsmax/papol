@@ -6283,38 +6283,35 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The same glyphs on a paper's row in a list that is not my nook's
    (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
    it, and add it to my nook, or a tick, lit, when I keep it. As in the
-   nook they are there for a row under the pointer or holding focus; a
-   finger has no hover, so there they always show. They stand by the
-   paper's name, at the row's left, where the pointer already is: straight
-   after the title and the line under it, at the middle of the row's
-   height. So a paper's words take only their own width, and the glyphs
-   push the rest of the row to its right-hand end. */
-.paper-quick { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+   nook they are there for a row with the pointer anywhere on it or
+   holding focus; a finger has no hover, so there they always show. They
+   stand at the right of the paper's words, at the middle of the row's
+   height, before the heart and the faces, one step (the nook's) from
+   each other and from what follows them. */
+.paper-quick { display: inline-flex; flex: none; align-items: center; gap: 12px; }
 .paper-quick .hint-anchor { display: inline-flex; }
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
-.room-row.is-paper .room-row-text { flex: 0 1 auto; }
-/* One step, the nook's, from the words to the book and from the book to
-   the tray. */
-.room-quick { gap: 12px; margin: -4px auto -4px 4px; }
+.room-quick { margin: -4px -1px -4px 0; }
+/* Where no heart follows them, the faces do, at that same step however
+   few they are: the faces then take only their own width, at the same
+   place. */
+.room-quick:has(+ .room-faces) { margin-right: 4px; }
+.room-quick + .room-faces { width: auto; }
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
-.project-row-words { min-width: 0; }
-/* The book, the tray and the heart after them stand one step apart, the
-   step the nook's tools keep. */
-.project-paper .paper-quick { gap: 12px; margin-right: -1px; }
+.project-row-words { flex: 1; min-width: 0; }
+.project-paper .paper-quick { margin-right: -1px; }
 /* Hidden, they take no room: only the row under the pointer gives its
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
-  .room-row.is-paper .room-row-head:not(:hover, :focus-within) .room-row-text { flex: 1; }
+  :is(.room-row, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
 }
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
    end of the row's last line, across from the faces. */
 @media (max-width: 640px) {
-  .room-row.is-paper .room-row-text { flex: 1 1 100%; }
-  .room-quick { order: 5; margin: -5px -8px -5px auto; }
+  .room-quick, .room-quick:has(+ .room-faces) { order: 5; margin: -5px -8px -5px auto; }
 }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
