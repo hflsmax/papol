@@ -99,6 +99,10 @@ function LinkCards({ links }) {
 // place and can take it back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
 // `react` is its reactions and what setting one does (Reactions.jsx).
+// `onReply` opens the box that answers it, from the word Reply. All that
+// is done to what was said stands together (emoji, Reply, Edit, Delete),
+// after the date on its top line, so it takes no line of its own and is
+// in the same place on everything said.
 // `lead` is what a thread started from, drawn under its starter's name.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
@@ -107,9 +111,31 @@ function LinkCards({ links }) {
 // dig's own, read by their writer: a "#word" in them is their tag, tinted,
 // leading to their digs that carry it, and offered while they reword.
 export function Said({
-  user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react,
+  user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react, onReply = null,
   lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
+  // Everything done to what was said, in one place: the button
+  // that offers the emoji, Reply, and its writer's Edit and Delete. Always
+  // shown on the last thing said in a dig and on the reader's own; on the
+  // rest, under the pointer.
+  const actions = !edit && (react || onReply || (mine && (onEdit || onRemove))) ? (
+    <span className={`talk-post-actions${onReply || mine ? ' is-shown' : ''}`} role="group" aria-label={actionsLabel}>
+      {react && <ReactionAdd {...react} />}
+      {onReply && (
+        <button type="button" className="talk-post-reply" onClick={onReply}><ActionGlyph name="reply" />Reply</button>
+      )}
+      {mine && onEdit && (
+        <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
+          <ActionGlyph name="edit" />
+        </button>
+      )}
+      {mine && onRemove && (
+        <button type="button" className="is-danger" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+          <ActionGlyph name="trash" />
+        </button>
+      )}
+    </span>
+  ) : null;
   return (
     <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
       <p className="talk-post-head">
@@ -118,21 +144,7 @@ export function Said({
         <time dateTime={at} title={dateOnly ? when(at, { time: true }) : undefined}>{when(at, { time: !dateOnly })}</time>
         {afterTime}
         {isNew && <span className="visually-hidden">New</span>}
-        {!edit && (react || (mine && (onEdit || onRemove))) && (
-          <span className="talk-post-actions" role="group" aria-label={actionsLabel}>
-            {react && <ReactionAdd {...react} />}
-            {mine && onEdit && (
-              <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
-                <ActionGlyph name="edit" />
-              </button>
-            )}
-            {mine && onRemove && (
-              <button type="button" className="is-danger" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
-                <ActionGlyph name="trash" />
-              </button>
-            )}
-          </span>
-        )}
+        {actions}
       </p>
       {lead}
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />

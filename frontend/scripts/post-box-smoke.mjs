@@ -27,7 +27,7 @@ try {
   await browser.evaluate("document.getElementById('project-tab-papers').click(); return true;");
   await browser.waitFor("document.querySelector('.project-paper')", { what: 'the papers tab' });
   await browser.evaluate(`document.querySelector('[data-paper^="${paper}"]').click(); return true;`);
-  await browser.waitFor("document.querySelector('.project-papers-panel .talk-reply button')", { what: 'the brief' });
+  await browser.waitFor("document.querySelector('.project-papers-panel .talk-post-reply')", { what: 'the brief' });
   await pause(500);
 
   // Blank page level with each box, left of the brief and just above it.
@@ -35,7 +35,7 @@ try {
     .map((f) => f.getBoundingClientRect()).filter((r) => r.bottom < innerHeight)
     .map((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height }));`);
   assert.ok(boxes.length >= 1, 'the brief shows the box a dig is started in');
-  assert.equal(await browser.evaluate("return document.querySelectorAll('.project-papers-panel .talk-reply-box').length;"), 0, 'a dig shows Reply, not the box that posts');
+  assert.equal(await browser.evaluate("return document.querySelectorAll('.project-papers-panel .talk-reply-box').length;"), 0, 'a dig shows no box that posts until Reply is pressed');
   const panelLeft = await browser.evaluate("return document.querySelector('.project-papers-panel').getBoundingClientRect().x;");
   for (const box of boxes) {
     for (const [x, y] of [[panelLeft - 40, box.y + box.h / 2], [box.x + box.w / 2, box.y - 2]]) {
@@ -61,18 +61,28 @@ try {
   assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'hello typed');
   await browser.evaluate('document.activeElement.blur(); return true;');
 
+  // Reply is a word on the top line of the last thing said in each dig,
+  // straight after the button that offers the emoji, both shown at rest.
+  assert.equal(await browser.evaluate(`return [...document.querySelectorAll('.project-papers-panel .talk-card')].filter((c) => c.querySelector('.talk-post')).every((c) => {
+    const said = [...c.querySelectorAll('.talk-post')];
+    const word = c.querySelectorAll('.talk-post-reply');
+    return word.length === 1 && word[0].closest('.talk-post') === said.at(-1) && word[0].parentElement.matches('.talk-post-head > .talk-post-actions')
+      && word[0].previousElementSibling?.matches('.reaction-add') && getComputedStyle(word[0].parentElement).opacity === '1'
+      && word[0].textContent.trim() === 'Reply';
+  });`), true, 'Reply stands beside the emoji button on the top line of the last thing said in each dig');
+
   // Reply pressed brings the box that posts, with the caret in it; left
-  // empty, it is the word again.
-  await browser.evaluate("document.querySelector('.project-papers-panel .talk-reply button').click(); return true;");
+  // empty, it folds away again.
+  await browser.evaluate("document.querySelector('.project-papers-panel .talk-post-reply').click(); return true;");
   await browser.waitFor("document.activeElement.closest('.project-papers-panel .talk-reply-box')", { what: 'the box that posts' });
   await browser.send('Input.insertText', { text: 'a post' });
   assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'a post');
-  const replies = "document.querySelectorAll('.project-papers-panel .talk-reply').length";
-  const before = await browser.evaluate(`return ${replies};`);
+  const boxesOpen = "document.querySelectorAll('.project-papers-panel .talk-reply-box').length";
+  const before = await browser.evaluate(`return ${boxesOpen};`);
   await browser.evaluate("document.execCommand('selectAll'); document.execCommand('delete'); return true;");
   await pause(150);
   await browser.evaluate('document.activeElement.blur(); return true;');
-  await browser.waitFor(`${replies} === ${before + 1}`, { what: 'the box left empty to fold back to Reply' });
+  await browser.waitFor(`${boxesOpen} === ${before - 1}`, { what: 'the box left empty to fold away' });
 } finally {
   await browser.stop();
   await server.close();

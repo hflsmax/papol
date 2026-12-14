@@ -5914,14 +5914,10 @@ ${talkStyles}
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
 .paper-brief-inside { display: grid; gap: var(--space-3); }
-/* Reply stands evenly between its dig's last words and the dig after it:
-   as much space over the word as under it. So nothing but its own margin
-   is left under the last words, and the word's line is no taller than the
-   word. */
+/* A dig ends at its last words: the posts keep no foot of their own, so
+   the space after a dig is the one its place gives it. */
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
-:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 10px; }
-.project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: var(--space-2); }
 /* A place without a page is said by its name, cut where the line runs out. */
 :is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
 /* The line never asks for more width than the sheet has. A page is said
@@ -6625,7 +6621,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
 .room-digs .room-row-open { border-bottom: 1px solid var(--line); }
-.room-row-open .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: 0; }
 .room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
@@ -6800,7 +6795,6 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 .paper-jacket .paper-dig .reactions { margin-top: var(--near); }
 .paper-jacket .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin-top: var(--with); }
-.paper-jacket .paper-dig .talk-card.is-conversation .talk-reply { margin-top: var(--with); }
 .paper-jacket .friend-digs { gap: var(--apart); }
 .paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: 0; border-top: 0; }
 .paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--apart); padding-top: 0; border-top: 0; }
@@ -6831,7 +6825,6 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-2) 0 0 26px; }
-.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 0 0 26px; }
 .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
