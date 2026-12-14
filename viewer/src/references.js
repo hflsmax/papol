@@ -438,6 +438,8 @@ const NUMBERED_DEST = /^(?:bib|c|cite\.)0*(\d{1,3})$/i;
 // What a numbered entry opens with: "[24]", or "24." — and not the "2013."
 // of a year or the "10." of a DOI that a line of an entry can begin with.
 const ENTRY_NUMBER = /^\s*(?:\[\d+\]|\d{1,3}\.(?!\d))/;
+// A label in place of a number: bracketed, short, and first on the line.
+const ENTRY_LABEL = /^\s*\[[^\]]{1,40}\]\s+/;
 // The longest entry read, in lines: a paper with six authors and a long
 // venue runs to nine or ten in a narrow column.
 const ENTRY_LINES = 14;
@@ -667,7 +669,9 @@ export async function readNamedReference(doc, dest) {
     if (i > start && (hanging ? !hung(i) : (numbered ? marker : surname).test(text))) break;
     if (text) gathered.push(text);
   }
-  return gathered.join(' ').replace(numbered ? marker : /^$/, '').trim() || null;
+  // What labels the entry is not part of it: its number, or the name a
+  // paper gives its references in place of one ("[Halide]", "[Knu84]").
+  return gathered.join(' ').replace(numbered ? marker : ENTRY_LABEL, '').trim() || null;
 }
 
 /**

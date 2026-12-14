@@ -468,6 +468,25 @@ test('ends a numbered entry where the next number is, wider or not', async () =>
   );
 });
 
+test('reads an entry labelled with a name, from under its destination to the next label', async () => {
+  // A paper that names its references: the entry above carries its title
+  // over to a line that opens with a year, which is no entry number.
+  const doc = hyperrefPage([
+    ['[Halide]', 45.8, 420.1, 30], ['Jonathan Ragan-Kelley and Saman Amarasinghe.', 80, 420.1, 360],
+    ['2013. Halide: A Language and Compiler. In', 55.8, 410.1, 200], ['Proceedings of PLDI.', 258, 410.1, 100],
+    ['519–530. doi:10.1145/', 55.8, 400.2, 100],
+    ['2491956.2462176', 55.8, 390.2, 62],
+    ['[Functional Clustering]', 45.8, 380.2, 85], ['Chaitanya Ravuri and Saman Amarasinghe. 2025. Eliminating Errors in', 134, 380.2, 300],
+    ['LLM Code Generation with Functional Clustering. arXiv:2506.11021 [cs.SE]', 55.8, 370.3, 330],
+    ['[Grading the BLAS]', 45.8, 360.3, 70], ['James Demmel. 2026. How to Grade the Accuracy of the BLAS.', 119, 360.3, 300],
+  ], [45.828, 390.2], 486);
+
+  assert.equal(
+    await readNamedReference(doc, 'cite.functionalclustering'),
+    'Chaitanya Ravuri and Saman Amarasinghe. 2025. Eliminating Errors in LLM Code Generation with Functional Clustering. arXiv:2506.11021 [cs.SE]',
+  );
+});
+
 test('follows a destination set at a page break to the entry overleaf', async () => {
   // The first entry of a bibliography page has its annotation set at the foot of
   // the page before, where nothing is numbered at all.
