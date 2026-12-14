@@ -77,7 +77,7 @@ import { holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, withTexText } 
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
-import { withScripts } from './scriptText';
+import { spanType, withScripts } from './scriptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
 import { nearMarkedPlace } from './blankDoubleClick.js';
@@ -492,13 +492,14 @@ function selectedTextWithoutPdfCitations(range, scroller) {
       characters: selectedCharacters,
       box: pieceBox,
       span: span.getBoundingClientRect(),
+      type: spanType.get(span),
       tex: span.getAttribute('data-tex'),
       face: span.getAttribute('data-tex-face'),
     });
   }
 
   const omitted = superscriptCitationIndexes(characters, citationBoxes);
-  const pieces = spans.map(({ characters: spanCharacters, box, span, tex, face }) => {
+  const pieces = spans.map(({ characters: spanCharacters, box, span, type, tex, face }) => {
     let text = spanCharacters
       .filter(({ citation }) => !omitted.has(citation))
       .map(({ text: character }) => character)
@@ -507,7 +508,7 @@ function selectedTextWithoutPdfCitations(range, scroller) {
     if (face) text = inTexFace(text, face);
     // TeX sets an accent before its letter, and in a span before the
     // letter's: "Poincar´" and "e".
-    return { text: tex ? holdTexAccents(text) : text, box, span, tex };
+    return { text: tex ? holdTexAccents(text) : text, box, span, type, tex };
   }).filter(({ text }) => text);
   // "r" and a smaller, lower "2" are "r₂" (scriptText.js).
   return joinTexAccents(joinTextPieces(withScripts(pieces)));

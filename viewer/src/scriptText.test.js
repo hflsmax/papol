@@ -2,16 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scriptText, withScripts } from './scriptText.js';
 
-// A piece of a line of 10px type whose top is at 100: `size` its own type,
-// `drop` how far its box's top is below a full-size one's. pdf.js hangs a
-// span's box from its font's ascent, about three quarters of its size above
-// the baseline, so 7px type on the same baseline begins 2.25px lower.
-const piece = (text, left, { size = 10, drop = 0, tex = 'math', width = text.length * size * 0.5 } = {}) => {
-  const box = { left, right: left + width, top: 100 + drop, bottom: 100 + drop + size, width, height: size };
-  return { text, box, span: box, tex };
+// A piece of a line of 10px type whose baseline is at 100: `size` its own
+// type, `drop` how far below that its own baseline is.
+const piece = (text, left, { size = 10, drop = 0, tex = 'math', font, width = text.length * size * 0.5 } = {}) => {
+  const top = 100 + drop - size * 0.75;
+  const box = { left, right: left + width, top, bottom: top + size, width, height: size };
+  return { text, box, span: box, type: { baseline: 100 + drop, size, font }, tex };
 };
-const sub = (text, left, more = {}) => piece(text, left, { size: 7, drop: 4.25, ...more });
-const sup = (text, left, more = {}) => piece(text, left, { size: 7, drop: -1.35, ...more });
+const sub = (text, left, more = {}) => piece(text, left, { size: 7, drop: 1.5, ...more });
+const sup = (text, left, more = {}) => piece(text, left, { size: 7, drop: -3.6, ...more });
 const text = (pieces) => withScripts(pieces).map((p) => p.text).join('');
 
 test('a script is written in Unicode where every character has a form', () => {
@@ -45,21 +44,48 @@ test('both scripts of one base, and a script of several pieces', () => {
 test('a script is put on its base\'s line', () => {
   const [, raised, lowered] = withScripts([piece('x', 0), sup('2', 5), sub('i', 5)]);
   for (const script of [raised, lowered]) {
-    assert.equal(script.box.top, 100);
-    assert.equal(script.box.bottom, 110);
+    assert.equal(script.box.top, 92.5);
+    assert.equal(script.box.bottom, 102.5);
   }
+});
+
+test('a script begins where its base ends, and takes its own script with it', () => {
+  // The sliver after a slanted letter is no space between it and its index.
+  const [, index] = withScripts([piece('W', 0), sup('Q', 7)]);
+  assert.equal(index.box.left, 5);
+  // "d" raised with "model" under it, then more of the superscript.
+  assert.equal(text([
+    piece('ℝ', 0), sup('d', 5), piece('model', 9, { size: 5, drop: -2.6, tex: 'text' }), sup('×d', 22),
+  ]), 'ℝ^{dmodel×d}');
 });
 
 test('what is not mathematics is left as it is', () => {
   // A footnote's number after a word: neither is from a mathematics font.
   assert.equal(text([piece('note.', 0, { tex: 'text' }), sup('3', 25, { tex: 'text' })]), 'note.3');
-  // A paper not set in TeX's fonts at all.
   assert.equal(text([piece('H', 0, { tex: null }), sub('2', 5, { tex: null }), piece('O', 9, { tex: null })]), 'H2O');
+  // A word of the text with an index from a mathematics font is one.
+  assert.equal(text([piece('max', 0, { tex: null }), sub('i', 15)]), 'maxᵢ');
   // Smaller type on the same baseline is no script.
-  assert.equal(text([piece('x', 0), piece('y', 5, { size: 7, drop: 2.25 })]), 'xy');
+  assert.equal(text([piece('x', 0), piece('y', 5, { size: 7 })]), 'xy');
   // Nor is small type far along the line, or on another line.
   assert.equal(text([piece('x', 0), sub('2', 40)]), 'x2');
   assert.equal(text([piece('x', 0), piece('2', 5, { size: 7, drop: 30 })]), 'x2');
+  // A span whose type is not known (set at an angle) is left alone.
+  assert.equal(text([piece('x', 0), { ...sub('2', 5), type: undefined }]), 'x2');
   // A selection that begins in a script has no base for it.
   assert.equal(text([sub('2', 0), piece(' ≤', 4)]), '2 ≤');
+});
+
+test('the space pdf.js reads between a slanted letter and its script is dropped', () => {
+  assert.equal(text([piece('W', 0), piece(' ', 9), sup('O', 10), piece(' where', 16, { tex: 'text' })]), 'W^O where');
+  assert.equal(text([piece('L', 0), piece(' ', 6), sub('1', 7, { tex: 'text' }), piece(' ', 11), piece('may', 14, { tex: null })]), 'L₁ may');
+});
+
+test('a lowered piece is a subscript in TeX\'s text fonts and in its base\'s font', () => {
+  // "head" and its "1", both upright; a raised one would be a footnote's.
+  assert.equal(text([piece('head', 0, { tex: 'text' }), sub('1', 20, { tex: 'text' })]), 'head₁');
+  // A typewriter "e" and its "1", from a font that is not TeX's.
+  assert.equal(text([piece('e', 0, { tex: null, font: 'f1' }), sub('1', 5, { tex: null, font: 'f1' })]), 'e₁');
+  assert.equal(text([piece('e', 0, { tex: null, font: 'f1' }), sub('1', 5, { tex: null, font: 'f2' })]), 'e1');
+  assert.equal(text([piece('e', 0, { tex: null, font: 'f1' }), sup('1', 5, { tex: null, font: 'f1' })]), 'e1');
 });

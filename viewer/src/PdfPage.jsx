@@ -17,6 +17,7 @@ import { pdfjsReady } from './pdfRuntime.js';
 import { keepSelectionSteady } from './selectionEnd.js';
 import { ocrTextContent } from '../../shared/ocrText.js';
 import { texTextContent } from '../../shared/texText.js';
+import { spanType } from './scriptText';
 import { selectLineOnTripleClick } from './lineSelection.js';
 import { withinSpan } from './selectionInk.js';
 import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClick.js';
@@ -1389,11 +1390,32 @@ function PdfPage({
         // subscript as one and a blackboard letter as that letter in those
         // alone (selectedTextWithoutPdfCitations).
         let spanAt = 0;
+        // A font of drawings (Type 3) has its own units: the size its text
+        // is set at says nothing next to another font's.
+        const drawn = new Map();
+        const drawnFont = (id) => {
+          if (!drawn.has(id)) {
+            let type = null;
+            try {
+              if (page.commonObjs.has(id)) type = page.commonObjs.get(id)?.type;
+            } catch { type = null; }
+            drawn.set(id, type === 'Type3');
+          }
+          return drawn.get(id);
+        };
         for (const item of textContent.items) {
           if (item.str === undefined) continue;
           const span = layer.textDivs[spanAt];
           spanAt += 1;
-          if (!item.tex || !span) continue;
+          if (!span) continue;
+          // Each span's size and baseline as the PDF sets them, for telling
+          // a subscript from the letter it hangs on (scriptText.js). Text
+          // set at an angle is left out.
+          const [, slant, across, up, , height] = item.transform;
+          if (Math.abs(slant) < 1e-3 && !drawnFont(item.fontName)) {
+            spanType.set(span, { baseline: -height * layoutScale, size: Math.hypot(across, up) * layoutScale, font: item.fontName });
+          }
+          if (!item.tex) continue;
           span.setAttribute('data-tex', item.tex);
           if (item.face) span.setAttribute('data-tex-face', item.face);
           // pdf.js leaves a lone character at its own width, which was the

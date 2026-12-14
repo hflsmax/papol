@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {
-  holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, respelled, texFace, texFamily, texMath, texSpelling, texTextContent,
+  holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, respelled, texFace, texFamily, texMath, texProse, texSpelling, texTextContent,
   withTexText,
 } from '../../shared/texText.js';
 
@@ -20,6 +20,8 @@ test('a subset of a TeX font at any size is its family', () => {
   assert.equal(texFamily('CMSY7'), 'cmsy');
   assert.equal(texFamily('LJPVOZ+stmary10'), 'stmary');
   assert.equal(texFamily('txsy'), 'txsy');
+  // A tag written as two made-up words.
+  assert.equal(texFamily('DbfmwgRlpglcCMMI10'), 'cmmi');
   assert.equal(texFamily('ABCDEF+Times-Roman'), null);
   assert.equal(texFamily('Helvetica'), null);
   assert.equal(texFamily(undefined), null);
@@ -132,8 +134,10 @@ test('a font of one face has its letters written in that face', () => {
 });
 
 test('TeX\'s mathematics fonts are told from its text fonts', () => {
-  for (const name of ['XBLYCJ+CMMI10', 'CMSY7', 'CMEX10', 'MSAM10', 'MSBM10', 'stmary8', 'EUFM10', 'txsy', 'rtxmi']) assert.equal(texMath(name), true, name);
-  for (const name of ['CMR10', 'CMTT10', 'CMBX12', 'Times-Roman', undefined]) assert.equal(texMath(name), false, String(name));
+  for (const name of ['XBLYCJ+CMMI10', 'CMSY7', 'CMEX10', 'MSAM10', 'MSBM10', 'stmary8', 'EUFM10', 'txsy', 'rtxmi',
+    'LJGGFH+txsys', 'TYKUBL+txexs', 'UZJQXT+txmiaX', 'ZMKHJD+NewTXMI', 'CBDSMJ+LibertineMathMI7', 'LMMathItalic10-Regular',
+    'STIXTwoMath-Regular', 'CambriaMath']) assert.equal(texMath(name), true, name);
+  for (const name of ['CMR10', 'CMTT10', 'CMBX12', 'Times-Roman', 'LinLibertineT', 'txtt', undefined]) assert.equal(texMath(name), false, String(name));
 });
 
 test('a page of a paper with no map to Unicode reads as it is printed', async () => {
@@ -176,4 +180,11 @@ test('a page of a paper with no map to Unicode reads as it is printed', async ()
   } finally {
     await task.destroy();
   }
+});
+
+test('the other text fonts of TeX\'s papers are known', () => {
+  for (const name of ['AECCXO+NimbusRomNo9L-Regu', 'JdmdgyNpsbffNimbusRomNo9L-Medi', 'URWPalladioL-Roma', 'SFRM1000', 'TeXGyreTermes-Regular']) {
+    assert.equal(texProse(name), true, name);
+  }
+  for (const name of ['Arial', 'Times-Roman', 'ABCDEF+Calibri', 'LinLibertineT', 'CMMI10']) assert.equal(texProse(name), false, name);
 });

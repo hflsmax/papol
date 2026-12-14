@@ -11,6 +11,9 @@
 //   tex/generic/pdftex/glyphtounicode.tex   glyph name -> Unicode (pdfTeX's)
 //   fonts/afm/public/{amsfonts,stmaryrd,rsfs,wasy-type1,txfonts,pxfonts}
 //                                           code -> glyph name, each font
+//   fonts/afm/public/{newtx,newpx,kpfonts,fourier,libertinust1math,txfontsb,
+//                     bbold-type1,bboldx,dsserif}
+//                                           the same, from texlive-fonts-extra
 //
 // A glyph name pdf.js already knows (the Adobe Glyph List in its worker) is
 // left out: pdf.js spells those itself.
@@ -45,7 +48,7 @@ for (const [, name, codes] of source.matchAll(/^\\pdfglyphtounicode\{([^}]+)\}\{
 }
 
 // A family is its fonts at every size: cmsy10, cmsy7 and cmsy5 are "cmsy".
-const familyOf = (font) => font.replace(/\d+$/, '');
+const familyOf = (font) => font.toLowerCase().replace(/\d+$/, '');
 
 // Where pdfTeX's table is silent, or gives a code point no reader's font
 // has (Adobe's private use area), and the glyph is one a reader copies.
@@ -80,7 +83,8 @@ const OURS = {
   bigsqcap: '\u2A05', bigbox: '\u25A1', bigparallel: '\u2225', biginterleave: '\u2AFC',
   largellbracket: '\u27E6', Largellbracket: '\u27E6', LARGEllbracket: '\u27E6', hugellbracket: '\u27E6',
   largerrbracket: '\u27E7', Largerrbracket: '\u27E7', LARGErrbracket: '\u27E7', hugerrbracket: '\u27E7',
-  // txfonts' and pxfonts' own double brackets
+  // txfonts' and pxfonts' own
+  Colonequal: '\u2A74', colonequal: '\u2254', equalcolon: '\u2255',
   dblbracketleftbig: '\u27E6', dblbracketleftBig: '\u27E6', dblbracketleftbigg: '\u27E6', dblbracketleftBigg: '\u27E6',
   dblbracketrightbig: '\u27E7', dblbracketrightBig: '\u27E7', dblbracketrightbigg: '\u27E7', dblbracketrightBigg: '\u27E7',
 };
@@ -102,39 +106,82 @@ const understood = (name) => known.has(name) && !privately(name);
 // where Computer Modern's of the same name are the operators.
 const RELATIONS = { triangleleft: '\u22B2', triangleright: '\u22B3' };
 const RELATION_FAMILIES = new Set(['msam', 'txsya', 'pxsya', 'txbsya', 'pxbsya']);
+// A name with a variant's suffix ("logicalortext.1", "emptyset.alt2",
+// "parenlefttpA"), or a code point's ("uni21A6.endl"), is its plain name's
+// glyph at another size or cut. pdf.js knows neither.
+const plain = (name) => {
+  const base = name.split('.')[0].replace(/^((?:paren|bracket|brace)(?:left|right)(?:tp|ex|bt|mid))A$/, '$1');
+  return base && base !== name ? base : null;
+};
+const byName = (font, name) => OURS[name] ?? spelled.get(`tfm:${font}/${name}`) ?? spelled.get(name);
 const spelling = (font, name) => {
   const family = familyOf(font);
   if (BLACKBOARD_FAMILIES.has(family) && BLACKBOARD[name]) return BLACKBOARD[name];
   if (RELATION_FAMILIES.has(family) && RELATIONS[name]) return RELATIONS[name];
   if (font && IN_TEX_FONTS[name]) return IN_TEX_FONTS[name];
   if (understood(name)) return undefined;
-  const text = OURS[name] ?? spelled.get(`tfm:${font}/${name}`) ?? spelled.get(name);
+  let text = byName(font, name);
+  const base = text ? null : plain(name);
+  if (base) {
+    const code = /^(?:uni|u)([0-9A-F]{4,6})$/.exec(base)?.[1];
+    text = code ? String.fromCodePoint(parseInt(code, 16))
+      : byName(font, base) ?? (understood(base) ? String.fromCodePoint(known.get(base)) : undefined);
+  }
   return text && !PRIVATE.test(text) ? text : undefined;
 };
 
-const DIRS = ['amsfonts/cm', 'amsfonts/cmextra', 'amsfonts/euler', 'amsfonts/latxfont', 'amsfonts/symbols',
-  'stmaryrd', 'rsfs', 'wasy-type1', 'txfonts', 'pxfonts'];
+// Each folder of metrics, and for the two that hold text faces as well,
+// which of its fonts are the mathematics.
+const MATH_OF_NEWTX = /^(?:LibertineMath|NewTX|NewPX|r[tp]x|stx|tx|px|ntx(?!sups)|npx(?!sups))/;
+const DIRS = [['amsfonts/cm'], ['amsfonts/cmextra'], ['amsfonts/euler'], ['amsfonts/latxfont'], ['amsfonts/symbols'],
+  ['stmaryrd'], ['rsfs'], ['wasy-type1'], ['txfonts'], ['pxfonts'], ['txfontsb'],
+  ['newtx', MATH_OF_NEWTX], ['newpx', MATH_OF_NEWTX], ['kpfonts'], ['fourier'], ['libertinust1math'],
+  ['bbold-type1'], ['bboldx'], ['dsserif']];
 const families = new Map();
 const names = new Map();
 const disagreed = [];
-for (const dir of DIRS) {
+for (const [dir, only] of DIRS) {
   const folder = join(texmf, 'fonts/afm/public', dir);
-  for (const file of (await readdir(folder)).filter((name) => name.endsWith('.afm')).sort()) {
+  let files;
+  try {
+    files = (await readdir(folder)).filter((name) => name.endsWith('.afm') && (!only || only.test(name))).sort();
+  } catch {
+    // texlive-fonts-extra's folders: the table is built without them, and says so.
+    console.warn(`no ${folder}: its fonts are left out`);
+    continue;
+  }
+  for (const file of files) {
     const font = basename(file, '.afm');
-    const family = familyOf(font);
-    const table = families.get(family) ?? new Map();
-    families.set(family, table);
     const afm = await readFile(join(folder, file), 'latin1');
+    // A font is known in a PDF by its own name, which is not always its file's.
+    const own = /^FontName (\S+)/m.exec(afm)?.[1];
+    const table = new Map();
     for (const [, code, name] of afm.matchAll(/^C (\d+) ;.*? N ([^ ;]+) ;/gm)) {
       const text = spelling(font, name);
       if (!text) continue;
       const anywhere = spelling('', name);
       if (anywhere) names.set(name, anywhere);
-      const at = Number(code);
-      if (table.has(at) && table.get(at) !== text) disagreed.push(`${font} ${at} ${name}`);
-      else table.set(at, text);
+      table.set(Number(code), text);
+    }
+    for (const family of new Set([familyOf(font), ...(own ? [familyOf(own)] : [])])) {
+      const kept = families.get(family) ?? new Map();
+      families.set(family, kept);
+      for (const [at, text] of table) {
+        if (kept.has(at) && kept.get(at) !== text) disagreed.push(`${font} ${at}`);
+        else kept.set(at, text);
+      }
     }
   }
+}
+// LaTeX's own symbols, whose metrics name no glyph ("a50"): the codes its
+// kernel gives \lhd, \mho, \Join, \Box, \Diamond, \leadsto and the two squares.
+const LASY = { 1: '\u22B2', 2: '\u22B4', 3: '\u22B3', 4: '\u22B5', 48: '\u2127', 49: '\u22C8', 50: '\u25A1', 51: '\u25C7', 59: '\u21DD', 60: '\u228F', 61: '\u2290' };
+for (const family of ['lasy', 'lasyb']) {
+  families.set(family, new Map(Object.entries(LASY).flatMap(([code, text]) => [
+    [Number(code), text],
+    // The same glyphs again above 160, as the AMS fonts repeat their first rows.
+    ...(Number(code) < 10 ? [[Number(code) + 161, text]] : []),
+  ])));
 }
 for (const family of BLACKBOARD_ASCII) {
   families.set(family, new Map(Object.entries(BLACKBOARD).map(([letter, text]) => [letter.charCodeAt(0), text])));

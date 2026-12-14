@@ -38,15 +38,36 @@ export function texFamily(fontName) {
 // A font's name without its subset's tag, and that without its size.
 function stems(fontName) {
   if (typeof fontName !== 'string') return [];
-  const name = fontName.replace(/^[A-Z]{6}\+/, '').toLowerCase();
+  // Some makers of PDFs write the tag as two made-up words and no plus:
+  // "DbfmwgRlpglcCMMI10".
+  const name = fontName.replace(/^[A-Z]{6}\+/, '').replace(/^(?:[A-Z][a-z]{5}){2}(?=[A-Z])/, '').toLowerCase();
   return [name, /^([a-z]+[a-z0-9]*?)\d*(?:[-_~.].*)?$/.exec(name)?.[1]];
 }
 
-// The fonts TeX sets mathematics in. A digit under a letter of one of
-// these is a subscript, where one raised after a word is a footnote's.
-const MATH = /^(?:cmmib?|cmb?sy|cmex|msam|msbm|stmary|eu(?:fm|fb|rm|rb|sm|sb|ex)|rsfs|lasy|wasy|[tp]xb?(?:sy[abc]?|mia?|exa?)|r[tp]xb?mi|bbm(?:ss|bx)?|bbold|dsrom|dsss)$/;
+// The fonts mathematics is set in: TeX's own by name, the newer families
+// that came after them, and any font that says so ("LMMathItalic10",
+// "STIXTwoMath", "LibertineMathMI"). A digit under a letter of one of these
+// is a subscript, where one raised after a word is a footnote's.
+const MATH = new RegExp(`^(?:${[
+  'cmmib?', 'cmb?sy', 'cmex', 'msam', 'msbm', 'stmary', 'eu(?:fm|fb|rm|rb|sm|sb|ex)', 'rsfs', 'lasyb?', 'wasyb?',
+  '[tp]xb?(?:sy[abcms]?|mia?x?|exa?s?|miastbb)', 'r[tp]xb?mi', 'n[tp]x(?:sy[acm]?|mia?|exa?)', 'new[tp]xb?mi', 'stxscr',
+  'bbm(?:ss|bx)?', 'bbold', 'bboldx-.*', 'dsrom', 'dsss', 'dsserif.*',
+  'lm(?:mi|sy|ex|bsy|mib)', 'mt(?:mi|sy|ex|ms)[a-z]*', 'rmtmi[a-z]*', 'zptmcm[a-z0-9]*', 'zplm[a-z0-9]*', 'fourier-m.*',
+  '.*math.*',
+].join('|')})$`);
 
-/** Whether a PDF font is one of TeX's for mathematics. */
+// The text fonts papers written in TeX are set in other than its own: the
+// free Times, Helvetica, Courier and Palatino, TeX Gyre, Latin Modern and
+// the European Computer Modern. Under TeX's old encoding these too print an
+// accent as a mark before its letter.
+const TEXT = /^(?:nimbus(?:romno9l|sanl|monl|rom|sans?|mono).*|urw(?:palladiol|bookmanl|gothicl|chanceryl).*|centuryschl.*|texgyre.*|lm(?:roman|sans|mono).*|sf(?:rm|bx|ti|sl|ss|tt|cc|sx|si)|ec(?:rm|bx|ti|sl|ss|tt|cc))$/;
+
+/** Whether a PDF font is one TeX's papers are set in, mathematics apart. */
+export function texProse(fontName) {
+  return stems(fontName).some((stem) => stem && TEXT.test(stem));
+}
+
+/** Whether a PDF font is one for mathematics. */
 export function texMath(fontName) {
   return stems(fontName).some((stem) => stem && MATH.test(stem));
 }
@@ -188,7 +209,7 @@ export function texTextContent(content, page) {
       const face = font && texFace(font.name);
       const math = font && texMath(font.name);
       fonts.set(id, font ? {
-        spelling: texSpelling(font), tex: Boolean(texFamily(font.name) || face || math), face, math,
+        spelling: texSpelling(font), tex: Boolean(texFamily(font.name) || face || math || texProse(font.name)), face, math,
       } : null);
     }
     return fonts.get(id);

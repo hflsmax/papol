@@ -1,23 +1,28 @@
 // Subscripts and superscripts of a selection, written as such.
 //
 // A PDF has no subscripts, only a smaller "2" set a little lower than the
-// "r" before it, and copied text gave "r2". Each piece of a selection comes
-// with the box of the span it is from, which pdf.js makes as tall as its
-// type: a piece of smaller type, set lower or higher than the full-size
-// piece it follows on its line, is that piece's subscript or superscript.
+// "r" before it, and copied text gave "r2". Each span of a page's text is
+// remembered with its type's size and the height of its baseline, as the
+// PDF sets them (`spanType`, filled where the text layer is built): a piece
+// of smaller type, on a lower or higher baseline than the full-size piece
+// it follows, is that piece's subscript or superscript.
 //
-// Only in a TeX paper's mathematics (texText.js marks those spans): a
-// raised number after a word is a footnote's, and "1st" is prose. One of
-// the two pieces has to be from a mathematics font. The digit under a
-// letter is usually from the text font.
+// Only in mathematics: a raised number after a word is a footnote's, and
+// "1st" is prose. One of the two pieces has to be from a mathematics font
+// (texText.js marks those spans). The digit under a letter is usually from
+// the text font, and so is the "max" a subscript hangs from. A lowered
+// piece is a subscript between two of TeX's text fonts as well, and after
+// a piece in its own font.
 
-// How much smaller than its base a script is at most, and how far its
-// middle sits from the base's, in the base's size. Smaller type on the same
-// baseline sits a little low by this measure (its box is shorter from the
-// top down), which is the room left under SUB.
+/** Each text-layer span's type: `{ baseline, size, font }`, in the layer's pixels, the baseline measured downward, the font by pdf.js's name for it. */
+export const spanType = new WeakMap();
+
+// How much smaller than its base a script is at most, and how far below or
+// above the base's baseline its own is, in the base's size. TeX lowers a
+// subscript by 0.15 of the size at least and raises a superscript by 0.36.
 const SMALLER = 0.88;
-const SUB = 0.14;
-const SUPER = -0.08;
+const SUB = 0.07;
+const SUPER = -0.15;
 // How far past the end of what it follows a script may begin.
 const REACH = 0.6;
 
@@ -47,34 +52,46 @@ export function scriptText(text, kind) {
 
 // A box as a plain object: a DOMRect's sides are not its own to spread.
 const boxOf = ({ left, right, top, bottom, width, height }) => ({ left, right, top, bottom, width, height });
-const middle = (box) => (box.top + box.bottom) / 2;
-const sizeOf = (box) => box.bottom - box.top;
 
 /**
  * The selection's pieces with each script written as one. A piece is
- * `{ text, box, span, tex }`: `span` the box of the whole span the piece is
- * from, `tex` "math" or "text" for a span from a TeX font and nothing for
- * any other. A run of pieces that are one script becomes its first piece;
+ * `{ text, box, span, type, tex }`: `span` the box of its whole span, `type`
+ * that span's (spanType), `tex` "math" for a span from a mathematics font. A run of pieces that are one script becomes its first piece;
  * the rest are dropped.
  */
 export function withScripts(pieces) {
   // Which pieces are scripts, each against the last full-size piece.
   let base = null;
   let last = null; // what the next script would follow: the base, or its script so far
+  let lastKind = null; // and which script that is, where it is one
   const bases = [];
-  const kinds = pieces.map((piece, index) => {
-    if (!piece.text.trim()) return 'blank';
-    const kind = base ? scriptOf(piece, base, last) : null;
+  const kinds = [];
+  pieces.forEach((piece, index) => {
+    if (!piece.text.trim()) {
+      kinds[index] = 'blank';
+      return;
+    }
+    let kind = base ? scriptOf(piece, base, last) : null;
+    // A script's own script ("d" raised, "model" under it) is neither by
+    // the base's measure: it goes on with the script it hangs from.
+    if (!kind && lastKind && piece.type && last.type
+      && piece.type.size <= last.type.size * 1.02 && piece.type.size <= base.type.size * SMALLER
+      && follows(piece, base, last)) kind = lastKind;
     if (kind) bases[index] = base;
     else base = piece;
     last = piece;
-    return kind;
+    lastKind = kind;
+    kinds[index] = kind;
   });
   const out = [];
   for (let i = 0; i < pieces.length; i += 1) {
     const kind = kinds[i];
     if (kind !== 'sub' && kind !== 'super') {
-      out.push(pieces[i]);
+      // A space before a script is nobody's: the sliver TeX leaves after a
+      // slanted letter, which pdf.js reads as one ("W", " ", "O").
+      let next = i;
+      while (kinds[next] === 'blank') next += 1;
+      if (kind !== 'blank' || (kinds[next] !== 'sub' && kinds[next] !== 'super')) out.push(pieces[i]);
       continue;
     }
     // The whole script: its pieces, and any space between two of them
@@ -89,27 +106,40 @@ export function withScripts(pieces) {
     }
     // On its base's line, for whoever tells lines apart by height
     // (joinTextPieces): a subscript after a superscript is not a new line.
-    const { top, bottom, height } = bases[i].box;
-    out.push({ ...pieces[i], text: scriptText(text, kind), box: { ...boxOf(pieces[i].box), top, bottom, height: height ?? bottom - top } });
+    // It also begins where its base ends: the sliver TeX leaves after a
+    // slanted letter is not a space.
+    const { top, bottom, height, right } = bases[i].box;
+    const own = boxOf(pieces[i].box);
+    out.push({
+      ...pieces[i],
+      text: scriptText(text, kind),
+      box: { ...own, left: Math.min(own.left, right), top, bottom, height: height ?? bottom - top },
+    });
     i = end;
-    // A space before the base's other script ("x", "2", " ", "i" is how
-    // x with both is read) is nobody's.
-    let next = i + 1;
-    while (kinds[next] === 'blank') next += 1;
-    if (kinds[next] === 'sub' || kinds[next] === 'super') i = next - 1;
   }
   return out.filter((piece) => piece.text);
 }
 
+// Whether a piece begins where its base, or the base's script so far, ends.
+function follows(piece, base, last) {
+  const reach = (base.span.bottom - base.span.top) * REACH;
+  return piece.box.left >= base.box.left - 1 && piece.box.left - Math.max(last.box.right, base.box.right) <= reach;
+}
+
 function scriptOf(piece, base, last) {
-  if (!piece.tex || !base.tex || !(piece.tex === 'math' || base.tex === 'math')) return null;
-  const size = sizeOf(base.span);
-  if (!(size > 0) || sizeOf(piece.span) > size * SMALLER) return null;
-  // On the base's line, and beginning where it or its script so far ends.
-  if (piece.span.top > base.span.bottom || piece.span.bottom < base.span.top) return null;
-  if (piece.box.left < base.box.left || piece.box.left - Math.max(last.box.right, base.box.right) > size * REACH) return null;
-  const shift = (middle(piece.span) - middle(base.span)) / size;
-  if (shift > SUB) return 'sub';
-  if (shift < SUPER) return 'super';
+  const math = piece.tex === 'math' || base.tex === 'math';
+  if (!piece.type || !base.type) return null;
+  // Without mathematics on either side, only a subscript, in TeX's own type
+  // ("head" and a lowered "1") or in its base's font (a typewriter "e" and
+  // its "1"): nothing in prose is lowered.
+  if (!math && !(piece.tex && base.tex) && !(piece.type.font && piece.type.font === base.type.font)) return null;
+  if (!(base.type.size > 0)) return null;
+  if (piece.type.size > base.type.size * SMALLER) return null;
+  if (!follows(piece, base, last)) return null;
+  const drop = (piece.type.baseline - base.type.baseline) / base.type.size;
+  // Further than a line away is another line.
+  if (Math.abs(drop) > 1) return null;
+  if (drop > SUB) return 'sub';
+  if (drop < SUPER && math) return 'super';
   return null;
 }
