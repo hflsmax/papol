@@ -1,0 +1,55 @@
+import React, { useEffect, useState } from 'react';
+import { addToNook } from '../../../shared/api/papers.js';
+import { paperName } from '../../../shared/paperName.js';
+import { plainTitle } from '../../../shared/texTitle.js';
+import { appPath } from '../base';
+import HintPop from './HintPop';
+import RowGlyph from './RowGlyph';
+
+/**
+ * What is done with a paper straight from its row, without opening it:
+ * read it, and add it to my nook. Each a glyph, drawn and lit as the
+ * tools at the end of a row of the nook are (NookDesk.jsx). On a paper's
+ * row in the Lounge and in a project's lounge (Room.jsx), and in a
+ * project's Papers (ProjectPage.jsx).
+ *
+ * A paper I already keep says so in the same place: a tick over the tray,
+ * leading to my own copy. `inNook` unsaid, the row does not know, and
+ * offers only Read.
+ */
+export default function PaperQuick({ paper, inNook = null, read, onAdded, className = '' }) {
+  // Added from here, the row says so at once, before its list is read again.
+  const [added, setAdded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(null);
+  useEffect(() => { setAdded(false); }, [paper.sha256]);
+  const name = plainTitle(paper.title);
+  const kept = inNook || added;
+  const add = async () => {
+    if (busy) return;
+    setBusy(true);
+    setRefused(null);
+    try {
+      await addToNook(paper.sha256);
+      setAdded(true);
+      await onAdded?.();
+    } catch (err) {
+      setRefused(err?.message || String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className={`paper-quick${className ? ` ${className}` : ''}`} role="group" aria-label="Paper actions">
+      <a className="row-tool is-read" data-document aria-label={`Read ${name}`} title="Read" {...read}><RowGlyph name="read" /></a>
+      {inNook != null && (kept ? (
+        <a className="row-tool is-kept" href={appPath(`/paper/${paperName(paper.sha256)}`)} aria-label={`${name} is in my nook: show it there`} title="In my nook"><RowGlyph name="kept" /></a>
+      ) : (
+        <span className="hint-anchor">
+          <button type="button" className="row-tool" disabled={busy} aria-label={`Add ${name} to my nook`} title="Add to my nook" onClick={add}><RowGlyph name="add" /></button>
+          {refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
+        </span>
+      ))}
+    </span>
+  );
+}

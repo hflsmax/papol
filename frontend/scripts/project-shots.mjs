@@ -110,6 +110,12 @@ const SHOTS = {
   // in the Lounge's own box.
   // The Lounge with a project listed in it (the project's Manage): its
   // rows among the friends' news, each saying which project.
+  // The glyphs on a paper's row, Read and Add to my nook: the pointer on
+  // the second of a paper not yet kept, and that paper once it is pressed,
+  // ticked as the ones already kept are. In the Lounge and in a project's Papers.
+  'room-quick-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick')", pointer: [['move', '.room-row .paper-quick button.row-tool']], size: wide },
+  'room-quick-added': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick')", pointer: [['click', '.room-row .paper-quick button.row-tool'], ['move', { x: 700, y: 120 }]], shown: "document.querySelectorAll('.room-row .row-tool.is-kept').length === 3", size: wide },
+  'desk-papers-quick-added': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['click', '.project-paper .paper-quick button.row-tool'], ['move', { x: 700, y: 1000 }]], shown: "document.querySelectorAll('.project-paper .row-tool.is-kept').length === 4", size: wide },
   'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
   'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
   'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },

@@ -6276,11 +6276,20 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    lit as the pin is. The pin is there for a pinned paper; all four are
    there for a row under the pointer or holding focus. Where nothing
    hovers the pin alone is there, faint, and the rest are on the jacket. */
-.pin-button, .desk-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.pin-button, .desk-tool, .row-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible, .row-tool:hover:not(:disabled), .row-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
+/* The same glyphs on a paper's row in a list that is not my nook's
+   (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
+   it, and add it to my nook. Always there, since a finger has no hover
+   and the second says whether I keep the paper: a tick, lit, when I do. */
+.paper-quick { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.paper-quick .hint-anchor { display: inline-flex; }
+.row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
+.row-tool:disabled { opacity: .45; cursor: default; }
+@media (pointer: coarse) { .row-tool { padding: 8px; } }
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }

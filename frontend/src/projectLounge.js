@@ -49,7 +49,8 @@ export function loungeRows(project) {
     rows.push({
       kind: 'paper', key: paper.sha256, at: [paper.added_at, ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(paper.is_new) || under.some((row) => row.is_new),
-      paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year }, lines, digs: under,
+      paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year },
+      in_my_nook: paper.in_my_nook, lines, digs: under,
     });
   }
 

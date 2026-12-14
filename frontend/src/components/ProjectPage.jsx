@@ -31,6 +31,7 @@ import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
+import PaperQuick from './PaperQuick';
 import { withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
@@ -1067,6 +1068,12 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
     />
   );
+  // The viewer opened from a row's glyph, as the brief's Read opens it.
+  const readHere = (href) => (e) => {
+    if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onRead(href);
+  };
   const move = (e) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step || !chosen || e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
@@ -1109,6 +1116,11 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
+                  {/* Read it, and add it to my nook, from the row. */}
+                  <PaperQuick
+                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                  />
                   <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
                   {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
                   <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>

@@ -942,6 +942,10 @@ function answer(method, path, search, sent = {}) {
   const someone = [ana, ben, mia, ...outsiders].find((u) => path === `/users/${u.uuid}/nook`);
   if (someone) return theirNook(someone);
   if (path === '/papers') return papers.map((p) => listed(p));
+  // A paper added to the nook from its row (PaperQuick.jsx): the paper, as
+  // the server answers. Nothing is kept; the row says it was added.
+  const taken = path.match(/^\/papers\/([0-9a-f]+)\/add-to-nook$/);
+  if (taken && method === 'POST') return listed(papers.find((p) => p.sha256.startsWith(taken[1])) ?? papers[0]);
   const one = path.match(/^\/papers\/([0-9a-f]+)$/);
   if (one) {
     const found = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(one[1])) ?? papers[1];
