@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
 import DigShown from './DigShown.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { annotationViewerPath, findDigs, removePaperFromProject } from '../../../shared/api/projects.js';
+import { annotationViewerPath, digsOnPaper, removePaperFromProject } from '../../../shared/api/projects.js';
 import { addToNook } from '../../../shared/api/papers.js';
 import { appPath } from '../base';
 import { paperName } from '../../../shared/paperName.js';
@@ -31,13 +31,32 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // the brief is `plain`: what the paper is and the ways in, without them.
 export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, plain = false, inLounge = false, onChanged, onRead }) {
   const [notice, setNotice] = useState(null);
-  const [digs, setDigs] = useState(null);
   const subject = `paper:${paper.sha256}`;
-
-  const loadDigs = useCallback(() => findDigs(project.uuid, subject)
-    .then((found) => setDigs(found.digs ?? []))
-    .catch((err) => setNotice(err.message)), [project.uuid, subject]);
-  useEffect(() => { setDigs(null); if (!plain) loadDigs(); }, [loadDigs, plain]);
+  // Every dig shown here, whole, read in one go for all its cards: null
+  // while on its way, and false where it could not be read, when each card
+  // asks for its own. Only the latest asking is taken, so an answer that
+  // set out before a change does not land over it.
+  const [read, setRead] = useState(null);
+  const [written, setWritten] = useState(null);
+  const asking = useRef(0);
+  const loadDigs = useCallback(() => {
+    const mine = asking.current += 1;
+    return digsOnPaper(project.uuid, paper.sha256)
+      .then((found) => { if (asking.current === mine) setRead(found); })
+      .catch(() => { if (asking.current === mine) setRead((last) => last ?? false); });
+  }, [project.uuid, paper.sha256]);
+  useEffect(() => { setRead(null); setWritten(null); if (!plain) loadDigs(); }, [loadDigs, plain]);
+  // What each card is handed: its dig, and the digs on the same thing.
+  const given = useMemo(() => {
+    if (!read) return { of: () => (read === false ? undefined : null), none: read === false ? undefined : null };
+    const on = (key) => read.filter((d) => d.subject.key === key).map((d) => ({ uuid: d.uuid, owner: d.owner, is_mine: d.is_mine, post_count: d.posts.length }));
+    const each = new Map(read.map((d) => [d.uuid, { digs: on(d.subject.key), discussion: d }]));
+    return { of: (uuid) => each.get(uuid) ?? null, none: { digs: on(subject), discussion: null } };
+  }, [read, subject]);
+  // The digs on the paper itself, as the project lists them, and the one
+  // the reader has just written, until the project lists it too.
+  const listed = (project.digs ?? []).filter((d) => d.subject?.key === subject);
+  const digs = written && !listed.some((d) => d.uuid === written.uuid) ? [...listed, written] : listed;
 
   const act = async (work) => {
     setNotice(null);
@@ -63,6 +82,12 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   const inside = (project.digs ?? [])
     .filter((d) => d.subject?.kind === 'annotation' && d.subject.paper_sha256 === paper.sha256)
     .sort((a, b) => (a.subject.page ?? 0) - (b.subject.page ?? 0) || (a.subject.down ?? 0) - (b.subject.down ?? 0));
+  // A dig the project has come to list since the digs were read (another
+  // member's, written meanwhile) has them read again, for its card.
+  const shown = [...digs, ...inside].map((d) => d.uuid).sort().join(',');
+  useEffect(() => {
+    if (read && shown.split(',').some((uuid) => uuid && !read.some((d) => d.uuid === uuid))) loadDigs();
+  }, [shown]);
   // A link into the paper opens it here, as Read does.
   const open = (href) => (e) => {
     if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -72,11 +97,12 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   // A dig you have just written takes its sheet at once, in the same card,
   // before the list comes back.
   const changed = (next) => {
-    if (next?.is_mine) setDigs((all) => (all?.some((d) => d.uuid === next.uuid) ? all : [...(all ?? []), next]));
+    if (next?.is_mine && next.subject?.key === subject) setWritten(next);
+    if (!next) setWritten(null);
     loadDigs();
     onChanged().catch(() => {});
   };
-  const mine = digs?.find((d) => d.is_mine);
+  const mine = digs.find((d) => d.is_mine);
   const takeOut = async () => {
     const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
     if (ok) await act(() => removePaperFromProject(project.uuid, paper.sha256));
@@ -112,7 +138,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
       </header>
       {notice && <div className="error" role="alert">{notice}</div>}
 
-      {!plain && digs && (
+      {!plain && read !== null && (
         <section className="paper-brief-digs" aria-label="Digs">
           {/* Yours first, or the line to write it, then the others', as
               the Digs tab lists them. Yours is one card from the
@@ -123,6 +149,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                 unread={mine ? unread[mine.uuid] ?? 0 : 0} seekUnread={() => false} dig={mine?.uuid ?? 'mine'}
                 projectUuid={project.uuid} subject={subject} label={paper.title} currentUser={currentUser}
                 about={inside.length > 0 ? WHOLE_PAPER : null}
+                given={mine ? given.of(mine.uuid) : given.none}
                 onChanged={changed}
               />
             </div>
@@ -133,6 +160,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                 unread={unread[d.uuid] ?? 0} seekUnread={() => false} dig={d.uuid}
                 projectUuid={project.uuid} subject={subject} label={paper.title} currentUser={currentUser}
                 about={inside.length > 0 ? WHOLE_PAPER : null}
+                given={given.of(d.uuid)}
                 onChanged={changed}
               />
             </div>
@@ -158,6 +186,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
                     </span>
                   )}
                   lead={d.subject.shows && <DigShown paper={paper} shows={d.subject.shows} href={place} onOpen={open(place)} />}
+                  given={given.of(d.uuid)}
                   onChanged={changed}
                 />
               </div>

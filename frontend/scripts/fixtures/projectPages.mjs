@@ -879,6 +879,9 @@ function answer(method, path, search, sent = {}) {
     digs.push(made);
     return digOf(made.uuid);
   }
+  // A paper's brief: every dig on the paper and in it, each whole.
+  const briefed = method === 'GET' && path.match(new RegExp(`^/projects/${PROJECT}/papers/([0-9a-f]{64})/digs$`));
+  if (briefed) return { digs: digs.filter((x) => x.subject.key === `paper:${briefed[1]}` || x.subject.paper_sha256 === briefed[1]).map((x) => digOf(x.uuid)) };
   if (path === `/projects/${PROJECT}/digs`) {
     const key = search.get('subject');
     const on = digs.filter((x) => x.subject.key === key);
