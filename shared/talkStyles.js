@@ -87,16 +87,32 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.45; }
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
-/* Edit and Delete sit on the post's own head line, at its end, in every
-   place a dig is read: the brief, the Digs tab and the viewer's margin. */
-.talk-post-actions { display: inline-flex; gap: 2px; margin: -3px -4px -3px auto; }
-.talk-post-actions > button { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); --cap-room: 0px; }
+/* All that is done to what was said stands together, in every place it
+   is read: the emoji button, Reply, Edit and Delete. On the last thing
+   said in a dig, straight after the last word, on that line and no taller
+   than it; on the rest, after the date; and where emoji are set, ending
+   their row. So it takes no line of its own. */
+.talk-post-actions { display: inline-flex; align-items: center; gap: 2px; margin: -4px 0 -4px 8px; vertical-align: middle; white-space: nowrap; }
+.reactions > .talk-post-actions { margin: 0 0 0 2px; }
+.talk-post-head > .talk-post-actions { margin: -3px 0; }
+.talk-post-actions > button:not(.talk-post-reply) { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
 .talk-post-actions svg { display: block; width: 14px; height: 14px; }
 .talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .talk-post-actions .action-glyph-fill { fill: currentColor; stroke: none; }
-.talk-post-actions > button:hover:not(:disabled), .talk-post-actions > button:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+.talk-post-actions > button:not(.talk-post-reply):hover:not(:disabled), .talk-post-actions > button:not(.talk-post-reply):focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
-@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
+.talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
+.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
+.talk-post-actions .talk-post-reply svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+/* Always shown on the last thing said in a dig and on the reader's own;
+   on the rest only with the pointer over the post, the keyboard inside
+   it, or its emoji open. A finger has no hover, so there it always shows. */
+@media (hover: hover) {
+  .talk-post-actions:not(.is-shown) { opacity: 0; transition: opacity .12s; }
+  .talk-post:is(:hover, :focus-within) .talk-post-actions, .talk-post-actions:has(.reaction-add.is-open) { opacity: 1; }
+}
+@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button:not(.talk-post-reply) { width: 32px; height: 32px; } .talk-post-reply { height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
@@ -238,11 +254,6 @@ export const talkStyles = `
    over the post (or the thread's jacket, for a thread sent with no
    words), the keyboard inside it, or its emoji open. A finger has no
    hover, so there it always shows. */
-@media (hover: hover) {
-  .reaction-add-button { opacity: 0; transition: opacity .12s; }
-  :is(.talk-post, .thread-jacket):hover .reaction-add-button, .talk-post:focus-within .reaction-add-button, .reaction-add-button:focus-visible, .reaction-add.is-open .reaction-add-button { opacity: 1; }
-  .thread-jacket:hover .talk-post:not(:hover) .reaction-add:not(.is-open) .reaction-add-button:not(:focus-visible) { opacity: 0; }
-}
 .reaction-menu { position: absolute; top: calc(100% + 4px); right: -4px; z-index: 30; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: var(--shadow-md); }
 .reaction-grid { display: grid; grid-template-columns: repeat(8, max-content); gap: 2px; }
 .reaction-add .reaction-grid button { display: grid; flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink); font: 17px/1 var(--font-ui); cursor: pointer; --cap-room: 0px; }
@@ -273,20 +284,8 @@ export const talkStyles = `
 .reaction:hover:not(:disabled), .reaction:focus-visible { border-color: var(--accent); background: var(--paper); color: var(--ink); outline: none; }
 .reaction.is-mine { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 /* At the end of a row of chips the emoji open from the row's start. */
-/* Reply and the button that offers the emoji are the two ways to answer
-   what was said. On the last thing said in a dig they stand straight
-   after its last word, on that line and no taller than it; where emoji
-   are set they end that row instead. There both always show. */
+/* The menu opens rightward from its button where the window has room. */
 .reaction-add.opens-rightward .reaction-menu { right: auto; left: -4px; }
-.talk-post-tail { display: inline-flex; align-items: center; gap: 2px; margin: -4px 0 -4px 8px; vertical-align: middle; white-space: nowrap; }
-:is(.talk-post-tail, .reactions.has-reply) .reaction-add-button { opacity: 1; }
-:is(.talk-post-tail, .reactions.has-reply) .reaction-add-button svg { width: 17px; height: 17px; }
-.reactions.has-reply { gap: 6px; }
-.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
-.talk-post-reply svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
-/* With neither, the button comes after the date, not at the line's far end. */
-.talk-post-head > .reaction-add { margin-block: -3px; }
 .reaction-tally { display: inline-flex; gap: 6px; white-space: nowrap; }
 /* Papol's own hint (shared/tip.js): the name of what is under the pointer,
    in the Navigator's dark label, hung on the body over the thing. */

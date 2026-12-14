@@ -10,8 +10,8 @@ import { useTips } from '../tip.js';
 // or 'post'), and whoever sees the thing sees them and sets their own.
 //
 // Two parts: the chips, under the words, one per emoji, and the button
-// that offers the emoji, at the end of that row, or (Said.jsx) after the
-// last word or after the date while nothing is set. The chips are one per emoji, with how many set it once more than one has, there only
+// that offers the emoji, which stands with the rest of what is done to
+// the thing (Said.jsx): after its last word, or ending the chips. The chips are one per emoji, with how many set it once more than one has, there only
 // once somebody has. A chip pressed sets that emoji or takes the reader's own back.
 // Both answer with the reactions as they now stand (`onChanged`).
 //
@@ -187,13 +187,13 @@ export function ReactionAdd({ kind, uuid, reactions = [], onChanged, className =
 }
 
 // The chips: each emoji set on the thing, with how many set it; the
-// reader's own are marked. `withAdd` ends the row with the button that
-// offers the emoji, and whatever else is handed in (the word Reply) after it.
-// With nothing set and no button, nothing is drawn.
-export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd = false, className = '', children = null }) {
+// reader's own are marked. Whatever is handed in ends the row: what is
+// done to the thing (Said.jsx). With nothing set and nothing handed in,
+// nothing is drawn.
+export function ReactionChips({ kind, uuid, reactions = [], onChanged, className = '', children = null }) {
   const toggle = useToggle(kind, uuid, reactions, onChanged);
   useTips();
-  if (!reactions.length && !withAdd) return null;
+  if (!reactions.length && !children) return null;
   return (
     <p className={`reactions ${className}`} role="group" aria-label="Reactions">
       {reactions.map((reaction) => (
@@ -206,7 +206,6 @@ export function ReactionChips({ kind, uuid, reactions = [], onChanged, withAdd =
           {reaction.count > 1 && <span className="reaction-count" aria-hidden="true">{reaction.count}</span>}
         </button>
       ))}
-      {withAdd && <ReactionAdd kind={kind} uuid={uuid} reactions={reactions} onChanged={onChanged} />}
       {children}
     </p>
   );
