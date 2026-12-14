@@ -6298,6 +6298,9 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-quick { margin: -4px auto -4px -4px; }
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { min-width: 0; }
+/* The book, the tray and the heart after them stand one step apart, the
+   step the nook's tools keep. */
+.project-paper .paper-quick { gap: 12px; margin-right: -1px; }
 @media (hover: hover) {
   .paper-quick { opacity: 0; transition: opacity .12s; }
   :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { opacity: 1; }
