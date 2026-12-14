@@ -81,7 +81,7 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
         </>
       ) : (
         <>
-          <JoinPreferences choices={choices} onChoose={setChoices} disabled={joining} headed />
+          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={joining} headed />
           <button type="button" className="primary full-width" onClick={join} disabled={joining} aria-busy={joining}>
             {joining ? 'Joining…' : 'Join project'}
           </button>

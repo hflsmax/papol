@@ -20,6 +20,47 @@ async function boardIn(account: Account, projectUuid: string, name = "Ideas") {
 }
 
 describe("project boards", () => {
+  it("has no boards while its keeper has them off, and has them again after", async () => {
+    const { dana, ana, project } = await group();
+    const at = `/api/projects/${project.uuid}`;
+    const board = await boardIn(ana, project.uuid);
+    const card = await ok("POST", `/api/boards/${board.uuid}/comments`, { headers: ana.headers, json: { content: "A killer app" } });
+    const dig = await ok("POST", `${at}/digs`, { headers: ana.headers, json: { subject: `card:${card.uuid}`, text: "Worth a look" } });
+    await ok("PUT", `${at}/membership`, { headers: dana.headers, json: { shows_in_nook: true } });
+    const nookBoards = async () => (await ok("GET", `/api/users/${dana.uuid}/nook`, { headers: dana.headers })).project_boards.map((b: any) => b.uuid);
+    const news = async () => (await ok("GET", "/api/projects", { headers: dana.headers })).find((p: any) => p.uuid === project.uuid).new_count;
+    // On to begin with: the board, its card's dig, and both as news to Dana.
+    expect(await ok("GET", at, { headers: dana.headers })).toMatchObject({ shows_boards: true, shows_lounge: true, boards: [{ uuid: board.uuid }], digs: [{ uuid: dig.uuid }] });
+    expect(await nookBoards()).toEqual([board.uuid]);
+    expect(await news()).toBe(2);
+
+    // The keeper's choice, not a member's.
+    expect((await call("PUT", at, { headers: ana.headers, json: { shows_boards: false } })).status).toBe(403);
+    expect((await call("PUT", at, { headers: dana.headers, json: { shows_boards: "no" } })).status).toBe(422);
+    expect(await ok("PUT", at, { headers: dana.headers, json: { shows_boards: false } })).toMatchObject({ shows_boards: false, shows_lounge: true, boards: [], digs: [] });
+    // Off, it is in nobody's project, nook or news, and no address reaches it: its maker's and the keeper's alike.
+    for (const member of [dana, ana]) {
+      expect(await ok("GET", at, { headers: member.headers })).toMatchObject({ shows_boards: false, boards: [], digs: [] });
+      expect((await call("GET", `/api/boards/${board.uuid}`, { headers: member.headers })).status).toBe(404);
+      expect((await call("POST", `/api/boards/${board.uuid}/comments`, { headers: member.headers, json: { content: "hi" } })).status).toBe(404);
+      expect((await call("PUT", `/api/board-items/${card.uuid}`, { headers: member.headers, json: { content: "changed" } })).status).toBe(404);
+      expect((await call("DELETE", `/api/boards/${board.uuid}`, { headers: member.headers })).status).toBe(404);
+      expect((await call("GET", `/api/digs/${dig.uuid}`, { headers: member.headers })).status).toBe(404);
+      expect((await call("POST", `${at}/boards`, { headers: member.headers, json: { name: "Another" } })).status).toBe(403);
+      expect((await call("POST", `${at}/digs`, { headers: member.headers, json: { subject: `card:${card.uuid}`, text: "Mine too" } })).status).toBe(404);
+    }
+    expect((await call("POST", `${at}/reads`, { headers: dana.headers, json: { kind: "board", item: board.uuid, through: new Date().toISOString() } })).status).toBe(404);
+    expect(await nookBoards()).toEqual([]);
+    expect(await news()).toBe(0);
+    expect((await ok("GET", "/api/my/digs", { headers: ana.headers })).map((d: any) => d.uuid)).toEqual([]);
+
+    // Nothing was removed: turned on again, all of it is as it was.
+    expect(await ok("PUT", at, { headers: dana.headers, json: { shows_boards: true } })).toMatchObject({ shows_boards: true, boards: [{ uuid: board.uuid, item_count: 1 }], digs: [{ uuid: dig.uuid }] });
+    expect((await ok("GET", `/api/boards/${board.uuid}`, { headers: ana.headers })).items.map((i: any) => i.content)).toEqual(["A killer app"]);
+    expect(await nookBoards()).toEqual([board.uuid]);
+    expect((await ok("GET", "/api/my/digs", { headers: ana.headers })).map((d: any) => d.uuid)).toEqual([dig.uuid]);
+  });
+
   it("lets every member edit a board and keeps it from anyone else", async () => {
     const { dana, ana, sam, project } = await group();
     const board = await boardIn(ana, project.uuid);

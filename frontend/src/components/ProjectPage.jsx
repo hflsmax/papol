@@ -9,7 +9,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showFondness, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -84,7 +84,18 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const [chosenView, chooseView] = useView(projectUuid);
   // A board's jacket opens in the Boards tab, and a thread's in the
   // Lounge tab; another tab leaves it for the project's own address.
-  const view = board ? 'boards' : paper ? 'papers' : thread ? 'lounge' : chosenView;
+  // What the keeper turned off is not a view: its tab is gone, and an
+  // address or a visit that names it opens the papers.
+  const views = viewsOf(project);
+  const has = (name) => views.some(([v]) => v === name);
+  const asked = board && has('boards') ? 'boards' : paper ? 'papers' : thread && has('lounge') ? 'lounge' : chosenView;
+  const view = has(asked) ? asked : 'papers';
+  const hiddenBoard = Boolean(board && project?.is_member && !has('boards'));
+  const hiddenThread = Boolean(thread && project?.is_member && !has('lounge'));
+  useEffect(() => {
+    if (hiddenBoard) onOpenBoard?.(null, { replace: true });
+    if (hiddenThread) onOpenThread?.(null, { replace: true });
+  }, [hiddenBoard, hiddenThread]);
   const setView = (next) => {
     chooseView(next);
     if (thread && next !== 'lounge') onOpenThread?.(null, { replace: true });
@@ -324,7 +335,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const tabs = project.is_member && (
     <div className="project-tabs-row">
       <DeskTabs
-        view={view} onView={setView}
+        views={views} view={view} onView={setView}
         counts={{ papers: project.papers.length, boards: boards.length }}
         fresh={fresh}
       />
@@ -500,7 +511,7 @@ function JoinedPreferences({ project, act, onLater }) {
         <div className="panel">
           <p className="kicker">You joined {project.name}</p>
           <h3 id="project-joined-title">My preferences</h3>
-          <JoinPreferences choices={choices} onChoose={setChoices} disabled={saving} />
+          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={saving} />
           <p className="meta project-join-note">You can change these any time under Manage.</p>
           <div className="form-actions">
             <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
@@ -594,7 +605,7 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
         <>
-          <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
+          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
               {asking ? 'Joining…' : 'Accept'}
@@ -837,6 +848,32 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
           </div>
         )}
+        {/* What the project has, its keeper's to choose and both on to
+            begin with: off, the tab is gone for every member, and what it
+            held is kept for when it is turned on again. */}
+        {keeper && (
+          <>
+            <label className="project-manage-choice">
+              <input
+                type="checkbox" checked={project.shows_boards !== false}
+                onChange={(event) => act(() => showBoards(project.uuid, event.target.checked))}
+              />
+              <strong>Show Boards in this project</strong>
+            </label>
+            <label className="project-manage-choice">
+              <input
+                type="checkbox" checked={project.shows_lounge !== false}
+                onChange={(event) => act(() => showLounge(project.uuid, event.target.checked))}
+              />
+              <strong>Show the Lounge in this project</strong>
+            </label>
+            {hiddenViews(project) && (
+              <p className="meta project-manage-hidden" role="status">
+                {hiddenViews(project)} hidden from every member. Nothing is deleted: turn it back on and it is as it was.
+              </p>
+            )}
+          </>
+        )}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
         {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}
@@ -869,13 +906,15 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           />
           <strong>Show this project&rsquo;s content in my Nook</strong>
         </label>
-        <label className="project-manage-choice">
-          <input
-            type="checkbox" checked={Boolean(project.shows_in_lounge)}
-            onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
-          />
-          <strong>Show this project&rsquo;s activity in my Lounge</strong>
-        </label>
+        {project.shows_lounge !== false && (
+          <label className="project-manage-choice">
+            <input
+              type="checkbox" checked={Boolean(project.shows_in_lounge)}
+              onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
+            />
+            <strong>Show this project&rsquo;s activity in my Lounge</strong>
+          </label>
+        )}
         <label className="project-manage-choice">
           <input
             type="checkbox" checked={Boolean(project.shows_private_shelf)}
@@ -943,6 +982,15 @@ const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['lounge', 'Lounge'],
 // The project's digs had a tab of their own before its lounge listed
 // them: an address or a visit that still names it opens the lounge.
 const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
+// The views a project has: all four, less the Boards and the Lounge its
+// keeper turned off (shows_boards, shows_lounge).
+export const viewsOf = (project) => VIEWS.filter(([v]) => !(v === 'boards' && project?.shows_boards === false) && !(v === 'lounge' && project?.shows_lounge === false));
+// What the keeper turned off, said in Manage: "Boards are", "The Lounge
+// is", "Boards and the Lounge are"; nothing while both are on.
+export const hiddenViews = (project) => {
+  const boards = project?.shows_boards === false, lounge = project?.shows_lounge === false;
+  return boards && lounge ? 'Boards and the Lounge are' : boards ? 'Boards are' : lounge ? 'The Lounge is' : null;
+};
 
 // The desk shows one of its things at a time. The view is kept for
 // the visit, so coming back from the viewer or a board lands where you were.
@@ -985,12 +1033,12 @@ function usePicked(projectUuid) {
 // something in it is new since the last visit. The Lounge has the dot and
 // no count: it is not a list of things the project holds. Manage, last,
 // has neither.
-function DeskTabs({ view, onView, counts, fresh }) {
+function DeskTabs({ views, view, onView, counts, fresh }) {
   const move = (e) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
-    const at = VIEWS.findIndex(([v]) => v === view);
-    const next = VIEWS[(at + step + VIEWS.length) % VIEWS.length][0];
+    const at = views.findIndex(([v]) => v === view);
+    const next = views[(at + step + views.length) % views.length][0];
     onView(next);
     e.currentTarget.parentElement.querySelector(`#project-tab-${next}`)?.focus();
   };
@@ -1006,7 +1054,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
   }, [view]);
   return (
     <nav className="project-tabs" role="tablist" aria-label="Project" ref={strip}>
-      {VIEWS.map(([v, label]) => (
+      {views.map(([v, label]) => (
         <button
           key={v} type="button" role="tab" id={`project-tab-${v}`} aria-controls="project-view"
           aria-selected={view === v} tabIndex={view === v ? 0 : -1}

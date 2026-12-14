@@ -138,12 +138,15 @@ export async function boardProject(env: Env, boardUuid: string): Promise<{ uuid:
 }
 
 // A board is its maker's, and a project board is also every member's.
+// While a project's keeper has its boards off, a board of that project
+// is kept and is nobody's to open or change, its maker included.
 async function mayEdit(env: Env, board: Board, user: User): Promise<boolean> {
-  if (board.user_uuid === user.uuid) return true;
-  return Boolean(await one(env.DB,
-    `SELECT 1 FROM project_boards pb JOIN projects p ON p.uuid = pb.project_uuid AND p.deleted_at IS NULL
-     JOIN project_members m ON m.project_uuid = pb.project_uuid AND m.user_uuid = ?
-     WHERE pb.board_uuid = ?`, user.uuid, board.uuid));
+  const held = await one<{ shows_boards: number; seat: string | null }>(env.DB,
+    `SELECT p.shows_boards, m.uuid AS seat FROM project_boards pb JOIN projects p ON p.uuid = pb.project_uuid AND p.deleted_at IS NULL
+     LEFT JOIN project_members m ON m.project_uuid = pb.project_uuid AND m.user_uuid = ?
+     WHERE pb.board_uuid = ?`, user.uuid, board.uuid);
+  if (held && !held.shows_boards) return false;
+  return board.user_uuid === user.uuid || Boolean(held?.seat);
 }
 
 async function ownedBoard(env: Env, boardUuid: string, user: User): Promise<Board> {

@@ -51,6 +51,16 @@ export function showFondness(uuid, shows) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_fondness: shows });
 }
 
+// The keeper's two choices of what the project has: its Boards, and its
+// Lounge. Off, the thing is shown to no member; what it held is kept.
+export function showBoards(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_boards: shows });
+}
+
+export function showLounge(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_lounge: shows });
+}
+
 export function deleteProject(uuid) {
   return request(`/projects/${uuid}`, { method: 'DELETE' });
 }
