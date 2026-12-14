@@ -25,6 +25,40 @@ async function projectOf(keeper: Account, ...joiners: Account[]) {
 }
 
 describe("a project's lounge", () => {
+  it("has no lounge while its keeper has it off, and has it again after", async () => {
+    const dana = await register("dana@example.test", "Dana"), ana = await register("ana@example.test", "Ana");
+    const project = await projectOf(dana, ana);
+    const at = `/api/projects/${project}`;
+    const made = await (await start(ana, { words: "Which loop delay do we fit first?", project_uuid: project })).json() as Record<string, any>;
+    await ok("PUT", `${at}/membership`, { headers: dana.headers, json: { shows_in_lounge: true } });
+    const inMine = async () => ((await ok("GET", "/api/room", { headers: dana.headers })).projects as any[]).map((p) => p.uuid);
+    expect(await opened(dana, project)).toMatchObject({ shows_lounge: true, threads: [{ is_new: true, thread: { uuid: made.uuid } }] });
+    expect((await listed(dana, project)).new_count).toBe(1);
+    expect(await inMine()).toEqual([project]);
+
+    // The keeper's choice, not a member's.
+    expect((await call("PUT", at, { headers: ana.headers, json: { shows_lounge: false } })).status).toBe(403);
+    expect(await ok("PUT", at, { headers: dana.headers, json: { shows_lounge: false } })).toMatchObject({ shows_lounge: false, shows_boards: true, threads: [] });
+    // Off, its threads are no member's to read, answer, react to or start, its starter's included, and none is news.
+    for (const member of [dana, ana]) {
+      expect(await opened(member, project)).toMatchObject({ shows_lounge: false, threads: [] });
+      expect((await call("GET", `/api/threads/${made.uuid}`, { headers: member.headers })).status).toBe(404);
+      expect((await reply(member, made.uuid, "Still here?")).status).toBe(404);
+      expect((await call("PUT", `/api/reactions/thread/${made.uuid}`, { headers: member.headers, json: { emoji: "👍" } })).status).not.toBe(200);
+      expect((await start(member, { words: "Another", project_uuid: project })).status).toBe(403);
+    }
+    expect((await call("POST", `${at}/reads`, { headers: dana.headers, json: { kind: "thread", item: made.uuid, through: new Date().toISOString() } })).status).toBe(404);
+    expect((await listed(dana, project)).new_count).toBe(0);
+    // Nor is the project in a member's own Lounge, whatever they chose; the choice is kept.
+    expect(await inMine()).toEqual([]);
+    expect((await opened(dana, project)).shows_in_lounge).toBe(true);
+
+    // Nothing was removed: turned on again, the thread is there, and still new to Dana.
+    expect(await ok("PUT", at, { headers: dana.headers, json: { shows_lounge: true } })).toMatchObject({ shows_lounge: true, threads: [{ is_new: true, thread: { uuid: made.uuid, words: "Which loop delay do we fit first?" } }] });
+    expect((await reply(dana, made.uuid, "The one from the night of the 14th.")).status).toBe(200);
+    expect(await inMine()).toEqual([project]);
+  });
+
   it("holds threads its members start, seen by members alone", async () => {
     const dana = await register("dana@example.test", "Dana"), ana = await register("ana@example.test", "Ana");
     const friend = await register("friend@example.test", "Friend"), stranger = await register("stranger@example.test", "Stranger");

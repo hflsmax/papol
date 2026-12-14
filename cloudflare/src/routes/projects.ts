@@ -30,8 +30,13 @@ export interface Project extends Row {
   name: string;
   description: string | null;
   invite_code: string | null;
-  // The keeper's choice: whether members' fondness is shown on its papers.
+  // Left from when showing members' fondness was the keeper's choice: a
+  // project always shows it now, and nothing reads this.
   shows_fondness: number;
+  // The keeper's two choices of what the project has: its boards, and its
+  // lounge. On to begin with; off, the thing is no member's to see.
+  shows_boards: number;
+  shows_lounge: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -139,6 +144,10 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User | null
     shows_in_nook: Boolean(mine?.shows_in_nook),
     // And what is done in it listed in their Lounge.
     shows_in_lounge: Boolean(mine?.shows_in_lounge),
+    // What the project has, by its keeper's choice: its door says it too,
+    // so a newcomer is not asked about a lounge it does not have.
+    shows_boards: Boolean(project.shows_boards),
+    shows_lounge: Boolean(project.shows_lounge),
   };
 }
 
@@ -177,7 +186,8 @@ const NEW_CARD = "bi.created_at > ? AND bi.added_by != <me> AND bi.deleted_at IS
 
 // The papers, cards and digs other members added since this member last
 // looked, and the threads in the project's lounge another member started
-// or replied in since.
+// or replied in since. Nothing on a board counts while the project's
+// boards are off, nor a thread while its lounge is.
 async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
   const rows = await all<{ project_uuid: string; n: number }>(env.DB,
     `SELECT m.project_uuid, count(pp.uuid) AS n FROM project_members m
@@ -193,6 +203,7 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT b.uuid) AS n FROM project_members m
+     JOIN projects shown ON shown.uuid = m.project_uuid AND shown.shows_boards = 1
      JOIN project_boards pb ON pb.project_uuid = m.project_uuid
      JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'board' AND r.item_uuid = b.uuid
@@ -201,6 +212,7 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      WHERE m.user_uuid = ? GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT t.uuid) AS n FROM project_members m
+     JOIN projects shown ON shown.uuid = m.project_uuid AND shown.shows_lounge = 1
      JOIN threads t ON t.project_uuid = m.project_uuid
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'thread' AND r.item_uuid = t.uuid
      WHERE m.user_uuid = ? AND ((t.created_at > coalesce(r.seen_at, m.seen_at) AND t.user_uuid != m.user_uuid)
@@ -295,11 +307,13 @@ function cardLine(card: Row) {
 
 // The projects a member has listed in their own Lounge (shows_in_lounge),
 // each as its page reads it: the Lounge composes their rows as the
-// project's own lounge does (frontend/src/projectLounge.js).
+// project's own lounge does (frontend/src/projectLounge.js). A project
+// whose keeper turned its lounge off has none to list, whatever its
+// member chose.
 export async function projectsInLounge(env: Env, me: User) {
   const mine = await all<Member & Row>(env.DB,
     `SELECT m.* FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL
-     WHERE m.user_uuid = ? AND m.shows_in_lounge = 1 ORDER BY m.joined_at`, me.uuid);
+     WHERE m.user_uuid = ? AND m.shows_in_lounge = 1 AND pr.shows_lounge = 1 ORDER BY m.joined_at`, me.uuid);
   const out = [];
   for (const member of mine) out.push(await projectOut(env, await liveProject(env, member.project_uuid), me, member));
   return out;
@@ -328,7 +342,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
               (SELECT max(bi.created_at) FROM board_items bi WHERE bi.board_uuid = b.uuid AND bi.deleted_at IS NULL AND NOT bi.staged) AS news_through
        FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid LEFT JOIN users u ON u.uuid = b.user_uuid
        LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'board' AND r.item_uuid = b.uuid
-       WHERE pb.project_uuid = ? AND b.deleted_at IS NULL ORDER BY b.updated_at DESC, b.uuid`, member.seen_at, me.uuid, member.uuid, project.uuid),
+       WHERE pb.project_uuid = ? AND b.deleted_at IS NULL AND ? ORDER BY b.updated_at DESC, b.uuid`, member.seen_at, me.uuid, member.uuid, project.uuid, project.shows_boards ? 1 : 0),
     // Which of the project's boards carry a card from each paper: an
     // excerpt's backlink names the paper by the first half of its digest.
     statement(env.DB,
@@ -336,7 +350,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
        JOIN project_boards pb ON pb.project_uuid = pp.project_uuid
        JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
        JOIN board_items bi ON bi.board_uuid = pb.board_uuid AND bi.deleted_at IS NULL AND NOT bi.staged AND bi.source_url IS NOT NULL
-       WHERE pp.project_uuid = ? AND instr(lower(bi.source_url), substr(pp.paper_sha256, 1, 32)) > 0`, project.uuid),
+       WHERE pp.project_uuid = ? AND ? AND instr(lower(bi.source_url), substr(pp.paper_sha256, 1, 32)) > 0`, project.uuid, project.shows_boards ? 1 : 0),
     // Each board's newest card, and who put it there: what the board holds
     // and what last changed on it, in one line.
     statement(env.DB,
@@ -354,10 +368,11 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
-    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid)), Boolean(project.shows_fondness)),
+    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid))),
     digsFrom(env, digRows, me),
-    // The project's lounge: every thread started in it, newest talk first.
-    threadRows(env, me, "", member.seen_at, project.uuid, member.uuid),
+    // The project's lounge: every thread started in it, newest talk first;
+    // none of them while its keeper has the lounge off.
+    project.shows_lounge ? threadRows(env, me, "", member.seen_at, project.uuid, member.uuid) : [],
   ]);
   threads.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
   const mine = new Set(held.map((c) => c.paper_sha256 as string));
@@ -370,7 +385,6 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   return {
     ...summaryOut(project, members, me),
     description: project.description,
-    shows_fondness: Boolean(project.shows_fondness),
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
@@ -485,7 +499,8 @@ export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256
 // card on one of its boards, written in the project; and every member's
 // own dig on a paper the project holds, or on a mark on that paper, while
 // that member's writing on the paper is shown there (shownIn). Otherwise a
-// dig is its writer's alone. A dig whose subject is gone (a deleted mark, a paper
+// dig is its writer's alone. A dig on a card is shown only while the
+// project shows its boards. A dig whose subject is gone (a deleted mark, a paper
 // taken out of the project, a card removed) is kept, unshown, and comes back with it.
 // `project` is an SQL expression for the project's uuid: a column, or a
 // uuid made a literal by projectLiteral.
@@ -495,6 +510,7 @@ export function inProject(project: string): string {
     JOIN project_boards lpb ON lpb.board_uuid = lbi.board_uuid AND lpb.project_uuid = ${project}
     JOIN boards lb ON lb.uuid = lbi.board_uuid AND lb.deleted_at IS NULL
     WHERE lbi.uuid = d.board_item_uuid AND lbi.deleted_at IS NULL)
+    AND EXISTS (SELECT 1 FROM projects lpr WHERE lpr.uuid = ${project} AND lpr.shows_boards = 1)
   ELSE d.project_uuid IS NULL
     AND d.paper_sha256 IN (SELECT lpp.paper_sha256 FROM project_papers lpp WHERE lpp.project_uuid = ${project})
     AND EXISTS (SELECT 1 FROM project_members lm WHERE lm.project_uuid = ${project} AND lm.user_uuid = d.user_uuid
@@ -666,7 +682,7 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const data = await readJson<Row>(request);
     const at = now();
-    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, created_at: at, updated_at: at, deleted_at: null };
+    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, shows_boards: 1, shows_lounge: 1, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
     const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, chose_at: at, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
@@ -703,6 +719,8 @@ export function projectRoutes(router: Router) {
     // Kept in the one form every time is written in, whatever form it came
     // in: it is compared, as text, with the times of what it has seen.
     const through = new Date(Date.parse(given)).toISOString();
+    // What the keeper turned off holds nothing to have read.
+    if ((kind === 'board' && !project.shows_boards) || (kind === 'thread' && !project.shows_lounge)) refuse(404, "Project item not found");
     const belongs = kind === 'paper'
       ? await one(env.DB, "SELECT added_at AS latest FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, item)
       : kind === 'board'
@@ -726,17 +744,18 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { project, member } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it, says what it is about, or turns its fondness
-    // on or off, one at a time.
+    // A keeper renames it, says what it is about, or turns its boards or
+    // its lounge on or off, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
-    if (data.shows_fondness !== undefined) {
+    for (const choice of ["shows_boards", "shows_lounge"] as const) {
+      if (data[choice] === undefined) continue;
       const check = validate.checking();
-      project.shows_fondness = check.boolean("shows_fondness", data.shows_fondness) ? 1 : 0;
+      project[choice] = check.boolean(choice, data[choice]) ? 1 : 0;
       check.done();
     }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_fondness: project.shows_fondness, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 
@@ -781,9 +800,9 @@ export function projectRoutes(router: Router) {
       membersOf(env, [project.uuid]),
       one<{ papers: number; boards: number }>(env.DB,
         `SELECT (SELECT COUNT(*) FROM project_papers WHERE project_uuid = ?1) AS papers,
-                (SELECT COUNT(*) FROM project_boards WHERE project_uuid = ?1) AS boards`, project.uuid),
+                (SELECT COUNT(*) FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL WHERE pb.project_uuid = ?1) AS boards`, project.uuid),
     ]);
-    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: held?.boards ?? 0 });
+    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: project.shows_boards ? held?.boards ?? 0 : 0 });
   });
 
   router.on("POST", "/api/project-invites/:code", async ({ request, env, params }) => {
@@ -1009,6 +1028,7 @@ export function projectRoutes(router: Router) {
   router.on("POST", "/api/projects/:uuid/boards", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const { project } = await memberIn(env, params.uuid, me);
+    if (!project.shows_boards) refuse(403, "This project's boards are turned off");
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const name = check.string("name", data.name, { min: 1, max: limits.text.board_name });
@@ -1129,7 +1149,7 @@ export function projectHoldingsStatements(env: Env, userUuid: string): D1Prepare
     statement(env.DB,
       `SELECT b.uuid, b.name, b.updated_at, pb.project_uuid,
               (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
-       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine} AND m.shows_in_nook
+       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine} AND m.shows_in_nook AND pr.shows_boards = 1
        JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
        ORDER BY b.updated_at DESC, b.uuid DESC`, userUuid),
   ];

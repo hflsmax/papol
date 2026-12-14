@@ -45,10 +45,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Whether thread `t` is the reader's to see: their own, or a friend's;
 // or, for one started in a project's lounge, a thread of a project the
-// reader is in. `reader` is an SQL expression for the reader's uuid.
+// reader is in, while that project shows its lounge: turned off by its
+// keeper, its threads are kept and nobody reads them, replies in them or
+// reacts to them. `reader` is an SQL expression for the reader's uuid.
 export function seesThread(reader: string): string {
   return `(CASE WHEN t.project_uuid IS NULL THEN (t.user_uuid = ${reader} OR t.user_uuid IN ${friendsOf(reader)})
-    ELSE EXISTS (SELECT 1 FROM project_members seat JOIN projects held ON held.uuid = seat.project_uuid AND held.deleted_at IS NULL
+    ELSE EXISTS (SELECT 1 FROM project_members seat JOIN projects held ON held.uuid = seat.project_uuid AND held.deleted_at IS NULL AND held.shows_lounge = 1
       WHERE seat.project_uuid = t.project_uuid AND seat.user_uuid = ${reader}) END)`;
 }
 
@@ -379,10 +381,10 @@ export function threadRoutes(router: Router) {
     // member does.
     const inProject = data.project_uuid == null ? null : check.string("project_uuid", data.project_uuid, { pattern: UUID })?.toLowerCase() ?? null;
     check.done();
-    if (inProject && !(await one(env.DB,
-      "SELECT 1 FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.project_uuid = ? AND m.user_uuid = ?", inProject, me.uuid))) {
-      refuse(403, "Only members start a thread in a project's lounge");
-    }
+    const seat = inProject ? await one<{ shows_lounge: number }>(env.DB,
+      "SELECT p.shows_lounge FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.project_uuid = ? AND m.user_uuid = ?", inProject, me.uuid) : null;
+    if (inProject && !seat) refuse(403, "Only members start a thread in a project's lounge");
+    if (inProject && !seat!.shows_lounge) refuse(403, "This project's lounge is turned off");
     for (const file of attached) {
       if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
     }

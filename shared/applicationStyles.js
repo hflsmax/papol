@@ -5613,9 +5613,10 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 /* The face's caps sit a little high in their line, so the box is raised to their middle. */
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
-.project-manage-fondness { margin-top: var(--space-4); }
+.project-manage-shows { margin-top: var(--space-4); }
 .project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
+.project-manage-hidden { margin: var(--space-3) 0 0; font-family: var(--font-ui); }
 /* What a newcomer joins with: the same three choices, on the card they
    join from, over its button. */
 .project-join-choices { margin: var(--space-4) 0; font-family: var(--font-ui); text-align: left; }

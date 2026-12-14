@@ -122,3 +122,17 @@ test('a keeper invites, and never adds: picking someone sends an invitation they
   const invited = page.slice(page.indexOf('function Invited'), page.indexOf('// The keeper of a project others are in'));
   assert.match(invited, /withdrawInvitation\(project\.uuid, user\.uuid\)/);
 });
+
+test('a keeper chooses whether the project shows its Boards and its Lounge, and a hidden one is no view', () => {
+  const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
+  assert.match(manage, /\{keeper && \(\s*<>[\s\S]*showBoards\(project\.uuid, event\.target\.checked\)[\s\S]*Show Boards[\s\S]*showLounge\(project\.uuid, event\.target\.checked\)[\s\S]*Show Lounge/);
+  assert.match(manage, /Nothing is deleted/);
+  // A member is not asked to list a lounge the project does not have.
+  assert.match(manage, /project\.shows_lounge !== false && \(\s*<label className="project-manage-choice">[\s\S]*showInLounge\(/);
+  assert.match(api, /export function showBoards\(uuid, shows\) \{\s*return jsonRequest\(`\/projects\/\$\{uuid\}`, 'PUT', \{ shows_boards: shows \}\);/);
+  assert.match(api, /export function showLounge\(uuid, shows\) \{\s*return jsonRequest\(`\/projects\/\$\{uuid\}`, 'PUT', \{ shows_lounge: shows \}\);/);
+  // The tabs are the views the project has, and an address that names a hidden one opens the papers.
+  assert.match(page, /export const viewsOf = \(project\) => VIEWS\.filter\(\(\[v\]\) => !\(v === 'boards' && project\?\.shows_boards === false\) && !\(v === 'lounge' && project\?\.shows_lounge === false\)\);/);
+  assert.match(page, /const view = has\(asked\) \? asked : 'papers';/);
+  assert.match(page, /\{views\.map\(\(\[v, label\]\) => \(\s*<button\s+key=\{v\} type="button" role="tab"/);
+});

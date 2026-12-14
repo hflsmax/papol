@@ -202,7 +202,7 @@ async function subjectOf(env: Env, project: Project, key: unknown, me: User, rea
     const card = await one(env.DB,
       `SELECT 1 FROM board_items bi JOIN project_boards pb ON pb.board_uuid = bi.board_uuid JOIN boards b ON b.uuid = bi.board_uuid
        WHERE bi.uuid = ? AND pb.project_uuid = ? AND bi.deleted_at IS NULL AND b.deleted_at IS NULL`, first, project.uuid);
-    if (!card) refuse(404, "That card is not on this project's boards");
+    if (!card || !project.shows_boards) refuse(404, "That card is not on this project's boards");
     return { ...NONE, subject: `card:${first}`, board_item_uuid: first };
   }
   // A mark on one of the project's papers that the member can see there:
@@ -304,6 +304,9 @@ export async function openDig(env: Env, uuid: string, me: User): Promise<{ dig: 
     return { dig, project: null, member: OWN, open: true };
   }
   const { project, member } = await memberIn(env, dig!.project_uuid, me);
+  // A dig written in a project is on a card of one of its boards, and is
+  // kept unread while the project's boards are off.
+  if (!project.shows_boards) refuse(404, "Dig not found");
   return { dig: dig!, project, member, open: true };
 }
 
@@ -509,7 +512,7 @@ export function digRoutes(router: Router) {
        WHERE d.user_uuid = ?
          AND (d.paper_sha256 IS NULL OR (p.sha256 IS NOT NULL AND p.deleted_at IS NULL))
          AND (d.annotation_uuid IS NULL OR (an.uuid IS NOT NULL AND an.deleted_at IS NULL AND an.kind != 'note'))
-         AND (d.board_item_uuid IS NULL OR (bi.uuid IS NOT NULL AND bi.deleted_at IS NULL AND b.deleted_at IS NULL AND pr.deleted_at IS NULL
+         AND (d.board_item_uuid IS NULL OR (bi.uuid IS NOT NULL AND bi.deleted_at IS NULL AND b.deleted_at IS NULL AND pr.deleted_at IS NULL AND pr.shows_boards = 1
            AND EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = d.project_uuid AND m.user_uuid = d.user_uuid)))
        ORDER BY d.created_at DESC, d.uuid`, me.uuid).all<Row>();
     return json(results.map((d) => ({
