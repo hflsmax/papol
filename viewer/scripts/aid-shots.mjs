@@ -106,8 +106,10 @@ const SHOTS = {
   // where it begins and a pointer in the right at each turning point.
   story: {},
   'story-dark': { dark: true },
-  // Off: the bar and the page as they are without it.
+  // Off, as it is until the reader ticks it: the bar and the page as they are without it.
   'story-off': { story: 'off' },
+  'story-off-gear': { story: 'off', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  'story-off-phone': { story: 'off', size: phone },
   // A pointer and a number rested on: what each is.
   'story-turn': { point: '.pdf-page[data-page="1"] .story-pin.is-turn', settled: '.story-pin.is-turn' },
   'story-part': { point: '.pdf-page[data-page="1"] .story-band', settled: '.story-band' },
@@ -143,7 +145,7 @@ try {
       localStorage.setItem('papol_learn_dark_pages', 'seen');
       localStorage.removeItem('papol_reading_aids');
       localStorage.removeItem('papol_reading_aid_kinds');
-      ${shot.story === 'off' ? "localStorage.setItem('papol_story_map', 'off');" : "localStorage.removeItem('papol_story_map');"}
+      ${shot.story === 'off' ? "localStorage.removeItem('papol_story_map');" : "localStorage.setItem('papol_story_map', 'on');"}
       ${shot.kinds ? `localStorage.setItem('papol_reading_aid_kinds', '${shot.kinds}');` : ''}
       ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasStory, partAt, partBands, storyMarks, storyStops } from './storyMap.js';
+import { STORY_KEY, hasStory, partAt, partBands, showStory, storyMarks, storyShown, storyStops } from './storyMap.js';
 
 const PARTS = [
   { title: 'The dance', page: 1, y: 0.3 },
@@ -53,4 +53,30 @@ test('turning points and comings-in are marked over the bar in the story\'s orde
   assert.deepEqual(marks.map((mark) => [mark.kind, mark.name, mark.at]), [
     ['entrance', 'Ann comes in', 0.2], ['turn', 'Turning point: The dare', 1.5], ['entrance', 'Tom comes in', 2.1],
   ]);
+});
+
+test('the story map is off until the reader turns it on, and the choice is kept on the device', (t) => {
+  const kept = new Map();
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key) => kept.get(key) ?? null,
+      setItem: (key, value) => { kept.set(key, String(value)); },
+      removeItem: (key) => { kept.delete(key); },
+    },
+  });
+  t.after(() => {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had);
+    else delete globalThis.localStorage;
+  });
+  assert.equal(storyShown(), false);
+
+  showStory(true);
+  assert.equal(storyShown(), true);
+  assert.equal(localStorage.getItem(STORY_KEY), 'on');
+
+  showStory();
+  assert.equal(storyShown(), false);
+  assert.equal(localStorage.getItem(STORY_KEY), 'off');
 });
