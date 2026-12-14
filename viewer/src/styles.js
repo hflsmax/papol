@@ -133,6 +133,13 @@ ${fileDropStyles}
 /* The gap between a clip and its bar counts as the bar, so a pointer
    resting on the clip can cross to the bar it brought. */
 .clip-bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; }
+/* The bar's place while the bar is away, down to the clip's edge: resting
+   there brings the bar as resting on the clip does. As wide and as high as
+   the bar of the reader's own clip, or as the face on another member's.
+   Only for a pointer that can rest: a finger picks the clip for its bar. */
+.clip-reach { display: none; position: absolute; z-index: 2; right: -1px; bottom: 100%; width: 144px; height: 46px; cursor: default; }
+.clip-reach.is-theirs { width: 38px; height: 44px; }
+@media (hover: hover) { .clip-reach { display: block; } }
 /* Over an anchor: centred above its pin. */
 /* Scaled back while a zoom stretches the page, so it keeps its size (--unzoom, set with the stretch). */
 .anchor-bar { position: absolute; transform: translate(-50%, calc(-100% - 20px)) scale(var(--unzoom, 1)); transform-origin: 50% 100%; z-index: 4; }
