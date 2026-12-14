@@ -1110,17 +1110,19 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                       <PaperTitle title={paper.title} />
                     </button>
                   </h4>
-                  <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                  {/* Read it, and add it to my nook, from the row. */}
+                  <div className="project-row-byline">
+                    <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                    <PaperQuick
+                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                      read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                    />
+                  </div>
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
-                  {/* Read it, and add it to my nook, from the row. */}
-                  <PaperQuick
-                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
-                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
-                  />
                   <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
                   {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
                   <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>

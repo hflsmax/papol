@@ -117,7 +117,6 @@ const SHOTS = {
   'room-quick-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick')", pointer: [['move', '.room-row .paper-quick button.row-tool']], size: wide },
   'room-quick-added': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick')", pointer: [['click', '.room-row .paper-quick button.row-tool']], shown: "document.querySelectorAll('.room-row .row-tool.is-kept').length === 3", size: wide },
   'desk-lounge-quick-hover': { ...desk('lounge', '.project-lounge .room-row.is-paper .paper-quick', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-paper .room-meta']], size: wide },
-  'desk-lounge-quick-hover-one': { ...desk('lounge', '.project-lounge .room-row.is-paper .paper-quick', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-paper:nth-of-type(5) .room-meta']], size: wide },
   'desk-papers-quick-hover': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:nth-of-type(4) .project-card-authors']], size: wide },
   'desk-papers-quick-added': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['click', '.project-paper .paper-quick button.row-tool']], shown: "document.querySelectorAll('.project-paper .row-tool.is-kept').length === 4", size: wide },
   'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },

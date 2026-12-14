@@ -6285,30 +6285,33 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
    it, and add it to my nook, or a tick, lit, when I keep it. As in the
    nook they are there for a row under the pointer or holding focus; a
-   finger has no hover, so there they always show. In the Lounge their
-   place is kept in the row. A project's Papers is a narrow list, so
-   there they come over the row's end, on a ground of their own, and the
-   titles keep their width. */
+   finger has no hover, so there they always show. They stand by the
+   paper's name, at the row's left, where the pointer already is: in the
+   Lounge after the title (and its dot of news), one step from it and
+   from each other; in a project's Papers at the end of the authors'
+   line under it. */
 .paper-quick { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 .paper-quick .hint-anchor { display: inline-flex; }
-/* In the Lounge's rows the book, the tray and the heart after them stand
-   one step apart, the step the nook's tools keep. */
-.room-quick { gap: 12px; margin-right: -1px; }
-/* Where no heart follows them, the faces do, at that same step, however
-   few they are: the faces then take only their own width, at the same
-   place, and the glyphs stand beside the first of them. */
-.room-quick:has(+ .room-faces) { margin-right: 4px; }
-.room-quick + .room-faces { width: auto; }
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
+.room-quick { margin: -4px 0 -4px 6px; vertical-align: middle; }
+.project-row-byline { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.project-row-byline .project-card-authors { min-width: 0; }
+.project-row-byline .paper-quick { margin-block: -3px; }
 @media (hover: hover) {
   .paper-quick { opacity: 0; transition: opacity .12s; }
   :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { opacity: 1; }
-  .project-row-end { position: relative; }
-  .project-row .paper-quick { position: absolute; top: 50%; right: calc(100% + var(--space-2)); translate: 0 -50%; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); box-shadow: 0 1px 4px rgba(var(--shade-rgb), 0.1); pointer-events: none; }
-  .project-row:is(:hover, :focus-within) .paper-quick, .project-row .paper-quick:has(.hint-pop) { pointer-events: auto; }
+  /* Hidden, they take no room after the title, so a title that ends at
+     the edge of its line never breaks to make room for them. */
+  .room-quick { width: 0; white-space: nowrap; }
 }
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
+/* On a phone the title fills its line, and the glyphs after it would take
+   a line of their own: they stand at the end of the row's last line
+   instead, across from the faces. */
+@media (hover: none) and (max-width: 640px) {
+  .room-quick { position: absolute; right: -8px; bottom: -5px; margin: 0; }
+}
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }

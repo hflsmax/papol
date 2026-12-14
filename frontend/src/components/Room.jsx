@@ -149,10 +149,10 @@ export function PaperRow({ row, currentUser, tail = null, open = false }) {
         <div className="room-row-text">
           <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
           {row.is_new && <NewsDot />}
+          {/* Read it, and add it to my nook, without opening its jacket first. */}
+          <PaperQuick paper={row.paper} inNook={row.in_my_nook} read={(links.read ?? READ)(row.paper.sha256)} onAdded={links.added} className="room-quick" />
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
-        {/* Read it, and add it to my nook, without opening its jacket first. */}
-        <PaperQuick paper={row.paper} inNook={row.in_my_nook} read={(links.read ?? READ)(row.paper.sha256)} onAdded={links.added} className="room-quick" />
         {/* The reader's own is among them when they said it: then they are people, not all friends. */}
         <FondnessGroup
           entries={row.fondness} you={currentUser?.uuid} className="room-fondness"
