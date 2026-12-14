@@ -288,8 +288,6 @@ ${commonStyles}
 
 .way-self { position: relative; display: inline-flex; border-radius: 50%; }
 .way-self-count { position: absolute; top: -5px; right: -9px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
-/* The dot of an Announcements tab not yet opened, on the avatar's rim. */
-.way-self > .news-dot { position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--paper); }
 
 /* A member's own page: who they are, then Inbox, Activity or Account,
    one at a time, in the tabs a project's desk uses. */
@@ -5674,6 +5672,12 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
   .project-tab > .news-dot { display: block; width: auto; height: auto; border-radius: 0; background: none; text-box: trim-both cap alphabetic; }
   .project-tab > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
+/* The dot on a member's own Announcements tab follows a word that is all
+   small letters after its first, and at the middle of the capitals it read
+   as riding high: there it is drawn at the middle of the small letters. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .you-tabs .project-tab > .news-dot::before { translate: 0 calc(3.5px - .5ex); }
 }
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {

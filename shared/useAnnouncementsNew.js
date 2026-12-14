@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ANNOUNCEMENTS_NEW, FEATURE_STATES_TAKEN, isHintDue, setFeatureState } from './featureStates.js';
 
 // Told on `window` when the member opens Announcements, so the dot goes
-// from everything that wears it (the tab, their avatar on the bar) at once.
+// from whatever wears it at once.
 const OPENED = 'papol:announcements-opened';
 
 // Whether Announcements still wears its dot for this member, and what to

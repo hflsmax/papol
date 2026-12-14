@@ -8,7 +8,6 @@ import BackLink from '../../../shared/ui/BackLink.jsx';
 import LoungeTip from './LoungeTip';
 import NookTip from './NookTip';
 import JacketTip from './JacketTip';
-import { useAnnouncementsNew } from '../../../shared/useAnnouncementsNew.js';
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import { JACKET_TIP, LOUNGE_TIP, NOOK_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
 
@@ -22,8 +21,7 @@ export const ROOM_PATH = '/lounge';
 // on the left, and on the right the Lounge beside it, which wears
 // the gold dot when it has news (and, until the member has been told, a
 // card saying friends' news is there: LoungeTip.jsx), and the member, who
-// wears the count of what has come for them (or, with nothing to count,
-// the gold dot until they have opened their Announcements); an admin also finds Admin
+// wears the count of what has come for them; an admin also finds Admin
 // there, on every page. A page names its own trail through InWay;
 // `trail` is the one said for it when it names none. Before the member is
 // known (their sign-in still being checked) the bar stands without them.
@@ -48,8 +46,6 @@ export const ROOM_PATH = '/lounge';
 export function WayBar({ user, route, trail = [], from = null, inLounge = route.page === 'room', onJacket = false, unreadCount = 0, roomNews = false }) {
   // Looked at again once Papol has said which tips were answered.
   useHintsKnown();
-  const [announcementsNew] = useAnnouncementsNew();
-  const selfDot = Boolean(user) && announcementsNew && unreadCount === 0;
   const jacketTip = Boolean(user) && onJacket && !from && isFeatureStateSet(inLounge ? NOOK_TIP : LOUNGE_TIP);
   return (
     <header className="way-bar">
@@ -91,12 +87,11 @@ export function WayBar({ user, route, trail = [], from = null, inLounge = route.
         className="way-self"
         href={appPath('/profile')}
         aria-current={route.page === 'profile' || route.page === 'inbox' ? 'page' : undefined}
-        aria-label={unreadCount > 0 ? `${user.display_name}, ${unreadCount} unread` : selfDot ? `${user.display_name}, new in Announcements` : user.display_name}
+        aria-label={unreadCount > 0 ? `${user.display_name}, ${unreadCount} unread` : user.display_name}
         title={user.display_name}
       >
         <Avatar user={user} className="nav-avatar" />
         {unreadCount > 0 && <span className="way-count way-self-count" aria-hidden="true">{unreadCount}</span>}
-        {selfDot && <NewsDot />}
       </a>}
       {!user && <span className="way-self is-unknown" aria-hidden="true"><span className="nav-avatar" /></span>}
     </header>

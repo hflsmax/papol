@@ -128,7 +128,7 @@ export const ANNOUNCEMENTS_NEW = {
   key: 'papol_learn_announcements',
   value: 'seen',
   name: 'Announcements dot',
-  description: 'The gold dot on the Announcements tab of a user’s own page, and on their avatar in the website’s bar while nothing unread is counted there, shown until they open the tab.',
+  description: 'The gold dot on the Announcements tab of a user’s own page, shown until they open the tab.',
   setLabel: 'Opened',
   unsetLabel: 'Not opened',
 };
