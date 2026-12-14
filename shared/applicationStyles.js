@@ -6301,9 +6301,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The book, the tray and the heart after them stand one step apart, the
    step the nook's tools keep. */
 .project-paper .paper-quick { gap: 12px; margin-right: -1px; }
+/* Hidden, they take no room: only the row under the pointer gives its
+   words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
-  .paper-quick { opacity: 0; transition: opacity .12s; }
-  :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { opacity: 1; }
+  .paper-quick { display: none; }
+  :is(.room-row-head, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  .room-row.is-paper .room-row-head:not(:hover, :focus-within) .room-row-text { flex: 1; }
 }
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
