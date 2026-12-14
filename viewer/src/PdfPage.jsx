@@ -16,6 +16,8 @@ import appLimits from '../../shared/appLimits.js';
 import { pdfjsReady } from './pdfRuntime.js';
 import { keepSelectionSteady } from './selectionEnd.js';
 import { ocrTextContent } from '../../shared/ocrText.js';
+import { texTextContent } from '../../shared/texText.js';
+import { spanType } from './scriptText';
 import { selectLineOnTripleClick } from './lineSelection.js';
 import { withinSpan } from './selectionInk.js';
 import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClick.js';
@@ -1337,9 +1339,12 @@ function PdfPage({
         // an unrelated line.
         // A scanned page read by a better eye is given those words, each
         // in its own box, in place of the text the scanner left (ocrText.js).
+        // A paper set in TeX's own fonts has its symbols spelled as they are
+        // printed, where pdf.js reads a square cup as "t" (texText.js). The
+        // page is drawn by now, which is what makes its fonts known.
         const textContent = words
           ? ocrTextContent(words, page.getViewport({ scale: 1 }), ocrText.helpers)
-          : await page.getTextContent();
+          : texTextContent(await page.getTextContent(), page);
         if (cancelled) return;
         // Canvas rendering has already registered pdf.js's converted embedded
         // fonts under these internal names. Measure and lay out selectable text
@@ -1379,6 +1384,49 @@ function PdfPage({
         if (cancelled) {
           wrapper.remove();
           return;
+        }
+        // Which spans hold text from a TeX font, and which of those its
+        // mathematics: copying joins an accent to its letter, writes a
+        // subscript as one and a blackboard letter as that letter in those
+        // alone (selectedTextWithoutPdfCitations).
+        let spanAt = 0;
+        // A font of drawings (Type 3) has its own units: the size its text
+        // is set at says nothing next to another font's.
+        const drawn = new Map();
+        const drawnFont = (id) => {
+          if (!drawn.has(id)) {
+            let type = null;
+            try {
+              if (page.commonObjs.has(id)) type = page.commonObjs.get(id)?.type;
+            } catch { type = null; }
+            drawn.set(id, type === 'Type3');
+          }
+          return drawn.get(id);
+        };
+        for (const item of textContent.items) {
+          if (item.str === undefined) continue;
+          const span = layer.textDivs[spanAt];
+          spanAt += 1;
+          if (!span) continue;
+          // Each span's size and baseline as the PDF sets them, for telling
+          // a subscript from the letter it hangs on (scriptText.js). Text
+          // set at an angle is left out.
+          const [, slant, across, up, , height] = item.transform;
+          if (Math.abs(slant) < 1e-3 && !drawnFont(item.fontName)) {
+            spanType.set(span, { baseline: -height * layoutScale, size: Math.hypot(across, up) * layoutScale, font: item.fontName });
+          }
+          if (!item.tex) continue;
+          span.setAttribute('data-tex', item.tex);
+          if (item.face) span.setAttribute('data-tex-face', item.face);
+          // pdf.js leaves a lone character at its own width, which was the
+          // printed one while the span spelled the glyph's code in the
+          // PDF's font. Respelled, it is set in whatever font has the
+          // symbol: fitted to the printed width as longer runs are, so its
+          // box is still the glyph's and no gap opens beside it.
+          if (item.respelled && item.str.length === 1 && item.width > 0 && Math.abs(item.transform[1]) < 1e-3) {
+            const set = span.offsetWidth;
+            if (set > 0) span.style.setProperty('--scale-x', String((item.width * layoutScale) / set));
+          }
         }
         keepSelectionSteady(container);
         // One span a word: a triple click would take the one word.
