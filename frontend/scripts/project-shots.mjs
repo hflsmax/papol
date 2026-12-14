@@ -619,6 +619,15 @@ const SHOTS = {
   'you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: wide },
   'you-announcements-older': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); const press = () => { const all = document.querySelectorAll('.announcement-toggle'); if (all.length < 5) return setTimeout(press, 100); all[4].click(); }; press(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement:nth-child(5).is-open .letter img'))", size: wide },
   'phone-you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: phone },
+  // Announcements not yet opened: the gold dot on its tab, on a wide
+  // window and a phone, and gone once the tab is pressed.
+  'you-announcements-new': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", size: wide },
+  'phone-you-announcements-new': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", size: phone },
+  'you-announcements-opened': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "!document.querySelector('.you-tabs .news-dot') && ((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: wide },
+  // The same with nothing unread to count: the dot on the member's avatar
+  // on the bar, over their nook.
+  'way-announcements-new': { path: '/?shell=web&tip=announcements', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.way-self .news-dot')", inboxRead: true, size: wide },
+  'way-announcements-opened': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", inboxRead: true, size: wide },
   'you-account': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-account').click(); return true;", settled: "document.querySelector('.profile-page')", size: wide },
   'phone-you': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", size: phone },
   // A line about an emoji set on the reader's reply, opened: it leads to the thread.
@@ -740,7 +749,7 @@ try {
     removedNow.clear();
     shelvedNow.clear();
     holdsDropped.yes = Boolean(shot.holdsDropped);
-    inboxSeen.yes = false;
+    inboxSeen.yes = Boolean(shot.inboxRead);
     listedInNook.yes = Boolean(shot.listed);
     undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);

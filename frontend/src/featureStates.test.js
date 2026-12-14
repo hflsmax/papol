@@ -13,7 +13,7 @@ global.localStorage = {
 };
 
 const {
-  FEATURE_STATES, MACOS_DOWNLOAD_BANNER_DISMISSED, MAC_HANDOFF_RETIRED,
+  ANNOUNCEMENTS_NEW, FEATURE_STATES, MACOS_DOWNLOAD_BANNER_DISMISSED, MAC_HANDOFF_RETIRED,
   isFeatureStateSet, setFeatureState,
 } = await import('../../shared/featureStates.js');
 const { RETIRED_KEY } = await import('../../shared/macHandoff.js');
@@ -59,4 +59,16 @@ test('the download banner is remembered under the registry key', async () => {
   const app = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(app, /'papol\.macosDownloadBannerDismissed'/);
   assert.match(app, /MACOS_DOWNLOAD_BANNER_DISMISSED/);
+});
+
+// The dot on Announcements is everyone's until they open the tab: nothing
+// is written for it beforehand, so an account that has never answered
+// (every account there is, and every new one) is shown it, and Admin can
+// bring it back.
+test('the Announcements dot is shown until it is opened, and is listed', () => {
+  stored.clear();
+  assert.ok(FEATURE_STATES.includes(ANNOUNCEMENTS_NEW));
+  assert.equal(isFeatureStateSet(ANNOUNCEMENTS_NEW), false);
+  setFeatureState(ANNOUNCEMENTS_NEW, true);
+  assert.equal(isFeatureStateSet(ANNOUNCEMENTS_NEW), true);
 });

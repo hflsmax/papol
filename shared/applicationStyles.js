@@ -288,6 +288,8 @@ ${commonStyles}
 
 .way-self { position: relative; display: inline-flex; border-radius: 50%; }
 .way-self-count { position: absolute; top: -5px; right: -9px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
+/* The dot of an Announcements tab not yet opened, on the avatar's rim. */
+.way-self > .news-dot { position: absolute; top: -2px; right: -2px; width: 9px; height: 9px; box-shadow: 0 0 0 2px var(--paper); }
 
 /* A member's own page: who they are, then Inbox, Activity or Account,
    one at a time, in the tabs a project's desk uses. */
