@@ -6309,7 +6309,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .room-row.is-paper .room-row-text { flex: 1 1 100%; }
   .room-quick { order: 5; margin: -5px -8px -5px auto; }
 }
-}
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
