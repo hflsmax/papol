@@ -37,18 +37,18 @@ export function markProjectRead(uuid, items) {
   return Promise.all(items.map(({ kind, item, through }) => markProjectItemRead(uuid, kind, item, through)));
 }
 
-// Renewed only while an authenticated Papol window is visible. Other members
-// learn the result through their ordinary project refreshes.
-export function markPresent() {
-  return request('/presence', { method: 'POST' });
-}
-
 export function renameProject(uuid, name) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { name });
 }
 
 export function describeProject(uuid, description) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { description });
+}
+
+// The keeper's choice: whether this project shows how fond its members
+// are of its papers.
+export function showFondness(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_fondness: shows });
 }
 
 export function deleteProject(uuid) {
@@ -127,6 +127,12 @@ export function showInNook(uuid, shows) {
 // listed in their own Lounge.
 export function showInLounge(uuid, shows) {
   return jsonRequest(`/projects/${uuid}/membership`, 'PUT', { shows_in_lounge: shows });
+}
+
+// What someone who has just joined answers, the three together:
+// `shows_in_nook`, `shows_in_lounge` and `shows_private_shelf`.
+export function choosePreferences(uuid, choices) {
+  return jsonRequest(`/projects/${uuid}/membership`, 'PUT', choices);
 }
 
 // A member's own colour for a project: what marks the papers of theirs

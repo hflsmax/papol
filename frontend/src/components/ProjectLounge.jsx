@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { startThread } from '../../../shared/api/friends.js';
+import { annotationViewerPath } from '../../../shared/api/projects.js';
+import { appPath } from '../base';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
@@ -26,7 +28,7 @@ import ThreadJacket from './ThreadJacket';
  * gathered under it, and a card's under its board: the row says how many.
  * A paper's title or a board's is the one thing to press on its row: it
  * unfolds the row where it is, its jacket first (`renderPaper`,
- * `renderBoard`), then its digs when it has any, and pressed again folds it. A dig opens under its own row as a thread does
+ * `renderBoard`), then its digs when it has any, each shown whole, and pressed again folds it. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
  * thing is open at a time.
@@ -179,6 +181,13 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     if (group !== key && row) onUnfolded?.(row);
     setGroup(group === key ? null : key);
   };
+  // The digs under an unfolded row are all shown, so all are read, and
+  // read again as more is written in them while the row is unfolded.
+  const shown = rows.find((row) => row.key === group)?.digs ?? [];
+  const unreadShown = shown.filter((each) => each.dig.is_new).map((each) => `${each.dig.uuid}:${each.dig.news_through}`).join(' ');
+  useEffect(() => {
+    for (const each of shown) if (each.dig.is_new) onReadDig?.(each.dig);
+  }, [unreadShown]);
   const links = {
     // A paper's title unfolds its row, where its digs and its brief are:
     // the list is not left, so the link is pressed, not followed.
@@ -186,6 +195,10 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
       href: '#paper', 'aria-expanded': group === sha256,
       onClick: (event) => { event.preventDefault(); toggle(sha256); },
     }),
+    // The glyphs on a paper's row: it is read with the project on, and one
+    // added to my nook is said so in its brief too.
+    read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
+    added: onChanged,
     // A dig named on a face's card: its paper's row unfolds, with it open.
     dig: (sha256, named) => ({
       href: '#dig',
@@ -248,11 +261,11 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                         </div>
                         {hasDigs && (
                           <ul className="room-rows room-digs" aria-label="Digs">
+                            {/* Every dig is shown whole: the row was unfolded to read them. */}
                             {row.digs.map((each) => (
-                              <React.Fragment key={each.key}>
-                                <DigRow row={each} under onOpenDig={openDig} open={each.dig.uuid === dig?.uuid} />
-                                {each.dig.uuid === dig?.uuid && <OpenDig className={row.kind === 'paper' ? ' of-paper' : ''} onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
-                              </React.Fragment>
+                              <li key={each.key} className={`room-row-open is-shown${row.kind === 'paper' ? ' of-paper' : ''}`} data-dig={each.dig.uuid}>
+                                <div className="project-talk-panel">{renderDig(each.dig)}</div>
+                              </li>
                             ))}
                           </ul>
                         )}

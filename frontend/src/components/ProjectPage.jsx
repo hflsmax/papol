@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread, when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
+import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -16,12 +17,12 @@ import { DESKTOP } from '../../../shared/desktopShell';
 import { copyText } from '../../../shared/nativeData.js';
 import { InToolbar } from './DesktopChrome';
 import { InWay } from './Way';
-import ExperimentalBadge from '../../../shared/ui/ExperimentalBadge.jsx';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
+import { FondnessGroup } from './Fondness';
 import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
-import ProjectDoor, { keepersOf } from './ProjectDoor';
+import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
@@ -30,6 +31,7 @@ import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
+import PaperQuick from './PaperQuick';
 import { withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
@@ -90,6 +92,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     if (paper && next !== 'papers') onOpenPaper(null, { replace: true });
   };
   const [picked, pick] = usePicked(projectUuid);
+  // Someone who has just joined is asked their preferences; put away
+  // unanswered, the question waits for their next visit.
+  const [askedLater, setAskedLater] = useState(false);
+  useEffect(() => setAskedLater(false), [projectUuid]);
   const focusedPaper = paper
     ? project?.papers?.find((candidate) => paperName(candidate.sha256) === paper)?.sha256 ?? paper
     : picked;
@@ -339,11 +345,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       <div className="project-seat-row" aria-label={`${count}: ${people.map((u) => u.display_name).join(', ')}`}>
         {people.slice(0, 5).map((user) => (
           <a className="project-seat" key={user.uuid} href={appPath(`/u/${user.uuid}`)}
-            data-online={user.online || undefined}
-            title={`${user.display_name} · ${user.online ? 'Online' : 'Offline'}`}
-            aria-label={`${user.display_name}, ${user.online ? 'online' : 'offline'}`}
+            title={user.display_name}
+            aria-label={user.display_name}
           >
-            <PresenceAvatar user={user} />
+            <Avatar user={user} className="mini-avatar" />
             <small>{user.uuid === currentUser?.uuid ? 'You' : firstName(user)}</small>
           </a>
         ))}
@@ -365,13 +370,15 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
 
   return (
     <div className={`project-page${project.is_member ? ' is-desk' : ''}`}>
+      {project.asks_preferences && !askedLater && (
+        <JoinedPreferences project={project} act={act} onLater={() => setAskedLater(true)} />
+      )}
       {inToolbar ? (
         <>
           <InToolbar>
             <div className="project-toolbar talk-host" data-toolbar-title>
               <div className="project-title-line">
                 {title}
-                <ExperimentalBadge />
               </div>
               {about}
             </div>
@@ -386,7 +393,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               <div className="project-title-row">
                 <div className="project-title-line">
                   {title}
-                  <ExperimentalBadge />
                 </div>
                 {about}
               </div>
@@ -475,6 +481,38 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   );
 }
 
+// What a project asks someone who joined it without seeing its card (an
+// Accept pressed in their inbox or nook, or a keeper letting them in): the
+// three choices the card would have shown, theirs to change before saving.
+function JoinedPreferences({ project, act, onLater }) {
+  const [choices, setChoices] = useState(JOINING_CHOICES);
+  const [saving, setSaving] = useState(false);
+  const dialogRef = useModalDialog(true, onLater);
+  const save = async () => {
+    setSaving(true);
+    const saved = await act(() => choosePreferences(project.uuid, choices));
+    // Refused, it is put away for now, so the page can say why.
+    if (!saved) onLater();
+  };
+  return (
+    <div className="modal-overlay">
+      <div ref={dialogRef} className="modal-box project-joined" role="dialog" aria-modal="true" aria-labelledby="project-joined-title" tabIndex="-1">
+        <div className="panel">
+          <p className="kicker">You joined {project.name}</p>
+          <h3 id="project-joined-title">My preferences</h3>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={saving} />
+          <p className="meta project-join-note">You can change these any time under Manage.</p>
+          <div className="form-actions">
+            <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Who is in the project, each with what can be done about them: you can
 // leave, and the keeper hands keeping to someone else or removes them. A
 // project has one keeper, so making someone keeper is handing it on,
@@ -494,7 +532,7 @@ export function MemberList({ project, currentUser, act, onLeave }) {
         const me = member.user.uuid === currentUser?.uuid;
         return (
           <li key={member.user.uuid} className="project-person">
-            <PresenceAvatar user={member.user} />
+            <Avatar user={member.user} className="mini-avatar" />
             <a className="project-person-name" href={appPath(`/u/${member.user.uuid}`)}>
               {member.user.display_name}
             </a>
@@ -528,11 +566,15 @@ export function MemberList({ project, currentUser, act, onLeave }) {
 // instead, as in their inbox.
 function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
   const [asking, setAsking] = useState(false);
+  const [choices, setChoices] = useState(JOINING_CHOICES);
   const answer = async (call) => {
     setAsking(true);
     setError(null);
     try {
-      const answered = await call(project.uuid);
+      let answered = await call(project.uuid);
+      // What they ticked on the card goes with them. Not kept, the project
+      // asks again as it opens.
+      if (answered.asks_preferences) answered = await choosePreferences(project.uuid, choices).catch(() => answered);
       // Accepted, the answer is the project as a member sees it.
       onAnswered(answered.is_member ? answered : null);
     } catch (err) { setError(err.message); } finally { setAsking(false); }
@@ -552,9 +594,7 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
         <>
-          <p className="project-door-note">
-            {project.invitation.by.display_name} invited you. Members read its papers, boards and digs together, and see each other&rsquo;s notes on them.
-          </p>
+          <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
               {asking ? 'Joining…' : 'Accept'}
@@ -664,15 +704,6 @@ export async function leaveProject({ project, currentUser, act, onLeft }) {
 // longer in it, while the server is asked.
 export function forgetLeft(projectUuid) {
   keep(`project:${projectUuid}`, null);
-}
-
-function PresenceAvatar({ user }) {
-  return (
-    <span className="project-presence-avatar" aria-hidden="true">
-      <Avatar user={user} className="mini-avatar" />
-      {user.online && <span className="news-dot project-presence-dot" />}
-    </span>
-  );
 }
 
 // Someone already in Papol, found by name or by their whole address, is
@@ -790,6 +821,22 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
+        {/* The project's own choice, its keeper's to make and off to
+            begin with: until it is on, nobody's fondness is shown here. */}
+        {keeper ? (
+          <label className="project-manage-choice project-manage-fondness">
+            <input
+              type="checkbox" checked={Boolean(project.shows_fondness)}
+              onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
+            />
+            <strong>Share members&rsquo; fondness with each other</strong>
+          </label>
+        ) : (
+          <div className="project-manage-field">
+            <span className="project-manage-label">Fondness</span>
+            <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
+          </div>
+        )}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
         {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}
@@ -820,7 +867,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
             type="checkbox" checked={Boolean(project.shows_in_nook)}
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
-          <strong>Show this project&rsquo;s papers and boards in my nook</strong>
+          <strong>Show this project&rsquo;s content in my Nook</strong>
         </label>
         <label className="project-manage-choice">
           <input
@@ -984,6 +1031,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
 function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
+  const panes = usePanes(wide);
   const papers = project.papers;
   // Beside the list there is always a brief: the one picked, else the first
   // new paper, else the top one. Under a row it is only the one picked.
@@ -1010,6 +1058,12 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
     />
   );
+  // The viewer opened from a row's glyph, as the brief's Read opens it.
+  const readHere = (href) => (e) => {
+    if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onRead(href);
+  };
   const move = (e) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (!step || !chosen || e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
@@ -1020,7 +1074,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     e.currentTarget.querySelector(`[data-paper="${next.sha256}"]`)?.focus();
   };
   return (
-    <section className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
+    <section ref={panes} className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
       <div className="project-papers-list">
         {adder}
         <ul className="project-papers project-rows" onKeyDown={wide ? move : undefined}>
@@ -1037,22 +1091,31 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
               >
                 <div className="project-row-text">
-                  <h4 className="project-card-title">
-                    <button
-                      type="button" className="project-row-open" data-paper={paper.sha256}
-                      aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
-                      onClick={choose}
-                    >
-                      <PaperTitle title={paper.title} />
-                    </button>
-                  </h4>
-                  <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                  <div className="project-row-words">
+                    <h4 className="project-card-title">
+                      <button
+                        type="button" className="project-row-open" data-paper={paper.sha256}
+                        aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
+                        onClick={choose}
+                      >
+                        <PaperTitle title={paper.title} />
+                      </button>
+                    </h4>
+                    <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                  </div>
+                  {/* Read it, and add it to my nook, from the row. */}
+                  <PaperQuick
+                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                  />
                 </div>
                 <span className="project-row-facts">
                   <span className="project-row-cite">{where}</span>
                 </span>
                 <span className="project-row-end">
-                  {paper.is_new && <NewsDot />}
+                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
+                  {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
+                  <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>
                 </span>
               </li>
               {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
@@ -1061,7 +1124,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
         })}
         </ul>
       </div>
-      {wide && chosen && <div className="project-papers-panel">{brief(chosen)}</div>}
+      {wide && chosen && <div key={chosen.sha256} className="project-papers-panel">{brief(chosen)}</div>}
     </section>
   );
 }
@@ -1140,6 +1203,59 @@ function useWide(query = '(min-width: 1000px)') {
   return wide;
 }
 
+// The room a list and what is open beside it have on a wide window: from
+// where they start down to the foot of the window, less whatever the page
+// keeps under them. Each of the two is held to that height and scrolls on
+// its own, so the page itself stays still: a long brief is read to its end
+// with the list where it was, and the list is looked through with the
+// brief where it was. Kept on the section as `--project-panes-height`; on
+// a narrow window there is none, and the page is the one scroller.
+function usePanes(wide) {
+  const section = useRef(null);
+  useLayoutEffect(() => {
+    const view = section.current;
+    if (!wide || !view) return undefined;
+    // The Mac shell scrolls its pane, the web the window.
+    const pane = view.closest('.desktop-scroll');
+    const measure = () => {
+      const scroller = pane ?? document.scrollingElement;
+      const top = pane ? pane.getBoundingClientRect().top : 0;
+      // A page shorter than its window is stretched to it, and that slack
+      // would be counted as kept under the panes: for the measuring the
+      // section is padded until the page is surely the longer.
+      view.style.paddingBottom = `${scroller.clientHeight}px`;
+      const at = view.getBoundingClientRect();
+      const above = at.top - top + scroller.scrollTop;
+      const below = scroller.scrollHeight - above - at.height;
+      view.style.paddingBottom = '';
+      const room = Math.max(PANES_LEAST, Math.floor(scroller.clientHeight - above - below));
+      view.style.setProperty('--project-panes-height', `${room}px`);
+    };
+    measure();
+    // Measured again on the next frame, not as the page reports its new
+    // size: the measuring changes that size, and an observer answered
+    // within its own turn is reported as a loop.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    const watch = new ResizeObserver(later);
+    watch.observe(view.closest('.project-page') ?? view);
+    window.addEventListener('resize', later);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      window.removeEventListener('resize', later);
+      view.style.removeProperty('--project-panes-height');
+    };
+  }, [wide]);
+  return section;
+}
+// On a window too short for it, the panes keep this much and the page
+// scrolls for the rest.
+const PANES_LEAST = 320;
+
 // The project's boards, which every member arranges, as a list read like
 // the papers: each board by its name and description. A board picked here
 // opens its jacket beside the list on a wide window, under its row on a
@@ -1149,6 +1265,7 @@ function useWide(query = '(min-width: 1000px)') {
 // else the latest. The last row makes one more.
 function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas, onChanged, onViewed }) {
   const wide = useWide();
+  const panes = usePanes(wide);
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board)
@@ -1184,7 +1301,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
     e.currentTarget.querySelector(`[data-board="${next.uuid}"]`)?.focus();
   };
   return (
-    <section className={`project-section project-papers-view project-boards-view${wide ? ' is-wide' : ''}`} aria-label="Boards">
+    <section ref={panes} className={`project-section project-papers-view project-boards-view${wide ? ' is-wide' : ''}`} aria-label="Boards">
       <ul className="project-papers project-boards project-rows" onKeyDown={wide ? move : undefined}>
         {boards.map((b) => {
           const selected = chosen?.uuid === b.uuid;
@@ -1219,7 +1336,7 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
         })}
         <NewBoard project={project} act={act} onMade={(uuid) => pick(uuid)} />
       </ul>
-      {wide && chosen && <div className="project-papers-panel project-boards-panel">{jacket(chosen)}</div>}
+      {wide && chosen && <div key={chosen.uuid} className="project-papers-panel project-boards-panel">{jacket(chosen)}</div>}
     </section>
   );
 }

@@ -65,6 +65,16 @@ const COLUMN_GUTTER = 0.02;
 // line mistakes a tightly spaced next entry for the preceding one. This is
 // the typical raised-link distance on a letter-sized page (about 5.5pt).
 const EXPECTED_DROP = 0.007;
+// hyperref sets a `cite.*` destination a whole line above the entry it names,
+// which is the baseline of the line before: the tail of the entry above. An
+// entry's own first line is at least this far under its destination, in points.
+const RAISED = 2;
+// How much further right than an entry's first line its other lines are set,
+// in points, where a bibliography hangs its entries: more than a rounding
+// error, and never as far as the column alongside.
+const HANG = 2;
+// How many lines around an entry say whether the bibliography hangs them.
+const HANG_WINDOW = 12;
 
 /**
  * Citations on one page: [{ referenceUuid, referenceUuids, label, x, y, w,
@@ -393,6 +403,20 @@ async function fromAnnotations(doc, pageNumber, references, analyzed = []) {
       citations.push({ referenceUuid: numbered.uuid, label: null, ...box, exact: true });
       continue;
     }
+    // hyperref's own name for an entry says exactly which is meant, and the
+    // entry is printed under it. Where it lands says less: the reading can
+    // miss an entry (one labelled "[Intentional Programming]", say), and the
+    // nearest entry it did read is then the next one down, a different work.
+    // So the entry is read where the destination is, and it is the analyzed
+    // reference that prints the same words, or one the reading does not have.
+    const under = references.length && HYPERREF.test(link.dest) ? await entryUnder(doc, link.dest) : null;
+    if (under) {
+      const same = referencePrinting(references, under);
+      citations.push(same
+        ? { referenceUuid: same.uuid, label: null, ...box, exact: true }
+        : namedCitation(link.dest, box));
+      continue;
+    }
     const reference = spot && references.length ? referenceAt(references, spot) : null;
     if (reference) {
       citations.push({ referenceUuid: reference.uuid, label: null, ...box, exact: true });
@@ -419,11 +443,50 @@ async function fromAnnotations(doc, pageNumber, references, analyzed = []) {
   return { citations, links: elsewhere };
 }
 
+// hyperref names a bibliography destination after the entry's key.
+const HYPERREF = /^cite\./i;
+
+const entriesRead = new WeakMap();
+/** The entry printed under a named destination, read once a document. */
+function entryUnder(doc, dest) {
+  let read = entriesRead.get(doc);
+  if (!read) entriesRead.set(doc, read = new Map());
+  if (!read.has(dest)) read.set(dest, readNamedReference(doc, dest).catch(() => null));
+  return read.get(dest);
+}
+
+// What two readings of one entry agree on, however each broke its lines:
+// its letters and digits.
+const lettersOf = (text) => String(text ?? '').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+// How much of an entry's opening has to be the same: its first authors and
+// year, which no two entries of a bibliography share.
+const SAME_OPENING = 40;
+
+/** The analyzed reference that prints these words, if the reading has it. */
+export function referencePrinting(references, printed) {
+  const words = lettersOf(printed);
+  if (words.length < 12) return null;
+  return references.find((reference) => {
+    const raw = lettersOf(reference.raw);
+    const length = Math.min(SAME_OPENING, words.length, raw.length);
+    return length >= 12 && raw.slice(0, length) === words.slice(0, length);
+  }) ?? null;
+}
+
 // Publishers name a bibliography destination after the entry's printed
 // number: Elsevier writes "bib0020", REVTeX "c20", hyperref "cite.20". That
 // number is the document's own answer about which entry is meant, and unlike
 // a landing position it cannot be confused by a columned bibliography.
 const NUMBERED_DEST = /^(?:bib|c|cite\.)0*(\d{1,3})$/i;
+
+// What a numbered entry opens with: "[24]", or "24." — and not the "2013."
+// of a year or the "10." of a DOI that a line of an entry can begin with.
+const ENTRY_NUMBER = /^\s*(?:\[\d+\]|\d{1,3}\.(?!\d))/;
+// A label in place of a number: bracketed, short, and first on the line.
+const ENTRY_LABEL = /^\s*\[[^\]]{1,40}\]\s+/;
+// The longest entry read, in lines: a paper with six authors and a long
+// venue runs to nine or ten in a narrow column.
+const ENTRY_LINES = 14;
 
 /** The printed entry number a destination names, when it names one. */
 export function destinationNumber(dest) {
@@ -567,7 +630,8 @@ export async function readNamedReference(doc, dest) {
     return { from: left - gutter, to: left + gutter * 2 };
   };
   const leftOf = (line) => Math.min(...line.items.map((item) => item.x));
-  const textOf = (line, column) => {
+  // What a line prints within a column, left to right, up to the gutter.
+  const partOf = (line, column) => {
     const across = line.items
       .filter((item) => !column || (item.x >= column.from && item.x < column.to))
       .sort((a, b) => a.x - b.x);
@@ -575,11 +639,14 @@ export async function readNamedReference(doc, dest) {
     for (const item of across) {
       const previous = kept[kept.length - 1];
       if (previous && item.x - (previous.x + previous.w) > width * COLUMN_GUTTER) break;
-      kept.push(item);
+      // A blank begins nothing: a line starts at its first printed word.
+      if (kept.length || item.text.trim()) kept.push(item);
     }
-    return kept.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim();
+    return kept;
   };
-  const marker = /^\s*(?:\[\d+\]|\d+\.)/;
+  const textOf = (line, column) => partOf(line, column)
+    .map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim();
+  const marker = ENTRY_NUMBER;
 
   let start = named
     ? lines.findIndex((line) => Math.abs(line.y - named.y) < 1.5)
@@ -587,38 +654,124 @@ export async function readNamedReference(doc, dest) {
   let column = named ? columnFrom(named.x) : null;
   if (start < 0) {
     // An opaque destination such as hyperref's "cite.knuth74" names no
-    // number, so its landing position is all there is. Take the column from
-    // the destination's own x where it has one; /XYZ often carries it, and a
-    // publisher that writes left=0 leaves this exactly as it was.
+    // number, so its landing position is all there is.
+    //
+    // hyperref raises it a line above the entry, onto the baseline of the
+    // line before, and that line is the end of the entry above. Counting it
+    // as under the destination reads the wrong entry whenever it happens to
+    // open with a number — the "10." of a DOI carried over, the "2013." of a
+    // year — so the entry begins strictly under where its destination is.
+    const hyperref = HYPERREF.test(dest);
+    const under = hyperref ? targetY - RAISED : targetY + 2;
+    // /XYZ often carries the destination's x, and that says which column.
     const x = target[1]?.name === 'XYZ' && typeof target[2] === 'number' ? target[2] : 0;
-    const anchored = x > 0
-      ? [...edges].reverse().find((edge) => edge <= x + width * COLUMN_SPLIT)
-      : null;
-    const bandFor = (line) => columnFrom(anchored ?? leftOf(line));
-    start = lines.findIndex(
-      (line) => line.y <= targetY + 2 && marker.test(textOf(line, bandFor(line)))
-    );
-    // Author-year bibliographies have no [n] boundary. Their named hyperref
-    // destination still sits immediately above the first line, so begin at
-    // the first printed line below it and stop when another surname-led entry
-    // begins. This is deliberately only the PDF-native fallback; analyzed
-    // references continue to use the analyzer's structure.
-    if (start < 0) start = lines.findIndex((line) => line.y <= targetY + 2);
-    if (start < 0) return null;
-    column = bandFor(lines[start]);
+    column = hyperref && x > 0 ? columnAt(lines.filter((line) => line.y <= under), x, width) : null;
+    if (column) {
+      start = lines.findIndex((line) => line.y <= under && partOf(line, column).length);
+      if (start < 0) return null;
+    } else {
+      // Any other publisher's destination is taken as it was: its column
+      // from the entry numbers its x is nearest, and where it writes left=0
+      // each line is read from where it begins.
+      const anchored = x > 0
+        ? [...edges].reverse().find((edge) => edge <= x + width * COLUMN_SPLIT)
+        : null;
+      const bandFor = (line) => columnFrom(anchored ?? leftOf(line));
+      start = lines.findIndex(
+        (line) => line.y <= under && marker.test(textOf(line, bandFor(line)))
+      );
+      // Author-year bibliographies have no [n] boundary: begin at the first
+      // printed line below the destination.
+      if (start < 0) start = lines.findIndex((line) => line.y <= under);
+      if (start < 0) return null;
+      column = bandFor(lines[start]);
+    }
   }
 
+  // Where the entry ends. A bibliography that hangs its entries says so
+  // itself: every line of one but its first is set in from the left, so the
+  // next line back out at the left edge begins the next entry. That holds
+  // with numbers and without, and for names set in any order ("Jonathan
+  // Ragan-Kelley, …" as much as "Ragan-Kelley, J., …"). Only where nothing
+  // hangs is the next entry known by its number, or by a surname leading it.
+  const first = partOf(lines[start], column)[0]?.x;
+  // A line of this entry begins near where the entry does; one that begins
+  // far to the right is the column alongside, with nothing set beside it here.
+  const reach = { ...column, to: Math.min(column.to, first + width * COLUMN_GAP) };
+  const lefts = lines.map((line) => partOf(line, reach)[0]?.x ?? null);
+  const set = (i) => lefts[i] != null;
+  const hung = (i) => set(i) && lefts[i] > first + HANG;
+  const after = lines.map((_, i) => i).filter((i) => i > start && set(i)).slice(0, HANG_WINDOW);
+  const hanging = after.filter(hung).length * 3 >= Math.max(1, after.length);
+
   const numbered = marker.test(textOf(lines[start], column));
+  const surname = /^[A-ZÀ-ÖØ-Þ][\p{L}'’.-]+,\s+(?:[A-Z]\.|[A-Z][\p{L}'’.-]+)/u;
   const gathered = [];
-  for (let i = start; i < lines.length && gathered.length < 8; i += 1) {
+  for (let i = start; i < lines.length && gathered.length < ENTRY_LINES; i += 1) {
+    if (!set(i)) continue;
     const text = textOf(lines[i], column);
-    if (i > start && (
-      (numbered && marker.test(text)) ||
-      (!numbered && /^[A-ZÀ-ÖØ-Þ][\p{L}'’.-]+,\s+(?:[A-Z]\.|[A-Z][\p{L}'’.-]+)/u.test(text))
-    )) break;
+    if (i > start && (hanging ? !hung(i) : (numbered ? marker : surname).test(text))) break;
     if (text) gathered.push(text);
   }
-  return gathered.join(' ').replace(numbered ? marker : /^$/, '').trim() || null;
+  // What labels the entry is not part of it: its number, or the name a
+  // paper gives its references in place of one ("[Halide]", "[Knu84]").
+  return gathered.reduce(joinLines, '').replace(numbered ? marker : ENTRY_LABEL, '').trim() || null;
+}
+
+// An address or identifier a line was too short for: it began before the
+// break ("doi:10.1145/", "https://www.cs.") and what follows is the rest of
+// it, which never opens with a capital and a word ("Retrieved …").
+const BROKEN_ADDRESS = /(?:^|\s)(?:https?:\/\/|doi:|arxiv:)\S*[\/.\-_:=]$/i;
+const REST_OF_ADDRESS = /^[^\sA-Z]\S*[\d\/._=-]|^\d/;
+
+/**
+ * One more printed line onto what has been read. A line's end is a space,
+ * except in the middle of something: an address carries straight on, and a
+ * word hyphenated to fit is whole again ("Program-" "ming"). A hyphen
+ * before a capital is the word's own ("Locality-" "Aware").
+ */
+function joinLines(read, line) {
+  if (!read) return line;
+  if (BROKEN_ADDRESS.test(read) && REST_OF_ADDRESS.test(line)) return read + line;
+  if (/\p{L}-$/u.test(read) && /^\p{L}/u.test(line)) {
+    return (/^\p{Ll}/u.test(line) ? read.slice(0, -1) : read) + line;
+  }
+  return `${read} ${line}`;
+}
+
+/**
+ * The column an entry is set in, from where its destination is: { from, to }
+ * across the page, or null where the lines under it do not say.
+ *
+ * hyperref sets the destination where the entry's label goes, which is at
+ * the left edge of the entry or in the margin left of it — in an author-year
+ * list, as far left as the gutter, or over the end of the column before. So
+ * the entry's column is the first to begin at or right of the destination,
+ * and never the one the destination happens to be over.
+ */
+function columnAt(lines, x, width) {
+  // Where each stretch of a line begins: a line across two columns is two.
+  const begins = (line) => {
+    const items = line.items.filter((item) => item.text.trim()).sort((a, b) => a.x - b.x);
+    return items
+      .filter((item, i) => i === 0 || item.x - (items[i - 1].x + items[i - 1].w) > width * COLUMN_GUTTER)
+      .map((item) => item.x);
+  };
+  const edge = width * COLUMN_EDGE;
+  // The entry's own first line is among the first few under the destination.
+  const near = lines.slice(0, 3).flatMap(begins).filter((at) => at >= x - edge && at <= x + width * COLUMN_GAP);
+  if (!near.length) return null;
+  // Numbers are set flush right, so "[9]" begins a little right of where
+  // "[10]" will: the column begins at the leftmost of its lines.
+  const within = lines.slice(0, HANG_WINDOW).flatMap(begins);
+  const from = Math.min(...within.filter((at) => at <= Math.min(...near) && at > Math.min(...near) - width * COLUMN_SPLIT));
+  // The column alongside begins where lines keep beginning, further right:
+  // once is a wide space in a badly set line, not a column.
+  const beyond = within
+    .filter((at) => at > from + width * COLUMN_SPLIT)
+    .sort((a, b) => a - b);
+  const to = beyond.find((at, i) => beyond[i + 1] - at < 1.5);
+  return { from: from - edge, to: to ?? Infinity };
 }
 
 /**

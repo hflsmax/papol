@@ -24,7 +24,7 @@ import ProjectsPage from './components/ProjectsPage';
 import YouPage from './components/YouPage';
 import ProjectPage from './components/ProjectPage';
 import InvitationPage from './components/InvitationPage';
-import { listProjects, markPresent } from '../../shared/api/projects.js';
+import { invitationPath, listProjects } from '../../shared/api/projects.js';
 import { ROOM, ROOM_PATH, WayBar, WayFoot, WayShown } from './components/Way';
 import { getRoomNews } from '../../shared/api/friends.js';
 import { forgetFriends, useFriends } from './friendsStore.js';
@@ -589,24 +589,6 @@ export default function App({ startupUser = null, startupError = null }) {
   useEffect(() => {
     if (user && !DESKTOP) rememberLastMember(user);
   }, [user]);
-
-  // Presence is a renewable hint, not a promise that a browser closed
-  // cleanly. A hidden window goes quiet and naturally becomes offline.
-  useEffect(() => {
-    if (!user) return undefined;
-    const heartbeat = () => {
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) markPresent().catch(() => {});
-    };
-    heartbeat();
-    const timer = window.setInterval(heartbeat, 60_000);
-    document.addEventListener('visibilitychange', heartbeat);
-    window.addEventListener('focus', heartbeat);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', heartbeat);
-      window.removeEventListener('focus', heartbeat);
-    };
-  }, [user?.uuid]);
 
   useEffect(() => {
     if (!user) {
@@ -1351,8 +1333,9 @@ export default function App({ startupUser = null, startupError = null }) {
               About
             </a>
           </nav>
+          {/* From an invitation, signing in leads back to it. */}
           {mode === 'guest' && (
-            <button className="primary" onClick={() => navigate('/signin')}>
+            <button className="primary" onClick={() => navigate(route.page === 'invitation' ? `/signin?next=${encodeURIComponent(invitationPath(route.code))}` : '/signin')}>
               Sign in
             </button>
           )}

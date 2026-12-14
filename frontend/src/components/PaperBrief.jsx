@@ -7,6 +7,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import { annotationViewerPath, findDigs, removePaperFromProject } from '../../../shared/api/projects.js';
 import { addToNook } from '../../../shared/api/papers.js';
 import { appPath } from '../base';
+import { paperName } from '../../../shared/paperName.js';
 import { formatAuthors } from '../paperFormat.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 
@@ -96,7 +97,11 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
           <a className="button primary" href={viewer} data-document onClick={open(viewer)}>
             <span className="cap-text">Read</span>
           </a>
-          {!paper.in_my_nook && (
+          {/* One I keep leads to my own copy, where its shelf, tags and
+              fondness are; one I do not is mine to add. */}
+          {paper.in_my_nook ? (
+            <a className="button" href={appPath(`/paper/${paperName(paper.sha256)}`)}><span className="cap-text">Show in my nook</span></a>
+          ) : (
             <button type="button" onClick={() => act(() => addToNook(paper.sha256))}><ActionGlyph name="add" /><span className="cap-text">Add to my nook</span></button>
           )}
           {canTakeOut && <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}></button>}

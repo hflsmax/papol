@@ -9,7 +9,7 @@
 // whatever shelf, with what each copy lets be seen.
 
 import limits from "../../../config/app_limits.json";
-import { currentUser, type User } from "../auth";
+import { currentUser, optionalUser, type User } from "../auth";
 import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
@@ -30,6 +30,8 @@ export interface Project extends Row {
   name: string;
   description: string | null;
   invite_code: string | null;
+  // The keeper's choice: whether members' fondness is shown on its papers.
+  shows_fondness: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -49,6 +51,9 @@ export interface Member extends Row {
   shows_in_nook: number;
   // Whether what is done in the project is listed in their own Lounge.
   shows_in_lounge: number;
+  // When they said which of those three they want: empty until someone
+  // who joined has answered what the project asks them on arriving.
+  chose_at: string | null;
   joined_at: string;
   seen_at: string;
 }
@@ -111,30 +116,23 @@ async function membersOf(env: Env, projectUuids: string[]): Promise<(Member & Ro
 
 function membersStatement(env: Env, projectUuids: string[]) {
   return statement(env.DB,
-    `SELECT m.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public,
-            presence.last_seen_at AS presence_seen_at
+    `SELECT m.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
      FROM project_members m JOIN users u ON u.uuid = m.user_uuid
-     LEFT JOIN user_presence presence ON presence.user_uuid = m.user_uuid
      WHERE m.project_uuid IN (${projectUuids.map(() => "?").join(",")}) ORDER BY m.joined_at, m.uuid`, ...projectUuids);
 }
 
-const ONLINE_WITHIN_MS = 2 * 60 * 1000;
-
-function memberOut(member: Member & Row, showPresence = false, meUuid?: string) {
+function memberOut(member: Member & Row) {
   const user: Row = userPublic({ ...member, uuid: member.user_uuid });
-  if (showPresence) {
-    const seen = member.presence_seen_at ? Date.parse(String(member.presence_seen_at)) : 0;
-    user.online = member.user_uuid === meUuid || seen > Date.now() - ONLINE_WITHIN_MS;
-  }
   return { user, is_keeper: Boolean(member.is_keeper), joined_at: member.joined_at };
 }
 
 // What anyone signed in sees of a project: that it exists, and who is in it.
-function summaryOut(project: Project, members: (Member & Row)[], me: User) {
-  const mine = members.find((m) => m.user_uuid === me.uuid);
+// A visitor holding its invitation link, who is nobody yet, sees the same.
+function summaryOut(project: Project, members: (Member & Row)[], me: User | null) {
+  const mine = me ? members.find((m) => m.user_uuid === me.uuid) : undefined;
   return {
     uuid: project.uuid, name: project.name, created_at: project.created_at,
-    members: members.map((member) => memberOut(member, Boolean(mine), me.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
+    members: members.map((member) => memberOut(member)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
     // The reader's own colour for it; none for a project they are not in.
     color: mine?.color ?? null,
     // And whether they have its papers and boards listed in their nook.
@@ -339,7 +337,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
-    membersCopies(env.DB, digests, members.map((m) => m.user_uuid)),
+    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid)), Boolean(project.shows_fondness)),
     digsFrom(env, digRows, me),
     // The project's lounge: every thread started in it, newest talk first.
     threadRows(env, me, "", member.seen_at, project.uuid, member.uuid),
@@ -355,12 +353,15 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   return {
     ...summaryOut(project, members, me),
     description: project.description,
+    shows_fondness: Boolean(project.shows_fondness),
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
     // And whether they have its papers and boards listed in their nook.
     shows_in_nook: Boolean(member.shows_in_nook),
     shows_in_lounge: Boolean(member.shows_in_lounge),
+    // Whether they are still to be asked those three, having joined.
+    asks_preferences: !member.chose_at,
     ...(member.is_keeper ? { asks: await asksOf(env, project), invitations: await invitationsOf(env, project) } : {}),
     boards: boards.map((b) => ({
       uuid: b.uuid, name: b.name, description: b.description,
@@ -647,9 +648,9 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const data = await readJson<Row>(request);
     const at = now();
-    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, created_at: at, updated_at: at, deleted_at: null };
+    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, chose_at: at, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -709,11 +710,17 @@ export function projectRoutes(router: Router) {
     const project = await liveProject(env, params.uuid);
     const member = await keeping(env, project, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it or says what it is about, one at a time.
+    // A keeper renames it, says what it is about, or turns its fondness
+    // on or off, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
+    if (data.shows_fondness !== undefined) {
+      const check = validate.checking();
+      project.shows_fondness = check.boolean("shows_fondness", data.shows_fondness) ? 1 : 0;
+      check.done();
+    }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_fondness: project.shows_fondness, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 
@@ -748,13 +755,22 @@ export function projectRoutes(router: Router) {
     return json({ invite_code: null });
   });
 
-  // What an invitation is to, before accepting it.
+  // What an invitation is to, before accepting it. The link is the key:
+  // whoever holds it may join, so it says what the project is about and
+  // how much is in it as well as who, and says it to a visitor who has
+  // not signed in or joined Papol yet, who reads it before deciding to.
   router.on("GET", "/api/project-invites/:code", async ({ request, env, params }) => {
-    const me = await currentUser(request, env);
+    const me = await optionalUser(request, env);
     const project = isShareCode(params.code)
       ? await one<Project>(env.DB, "SELECT * FROM projects WHERE invite_code = ? AND deleted_at IS NULL", params.code) : null;
     if (!project) refuse(404, "This invitation is no longer open");
-    return json(summaryOut(project, await membersOf(env, [project.uuid]), me));
+    const [members, held] = await Promise.all([
+      membersOf(env, [project.uuid]),
+      one<{ papers: number; boards: number }>(env.DB,
+        `SELECT (SELECT COUNT(*) FROM project_papers WHERE project_uuid = ?1) AS papers,
+                (SELECT COUNT(*) FROM project_boards WHERE project_uuid = ?1) AS boards`, project.uuid),
+    ]);
+    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: held?.boards ?? 0 });
   });
 
   router.on("POST", "/api/project-invites/:code", async ({ request, env, params }) => {
@@ -938,7 +954,9 @@ export function projectRoutes(router: Router) {
     if (data.shows_private_shelf !== undefined) mine.shows_private_shelf = check.boolean("shows_private_shelf", data.shows_private_shelf) ? 1 : 0;
     if (data.color !== undefined) mine.color = (check.string("color", data.color, { pattern: validate.COLOR }) ?? mine.color).toLowerCase();
     check.done();
-    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, shows_in_lounge = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.shows_in_lounge, mine.color, mine.uuid)]);
+    // Saying any of the three is the answer to what joining asks.
+    if (data.shows_private_shelf !== undefined || data.shows_in_nook !== undefined || data.shows_in_lounge !== undefined) mine.chose_at ??= now();
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, shows_in_lounge = ?, chose_at = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.shows_in_lounge, mine.chose_at, mine.color, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 

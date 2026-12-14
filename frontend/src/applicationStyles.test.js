@@ -22,6 +22,9 @@ test('textual chip families share one vertical-centering rule', () => {
 test("a project's board jacket starts beside its rail instead of below an empty filters row", () => {
   assert.match(applicationStyles, /\.project-boards-view\.is-wide \{ grid-template-areas: 'list panel'; \}/);
   assert.match(applicationStyles, /\.project-boards-view\.is-wide > \.project-boards \{ grid-area: list; \}/);
+  // Beside each other, the list and what is open each scroll on their own.
+  assert.match(applicationStyles, /\.project-papers-view\.is-wide > :is\(\.project-papers-list, \.project-boards, \.project-papers-panel\) \{[^}]*max-height: var\(--project-panes-height, none\); overflow-y: auto; overscroll-behavior: contain;/);
+  assert.doesNotMatch(applicationStyles, /\.project-papers-panel \{[^}]*position: sticky/);
 });
 
 test('board jackets do not reserve a canvas preview', () => {
@@ -46,7 +49,7 @@ test('shared application styles reference only declared or runtime tokens', () =
   const runtime = new Set([
     'active-shelf-color', 'activity-days', 'board-card-paint-state', 'board-grid-dot',
     'board-grid-size', 'board-grid-x', 'board-grid-y', 'board-ui-scale',
-    'desk-bar', 'desk-filter-h', 'preview-ratio', 'shelf-color',
+    'desk-bar', 'desk-filter-h', 'preview-ratio', 'project-panes-height', 'shelf-color',
   ]);
   const unresolved = [...new Set(
     [...applicationStyles.matchAll(/var\(--([\w-]+)/g)].map((match) => match[1]),

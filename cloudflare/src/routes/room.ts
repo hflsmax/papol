@@ -165,10 +165,19 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
 
   const digests = [...lines.keys()];
   const marks = digests.map(() => "?").join(",");
-  const [papers, kept] = digests.length ? (await env.DB.batch<Row>([
+  const [papers, kept, fond] = digests.length ? (await env.DB.batch<Row>([
     statement(env.DB, `SELECT sha256, title, authors, journal, year FROM papers WHERE deleted_at IS NULL AND sha256 IN (${marks})`, ...digests),
     statement(env.DB, `SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept AND paper_sha256 IN (${marks})`, me.uuid, ...digests),
-  ])).map((r) => r.results) : [[], []];
+    // How fond the reader and their friends are of each paper, where they
+    // said so in the open and keep it on a public shelf.
+    statement(env.DB,
+      `SELECT c.paper_sha256, c.rating_liking, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
+       WHERE c.deleted_at IS NULL AND c.kept AND c.rating_liking IS NOT NULL
+         AND c.user_uuid IN (SELECT ${mine} UNION SELECT * FROM ${friends}) AND c.paper_sha256 IN (${marks})
+       ORDER BY c.created_at, c.uuid`, ...digests),
+  ])).map((r) => r.results) : [[], [], []];
+  const fondOf = new Map<string, { user: unknown; fondness: number }[]>();
+  for (const f of fond) fondOf.set(f.paper_sha256 as string, [...(fondOf.get(f.paper_sha256 as string) ?? []), { user: who(f), fondness: f.rating_liking as number }]);
   const paperOf = new Map(papers.map((p) => [p.sha256 as string, p]));
   const inNook = new Set(kept.map((k) => k.paper_sha256 as string));
 
@@ -178,7 +187,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   for (const [digest, said] of lines) {
     if (!paperOf.has(digest)) continue;
     said.sort((a, b) => b.at.localeCompare(a.at));
-    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen && isNews(line)), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), lines: said });
+    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen && isNews(line)), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), fondness: fondOf.get(digest) ?? [], lines: said });
   }
   for (const b of boards) {
     rows.push({

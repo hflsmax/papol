@@ -5,6 +5,7 @@ import PaperUpload from './PaperUpload';
 import FolderImport from './FolderImport';
 import PaperList from './PaperList';
 import Avatar from './Avatar';
+import { FondnessSaid } from './Fondness';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import NookManager from './NookManager';
@@ -241,13 +242,14 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
         {nook.papers.length > 0 && (
           <ul className="their-list" aria-label="Papers">
             {[...nook.papers].sort(newestFirst).map((paper) => (
-              <li key={paper.sha256}>
+              <li key={paper.sha256} className={paper.fondness ? 'is-fond' : undefined}>
                 <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
                 <span className="desk-meta their-meta">
                   {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
                   {paper.journal && ` · ${paper.journal}`}
                 </span>
                 {paper.thought && <span className="their-thought">“{paper.thought}”</span>}
+                <FondnessSaid fondness={paper.fondness} className="their-fondness" />
               </li>
             ))}
           </ul>

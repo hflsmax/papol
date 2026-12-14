@@ -172,11 +172,41 @@ function numberedStarts(lines: Line[], rule: Rule, from: number): Start[] {
   return starts;
 }
 
+// A label is the list's to choose (entry.label), so a bracket that opens a
+// line is told from one inside an entry by the list itself. Where the list
+// sets its labels out — hung in the margin, or its later lines indented —
+// a label starts left of where its column's later lines do, and a bracket
+// at that edge carries an entry on. And a label labels one entry: "[Online]"
+// and "[n. d.]" open many lines. An entry headed by its authors and year
+// ("[Chang, 2015]", CITED_AS) is cited by them, and is no labelled one.
+const AT_EDGE = 1.5;
+export const labelKey = (label: string) => label.replace(/-\s+/g, "").replace(/\s+/g, " ").trim();
 function labelStarts(lines: Line[]): Start[] {
-  return lines.flatMap((line, at) => {
-    const m = ENTRY_LABEL.pattern!.exec(line.text);
-    return m ? [{ at, number: null, label: m.groups!.label, prefix: m[0].length, rule: ENTRY_LABEL }] : [];
+  const opens = (line: Line) => (CITED_AS.test(line.text) ? null : ENTRY_LABEL.pattern!.exec(line.text));
+  // Where each column's later lines start: the left edge most of its
+  // lines that open with no bracket share.
+  const edges = new Map<string, Map<number, number>>();
+  const columnOf = (line: Line) => `${line.page} ${line.column}`;
+  for (const line of lines) {
+    if (opens(line)) continue;
+    const seen = edges.get(columnOf(line)) ?? new Map<number, number>();
+    seen.set(Math.round(line.x0), (seen.get(Math.round(line.x0)) ?? 0) + 1);
+    edges.set(columnOf(line), seen);
+  }
+  const setOut = (line: Line) => {
+    const seen = edges.get(columnOf(line));
+    if (!seen) return true;
+    const edge = [...seen].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    return line.x0 < edge - AT_EDGE;
+  };
+  const found = lines.flatMap((line, at) => {
+    const m = opens(line);
+    return m ? [{ at, number: null, label: labelKey(m.groups!.label), prefix: m[0].length, rule: ENTRY_LABEL, out: setOut(line) }] : [];
   });
+  const hung = found.filter((start) => start.out).length >= 0.5 * found.length;
+  const times = new Map<string, number>();
+  for (const start of found) times.set(start.label, (times.get(start.label) ?? 0) + 1);
+  return found.filter((start) => times.get(start.label) === 1 && (start.out || !hung)).map(({ out: _, ...start }) => start);
 }
 
 // Unnumbered: by the hanging indent where the list has one, else by the

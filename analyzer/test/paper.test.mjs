@@ -427,6 +427,29 @@ describe("the paper", () => {
     ]);
   });
 
+  it("reads a list labelled by each work's name, whatever the label looks like, and links the citations of it", async () => {
+    const pdf = writtenPdf([
+      [60, 740, "Programs were once edited as trees [Intentional Programming], and are"],
+      [60, 728, "now rewritten by search [egg, Halide]; prompts are the new source [Software 3.0]."],
+      [60, 716, "A bracket that labels nothing [see below] cites nothing, nor does [Online]."],
+      [60, 300, "References", 12],
+      [60, 280, "[egg] Max Willsey and Chandrakana Nandi. 2021. egg: Fast and extensible"],
+      [60, 268, "equality saturation. POPL 5, 1-29."],
+      [60, 256, "[Halide] Jonathan Ragan-Kelley and Connelly Barnes. 2013. Halide: A language"],
+      [60, 244, "[Online] and compiler for image processing pipelines. PLDI, 519-530."],
+      [60, 232, "[Intentional Programming] Charles Simonyi. 1995. The Death of Computer"],
+      [60, 220, "Languages, the Birth of Intentional Programming. Microsoft Research."],
+      [60, 208, "[Software 3.0] Andrej Karpathy. 2025. Software Is Changing (Again)."],
+      [60, 196, "[Online] Talk at the AI Startup School, San Francisco."],
+    ].map(([x, y, text]) => [y < 300 && !text.startsWith("[") ? x + 10 : x, y, text]));
+    const { references, citations } = (await analyzeWithRules(pdf)).analysis;
+    assert.deepEqual(references.map((r) => r.raw.slice(0, 16)), ["Max Willsey and ", "Jonathan Ragan-K", "Charles Simonyi.", "Andrej Karpathy."]);
+    assert.match(references[1].raw, /\[Online\] and compiler/);
+    assert.deepEqual(citations.map((c) => [c.label, c.keys]), [
+      ["[Intentional Programming]", ["b2"]], ["[egg, Halide]", ["b0", "b1"]], ["[Software 3.0]", ["b3"]],
+    ]);
+  });
+
   it("reads IJCAI's references, each headed by how the text cites it, and links the et al. citations to them", async () => {
     const pdf = writtenPdf([
       [60, 740, "Games are played without human help [Genesereth et"],
@@ -811,6 +834,34 @@ describe("the paper", () => {
     const table = (await analyzeWithRules(pdf)).analysis.floats.find((f) => f.kind === "table" && f.label === "1");
     assert.ok(table && table.x < 62 / 600 && table.x + table.w > 538 / 600, `Table 1 runs across both columns: ${JSON.stringify(table)}`);
     assert.ok(table.y + table.h > 98 / 800 && table.y + table.h < 125 / 800, `and down to its last rule, not into the text: ${JSON.stringify(table)}`);
+  });
+
+  it("takes a table between its rules whole, its cells paragraphs of running text (float.ruled; db025b7916 page 3)", async () => {
+    // A table of two columns, a word and what it means, the meaning set as
+    // a justified paragraph in the text's own font and size. Three such
+    // lines read as running text, and the table ended at the first of
+    // them: its caption and its header row. The rules are what bound it:
+    // from the one under the caption to the last as wide, with only cells
+    // between. The rule further down, past the text that resumes under the
+    // table, is not the table's.
+    // (In Helvetica "tt" is as wide as "o": lines of one width and not of
+    // one length, as justified lines are.)
+    const FULL = `${LEFT} ${RIGHT}`, CELL = `${RIGHT} played out`, SAME = CELL.replace("o", "tt");
+    const rule = (y) => `0.5 w 60 ${y} m 486 ${y} l S`;
+    const cell = (y, label) => [[60, y, label], [160, y, CELL], [160, y - 12, SAME], [160, y - 24, CELL]];
+    const pdf = writtenPdf([
+      [60, 760, "Table 1: What each stage expects of the one before it"],
+      rule(750), [60, 738, "Should be"], [160, 738, "Meaning"],
+      rule(732), ...cell(718, "Precise"), ...cell(676, "Explicit"),
+      rule(644),
+      ...Array.from({ length: 12 }, (_, i) => [60, 620 - 12 * i, FULL]),
+      rule(470),
+      ...Array.from({ length: 28 }, (_, i) => [60, 450 - 12 * i, FULL]),
+    ]);
+    const table = (await analyzeWithRules(pdf)).analysis.floats.find((f) => f.kind === "table" && f.label === "1");
+    // The closing rule is 800 − 644 = 156 from the top; the text under it at 172.
+    assert.ok(table && table.y < 45 / 800 && table.y + table.h > 150 / 800, `Table 1 runs down to its last rule: ${JSON.stringify(table)}`);
+    assert.ok(table.y + table.h < 165 / 800, `and not into the text under it, to the rule past that: ${JSON.stringify(table)}`);
   });
 
   it("takes of a drawing only what its clip lets through (f33c1cb8ca page 2)", async () => {

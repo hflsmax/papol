@@ -95,35 +95,6 @@ describe("a project of one", () => {
   });
 });
 
-describe("project presence", () => {
-  it("shows recent members as online only to people in the project", async () => {
-    const dana = await register(), ana = await register(), stranger = await register();
-    const project = await start(dana);
-    await invite(dana, project, ana);
-
-    // Your own chip is live immediately; another member becomes live after a
-    // heartbeat. Presence is not disclosed on the public project summary.
-    let asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === dana.uuid).user.online).toBe(true);
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(false);
-
-    await ok("POST", "/api/presence", { headers: ana.headers });
-    asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(true);
-
-    const publicView = await ok("GET", `/api/projects/${project.uuid}`, { headers: stranger.headers });
-    expect(publicView.members.every((m: any) => m.user.online === undefined)).toBe(true);
-
-    await exec("UPDATE user_presence SET last_seen_at = ? WHERE user_uuid = ?", "2000-01-01T00:00:00.000Z", ana.uuid);
-    asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(false);
-  });
-
-  it("requires a signed-in user to send a heartbeat", async () => {
-    expect((await call("POST", "/api/presence")).status).toBe(401);
-  });
-});
-
 describe("joining by invitation", () => {
   it("gives one link per project, lets anyone signed in join with it, and stops when revoked", async () => {
     const dana = await register(), ana = await register(), ben = await register();
@@ -134,6 +105,16 @@ describe("joining by invitation", () => {
     const preview = await ok("GET", `/api/project-invites/${code}`, { headers: ben.headers });
     expect(preview).toMatchObject({ name: "Error dynamics", is_member: false });
     expect(preview.members).toHaveLength(2);
+
+    // A visitor who has not signed in reads what the link leads to, and
+    // what the project is about, before joining Papol: the link is the key.
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { description: "Where the loop loses phase." } });
+    const visiting = await ok("GET", `/api/project-invites/${code}`);
+    expect(visiting).toMatchObject({ name: "Error dynamics", description: "Where the loop loses phase.", paper_count: 0, board_count: 0, is_member: false, is_keeper: false });
+    expect(visiting.members.map((m: { user: { display_name: string }; is_keeper: boolean }) => m.is_keeper)).toEqual([true, false]);
+    // Joining still takes an account.
+    expect((await call("POST", `/api/project-invites/${code}`)).status).toBe(401);
+    expect((await call("GET", "/api/project-invites/Zz9zz9zz9z")).status).toBe(404);
 
     // A member who is not a keeper cannot see or hand out the link.
     const asAna = await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
@@ -447,6 +428,11 @@ describe("a paper with the project on", () => {
     const withDig = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers });
     expect(withDig.annotations.map((a: any) => a.uuid)).toEqual([anas.uuid]);
     expect(withDig.places.map((a: any) => [a.uuid, a.kind, a.page])).toEqual([[danas.uuid, "anchor", 2]]);
+    // The dig at it is Ana's to read by its place, as a paper's brief asks
+    // for it; the anchor is still not hers to dig.
+    const atPlace = await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${danas.uuid}`, { headers: ana.headers });
+    expect(atPlace).toMatchObject({ mine: null, digs: [{ uuid: dig.uuid, is_mine: false }], subject: { key: `annotation:${danas.uuid}`, page: 2 } });
+    expect((await call("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `annotation:${danas.uuid}`, text: "Mine too" } })).status).toBe(404);
     // Ana's ink sits by its highest point, measured from the top of the page.
     const onInk = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${anas.uuid}`, text: "Same as eq. 3" } });
     expect(onInk.subject).toMatchObject({ annotation_kind: "ink", page: 1, down: 0.8, paper_sha256: A_PAPER, label: "On page 1" });
@@ -834,4 +820,60 @@ describe("a project in its members' nooks", () => {
       json: { kind: "paper", item: A_PAPER, through: opened.papers[0].news_through } });
     expect(await newIn(dana)).toBe(0);
   });
+});
+
+describe("fondness in a project", () => {
+  it("is each member's beside the paper, and never tells of a private shelf they did not open", async () => {
+    const dana = await register("dana@example.test", "Dana"), ana = await register("ana@example.test", "Ana");
+    const name = A_PAPER.slice(0, 32);
+    await copyOf(dana, A_PAPER, "Liked by the group");
+    await copyOf(ana, A_PAPER, "Liked by the group");
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const said = async () => ((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).papers[0].users as any[])
+      .map((u) => `${u.user.display_name} ${u.fondness}`).sort();
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
+    await ok("PUT", `/api/papers/${name}`, { headers: dana.headers, json: { fondness: 5 } });
+    await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { fondness: 3 } });
+    // A project says nobody's until its keeper turns fondness on; a member cannot.
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).shows_fondness).toBe(false);
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
+    expect((await call("PUT", `/api/projects/${project.uuid}`, { headers: ana.headers, json: { shows_fondness: true } })).status).toBe(403);
+    expect((await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: true } })).shows_fondness).toBe(true);
+    expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+    // Moved to a private shelf, hers is not said.
+    const shelf = await ok("POST", "/api/shelves", { headers: ana.headers, json: { name: "Mine", color: "#123456", is_public: false } });
+    await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { shelf_uuid: shelf.uuid } });
+    expect(await said()).toEqual(["Ana null", "Dana 5"]);
+    // Until she chooses that this project reads what is there.
+    await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: true } });
+    expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+    // Turned off again, it is gone for everyone.
+    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: false } });
+    expect(await said()).toEqual(["Ana null", "Dana null"]);
+  });
+
+  it("asks someone who joined for their preferences until they say them", async () => {
+    const dana = await register(), ana = await register(), ben = await register();
+    // Whoever starts a project is not joining it: nothing is asked.
+    const project = await start(dana);
+    expect(project.asks_preferences).toBe(false);
+    // By the link, the newcomer is asked, and nothing is chosen for them.
+    await invite(dana, project, ana);
+    const mine = () => ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
+    expect(await mine()).toMatchObject({ asks_preferences: true, shows_in_nook: false, shows_in_lounge: false, shows_private_shelf: false });
+    // A colour is not an answer.
+    expect((await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { color: "#12abef" } })).asks_preferences).toBe(true);
+    // The three said together are, and are kept as said.
+    const said = await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false } });
+    expect(said).toMatchObject({ asks_preferences: false, shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+    expect((await mine()).asks_preferences).toBe(false);
+    // Invited by name and accepting, the same question waits.
+    await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: dana.headers, json: { user_uuid: ben.uuid } });
+    expect((await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ben.headers })).asks_preferences).toBe(true);
+    // Nobody else is asked on their account.
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).asks_preferences).toBe(false);
+  });
+
 });

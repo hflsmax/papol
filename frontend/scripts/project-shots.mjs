@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -110,6 +110,15 @@ const SHOTS = {
   // in the Lounge's own box.
   // The Lounge with a project listed in it (the project's Manage): its
   // rows among the friends' news, each saying which project.
+  // The glyphs on a paper's row, Read and Add to my nook, there under the
+  // pointer: the pointer on
+  // the second of a paper not yet kept, and that paper once it is pressed,
+  // ticked as the ones already kept are. In the Lounge and in a project's Papers.
+  'room-quick-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta']], size: wide },
+  'room-quick-added': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['click', '.room-row .paper-quick button.row-tool']], shown: "document.querySelectorAll('.room-row .row-tool.is-kept').length === 3", size: wide },
+  'desk-lounge-quick-hover': { ...desk('lounge', '.project-lounge .room-row.is-paper .paper-quick', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-paper .room-meta']], size: wide },
+  'desk-papers-quick-hover': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:nth-of-type(4) .project-card-authors']], size: wide },
+  'desk-papers-quick-added': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.paper-quick button.row-tool) .project-card-authors'], ['click', '.project-paper .paper-quick button.row-tool']], shown: "document.querySelectorAll('.project-paper .row-tool.is-kept').length === 4", size: wide },
   'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
   'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
   'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },
@@ -142,16 +151,20 @@ const SHOTS = {
   'forgot-password': { path: '/signin?shell=web', ready: "document.querySelector('.auth-card')", then: "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Forgot password?').click(); return true;", settled: "document.querySelector('.auth-card h2')?.textContent === 'Reset password'", size: wide },
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
+  'desk-papers-fondness-off': { ...desk('papers', '.project-paper'), fondOff: true, size: wide },
+  'desk-manage-fondness-off': { ...desk('manage', '.project-manage-danger'), fondOff: true, size: wide },
   // The project's lounge: what its members did in it and the threads they
   // start there, in the Lounge's own card; a thread opened on its jacket in
   // the rows' place; and a member asked for with "@" in the lounge's box.
   // A paper's digs unfolded under its row, none of them opened.
-  'desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
+  'desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   // A paper with no digs, unfolded from its title on its brief alone.
   'desk-lounge-brief': { ...desk('lounge', '.project-lounge .room-jacket .paper-brief', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-row.is-paper')].find((r) => !r.querySelector('[data-dig-count]')); if (t) t.querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   // And a board, on its digs and its jacket.
   'desk-lounge-board': { ...desk('lounge', '.project-lounge .room-jacket .board-jacket-heading', "const go = () => { const t = document.querySelector('.project-lounge .room-row.is-board [data-dig-count]'); if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
-  'phone-desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .room-row', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
+  // The same on a tall window, to see every dig of the paper at once.
+  'desk-lounge-digs-tall': { ...desk('lounge', '.project-lounge .room-digs .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: { width: 1440, height: 2400 } },
+  'phone-desk-lounge-digs': { ...desk('lounge', '.project-lounge .room-digs .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (t) t.closest('.room-row').querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: phone },
   'desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: wide },
   'mac-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=desktop'), size: wide },
   'phone-desk-lounge': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), size: phone },
@@ -167,6 +180,12 @@ const SHOTS = {
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
   'desk-digs': { ...dig('.project-talk-panel .talk-post'), size: wide },
+  // The pointer over a dig: on the top line of the last thing said in it,
+  // the face that offers the emoji and the word Reply beside it. In a project's Digs, under an unfolded
+  // row of its lounge, and on a paper's jacket.
+  'desk-digs-hover': { ...dig('.project-talk-panel .talk-post'), pointer: [['move', '.project-talk-panel .talk-post .talk-post-body']], size: wide },
+  'desk-lounge-dig-hover': { ...desk('lounge', '.project-lounge .room-digs .project-talk-panel .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (!t) return setTimeout(go, 100); t.closest('.room-row').querySelector('a.room-title').click(); const open = () => { const d = document.querySelector('.project-lounge .room-digs [data-dig]'); if (d) d.click(); else setTimeout(open, 100); }; open(); }; go(); return true;", '?shell=web'), pointer: [['move', '.project-lounge .room-digs .project-talk-panel .talk-post .talk-post-body']], size: wide },
+  'jacket-dig-hover': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'center' }); return true;", pointer: [['move', '.paper-friend-digs .talk-post .talk-post-body']], size: wide },
   // The paper with the most digs unfolded, and the first of its digs opened.
   'desk-lounge-dig-open': { ...desk('lounge', '.project-lounge .room-digs .project-talk-panel .talk-post', "const go = () => { const t = [...document.querySelectorAll('.project-lounge [data-dig-count]')].sort((a, b) => b.dataset.digCount - a.dataset.digCount)[0]; if (!t) return setTimeout(go, 100); t.closest('.room-row').querySelector('a.room-title').click(); const open = () => { const d = document.querySelector('.project-lounge .room-digs [data-dig]'); if (d) d.click(); else setTimeout(open, 100); }; open(); }; go(); return true;", '?shell=web'), size: wide },
   // A dig on ink and a dig on a clip, opened: each shows the piece of the
@@ -188,9 +207,9 @@ const SHOTS = {
   'phone-digs-reply-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} return true;`, '?shell=web'), settled: DIG_STORED(DIG_BOX), size: phone },
   'phone-digs-replied-rich': { ...dig('.project-talk-panel .talk-post', `${DIG_AT(DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(DIG_BOX)} ${DIG_SEND(DIG_BOX)} return true;`, '?shell=web'), settled: "document.querySelector('.project-talk-panel .talk-post .thread-attached img')", size: phone },
   // The same in a friend's dig on a paper's jacket: Reply pressed and a post written, then sent.
-  'paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: wide },
-  'paper-friend-dig-replied-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} ${DIG_SEND(JACKET_DIG_BOX)} const show = () => { const last = document.querySelector('.paper-friend-digs .talk-post .thread-attached img'); if (!last) return setTimeout(show, 100); document.activeElement.blur(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: "document.querySelector('.paper-friend-digs .talk-post .thread-attached img') && document.querySelector('.paper-friend-digs .talk-post .md-mention')", size: wide },
-  'phone-paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-reply button').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: phone },
+  'paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-post-reply').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: wide },
+  'paper-friend-dig-replied-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-post-reply').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} ${DIG_SEND(JACKET_DIG_BOX)} const show = () => { const last = document.querySelector('.paper-friend-digs .talk-post .thread-attached img'); if (!last) return setTimeout(show, 100); document.activeElement.blur(); document.querySelector('.paper-friend-digs').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: "document.querySelector('.paper-friend-digs .talk-post .thread-attached img') && document.querySelector('.paper-friend-digs .talk-post .md-mention')", size: wide },
+  'phone-paper-friend-dig-reply-rich': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.paper-friend-digs .talk-post')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); document.querySelector('.paper-friend-digs .talk-post-reply').click(); ${DIG_AT(JACKET_DIG_BOX)} ${REPLY_PICK} ${DIG_DROP(JACKET_DIG_BOX)} const show = () => { if (!(${DIG_STORED(JACKET_DIG_BOX)})) return setTimeout(show, 100); document.querySelector('${JACKET_DIG_BOX}').scrollIntoView({ block: 'end' }); }; show(); return true;`, settled: DIG_STORED(JACKET_DIG_BOX), size: phone },
   // A keeper finding someone already in Papol to add.
   // Manage: the project's name, description, members and invitation, and
   // for its keeper deleting it, in one tab; and Delete project pressed.
@@ -229,7 +248,7 @@ const SHOTS = {
   'desk-paper-inside': { ...desk('papers', '.project-papers-panel .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'center' }); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   'phone-paper-inside': { ...desk('papers', '.project-paper-open .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-paper-open .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'start' }); else setTimeout(go, 100); }; go(); return true;`, '?shell=web'), size: phone },
   // A brief's dig with its folded post box opened.
-  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-reply button'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
+  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-post-reply'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A press on blank desk beside a brief's dig, then on its post box: only
   // the box itself opens.
   'desk-paper-blank-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', { x: 600, y: 797 }]] },
@@ -383,6 +402,18 @@ const SHOTS = {
   // That row's glyph pressed: the five to choose from, the pointer on the fourth.
   'nook-fondness-hover': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['move', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)']], size: wide },
   // And pressed.
+  // Fondness as others are shown it: one heart for the friends in the
+  // Lounge's row, and who said what under the pointer; a friend's own on
+  // each row of their nook; one heart for the nooks on a jacket; one for
+  // a project's members on its rows. And the member's own
+  // said before fondness was shown: under a padlock, the five saying so.
+  'room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", size: { width: 1440, height: 1080 } },
+  'room-fondness-who': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", pointer: [['move', '.room-row .fondness-group-mark']], size: { width: 1440, height: 1080 } },
+  'phone-room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", then: "document.querySelector('.room-row .fondness-group').scrollIntoView({ block: 'center' }); return true;", size: phone },
+  'jacket-fondness': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, fond: [[P_SURVEY, 5]], ready: "document.querySelector('.nooks-row .fondness-group')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", pointer: [['move', '.nooks-row .fondness-group-mark']], size: { width: 1440, height: 640 } },
+  'desk-paper-fondness': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 760 } },
+  'desk-paper-fondness-who': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.project-paper.is-selected .fondness-group-mark']], size: { width: 1440, height: 760 } },
+  'phone-desk-fondness': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
   'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
   // The pointer on a row's glyph, not pressed: the five open under it, and
   // no hint. On a row that says nothing yet, and on one that does.
@@ -423,6 +454,17 @@ const SHOTS = {
   'phone-project-closed-asked': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", then: "document.querySelector('.project-door-ask').click(); return true;", settled: "document.querySelector('.project-door-asked')", size: phone },
   'invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
   'phone-invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: phone },
+  // The link's Join pressed, with the card's preferences as they were:
+  // Manage shows the same three as they were chosen.
+  'invitation-joined': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card .primary')", then: "document.querySelector('.project-invitation-card .primary').click(); const manage = () => { const t = document.getElementById('project-tab-manage'); if (!t) return setTimeout(manage, 100); t.click(); const down = () => { const y = document.getElementById('project-manage-yours'); if (!y) return setTimeout(down, 100); y.scrollIntoView({ block: 'center' }); y.dataset.shown = '1'; }; down(); }; manage(); return true;", settled: "document.querySelector('#project-manage-yours[data-shown]') && !document.querySelector('.project-joined')", size: wide },
+  // Joined without seeing a card (an Accept in the inbox, or let in by a
+  // keeper): the project asks as it opens.
+  'joined-asked': { ...desk('papers', '.project-joined'), asksJoined: true, size: wide },
+  // The same link followed by a visitor who is not signed in: what the
+  // project is, and the way to an account. And Sign up pressed.
+  'invitation-visitor': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
+  'phone-invitation-visitor': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card h2')", size: phone },
+  'invitation-visitor-signup': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card a.primary')", then: "document.querySelector('.project-invitation-card a.primary').click(); return true;", settled: "document.querySelector('.auth-card #auth-email')", size: wide },
   'invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
   'inbox-ask': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", size: wide },
   'bazaar-projects': { path: '/projects?shell=web', ready: "document.querySelector('.projects-row.closed')", size: wide },
@@ -586,6 +628,11 @@ const SHOTS = {
   'you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: wide },
   'you-announcements-older': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); const press = () => { const all = document.querySelectorAll('.announcement-toggle'); if (all.length < 5) return setTimeout(press, 100); all[4].click(); }; press(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement:nth-child(5).is-open .letter img'))", size: wide },
   'phone-you-announcements': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: phone },
+  // Announcements not yet opened: the gold dot on its tab, on a wide
+  // window and a phone, and gone once the tab is pressed.
+  'you-announcements-new': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", size: wide },
+  'phone-you-announcements-new': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", size: phone },
+  'you-announcements-opened': { path: '/profile?shell=web&tip=announcements', ready: "document.querySelector('.you-page .activity-block') && document.querySelector('#you-tab-announcements .news-dot')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "!document.querySelector('.you-tabs .news-dot') && ((i) => i && i.complete && i.naturalWidth > 0)(document.querySelector('.announcement.is-open .letter img'))", size: wide },
   'you-account': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "document.getElementById('you-tab-account').click(); return true;", settled: "document.querySelector('.profile-page')", size: wide },
   'phone-you': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", size: phone },
   // A line about an emoji set on the reader's reply, opened: it leads to the thread.
@@ -701,6 +748,8 @@ try {
     held.clear();
     pinnedNow.clear();
     fondnessNow.clear();
+    projectChoice.fondness = !shot.fondOff;
+    joinedAsks.yes = Boolean(shot.asksJoined);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
     shelvedNow.clear();

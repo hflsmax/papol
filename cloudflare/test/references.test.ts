@@ -69,6 +69,18 @@ describe("resolving a reference", () => {
     expect(calls).toEqual(["api.crossref.org/works", "api.openalex.org/works/doi:10.1%2Fattention"]);
   });
 
+  it("asks CrossRef for a work's subtitle, where a one-word title keeps the rest of its name", async () => {
+    // CrossRef answers only the fields it is asked for, and files "Halide: a
+    // language and compiler …" as the title "Halide" and a subtitle.
+    const halide: Record<string, unknown> = { DOI: "10.1145/2491956.2462176", title: ["Halide"], subtitle: ["a language and compiler for optimizing parallelism, locality, and recomputation in image processing pipelines"], author: [{ given: "Jonathan", family: "Ragan-Kelley" }], issued: { "date-parts": [[2013]] } };
+    hosts({
+      "api.crossref.org": (url) => crossrefItems(Object.fromEntries((url.searchParams.get("select") ?? "").split(",").filter((field) => field in halide).map((field) => [field, halide[field]]))),
+      "api.openalex.org": () => jsonResponse({}, 404),
+    });
+    const outcome = await resolve(env, printed({ title: null, year: null, raw: "Jonathan Ragan-Kelley, Connelly Barnes, Andrew Adams, Sylvain Paris, Frédo Durand, and Saman Amarasinghe. 2013. Halide: A Language and Compiler for Optimizing Parallelism, Locality, and Recomputation in Image Processing Pipelines. In PLDI ’13. doi:10.1145/2491956.2462176" }));
+    expect(outcome.summary).toMatchObject({ doi: "10.1145/2491956.2462176", title: "Halide: a language and compiler for optimizing parallelism, locality, and recomputation in image processing pipelines" });
+  });
+
   it("lets an OpenAlex search beat a wrong-year CrossRef result, and reports an error rather than a miss when an index was down", async () => {
     hosts({
       "api.crossref.org": () => crossrefItems({ DOI: "10.1/cacm", title: ["Attention Is All You Need"], author: [{ given: "Ashish", family: "Vaswani" }], issued: { "date-parts": [[2021]] } }),

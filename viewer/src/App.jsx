@@ -73,16 +73,18 @@ import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
 import { ocrTextPages, withOcrText } from '../../shared/ocrText.js';
+import { holdTexAccents, inTexFace, joinTexAccents, joinTexMarks, withTexText } from '../../shared/texText.js';
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, hasOcrWords, whichPdfCopy } from '../../shared/pdfCopy.js';
 import { sheetIsUp } from '../../shared/confirmAction.js';
 import { cleanExcerptText, wordsIn } from './excerptText';
+import { spanType, withScripts } from './scriptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
 import { nearMarkedPlace } from './blankDoubleClick.js';
 import { anchorKeyAction, isEditingTarget } from './anchorKeys';
 import { pageAtLine } from './readingPage';
 import { readSections } from './sections';
-import { printedCard, readPaper, READING, UNREAD } from './paperReading.js';
+import { entryFields, printedCard, readPaper, READING, UNREAD } from './paperReading.js';
 import ReturnPill from './ReturnPill';
 import PaperDrop from './PaperDrop.jsx';
 import Navigator from './Navigator';
@@ -103,7 +105,6 @@ import {
   setFeatureState,
 } from '../../shared/featureStates';
 import { useHintsKnown } from '../../shared/useHintsKnown.js';
-import { closeAnnotationStorageNotice, showsAnnotationStorageNotice } from './annotationStorageNotice.js';
 import DesktopNav from '../../shared/ui/DesktopNav.jsx';
 import DesktopSyncingStatus from '../../shared/ui/DesktopSyncingStatus.jsx';
 import CompatibilityGate from '../../shared/ui/CompatibilityGate.jsx';
@@ -323,7 +324,8 @@ function paperWords(scroller) {
 // Selected or painted text as a reader means it: PDF line wrapping undone,
 // hyphenated line breaks rejoined, paragraphs kept.
 function excerptFromPaper(text, scroller) {
-  return cleanExcerptText(text, { knownWords: paperWords(scroller) });
+  // "≠" and "↦" are each two glyphs in TeX's fonts, one after the other.
+  return joinTexMarks(cleanExcerptText(text, { knownWords: paperWords(scroller) }));
 }
 
 function plainExcerpt(text = '') {
@@ -490,18 +492,30 @@ function selectedTextWithoutPdfCitations(range, scroller) {
       selectedCharacters.push(character);
       characters.push(character);
     }
-    spans.push({ characters: selectedCharacters, box: pieceBox });
+    spans.push({
+      characters: selectedCharacters,
+      box: pieceBox,
+      span: span.getBoundingClientRect(),
+      type: spanType.get(span),
+      tex: span.getAttribute('data-tex'),
+      face: span.getAttribute('data-tex-face'),
+    });
   }
 
   const omitted = superscriptCitationIndexes(characters, citationBoxes);
-  const pieces = spans.map(({ characters: spanCharacters, box }) => ({
-    text: spanCharacters
+  const pieces = spans.map(({ characters: spanCharacters, box, span, type, tex, face }) => {
+    let text = spanCharacters
       .filter(({ citation }) => !omitted.has(citation))
-      .map(({ text }) => text)
-      .join(''),
-    box,
-  })).filter(({ text }) => text);
-  return joinTextPieces(pieces);
+      .map(({ text: character }) => character)
+      .join('');
+    // A blackboard "E" is on the page as a plain one (texText.js).
+    if (face) text = inTexFace(text, face);
+    // TeX sets an accent before its letter, and in a span before the
+    // letter's: "Poincar´" and "e".
+    return { text: tex ? holdTexAccents(text) : text, box, span, type, tex };
+  }).filter(({ text }) => text);
+  // "r" and a smaller, lower "2" are "r₂" (scriptText.js).
+  return joinTexAccents(joinTextPieces(withScripts(pieces)));
 }
 
 function paperAuthors(authors) {
@@ -1587,26 +1601,7 @@ export default function App() {
     setSignInOffer(true);
   }, [fromALink]);
 
-  // Where annotations are kept, said as each paper opens: not in the PDF.
-  // The tick is only read when the notice is put away, however that is.
-  const [storageNotice, setStorageNotice] = useState(false);
-  const [storageNoticeOptOut, setStorageNoticeOptOut] = useState(false);
-  const offeredStorageNotice = useRef(false);
-  useEffect(() => {
-    if (!firstPageReady || !hintsAreKnown || offeredStorageNotice.current) return;
-    offeredStorageNotice.current = true;
-    if (showsAnnotationStorageNotice({ signedIn: signedInHere(), neverAnnotatable })) setStorageNotice(true);
-  }, [firstPageReady, hintsAreKnown, neverAnnotatable]);
-  // Behind any other window the bar hangs, and never put away unseen.
-  const storageNoticeShown = storageNotice && nookStep === 'idle' && !nookPromptOpen
-    && !paperInfoOpen && !signInOffer;
-  const closeStorageNotice = () => {
-    if (!storageNoticeShown) return;
-    closeAnnotationStorageNotice(storageNoticeOptOut);
-    setStorageNotice(false);
-  };
-
-  const paperPopupOpen = paperInfoOpen || nookPromptOpen || signInOffer || storageNoticeShown;
+  const paperPopupOpen = paperInfoOpen || nookPromptOpen || signInOffer;
 
   // Everything hung from the paper menu is the same kind of transient
   // window, even though the contents differ. A click beyond the menu puts
@@ -1616,7 +1611,6 @@ export default function App() {
     setPaperInfoOpen(false);
     setNookPromptOpen(false);
     setSignInOffer(false);
-    closeStorageNotice();
   }, { escape: false });
 
   // The lesson stands under the link it is about: once the page moves
@@ -1739,7 +1733,9 @@ export default function App() {
         setSearchFinder({
           doc,
           words,
-          finder: createPdfFinder(withOcrText(doc, words?.pages, words?.helpers), {
+          // The text search reads is the text the pages are laid with: a
+          // scan's better words, and TeX's symbols as printed (texText.js).
+          finder: createPdfFinder(withTexText(withOcrText(doc, words?.pages, words?.helpers)), {
             EventBus: viewer.EventBus,
             PDFFindController: viewer.PDFFindController,
             normalizeUnicode: pdfjs.normalizeUnicode,
@@ -1932,7 +1928,6 @@ export default function App() {
         setPaperInfoOpen(false);
         setNookPromptOpen(false);
         setSignInOffer(false);
-        closeStorageNotice();
         return;
       }
       if (e.key === 'Escape' && marginOpen) {
@@ -2249,10 +2244,16 @@ export default function App() {
             // printed; "27" is entry 27, the 27th of the list.
             const key = String(inlineReference.key ?? '');
             const ask = source?.references?.lookUp || lookUpViewerReference;
+            const printed = raw.split(/\s+/).filter(Boolean).join(' ');
+            // Its title and year as the rules read them in the line: the
+            // indexes are searched by title. A line they cannot read is
+            // still looked up as printed.
+            const fields = await entryFields(printed).catch(() => ({}));
             const full = await ask(paper.sha256, {
+              ...fields,
               key: key || raw.slice(0, 40),
               index: /^\d+$/.test(key) ? Math.max(0, Number(key) - 1) : 0,
-              raw: raw.split(/\s+/).filter(Boolean).join(' '),
+              raw: printed,
             });
             setReference((current) => current?.uuid === referenceUuid ? { ...current, ...full, uuid: referenceUuid } : current);
           })
@@ -4898,7 +4899,12 @@ export default function App() {
     const anchor = shownAnchors.find((n) => n.uuid === wantedAnnotationUuid);
     const stroke = anchor ? null : shownInk.find((s) => s.uuid === wantedAnnotationUuid);
     const clip = anchor || stroke ? null : shownClips.find((c) => c.uuid === wantedAnnotationUuid);
-    const found = anchor ?? stroke ?? clip;
+    // Another member's anchor or clip is not drawn here, and comes as a
+    // place alone, for the dig written at it: the page is brought there and
+    // the dig opened, with no mark to pick out.
+    const places = projectView?.places ?? [];
+    const place = anchor || stroke || clip ? null : [...anchorsIn(places), ...clipsIn(places)].find((a) => a.uuid === wantedAnnotationUuid);
+    const found = anchor ?? stroke ?? clip ?? place;
     if (!found) return;
     landed.current = true;
     const down = annotationDown(found);
@@ -4914,13 +4920,13 @@ export default function App() {
       scroller.scrollTo({ top: scroller.scrollTop + page.top + down * page.height - box.top - box.height / 2 });
       const line = marginLinesRef.current.find((l) => l.annotation === found.uuid);
       if (line) openInMargin(line, wantedDigUuid, false, true);
-      else setLanding({ annotation: found.uuid, dig: wantedDigUuid });
+      else if (!place) setLanding({ annotation: found.uuid, dig: wantedDigUuid });
       if (anchor) setActiveAnchorUuid(anchor.uuid);
       if (stroke) setSelectedInk({ uuid: stroke.uuid, groupUuid: stroke.group_uuid || null });
       if (clip) setSelectedClipUuid(clip.uuid);
     };
     land();
-  }, [wantedAnnotationUuid, doc, scale, shownAnchors, shownInk, shownClips]);
+  }, [wantedAnnotationUuid, doc, scale, shownAnchors, shownInk, shownClips, projectView]);
   // The landing opens its dig once: when the reader moves off the
   // annotation, picking it again later opens its pin as any press does.
   useEffect(() => {
@@ -5755,7 +5761,6 @@ export default function App() {
                 setPaperInfoOpen((open) => !open);
                 setNookPromptOpen(false);
                 setSignInOffer(false);
-                closeStorageNotice();
               }}
               aria-expanded={paperInfoOpen}
               aria-haspopup="dialog"
@@ -5872,7 +5877,7 @@ export default function App() {
                               ? 'Members of this project can see your digs and ink on your private-shelf papers, like this one.'
                               : 'Only you can see your digs and ink because this paper is on a private shelf.'}
                         </span>
-                        <label className="storage-notice-opt-out">
+                        <label className="tip-opt-out">
                           <input
                             type="checkbox"
                             checked={projectVisibilityTipNever}
@@ -5950,28 +5955,6 @@ export default function App() {
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>
                   <button type="button" className="primary" onClick={signInFromOffer}>Sign in</button>
-                </div>
-              </div>
-            )}
-            {storageNoticeShown && (
-              <div className="paper-info-pop nook-ask storage-notice" role="dialog" aria-labelledby="storage-notice-title" data-tauri-drag-region="false">
-                <button type="button" className="dismiss-button card-x" onClick={closeStorageNotice} aria-label="Close" title="Close">
-                  ×
-                </button>
-                <strong id="storage-notice-title">Annotations aren’t in the PDF</strong>
-                <p>
-                  Papol keeps your anchors, ink, clips and digs separately from the PDF file.
-                </p>
-                <label className="storage-notice-opt-out">
-                  <input
-                    type="checkbox"
-                    checked={storageNoticeOptOut}
-                    onChange={(event) => setStorageNoticeOptOut(event.target.checked)}
-                  />
-                  Don’t show again
-                </label>
-                <div className="nook-ask-actions">
-                  <button type="button" className="primary" onClick={closeStorageNotice}>OK</button>
                 </div>
               </div>
             )}

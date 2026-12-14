@@ -269,8 +269,8 @@ export const FLOAT_TABLE_EXTENT = rule({
 });
 export const FLOAT_RULED = rule({
   id: "float.ruled", stage: "float",
-  summary: "An algorithm or listing with rules under its caption, as wide as each other, runs down to the last of them before a bound — whatever is set between.",
-  why: "Algorithms are set in the text's own font and size, so they read as running text; the rules around them are what bounds them.",
+  summary: "An algorithm or listing with rules under its caption, as wide as each other, runs down to the last of them before a bound — whatever is set between. So does a table with a rule right under its caption: down to the last rule as wide with nothing of the page's between — no other caption or float, and no line set to the paper's own measure or the rule's whole width (the text resuming under the table) — and on through a note that follows that rule line by line.",
+  why: "Algorithms are set in the text's own font and size, so they read as running text; the rules around them are what bounds them. A table's cells can be paragraphs too, justified in the text's own type, and its row labels bold over them: Amarasinghe's tables of a word and what it means ended at their header row.",
 });
 export const FLOAT_RULED_ABOVE = rule({
   id: "float.ruled-above", stage: "float",
@@ -750,11 +750,11 @@ export const ENTRY_NUMBER_BARE = rule({
 });
 export const ENTRY_LABEL = rule({
   id: "entry.label", stage: "entry",
-  summary: "A line beginning with a bracketed alphanumeric label, [Knu84], begins the entry cited by that label.",
-  why: "alpha-style LaTeX bibliographies label entries by author initials and year.",
-  pattern: /^\s*\[(?<label>[A-Z][A-Za-z0-9+.'’-]{1,24}(?:\s?[A-Za-z0-9+]{0,4})?)\]\s*/,
-  matches: ["[Knu84] D. Knuth", "[ABC+19] Author"],
-  rejects: ["[12] Bates", "[see] text"],
+  summary: "A line beginning with a bracketed label that is no number, [Knu84] or [Intentional Programming], begins the entry cited by that label — where no other line of the list begins with the same label and, in a list that sets its labels out, it starts left of where its column's later lines do.",
+  why: "alpha-style LaTeX bibliographies label entries by author initials and year, and a list may label an entry by anything: a paper labelled thirteen of its sixty-three entries by the work's name ([egg], [Software 3.0], [Intentional Programming]), each was read as more of the entry above it, and a citation of it opened the wrong entry. What a label is, is the list's to say, so its shape is not guessed: a label is told from a bracket inside an entry ([Online], [n. d.], [cs.LG]) by where it is set and by being the only one of its kind.",
+  pattern: /^\s*\[(?<label>(?!\d+\])[^\[\]]{1,40})\]\s*/,
+  matches: ["[Knu84] D. Knuth", "[ABC+19] Author", "[egg] Max Willsey", "[Intentional Programming] Charles Simonyi"],
+  rejects: ["[12] Bates", "see [Knu84] for more"],
 });
 export const ENTRY_HANGING = rule({
   id: "entry.hanging", stage: "entry",
@@ -928,11 +928,11 @@ export const NOT_A_NAME = new Set([
 ]);
 export const CITE_LABEL = rule({
   id: "citation.label", stage: "citation",
-  summary: "Bracketed labels that name entries of an alpha-labelled bibliography, [Knu84, GHV95], cite them.",
-  why: "alpha-style LaTeX bibliographies.",
-  pattern: /\[(?<list>[A-Z][A-Za-z0-9+.'’-]{1,24}(?:\s*,\s*[A-Z][A-Za-z0-9+.'’-]{1,24})*)\]/,
-  matches: ["[Knu84]", "[Knu84, GHV95]"],
-  rejects: ["[12]", "[a, b]"],
+  summary: "Brackets holding labels of a labelled bibliography, [Knu84, GHV95] or [Intentional Programming], cite the entries so labelled: the whole of it one label, or every part between its commas and semicolons one.",
+  why: "alpha-style LaTeX bibliographies. Only the list says what its labels are, so what is in the brackets is looked up there and its shape is not guessed.",
+  pattern: /\[(?<list>[^\[\]]{1,160})\]/,
+  matches: ["[Knu84]", "[Knu84, GHV95]", "[Intentional Programming]"],
+  rejects: ["Knu84", "[]"],
 });
 
 // ---------------------------------------------------------------- header

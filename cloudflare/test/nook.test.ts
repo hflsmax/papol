@@ -1,4 +1,5 @@
 // People, nooks, shelves, tags, and the list of every paper.
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, row, rows, uuid, type Account } from "./helpers";
@@ -143,7 +144,7 @@ describe("the list of every paper", () => {
       uuid(), digest, grace.uuid, await privateShelf(grace), new Date().toISOString(), new Date().toISOString());
     const entry = (await ok("GET", "/api/papers", { headers: grace.headers }))[0];
     expect(entry.users).toEqual([{ user: { uuid: ada.uuid, display_name: "Ada", affiliation: null, avatar_path: null, email: "ada@example.test" },
-      is_author: true, thought: "Brilliant", summary: null, tags: [] }]);
+      is_author: true, thought: "Brilliant", summary: null, fondness: 5, tags: [] }]);
   });
 });
 
@@ -179,19 +180,23 @@ describe("a copy's fields", () => {
     expect(JSON.parse(logged!.row_json)).toMatchObject({ thought_public: false, summary_public: true, tags_public: true });
   });
 
-  it("keeps how fond a user is of a paper, for them alone, and tells the replicas", async () => {
+  it("keeps how fond a user is of a paper, shows it with their copy, and tells the replicas", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     const digest = "e".repeat(64), name = digest.slice(0, 32);
     const copy = await paperWithCopy(ada, digest, "Much liked", { shelfUuid: await defaultShelf(ada) });
     const nookRow = async (reader: typeof ada) => (await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: reader.headers })).papers[0];
+    const readerOf = async () => (await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0];
     // Nothing is said until its user says it.
     expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({ fondness: null });
     expect(await nookRow(ada)).toMatchObject({ fondness: null });
+    expect(await readerOf()).toMatchObject({ fondness: null });
 
     expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: 4 } })).toMatchObject({ fondness: 4 });
     expect(await nookRow(ada)).toMatchObject({ fondness: 4 });
-    // On a public shelf, and still nobody else's to see.
-    expect(await nookRow(grace)).toMatchObject({ fondness: null });
+    // On a public shelf, a visitor is shown it: in the nook and beside
+    // their face on the paper. The visitor's own is still their own.
+    expect(await nookRow(grace)).toMatchObject({ fondness: 4 });
+    expect(await readerOf()).toMatchObject({ fondness: 4 });
     expect(await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).toMatchObject({ fondness: null });
     // Kept where a replica reads it: the copy's own column.
     const logged = await row<{ row_json: string }>("SELECT row_json FROM _server_change_log WHERE row_uuid = ? ORDER BY sequence DESC LIMIT 1", copy);
@@ -201,9 +206,24 @@ describe("a copy's fields", () => {
       expect((await call("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: wrong } })).status).toBe(422);
     }
     expect(await nookRow(ada)).toMatchObject({ fondness: 4 });
+    // Moved to a private shelf, the copy is shown to nobody, its fondness with it.
+    await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { shelf_uuid: await privateShelf(ada) } });
+    expect((await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by).toEqual([]);
+    await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { shelf_uuid: await defaultShelf(ada) } });
     // Taken back.
     expect(await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: { fondness: null } })).toMatchObject({ fondness: null });
     expect(await nookRow(ada)).toMatchObject({ fondness: null });
+    expect(await nookRow(grace)).toMatchObject({ fondness: null });
+  });
+
+  it("shows a fondness said before fondness was shown, as any other", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    const digest = "e".repeat(64), name = digest.slice(0, 32);
+    const copy = await paperWithCopy(ada, digest, "Liked long ago", { shelfUuid: await defaultShelf(ada) });
+    // As migration 0076 left one said back then: marked kept back. Nobody has that choice now.
+    await exec("UPDATE copies SET rating_liking = 5, ratings_public = 0 WHERE uuid = ?", copy);
+    expect((await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: grace.headers })).papers[0]).toMatchObject({ fondness: 5 });
+    expect((await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0]).toMatchObject({ fondness: 5 });
   });
 
   it("pins a copy for its user alone, and tells the replicas", async () => {

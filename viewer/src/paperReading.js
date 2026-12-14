@@ -156,6 +156,20 @@ export function viewerAnalysis(analysis) {
   };
 }
 
+/**
+ * What an entry read off the PDF alone says of its work: the title, authors,
+ * year and identifiers the analyzer's rules read in the printed line, as
+ * they read every entry of a bibliography (analyzer/src/rules/bibliography.ts,
+ * parseEntry). The lookup searches by title, and a whole printed line is no
+ * title: without this a work the indexes hold only under its title (a
+ * technical report, a paper with no DOI) is never found.
+ */
+export async function entryFields(raw) {
+  const { parseEntry } = await import('../../analyzer/src/rules/bibliography.ts');
+  const { title, authors, year, journal, doi, arxiv_id: arxivId } = parseEntry(raw);
+  return { title: title ?? null, authors: authors ?? [], year: year ?? null, journal: journal ?? null, doi: doi ?? null, arxiv_id: arxivId ?? null };
+}
+
 /** What the viewer shows while the paper is being read. */
 export const READING = Object.freeze({ status: 'pending', detail: null, references: [], citations: [], floats: [], links: [] });
 

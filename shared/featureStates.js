@@ -124,6 +124,15 @@ export const FORBID_DOWNLOAD_TIP = {
   unsetLabel: 'Not shown',
 };
 
+export const ANNOUNCEMENTS_NEW = {
+  key: 'papol_learn_announcements',
+  value: 'seen',
+  name: 'Announcements dot',
+  description: 'The gold dot on the Announcements tab of a user’s own page, shown until they open the tab.',
+  setLabel: 'Opened',
+  unsetLabel: 'Not opened',
+};
+
 export const RETURN_PILL_HIDDEN = {
   key: 'papol_link_return_pill',
   value: 'hidden',
@@ -131,15 +140,6 @@ export const RETURN_PILL_HIDDEN = {
   description: 'The user hid the viewer’s return pill; [ and ] still move through followed links.',
   setLabel: 'Hidden',
   unsetLabel: 'Visible',
-};
-
-export const ANNOTATION_STORAGE_NOTICE_HIDDEN = {
-  key: 'papol_annotation_storage_notice',
-  value: 'hidden',
-  name: 'Annotation storage notice hidden',
-  description: 'The user ticked “Don’t show again” on the viewer notice that annotations are kept apart from the PDF file.',
-  setLabel: 'Hidden',
-  unsetLabel: 'Shown',
 };
 
 export const MAC_HANDOFF_RETIRED = {
@@ -171,8 +171,8 @@ export const FEATURE_STATES = [
   NOOK_TIP,
   JACKET_TIP,
   FORBID_DOWNLOAD_TIP,
+  ANNOUNCEMENTS_NEW,
   RETURN_PILL_HIDDEN,
-  ANNOTATION_STORAGE_NOTICE_HIDDEN,
   MAC_HANDOFF_RETIRED,
   MACOS_DOWNLOAD_BANNER_DISMISSED,
 ];

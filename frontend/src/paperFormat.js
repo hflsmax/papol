@@ -22,6 +22,16 @@ export const newestFirst = (a, b) => new Date(b.created_at) - new Date(a.created
 export const FONDNESS_MAX = 5;
 // A word for each step, said with its glyph where the steps are chosen.
 export const FONDNESS_WORDS = [null, 'Fine', 'Good', 'Fond', 'Love', 'Adore'];
+// What a group said of a paper, as one: who said anything, fondest first
+// (and as they were listed, among the equally fond), how many they are,
+// the mean of what they said, and the step nearest it, whose glyph stands
+// for them all. Null where nobody said anything.
+export function fondnessOf(entries) {
+  const said = (entries ?? []).filter((entry) => entry?.fondness >= 1 && entry.fondness <= FONDNESS_MAX);
+  if (!said.length) return null;
+  const mean = said.reduce((sum, entry) => sum + entry.fondness, 0) / said.length;
+  return { said: [...said].sort((a, b) => b.fondness - a.fondness), count: said.length, mean, level: Math.min(FONDNESS_MAX, Math.max(1, Math.round(mean))) };
+}
 export const fondnessSaid = (fondness) => (fondness ? `${FONDNESS_WORDS[fondness]}, ${fondness} of ${FONDNESS_MAX}` : 'not said');
 
 export const pinnedFirst = (a, b) => (Boolean(b.pinned) - Boolean(a.pinned)) || newestFirst(a, b);

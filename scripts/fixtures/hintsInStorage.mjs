@@ -9,7 +9,7 @@
 export const HINTS_IN_STORAGE = `
   (() => {
     const isHint = (key) => key.startsWith('papol_learn_') || [
-      'papol_link_return_pill', 'papol_annotation_storage_notice',
+      'papol_link_return_pill',
       'papol.handoff.retired', 'papol.macosDownloadBannerDismissed',
     ].includes(key);
     const papol = window.fetch.bind(window);

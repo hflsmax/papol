@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [pdfDir, jsonDir, outDir, ...only] = process.argv.slice(2);
-const pdfjsDir = path.resolve(here, "../../../../viewer/node_modules/pdfjs-dist/build");
+const pdfjsDir = path.resolve(here, "../../../viewer/node_modules/pdfjs-dist/build");
 fs.mkdirSync(outDir, { recursive: true });
 
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".json": "application/json", ".pdf": "application/pdf" };

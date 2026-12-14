@@ -5,8 +5,10 @@
 // summary. A new copy starts as every copy did before the fields had a
 // say — thought shown, summary kept. Tags are their user's alone, always:
 // `tags_public` is still stored and synced, and nothing reads it.
-// (`ratings_public` is a column from when copies had three ratings: still
-// stored and synced, read by nothing.)
+//
+// Fondness is shown with the copy, every one of them, and has no setting
+// of its user's. `ratings_public` (the column left from when copies had
+// three ratings) is still stored and synced, and nothing reads it.
 
 import { type Row } from "../db";
 
@@ -21,7 +23,13 @@ export function shownFields(copy: Row) {
   return {
     thought: copy.thought_public ? (copy.thought as string | null) ?? null : null,
     summary: copy.summary_public ? (copy.summary as string | null) ?? null : null,
+    fondness: fondnessShown(copy) ? (copy.rating_liking as number) : null,
   };
+}
+
+// Whether others are shown how fond the copy's user is of the paper.
+export function fondnessShown(copy: Row): boolean {
+  return copy.rating_liking != null;
 }
 
 // The four settings as the owner's own paper states them.

@@ -185,6 +185,8 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     pinned: null,
     // How much the viewer likes the paper, 1 to 5; null until they say.
     fondness: null,
+    // Whether others are shown it: false for one said before fondness
+    // came to be shown, until it is said again.
     // Whether the viewer's digs on this paper are shown to their friends
     // and their projects (writingShown): on a public shelf, or not in
     // their nook at all.

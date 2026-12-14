@@ -5339,9 +5339,7 @@ ${desktopStyles}
   flex-wrap: wrap;
   margin-bottom: var(--space-5);
 }
-.projects-head h2 { font-size: var(--fs-2xl); }
-.projects-head .experimental-badge { margin-right: auto; }
-.project-title-row .experimental-badge, .project-toolbar .experimental-badge { flex: none; }
+.projects-head h2 { margin-right: auto; font-size: var(--fs-2xl); }
 .projects-kicker { margin: var(--space-5) 0 var(--space-2); }
 .projects-head + .projects-kicker { margin-top: 0; }
 .projects-panel { padding: 0 var(--space-4); margin-bottom: 0; }
@@ -5517,13 +5515,6 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
   .project-people-list .project-person .project-person-actions button { --cap-room: 0px; padding-block: calc(var(--space-2) + 1px); text-box: trim-both cap alphabetic; }
 }
 
-/* Online status belongs to a member's chip, not their identity everywhere.
-   The card-coloured keyline keeps the dot legible over any avatar colour. */
-.project-presence-avatar { position: relative; display: inline-flex; flex: none; }
-.project-presence-dot { position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; background: var(--green); box-shadow: 0 0 0 2px var(--card); }
-.project-seat .project-presence-dot { box-shadow: 0 0 0 2px var(--paper); }
-.project-seat:hover .project-presence-dot { box-shadow: 0 0 0 2px var(--fill); }
-
 
 /* Sections: a serif word and a faint count; no small caps, no boxes. */
 .project-section + .project-section { margin-top: var(--space-7); }
@@ -5622,8 +5613,24 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 /* The face's caps sit a little high in their line, so the box is raised to their middle. */
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
+.project-manage-fondness { margin-top: var(--space-4); }
 .project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
+/* What a newcomer joins with: the same three choices, on the card they
+   join from, over its button. */
+.project-join-choices { margin: var(--space-4) 0; font-family: var(--font-ui); text-align: left; }
+.project-join-choices h3 { margin: 0 0 var(--space-3); font-size: var(--fs-md); }
+.project-join-choices .project-manage-choice { align-items: flex-start; }
+.project-join-choices .project-manage-choice input { margin-top: 1px; }
+.project-join-choices .project-manage-choice strong { line-height: 1.3; }
+.project-join-note { margin: var(--space-3) 0 0; font-family: var(--font-ui); }
+/* And for whoever joined without seeing a card, in a dialog over the
+   project's desk. */
+.project-joined { max-width: 520px; }
+.project-joined .kicker { margin-bottom: var(--space-1); }
+.project-joined h3 { margin: 0 0 var(--space-4); }
+.project-joined .project-join-note { margin: var(--space-4) 0; }
+.project-joined .form-actions { justify-content: flex-end; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
 @media (max-width: 640px) {
@@ -5665,6 +5672,12 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
   .project-tab > .news-dot { display: block; width: auto; height: auto; border-radius: 0; background: none; text-box: trim-both cap alphabetic; }
   .project-tab > .news-dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); vertical-align: baseline; margin-top: -7px; translate: 0 calc(3.5px - .5cap); }
+}
+/* The dot on a member's own Announcements tab follows a word that is all
+   small letters after its first, and at the middle of the capitals it read
+   as riding high: there it is drawn at the middle of the small letters. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  .you-tabs .project-tab > .news-dot::before { translate: 0 calc(3.5px - .5ex); }
 }
 .project-mark-all .action-glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 640px) {
@@ -5830,7 +5843,16 @@ ${talkStyles}
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
 .project-row.is-selected, .project-row.is-selected:hover { background: var(--card); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
-.project-papers-panel { position: sticky; top: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
+.project-papers-panel { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
+/* Two scrollers, and the page still: the list and what is open beside it
+   are each held to the room the window has under the tabs (usePanes) and
+   scroll on their own, so neither moves the other and a brief longer than
+   the window is read to its end. A scroll that reaches a pane's end stops
+   there. The list keeps a little room around its rows for the open row's
+   shadow, which a scroller would cut. Under a row, on a narrow window,
+   the page is the one scroller. */
+.project-papers-view.is-wide > :is(.project-papers-list, .project-boards, .project-papers-panel) { box-sizing: border-box; max-height: var(--project-panes-height, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.project-papers-view.is-wide > :is(.project-papers-list, .project-boards) { margin: calc(-1 * var(--space-2)); padding: var(--space-2); }
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }
@@ -5891,14 +5913,10 @@ ${talkStyles}
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
 .paper-brief-inside { display: grid; gap: var(--space-3); }
-/* Reply stands evenly between its dig's last words and the dig after it:
-   as much space over the word as under it. So nothing but its own margin
-   is left under the last words, and the word's line is no taller than the
-   word. */
+/* A dig ends at its last words: the posts keep no foot of their own, so
+   the space after a dig is the one its place gives it. */
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts > .talk-post:last-child { padding-bottom: 0; }
-:is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-reply { display: flex; margin-top: 10px; }
-.project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: var(--space-2); }
 /* A place without a page is said by its name, cut where the line runs out. */
 :is(.paper-brief-dig, .project-talk-panel) .friend-dig-focus { flex: 0 1 auto; overflow: hidden; }
 /* The line never asks for more width than the sheet has. A page is said
@@ -5973,6 +5991,8 @@ ${talkStyles}
 .project-invitation-card .kicker { margin: 0 0 var(--space-2); }
 .project-door-about { margin: var(--space-2) 0 0; color: var(--ink-soft); font-size: var(--fs-base); line-height: 1.5; overflow-wrap: anywhere; }
 .project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+/* Over a newcomer's preferences there is no rule: they follow the people closely. */
+.project-door-people:has(~ .project-join-choices) { padding-bottom: 0; border-bottom: 0; }
 .project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .project-invitation-card .error { margin-top: var(--space-4); }
 /* An invitation answered at the door: Accept takes the width, Not now beside it. */
@@ -5980,6 +6000,11 @@ ${talkStyles}
 .project-door-answer .project-door-ask { flex: 1; padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 .project-invitation-card button.full-width { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); }
 a.project-door-way { display: block; font-family: var(--font-ui); text-align: center; }
+/* A visitor's way in from an invitation: Sign up is the one filled action
+   (the anchor equivalent of button.primary), and signing in a line under it. */
+a.project-door-way.primary { padding-block: calc(var(--space-2) + var(--cap-room, 0px)); border-color: var(--accent); background: var(--accent); color: var(--ink-inverse); }
+a.project-door-way.primary:hover { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--ink-inverse); }
+.project-door-signin { margin: var(--space-3) 0 0; color: var(--ink-soft); font: var(--fs-sm)/1.5 var(--font-ui); text-align: center; }
 /* Asked: a quiet green notice where the button was. */
 .project-door-asked { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--green-line); border-radius: var(--radius); background: var(--green-soft); color: var(--green-ink); font: var(--fs-sm)/1.5 var(--font-ui); }
 .project-door-asked svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -6197,7 +6222,7 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    about under the pointer. */
 .desk-bar-tip { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: calc(var(--space-3) + 4px); }
 .desk-row-projects { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; }
-.desk-row-project { display: inline-flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
+.desk-row-project { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); text-decoration: none; }
 .desk-row-project:hover, .desk-row-project:focus-visible { color: var(--accent); text-decoration: underline; }
 /* A project's card has a hairline border the rows below have not: its
    mark steps back over it, so the marks stand in one column down the
@@ -6250,11 +6275,44 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
    lit as the pin is. The pin is there for a pinned paper; all four are
    there for a row under the pointer or holding focus. Where nothing
    hovers the pin alone is there, faint, and the rest are on the jacket. */
-.pin-button, .desk-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.pin-button, .desk-tool, .row-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
+.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible, .row-tool:hover:not(:disabled), .row-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
+/* The same glyphs on a paper's row in a list that is not my nook's
+   (PaperQuick.jsx: the Lounge, a project's lounge and its Papers): read
+   it, and add it to my nook, or a tick, lit, when I keep it. As in the
+   nook they are there for a row with the pointer anywhere on it or
+   holding focus; a finger has no hover, so there they always show. They
+   stand at the right of the paper's words, at the middle of the row's
+   height, before the heart and the faces, one step (the nook's) from
+   each other and from what follows them. */
+.paper-quick { display: inline-flex; flex: none; align-items: center; gap: 12px; }
+.paper-quick .hint-anchor { display: inline-flex; }
+.row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
+.row-tool:disabled { opacity: .45; cursor: default; }
+.room-quick { margin: -4px -1px -4px 0; }
+/* Where no heart follows them, the faces do, at that same step however
+   few they are: the faces then take only their own width, at the same
+   place. */
+.room-quick:has(+ .room-faces) { margin-right: 4px; }
+.room-quick + .room-faces { width: auto; }
+.project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
+.project-row-words { flex: 1; min-width: 0; }
+.project-paper .paper-quick { margin-right: -1px; }
+/* Hidden, they take no room: only the row under the pointer gives its
+   words' width to them, and every other row keeps its own. */
+@media (hover: hover) {
+  .paper-quick { display: none; }
+  :is(.room-row, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+}
+@media (pointer: coarse) { .row-tool { padding: 8px; } }
+/* On a phone the words fill the row's width, and the glyphs stand at the
+   end of the row's last line, across from the faces. */
+@media (max-width: 640px) {
+  .room-quick, .room-quick:has(+ .room-faces) { order: 5; margin: -5px -8px -5px auto; }
+}
 .desk-table td.desk-col-title { padding-right: calc(var(--space-3) + 28px); }
 .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 174px); }
 .desk-tools { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); display: flex; align-items: center; gap: 12px; }
@@ -6289,7 +6347,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
 .fondness.is-said .fondness-mark { color: var(--accent); }
 .fondness-mark:hover:not(:disabled), .fondness-mark:focus-visible, .fondness.is-open .fondness-mark { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
-.fondness-mark .lock-glyph { color: var(--ink-faint); }
 .fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
 .fondness-steps { display: flex; gap: 2px; }
 .fondness-step { display: grid; justify-items: center; gap: 4px; width: 52px; min-height: 0; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--accent); font: 400 var(--fs-2xs) var(--font-ui); line-height: 1; cursor: pointer; }
@@ -6299,6 +6356,43 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 /* The five hang a little under the glyph; the gap between is theirs too,
    so a pointer crossing it from the glyph has not left them. */
 .fondness-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+/* Who is shown what was said: a line under the five. */
+.fondness-seen { max-width: 268px; padding: 0 4px 2px; color: var(--ink-faint); font: 400 var(--fs-2xs)/1.35 var(--font-ui); }
+/* Another person's fondness: their glyph and its word. */
+.fondness-said { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-sm)/1 var(--font-ui); white-space: nowrap; }
+.fondness-said .fondness-glyph { flex: none; color: var(--accent); }
+/* A group's fondness as one heart: the glyph of the mean, the mean and
+   how many said. Who said what opens under it, for the pointer on it, the
+   keyboard in it, or a press. */
+.fondness-group { position: relative; display: inline-flex; align-items: center; }
+.fondness-group-mark { display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 3px 5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
+.fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
+/* The heart's own middle is a little under its box's, and a digit's a little over its line's: the glyph is raised to meet the digits. */
+.fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
+/* The digits stand on the heart's middle: their box is cut to the digits themselves, so the row centres ink on ink whatever the face. */
+@supports (text-box: trim-both cap alphabetic) {
+  .fondness-group-mean { text-box: trim-both cap alphabetic; }
+}
+.fondness-group-pop { position: absolute; z-index: 40; top: calc(100% + 6px); right: -4px; display: grid; gap: 7px; width: max-content; max-width: min(18rem, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-sm)/1.2 var(--font-ui); text-align: left; cursor: default; visibility: hidden; opacity: 0; transition: opacity 0.12s 0.15s, visibility 0s 0.27s; }
+.fondness-group-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
+.fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { visibility: visible; opacity: 1; transition-delay: 0.15s, 0s; }
+.fondness-group-from { padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink-faint); font-size: var(--fs-xs); }
+.fondness-group-who { display: grid; grid-template-columns: 20px minmax(0, 1fr) 15px 3.2em; align-items: center; gap: 7px; }
+.fondness-group-who .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.fondness-group-who .fondness-glyph { color: var(--accent); }
+.fondness-group-name { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+/* In the Lounge it stands before the faces; on a jacket after them, opening to the right. */
+.room-fondness { flex: none; z-index: 1; }
+.room-row-head:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { z-index: 22; }
+.nooks-fondness { margin-left: 6px; }
+.nooks-fondness .fondness-group-pop { right: auto; left: -4px; }
+/* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
+.project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
+.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
+/* On a row of someone else's nook, at its end, centred against all of it. */
+.their-list li.is-fond { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+.their-list li.is-fond > :not(.their-fondness) { grid-column: 1; }
+.their-fondness { grid-column: 2; grid-row: 1 / span 3; align-self: center; min-width: 4.6em; }
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */
@@ -6559,7 +6653,6 @@ a.project-door-way { display: block; font-family: var(--font-ui); text-align: ce
 .room-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
 .room-digs .room-row-open { border-bottom: 1px solid var(--line); }
-.room-row-open .project-talk-panel .talk-card.is-conversation .talk-reply { margin-bottom: 0; }
 .room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
@@ -6734,7 +6827,6 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 .paper-jacket .paper-dig .reactions { margin-top: var(--near); }
 .paper-jacket .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin-top: var(--with); }
-.paper-jacket .paper-dig .talk-card.is-conversation .talk-reply { margin-top: var(--with); }
 .paper-jacket .friend-digs { gap: var(--apart); }
 .paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: 0; border-top: 0; }
 .paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--apart); padding-top: 0; border-top: 0; }
@@ -6765,7 +6857,6 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .talk-post-edit :is(textarea, .md-field) { padding: 8px 10px; }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post .talk-post-body { font-size: var(--fs-sm); }
 .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin: var(--space-2) 0 0 26px; }
-.paper-dig .talk-card.is-conversation .talk-reply { margin: var(--space-2) 0 0 26px; }
 .friend-digs > .friend-dig + .friend-dig { padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {

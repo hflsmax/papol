@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
+import RowGlyph from './RowGlyph';
 import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
@@ -59,16 +60,6 @@ function BarMarks({ marks }) {
 // The glyphs beside a row's pin, drawn as the pin is: a book to read the
 // paper, solid and in the accent as Read is on the jacket, a pencil to
 // edit its details, a bin to remove it.
-function RowGlyph({ name }) {
-  const paths = {
-    // Two filled pages, the spine the gap between them.
-    read: <path fill="currentColor" d="M6.8 4.5C5.7 3.7 4.3 3.4 2.5 3.5v8.2c1.8-.1 3.2.2 4.3 1zM9.2 4.5c1.1-.8 2.5-1.1 4.3-1v8.2c-1.8-.1-3.2.2-4.3 1z" />,
-    edit: <><path d="M3.2 12.8h2.7L12.8 5.9 10.1 3.2 3.2 10.1z" /><path d="M8.7 4.6l2.7 2.7" /></>,
-    remove: <><path d="M2.6 4h10.8" /><path d="M6.2 4V2.7h3.6V4" /><path d="M4.1 4l.5 9.1a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L11.9 4" /><path d="M6.7 6.6v5.2M9.3 6.6v5.2" /></>,
-  };
-  return <svg className="desk-tool-glyph" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
-
 // Who else is in a project, inside its card's link, the one way in.
 function Faces({ users, max }) {
   return (
@@ -667,9 +658,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     {!paper.kept && (
                       <span className="desk-row-projects">
                         {projectsOf(paper, nook.projects).map((p) => (
-                          <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>
-                            <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />{p.name}
-                          </a>
+                          <a key={p.uuid} className="desk-row-project" href={appPath(`/project/${p.uuid}`)}>{p.name}</a>
                         ))}
                       </span>
                     )}
