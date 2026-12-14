@@ -161,8 +161,7 @@ export async function pendingLoungeEmails(env: Env, after: string, from = new Da
 // accounts last seen within a window, most recent first, and the ones made
 // within another, newest first, each with what they have made. Seen is the
 // latest of a signed-in request (auth_tokens.last_used_at, written at most
-// once a minute), the visible-tab heartbeat (user_presence) and the end of
-// a stretch of reading (activity).
+// once a minute) and the end of a stretch of reading (activity).
 const USER_ROWS = 100;
 const DAYS_MAX = 365;
 
@@ -178,7 +177,6 @@ function days(value: string | null, fallback: number): number {
 const AGO = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)";
 const SEEN = `SELECT user_uuid, max(at) AS at FROM (
     SELECT user_uuid, last_used_at AS at FROM auth_tokens WHERE last_used_at IS NOT NULL
-    UNION ALL SELECT user_uuid, last_seen_at FROM user_presence
     UNION ALL SELECT user_uuid, max(ended_at) FROM activity GROUP BY user_uuid
   ) GROUP BY user_uuid`;
 

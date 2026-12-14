@@ -95,35 +95,6 @@ describe("a project of one", () => {
   });
 });
 
-describe("project presence", () => {
-  it("shows recent members as online only to people in the project", async () => {
-    const dana = await register(), ana = await register(), stranger = await register();
-    const project = await start(dana);
-    await invite(dana, project, ana);
-
-    // Your own chip is live immediately; another member becomes live after a
-    // heartbeat. Presence is not disclosed on the public project summary.
-    let asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === dana.uuid).user.online).toBe(true);
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(false);
-
-    await ok("POST", "/api/presence", { headers: ana.headers });
-    asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(true);
-
-    const publicView = await ok("GET", `/api/projects/${project.uuid}`, { headers: stranger.headers });
-    expect(publicView.members.every((m: any) => m.user.online === undefined)).toBe(true);
-
-    await exec("UPDATE user_presence SET last_seen_at = ? WHERE user_uuid = ?", "2000-01-01T00:00:00.000Z", ana.uuid);
-    asDana = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
-    expect(asDana.members.find((m: any) => m.user.uuid === ana.uuid).user.online).toBe(false);
-  });
-
-  it("requires a signed-in user to send a heartbeat", async () => {
-    expect((await call("POST", "/api/presence")).status).toBe(401);
-  });
-});
-
 describe("joining by invitation", () => {
   it("gives one link per project, lets anyone signed in join with it, and stops when revoked", async () => {
     const dana = await register(), ana = await register(), ben = await register();
@@ -141,8 +112,7 @@ describe("joining by invitation", () => {
     const visiting = await ok("GET", `/api/project-invites/${code}`);
     expect(visiting).toMatchObject({ name: "Error dynamics", description: "Where the loop loses phase.", paper_count: 0, board_count: 0, is_member: false, is_keeper: false });
     expect(visiting.members.map((m: { user: { display_name: string }; is_keeper: boolean }) => m.is_keeper)).toEqual([true, false]);
-    // Nobody's presence is told to them, and joining still takes an account.
-    expect(visiting.members.every((m: { user: { online?: boolean } }) => m.user.online === undefined)).toBe(true);
+    // Joining still takes an account.
     expect((await call("POST", `/api/project-invites/${code}`)).status).toBe(401);
     expect((await call("GET", "/api/project-invites/Zz9zz9zz9z")).status).toBe(404);
 

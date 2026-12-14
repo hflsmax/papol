@@ -116,21 +116,13 @@ async function membersOf(env: Env, projectUuids: string[]): Promise<(Member & Ro
 
 function membersStatement(env: Env, projectUuids: string[]) {
   return statement(env.DB,
-    `SELECT m.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public,
-            presence.last_seen_at AS presence_seen_at
+    `SELECT m.*, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
      FROM project_members m JOIN users u ON u.uuid = m.user_uuid
-     LEFT JOIN user_presence presence ON presence.user_uuid = m.user_uuid
      WHERE m.project_uuid IN (${projectUuids.map(() => "?").join(",")}) ORDER BY m.joined_at, m.uuid`, ...projectUuids);
 }
 
-const ONLINE_WITHIN_MS = 2 * 60 * 1000;
-
-function memberOut(member: Member & Row, showPresence = false, meUuid?: string) {
+function memberOut(member: Member & Row) {
   const user: Row = userPublic({ ...member, uuid: member.user_uuid });
-  if (showPresence) {
-    const seen = member.presence_seen_at ? Date.parse(String(member.presence_seen_at)) : 0;
-    user.online = member.user_uuid === meUuid || seen > Date.now() - ONLINE_WITHIN_MS;
-  }
   return { user, is_keeper: Boolean(member.is_keeper), joined_at: member.joined_at };
 }
 
@@ -140,7 +132,7 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User | null
   const mine = me ? members.find((m) => m.user_uuid === me.uuid) : undefined;
   return {
     uuid: project.uuid, name: project.name, created_at: project.created_at,
-    members: members.map((member) => memberOut(member, Boolean(mine), me?.uuid)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
+    members: members.map((member) => memberOut(member)), is_member: Boolean(mine), is_keeper: Boolean(mine?.is_keeper),
     // The reader's own colour for it; none for a project they are not in.
     color: mine?.color ?? null,
     // And whether they have its papers and boards listed in their nook.

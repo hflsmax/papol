@@ -344,11 +344,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       <div className="project-seat-row" aria-label={`${count}: ${people.map((u) => u.display_name).join(', ')}`}>
         {people.slice(0, 5).map((user) => (
           <a className="project-seat" key={user.uuid} href={appPath(`/u/${user.uuid}`)}
-            data-online={user.online || undefined}
-            title={`${user.display_name} · ${user.online ? 'Online' : 'Offline'}`}
-            aria-label={`${user.display_name}, ${user.online ? 'online' : 'offline'}`}
+            title={user.display_name}
+            aria-label={user.display_name}
           >
-            <PresenceAvatar user={user} />
+            <Avatar user={user} className="mini-avatar" />
             <small>{user.uuid === currentUser?.uuid ? 'You' : firstName(user)}</small>
           </a>
         ))}
@@ -532,7 +531,7 @@ export function MemberList({ project, currentUser, act, onLeave }) {
         const me = member.user.uuid === currentUser?.uuid;
         return (
           <li key={member.user.uuid} className="project-person">
-            <PresenceAvatar user={member.user} />
+            <Avatar user={member.user} className="mini-avatar" />
             <a className="project-person-name" href={appPath(`/u/${member.user.uuid}`)}>
               {member.user.display_name}
             </a>
@@ -704,15 +703,6 @@ export async function leaveProject({ project, currentUser, act, onLeft }) {
 // longer in it, while the server is asked.
 export function forgetLeft(projectUuid) {
   keep(`project:${projectUuid}`, null);
-}
-
-function PresenceAvatar({ user }) {
-  return (
-    <span className="project-presence-avatar" aria-hidden="true">
-      <Avatar user={user} className="mini-avatar" />
-      {user.online && <span className="news-dot project-presence-dot" />}
-    </span>
-  );
 }
 
 // Someone already in Papol, found by name or by their whole address, is
