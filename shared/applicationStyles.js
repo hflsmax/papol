@@ -6295,7 +6295,9 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
 .room-row.is-paper .room-row-text { flex: 0 1 auto; }
-.room-quick { margin: -4px auto -4px -4px; }
+/* One step, the nook's, from the words to the book and from the book to
+   the tray. */
+.room-quick { gap: 12px; margin: -4px auto -4px 4px; }
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { min-width: 0; }
 /* The book, the tray and the heart after them stand one step apart, the
