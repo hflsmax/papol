@@ -68,6 +68,10 @@ export const talkStyles = `
 .talk-post + .talk-post { margin-top: var(--space-2); }
 .talk-post-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 2px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
 .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
+/* The words on the line sit by their capitals, which stand a little above
+   the middle of their own box: set down by that much, they are level with
+   the face before them and the buttons after them. */
+.talk-post-head > :is(b, time, .friend-dig-focus) { position: relative; top: 1px; }
 .talk-post-head b { color: var(--ink); font-weight: 600; }
 .talk-post.is-mine .talk-post-head b { color: var(--accent); }
 /* The dot after a new post's time, at the middle of its capitals (.news-dot). */
