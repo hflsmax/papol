@@ -13,7 +13,7 @@
 // pointer in the other margin at each turning point (ReadingAids.jsx).
 //
 // On or off is the reader's choice, kept on this device as the kinds of
-// aid are, and on until they choose.
+// aid are, and off until they choose.
 
 import { findNames, findPhrase, pageWords } from './readingAids.js';
 
@@ -129,10 +129,10 @@ const storage = () => {
   try { return globalThis.localStorage ?? null; } catch { return null; }
 };
 const read = () => {
-  try { return storage()?.getItem(STORY_KEY) !== 'off'; } catch { return true; }
+  try { return storage()?.getItem(STORY_KEY) === 'on'; } catch { return false; }
 };
 
-/** Whether the reader has the story map on. On, until they choose. */
+/** Whether the reader has the story map on. Off, until they choose. */
 export function storyShown() {
   if (shown === null) shown = read();
   return shown;
