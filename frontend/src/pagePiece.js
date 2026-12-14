@@ -10,6 +10,7 @@
 import { pdfjs } from './pdfIdentifier.js';
 import { fileHeaders } from '../../shared/api/papers.js';
 import { pdfFetchCredentials } from './pdfFetch.js';
+import { paintedSpan } from './paintedSpan.js';
 
 // Papers opened for their pieces, by where they are fetched from: the last
 // few are kept, so the digs of one paper open it once.
@@ -73,6 +74,12 @@ export async function pagePiece(href, shows, { wide = 640 } = {}) {
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: context, canvas, viewport }).promise;
+  const span = paintedSpan(shows);
+  if (span) {
+    const left = Math.floor((span.left - box.x) * whole.width * scale), right = Math.ceil((span.right - box.x) * whole.width * scale);
+    context.fillRect(0, 0, Math.max(0, left), canvas.height);
+    context.fillRect(right, 0, Math.max(0, canvas.width - right), canvas.height);
+  }
   // Ink is laid over the words as the viewer lays it: its own colour and
   // thickness, the page showing through.
   context.globalCompositeOperation = 'multiply';

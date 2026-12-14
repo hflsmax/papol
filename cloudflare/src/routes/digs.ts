@@ -184,7 +184,8 @@ async function paperIn(env: Env, project: Project, value: string): Promise<strin
 }
 
 // Which subject a request names by its key, checked to be in the project.
-async function subjectOf(env: Env, project: Project, key: unknown, me: User): Promise<Subject> {
+// `reading` asks only for what is already written on it, not to dig it.
+async function subjectOf(env: Env, project: Project, key: unknown, me: User, reading = false): Promise<Subject> {
   if (typeof key !== "string" || !key) return refuse(422, "Say what the dig is about");
   const [kind, first, second] = key.split(":");
   if (kind === "paper" && first && second === undefined) {
@@ -202,14 +203,18 @@ async function subjectOf(env: Env, project: Project, key: unknown, me: User): Pr
   // one of their own, or another member's ink, which is shared while its
   // author's writing on the paper is shown there (shownIn). Anchors and clips are never
   // shared, so only their author digs them. A mark is its author's alone to
-  // change; what is written at it is a dig.
+  // change; what is written at it is a dig. The dig its author wrote at an
+  // anchor or a clip is read in the project as any dig of theirs is
+  // (inProject), so a member reading is answered for a mark that carries
+  // one, though the mark itself is not theirs to see or to dig.
   if (kind === "annotation" && first && second === undefined) {
+    const dug = reading ? `OR EXISTS (SELECT 1 FROM digs d WHERE d.annotation_uuid = a.uuid AND ${inProject("pp.project_uuid")})` : "";
     const annotation = await one<{ paper_sha256: string }>(env.DB,
       `SELECT a.paper_sha256 FROM annotations a
        JOIN project_papers pp ON pp.paper_sha256 = a.paper_sha256 AND pp.project_uuid = ?
        JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = pp.project_uuid
        WHERE a.uuid = ? AND a.deleted_at IS NULL AND a.kind != 'note'
-         AND (a.user_uuid = ? OR (a.kind = 'ink' AND ${shownIn("m", "a.paper_sha256")}))`, project.uuid, first, me.uuid);
+         AND (a.user_uuid = ? OR (a.kind = 'ink' AND ${shownIn("m", "a.paper_sha256")}) ${dug})`, project.uuid, first, me.uuid);
     if (!annotation) refuse(404, "That annotation is not on one of this project's papers");
     return { ...NONE, subject: `annotation:${first}`, paper_sha256: annotation!.paper_sha256, annotation_uuid: first };
   }
@@ -400,7 +405,7 @@ export function digRoutes(router: Router) {
     const me = await currentUser(request, env);
     const project = await liveProject(env, params.uuid);
     const member = await membership(env, project, me);
-    const subject = await subjectOf(env, project, url.searchParams.get("subject"), me);
+    const subject = await subjectOf(env, project, url.searchParams.get("subject"), me, true);
     const digs = await digsOn(env, project, me, member, subject.subject);
     return json({
       mine: digs.find((d) => d.is_mine)?.uuid ?? null, digs,
