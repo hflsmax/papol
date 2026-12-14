@@ -416,6 +416,10 @@ describe("a paper with the project on", () => {
     ].sort());
     for (const read of whole.digs) expect(read).toEqual(await ok("GET", `/api/digs/${read.uuid}`, { headers: ana.headers }));
 
+    // A card with no dig named asks for the list whole: the reader's own, else the latest.
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=paper:${A_PAPER}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ana.headers }));
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${mark.uuid}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${atMark.uuid}`, { headers: ana.headers }));
+
     // Nobody outside the project is answered, and no paper it does not hold.
     expect((await call("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/digs`, { headers: ben.headers })).status).toBe(403);
     expect((await call("GET", `/api/projects/${project.uuid}/papers/${B_PAPER}/digs`, { headers: ana.headers })).status).toBe(404);

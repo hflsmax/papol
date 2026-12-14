@@ -29,6 +29,9 @@ describe("a dig of one's own", () => {
     expect(pins.digs[anchor.uuid]).toMatchObject({ uuid: dig.uuid, mine: dig.uuid, dig_count: 1, post_count: 0, is_new: false, lead: { excerpt: "Lemma 2 again" } });
     expect(pins.paper_digs).toMatchObject({ uuid: onPaper.uuid, lead: { excerpt: "Worth rereading" } });
     expect((await ok("GET", `/api/digs?subject=paper:${PAPER}`, { headers: ada.headers })).mine).toBe(onPaper.uuid);
+    // Asked for whole, the reader's own comes with the list.
+    expect((await ok("GET", `/api/digs?subject=paper:${PAPER}&whole=1`, { headers: ada.headers })).whole).toEqual(await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ada.headers }));
+    expect((await ok("GET", `/api/digs?subject=paper:${PAPER}`, { headers: ada.headers })).whole).toBeUndefined();
 
     // Its owner rewords and removes it; it has no posts.
     expect((await ok("PUT", `/api/digs/${dig.uuid}`, { headers: ada.headers, json: { text: "Lemma 2, twice" } })).text).toBe("Lemma 2, twice");
@@ -62,6 +65,8 @@ describe("a dig of one's own", () => {
     const onHigh = await dig(`annotation:${high.uuid}`, "Higher on six");
     const onEarly = await dig(`annotation:${early.uuid}`, "On two");
     await dig(`paper:${PAPER}`, "The whole paper");
+    // Each comes whole, as it is read by itself, so the jacket asks once.
+    for (const d of await marks()) expect(d.whole).toEqual(await ok("GET", `/api/digs/${d.uuid}`, { headers: ada.headers }));
 
     // The paper's own dig is not among them; nobody else is answered any.
     expect((await marks()).map((d: any) => [d.uuid, d.text, d.is_mine, d.subject.page, d.subject.annotation_uuid])).toEqual([

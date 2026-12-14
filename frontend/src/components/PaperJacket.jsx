@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useContext, useMemo, useState, useEffect, useRef } from 'react';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
@@ -137,6 +137,9 @@ export default function PaperJacket({
     window.addEventListener('focus', again);
     return () => { active = false; window.removeEventListener('focus', again); };
   }, [paperSha256, currentUser?.uuid, friends?.friends.length, readMarkDigs]);
+  // Each listed dig whole, where its list carried it (the service's does;
+  // the Mac's replica lists its own without): its card then asks for nothing.
+  const givenDigs = useMemo(() => new Map([...markDigs, ...friendDigs].filter((d) => d.whole).map((d) => [d.uuid, { digs: [], discussion: d.whole }])), [markDigs, friendDigs]);
   // A link from the inbox or an email names one dig (#dig-<uuid>): once the
   // friends' digs are in, the jacket goes to it, a friend's by its own row
   // and otherwise mine, and marks it for a moment.
@@ -658,6 +661,7 @@ export default function PaperJacket({
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
               <TalkCard
                 inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
+                given={givenDigs.get(dig.uuid)}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -1514,6 +1518,7 @@ export default function PaperJacket({
                     paper, or a place in it, which opens the paper there. */}
                 <TalkCard
                   inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
+                  given={givenDigs.get(dig.uuid)}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>

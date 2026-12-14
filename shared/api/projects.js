@@ -233,13 +233,15 @@ export async function digsOnPaper(projectUuid, paperSha256) {
 // Every dig on a subject (one per member who started one), the reader's
 // own among them, and what it is about. With no project, the reader's own
 // personal dig on it, if any: nobody else sees it.
-export async function findDigs(projectUuid, subject) {
+// Asked for `whole`, the service sends the dig a card opens on (the
+// reader's own, else the latest) with the list, as `whole`.
+export async function findDigs(projectUuid, subject, { whole = false } = {}) {
   const key = subjectKey(subject);
   if (!projectUuid && nativeDataActive()) {
     const found = await findLocalDigs(key);
     if (found) return found;
   }
-  const query = `digs?subject=${encodeURIComponent(key)}`;
+  const query = `digs?subject=${encodeURIComponent(key)}${whole ? '&whole=1' : ''}`;
   return request(projectUuid ? `/projects/${projectUuid}/${query}` : `/${query}`);
 }
 

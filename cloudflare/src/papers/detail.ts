@@ -174,7 +174,18 @@ export function annotationOut(row: Row) {
 // link (src/files.ts).
 export async function paperDetail(env: Env, paper: Paper, viewer: User) {
   const db = env.DB;
-  const copy = await copyOf(db, paper.sha256, viewer);
+  // What does not wait on the viewer's copy is asked for alongside it.
+  const [copy, inProjects, alsoReadBy] = await Promise.all([
+    copyOf(db, paper.sha256, viewer),
+    // Whether a project of the viewer's holds the paper and was chosen to
+    // read what is on their private shelves: its members read their digs
+    // on it whatever the shelf (shownIn).
+    one(db, `SELECT 1 FROM project_papers pp
+      JOIN project_members m ON m.project_uuid = pp.project_uuid AND m.user_uuid = ? AND m.shows_private_shelf = 1
+      JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL
+      WHERE pp.paper_sha256 = ? LIMIT 1`, viewer.uuid, paper.sha256),
+    displayedCopies(db, [paper.sha256]),
+  ]);
   const detail: Row = {
     doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
     file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
@@ -191,33 +202,32 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     // and their projects (writingShown): on a public shelf, or not in
     // their nook at all.
     digs_shown: !copy,
-    // Whether a project of the viewer's holds the paper and was chosen to
-    // read what is on their private shelves: its members read their digs
-    // on it whatever the shelf (shownIn).
-    digs_in_projects: Boolean(await one(db, `SELECT 1 FROM project_papers pp
-      JOIN project_members m ON m.project_uuid = pp.project_uuid AND m.user_uuid = ? AND m.shows_private_shelf = 1
-      JOIN projects pr ON pr.uuid = pp.project_uuid AND pr.deleted_at IS NULL
-      WHERE pp.paper_sha256 = ? LIMIT 1`, viewer.uuid, paper.sha256)),
+    digs_in_projects: Boolean(inProjects),
     anchors: [], also_read_by: [], tags: [], shelf_uuid: null, copy_uuid: null, sharable_uuid: null,
   };
   if (copy) {
-    const shelf = copy.shelf_uuid ? await one<{ is_public: number }>(db, "SELECT is_public FROM shelves WHERE uuid = ?", copy.shelf_uuid) : null;
+    // The copy's shelf, tags, anchors and link out, asked for together.
+    const [shelf, tags, anchors, link] = await Promise.all([
+      copy.shelf_uuid ? one<{ is_public: number }>(db, "SELECT is_public FROM shelves WHERE uuid = ?", copy.shelf_uuid) : null,
+      all(db, `SELECT t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
+        WHERE l.copy_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY lower(t.name)`, copy.uuid),
+      all<Row>(db, `SELECT * FROM annotations WHERE paper_sha256 = ? AND user_uuid = ? AND kind = 'anchor' AND deleted_at IS NULL
+        ORDER BY created_at, uuid`, paper.sha256, viewer.uuid),
+      liveReadingLink(db, viewer.uuid, paper.sha256),
+    ]);
     Object.assign(detail, {
       shelf_uuid: copy.shelf_uuid, copy_uuid: copy.uuid, summary: copy.summary, thought: copy.thought,
       is_public: Boolean(shelf?.is_public), digs_shown: Boolean(shelf?.is_public), is_author: Boolean(copy.is_author),
       ...visibilityOut(copy), pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null,
-      tags: await all(db, `SELECT t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
-        WHERE l.copy_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY lower(t.name)`, copy.uuid),
-      anchors: (await all<Row>(db, `SELECT * FROM annotations WHERE paper_sha256 = ? AND user_uuid = ? AND kind = 'anchor' AND deleted_at IS NULL
-        ORDER BY created_at, uuid`, paper.sha256, viewer.uuid)).map(annotationOut),
+      tags, anchors: anchors.map(annotationOut),
     });
     // The link this user already has out on this paper, so their share
     // menu opens showing it rather than offering to make a second one.
     // Only ever a link carrying their annotations: the paper's own link is
     // nobody's, and telling them one exists would make it sound like
     // something of theirs is out.
-    detail.sharable_uuid = (await liveReadingLink(db, viewer.uuid, paper.sha256))?.uuid ?? null;
+    detail.sharable_uuid = link?.uuid ?? null;
   }
-  detail.also_read_by = (await displayedCopies(db, [paper.sha256])).get(paper.sha256) ?? [];
+  detail.also_read_by = alsoReadBy.get(paper.sha256) ?? [];
   return detail;
 }

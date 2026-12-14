@@ -307,7 +307,11 @@ export function TalkCard({
 
   useEffect(() => {
     if (given !== undefined) {
-      if (given) { setDigs(given.digs); setDiscussion(given.discussion); }
+      if (given) {
+        setDigs(given.digs);
+        // What was read before something was written here does not land over it.
+        setDiscussion((now) => (now && given.discussion && now.uuid === given.discussion.uuid && String(now.updated_at) > String(given.discussion.updated_at) ? now : given.discussion));
+      }
       return undefined;
     }
     let active = true;
@@ -320,11 +324,13 @@ export function TalkCard({
     const named = topic.dig && topic.dig !== 'mine' ? topic.dig : null;
     // A friend's dig (`only`) is read by its name alone: the thing it is on
     // is not the reader's to list the digs of.
-    Promise.all([only ? { digs: [] } : findDigs(projectUuid, topic.subject), named ? getDig(named) : null])
+    Promise.all([only ? { digs: [] } : findDigs(projectUuid, topic.subject, { whole: !named }), named ? getDig(named) : null])
       .then(([found, fetched]) => {
         if (active) setDigs(found.digs ?? []);
         if (named) return fetched;
         const open = topic.dig === 'mine' ? found.mine : found.mine ?? found.digs?.[0]?.uuid ?? null;
+        // The list carries the dig it opens on, where the service sent it.
+        if (open && found.whole?.uuid === open) return found.whole;
         return open ? getDig(open) : null;
       })
       .then((next) => { if (active) setDiscussion(next); })
