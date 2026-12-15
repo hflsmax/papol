@@ -103,8 +103,11 @@ export const talkStyles = `
 .talk-post-actions > button:hover:not(:disabled), .talk-post-actions > button:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
-/* Reply is the bubble alone, named by its tip as Edit and Delete are. */
-.talk-post-actions .talk-post-reply svg { width: 18px; height: 18px; stroke-width: 1.7; }
+/* Reply is the bubble alone, named by its tip as Edit and Delete are. Its
+   tail lifts the bubble, and the arrow in it, above the middle of the line:
+   set down a little, the arrow is nearer the middle and the tail not yet
+   under the glyphs beside it. */
+.talk-post-actions .talk-post-reply svg { width: 18px; height: 18px; stroke-width: 1.7; translate: 0 1px; }
 /* Always shown on the last thing said in a dig and on the reader's own;
    on the rest only with the pointer over the post, the keyboard inside
    it, or its emoji open. A finger has no hover, so there it always shows. */
