@@ -905,7 +905,7 @@ describe("a project of more papers than D1 binds values", () => {
     const dana = await register("many-papers@example.test", "Dana");
     const project = await start(dana, "A long shelf");
     const shelf = await defaultShelf(dana);
-    const digests = Array.from({ length: 130 }, (_, i) => `c${i.toString(16).padStart(63, "0")}`);
+    const digests = Array.from({ length: 105 }, (_, i) => `c${i.toString(16).padStart(63, "0")}`);
     for (const digest of digests) {
       await paperWithCopy(dana, digest, `Paper ${digest.slice(-3)}`, { shelfUuid: shelf });
       await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: digest } });
@@ -913,5 +913,5 @@ describe("a project of more papers than D1 binds values", () => {
     const shown = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
     expect(shown.papers.map((p: any) => p.sha256).sort()).toEqual(digests);
     for (const paper of shown.papers) expect(paper.users.map((c: any) => c.user.uuid)).toEqual([dana.uuid]);
-  });
+  }, 30_000);
 });

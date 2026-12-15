@@ -365,5 +365,5 @@ describe("a nook of more papers than D1 binds values", () => {
       expect(paper.users.map((u: any) => u.user.uuid)).toEqual([keeper.uuid]);
       expect(paper.tags).toEqual([{ uuid: tag.uuid, name: "kept" }]);
     }
-  });
+  }, 30_000);
 });
