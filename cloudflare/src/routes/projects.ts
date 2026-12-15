@@ -184,10 +184,24 @@ export async function keeping(env: Env, project: Project, user: User): Promise<M
 // member last looked, and that is on the board rather than in its tray.
 const NEW_CARD = "bi.created_at > ? AND bi.added_by != <me> AND bi.deleted_at IS NULL AND NOT bi.staged";
 
+// Whether a dig holds news for the member `m`: another's dig, or another's
+// post in one, since they last looked at it. Asked before whether the dig is
+// the project's to show (inProject), which costs several reads a dig, so
+// that only a dig with news is put that question: a CASE asks its second
+// question only where the first was answered yes, which two terms joined
+// by AND do not promise.
+const DIG_NEWS = `((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
+  OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))`;
+
+const NEW_DIG = `(CASE WHEN ${DIG_NEWS} THEN ${inProject("m.project_uuid")} ELSE 0 END)`;
+
 // The papers, cards and digs other members added since this member last
 // looked, and the threads in the project's lounge another member started
 // or replied in since. Nothing on a board counts while the project's
 // boards are off, nor a thread while its lounge is.
+// A project's digs are found from what it holds, never by going through
+// every dig there is: those written in it by its uuid, and its members'
+// own digs on its papers by each paper, two lists that share no dig.
 async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
   const rows = await all<{ project_uuid: string; n: number }>(env.DB,
     `SELECT m.project_uuid, count(pp.uuid) AS n FROM project_members m
@@ -196,10 +210,16 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      WHERE m.user_uuid = ? AND pp.added_at > coalesce(r.seen_at, m.seen_at) GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT d.uuid) AS n FROM project_members m
-     JOIN digs d ON (d.project_uuid = m.project_uuid OR (d.project_uuid IS NULL AND d.paper_sha256 IN (SELECT xp.paper_sha256 FROM project_papers xp WHERE xp.project_uuid = m.project_uuid)))
+     CROSS JOIN digs d ON d.project_uuid = m.project_uuid
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE m.user_uuid = ? AND ${inProject("m.project_uuid")} AND ((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
-       OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))
+     WHERE m.user_uuid = ? AND ${NEW_DIG}
+     GROUP BY m.project_uuid
+     UNION ALL
+     SELECT m.project_uuid, count(DISTINCT d.uuid) AS n FROM project_members m
+     CROSS JOIN project_papers xp ON xp.project_uuid = m.project_uuid
+     CROSS JOIN digs d ON d.paper_sha256 = xp.paper_sha256 AND d.project_uuid IS NULL
+     LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
+     WHERE m.user_uuid = ? AND ${NEW_DIG}
      GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT b.uuid) AS n FROM project_members m
@@ -218,7 +238,7 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      WHERE m.user_uuid = ? AND ((t.created_at > coalesce(r.seen_at, m.seen_at) AND t.user_uuid != m.user_uuid)
        OR EXISTS (SELECT 1 FROM thread_replies tr WHERE tr.thread_uuid = t.uuid AND tr.created_at > coalesce(r.seen_at, m.seen_at) AND tr.user_uuid != m.user_uuid))
      GROUP BY m.project_uuid
-     `, user.uuid, user.uuid, user.uuid, user.uuid);
+     `, user.uuid, user.uuid, user.uuid, user.uuid, user.uuid);
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(r.project_uuid, (counts.get(r.project_uuid) ?? 0) + r.n);
   return counts;
