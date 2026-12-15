@@ -5,7 +5,7 @@ import { ACCOUNT, installNativeHarness } from '../../shared/testing/nativeHarnes
 const native = await installNativeHarness();
 const { enterOfflineMode } = await import('../../shared/connectivity.js');
 const {
-  editDig, findDigs, getDig, listMyDigs, markDigsOn, personalDigsOn, postInDig, removeDig, startDig,
+  editDig, findDigs, getDig, listMyDigs, markDigsOn, personalDigsOn, postInDig, removeDig, setDigFiles, startDig,
 } = await import('../../shared/api/projects.js');
 
 // On the Mac a dig of one's own is kept in the nook's replica: read and
@@ -67,6 +67,8 @@ test('a dig is written into the nook before the service has heard of its paper',
     { text: dig.text, is_mine: dig.is_mine, project: dig.project, posts: dig.posts, owner: dig.owner.display_name, subject: dig.subject.key },
     { text: 'Why I keep it', is_mine: true, project: null, posts: [], owner: 'Cong', subject: `paper:${PAPER}` },
   );
+  // Just written, it is the service's to post in once it is sent there.
+  assert.equal(dig.can_post, true);
   assert.equal((await findDigs(null, { paper: PAPER })).mine, dig.uuid);
   // A thing holds one dig per person, here as on the service.
   await assert.rejects(startDig(null, { paper: PAPER }, 'twice'), /dug this already/);
@@ -101,10 +103,11 @@ test('a dig is read with what the service has posted in it, and alone when the s
   assert.deepEqual((await getDig(DIG)).posts, posts);
 
   // Not sent yet: the service knows no such dig, and the nook's stands.
+  // Its writer can post in it all the same: posting sends it first.
   replica([row({ uuid: AT_MARK })]);
   native.route(`GET /api/digs/${AT_MARK}`, { status: 404, json: { detail: 'Dig not found' } });
   const alone = await getDig(AT_MARK);
-  assert.deepEqual({ text: alone.text, posts: alone.posts, can_post: alone.can_post }, { text: 'Why I keep it', posts: [], can_post: false });
+  assert.deepEqual({ text: alone.text, posts: alone.posts, files: alone.files, can_post: alone.can_post }, { text: 'Why I keep it', posts: [], files: [], can_post: true });
 });
 
 test('words reworded here and not yet sent are the ones shown, over the service\'s', async () => {
@@ -117,7 +120,8 @@ test('words reworded here and not yet sent are the ones shown, over the service\
 test('offline, a dig is read, reworded and removed with no network', async () => {
   const held = replica([row()]);
   enterOfflineMode();
-  assert.equal((await getDig(DIG)).text, 'Why I keep it');
+  // Nothing is posted with no service to keep it.
+  assert.deepEqual((({ text, can_post, files }) => ({ text, can_post, files }))(await getDig(DIG)), { text: 'Why I keep it', can_post: false, files: [] });
   const reworded = await editDig(DIG, 'Why I keep it, again');
   assert.equal(reworded.text, 'Why I keep it, again');
   assert.ok(reworded.edited_at);
@@ -174,4 +178,17 @@ test('a post in a dig the service has not been sent waits for the nook to send i
   native.route(`POST /api/digs/${DIG}/posts`, () => (sent ? { json: { uuid: DIG, posts: [{ body: 'First' }] } } : { status: 404, json: { detail: 'Dig not found' } }));
   assert.equal((await postInDig(DIG, 'First')).posts.length, 1);
   assert.equal(native.argsOf('sync_now').filter(({ request }) => request.mode === 'push').length, 1);
+});
+
+test('what a dig\'s own words carry is kept by the service, which is sent the dig first', async () => {
+  replica([row({ text: 'Reworded on the Mac', revision: 3 })]);
+  let sent = false;
+  native.on('sync_now', () => { sent = true; return { pushed: 1, pulled: 0, cursor: 1 }; });
+  const files = [{ uuid: 'f1', name: 'notes.pdf', is_picture: false }];
+  native.route(`PUT /api/digs/${DIG}/files`, () => (sent ? { json: { uuid: DIG, revision: 2, text: 'As the service has it', posts: [], files } } : { status: 404, json: { detail: 'Dig not found' } }));
+  const dig = await setDigFiles(DIG, [{ sha256: 'ab'.repeat(32), name: 'notes.pdf', mime: 'application/pdf', size: 5 }]);
+  // The files are the service's; the words are the nook's while it holds the later ones.
+  assert.deepEqual({ text: dig.text, files: dig.files }, { text: 'Reworded on the Mac', files });
+  assert.equal(native.argsOf('sync_now').filter(({ request }) => request.mode === 'push').length, 1);
+  assert.deepEqual(written(), []);
 });

@@ -97,9 +97,9 @@ describe("reactions", () => {
     expect(await count("notifications", "user_uuid = ? AND kind = 'reaction'", ada.uuid)).toBe(2);
     expect(await count("email_held", "user_uuid = ?", ada.uuid)).toBe(0);
 
-    // The dig has no posts, and its writer still waits for a friend to post before answering.
+    // The dig has no posts: an emoji is not one.
     const dug = await ok("GET", `/api/digs/${dig.uuid}`, { headers: ada.headers });
-    expect(dug).toMatchObject({ posts: [], can_post: false });
+    expect(dug).toMatchObject({ posts: [] });
     expect((await ok("GET", `/api/papers/${DIGEST.slice(0, 32)}/friend-digs`, { headers: grace.headers })).digs).toMatchObject([{ uuid: dig.uuid, post_count: 0, voices: [{ uuid: ada.uuid }] }]);
 
     // A reaction is not reworded or taken back as a reply or a post is, nor reacted to.

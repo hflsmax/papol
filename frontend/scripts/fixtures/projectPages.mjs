@@ -202,7 +202,9 @@ const myDigs = () => [
   elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12)),
 ].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, subject: d.subject, project: d.project ?? null }))
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, posts: [] });
+// Its writer posts in it from the start; what was posted, and what its own
+// words carry, are kept for the visit (postedNow; `files` on the dig).
+const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: d.edited_at ?? null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, can_post: true, mentionable: [], files: d.files ?? [], posts: postedNow.get(d.uuid) ?? [] });
 
 // The keeper's choice for the project: whether it shows fondness.
 export const projectChoice = { fondness: true };
@@ -707,8 +709,37 @@ function answer(method, path, search, sent = {}) {
     friendDig.posts.push(postSent(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, sent));
     return friendDig;
   }
-  // A post in one of the project's digs.
+  // What a dig of the member's own carries on its own words: one there
+  // already stays, by its uuid; a new one is as the pictures sent it.
+  const carrying = method === 'PUT' && path.match(/^\/digs\/([0-9a-f-]+)\/files$/);
+  const carrier = carrying && personal.find((d) => d.uuid === carrying[1]);
+  if (carrier) {
+    const held = carrier.files ?? [];
+    carrier.files = (sent.files ?? []).map((f, at) => held.find((h) => h.uuid === f.uuid)
+      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP });
+    return personalOf(carrier);
+  }
+  // The member digs the survey itself, where a picture took their dig away.
+  if (method === 'POST' && path === '/digs' && sent.subject === subject.paperSurvey.key && undug.yes) {
+    undug.yes = false;
+    Object.assign(personal[0], { text: sent.text, created_at: hoursAgo(0), edited_at: null, files: [] });
+    postedNow.delete(personal[0].uuid);
+    return personalOf(personal[0]);
+  }
+  // The member rewords a dig of their own.
+  const digReworded = method === 'PUT' && path.match(/^\/digs\/([0-9a-f-]+)$/);
+  const rewordedDig = digReworded && personal.find((d) => d.uuid === digReworded[1]);
+  if (rewordedDig) {
+    Object.assign(rewordedDig, { text: sent.text, edited_at: hoursAgo(0) });
+    return personalOf(rewordedDig);
+  }
+  // A post in one of the project's digs, or in one of the member's own.
   const posting = method === 'POST' && path.match(/^\/digs\/([0-9a-f-]+)\/posts$/);
+  if (posting && personal.some((d) => d.uuid === posting[1])) {
+    const made = postedNow.get(posting[1]) ?? [];
+    postedNow.set(posting[1], [...made, postSent(`f5000000-0000-4000-8000-${String(made.length).padStart(4, '0')}${posting[1].slice(-8)}`, sent)]);
+    return personalOf(personal.find((d) => d.uuid === posting[1]));
+  }
   if (posting && digs.some((d) => d.uuid === posting[1])) {
     const made = postedNow.get(posting[1]) ?? [];
     postedNow.set(posting[1], [...made, postSent(`f3000000-0000-4000-8000-${String(made.length).padStart(4, '0')}${posting[1].slice(-8)}`, sent)]);

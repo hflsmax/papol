@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  deletePost, editDig, editPost, findDigs, getDig, postInDig, removeDig, startDig, subjectKey,
+  deletePost, editDig, editPost, findDigs, getDig, postInDig, removeDig, setDigFiles, startDig, subjectKey,
 } from '../api/projects.js';
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
+import { AttachedDraft, AttachTools, useAttaching } from './Attaching.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
 import { useMentions } from './MentionPicker.jsx';
 import Face from './Face.jsx';
@@ -25,9 +26,13 @@ import { useDismiss } from '../useDismiss.js';
 // and an annotation; never the project, a board as a whole, or another
 // dig. (In code the pin and card keep their first name, Talk.)
 // With no project (`projectUuid` null) the dig is personal: its writer's
-// own. Their friends read it and post in it while the
-// paper is on a public shelf, and once one has, its writer can answer
-// (`can_post`); until then it has no posts.
+// own. Their friends read it and post in it while the paper is on a
+// public shelf, and its writer posts in it from the start, with nobody
+// else there too (`can_post` is false only where the service that keeps
+// posts cannot be reached: the Mac, offline).
+// A dig's own words carry pictures and files, attached as they are
+// written or reworded (Attaching.jsx) and kept by the service
+// (`discussion.files`).
 // A post is written as a reply in a thread is, in the same box
 // (ThreadComposer.jsx): words with the bar's marks, pictures and files
 // attached, and someone who sees the dig named with "@". It is read as a
@@ -302,6 +307,10 @@ export function TalkCard({
   // A dig's own words name nobody, and name a paper with "@".
   const naming = useMentions(box, NOBODY, NOBODY, { me: currentUser?.uuid });
   const look = () => { tagging.look(); naming.look(); };
+  // What the dig being started will carry; and what the open dig's own
+  // words carry while they are reworded, as their box now has it (Said.jsx).
+  const attaching = useAttaching({ noun: 'A dig', setError, onPicked: () => box.current?.focus() });
+  const rewording = useRef(null);
   const onHome = topic.subject === subject;
   const personal = !projectUuid;
 
@@ -401,7 +410,7 @@ export function TalkCard({
     if (e.target.closest?.('.papol-confirm-overlay, .mention-list')) return;
     if (discussion === null && currentUser) { if (body.trim()) send(); return; }
     if (!discussion || editing?.uuid !== discussion.uuid) return;
-    if (editing.body.trim() && editing.body.trim() !== discussion.text) save();
+    if (editing.body.trim() && (editing.body.trim() !== discussion.text || rewording.current?.changed)) save();
     else setEditing(null);
   };
   useEffect(() => {
@@ -425,14 +434,20 @@ export function TalkCard({
   }, [discussion]);
   const toEnd = () => requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; });
 
+  // Asked for by its button, a dig waits for what is still uploading.
+  // Kept by a press elsewhere (no event), it goes with what has arrived.
   const send = async (e) => {
     e?.preventDefault();
     const text = body.trim();
-    if (!text || busy) return;
+    if (!text || busy || (e && (attaching.storing || attaching.failed))) return;
     setBusy(true);
     setError(null);
     try {
-      const next = await startDig(projectUuid, topic.subject, text);
+      let next = await startDig(projectUuid, topic.subject, text);
+      const files = attaching.sent();
+      attaching.clear();
+      // The dig is written whatever becomes of what it carries.
+      if (files.length) next = await setDigFiles(next.uuid, files).catch((err) => { setError(`Your dig is written, but nothing was attached to it: ${err.message}`); return next; });
       setDiscussion(next);
       const listed = digs.some((d) => d.uuid === next.uuid) ? digs : [...digs, { uuid: next.uuid, owner: next.owner, is_mine: next.is_mine }];
       setDigs(listed);
@@ -476,7 +491,11 @@ export function TalkCard({
     setBusy(true);
     setError(null);
     try {
-      const next = editing.uuid === discussion.uuid ? await editDig(editing.uuid, text) : await editPost(editing.uuid, text, mentions);
+      // A dig's own words, and what they carry where that changed.
+      const own = editing.uuid === discussion.uuid;
+      const attached = own && rewording.current?.changed ? rewording.current.sent() : null;
+      let next = !own ? await editPost(editing.uuid, text, mentions) : text !== discussion.text || !attached ? await editDig(editing.uuid, text) : discussion;
+      if (attached) next = await setDigFiles(editing.uuid, attached);
       setDiscussion(next);
       seenTalk.set(talkKey(projectUuid, topic), { digs, discussion: next });
       setEditing(null);
@@ -493,7 +512,7 @@ export function TalkCard({
   const remove = async (post) => {
     const whole = post.uuid === discussion.uuid;
     // The viewer's margin removes a dig at once (askBeforeRemoving off).
-    if ((!whole || askBeforeRemoving) && !(await confirmAction(whole ? (personal ? 'Remove this dig?' : 'Remove this dig and its posts?') : 'Delete this post?', { confirmLabel: 'Delete', destructive: true }))) return;
+    if ((!whole || askBeforeRemoving) && !(await confirmAction(whole ? (personal && !discussion.posts.length ? 'Remove this dig?' : 'Remove this dig and its posts?') : 'Delete this post?', { confirmLabel: 'Delete', destructive: true }))) return;
     setError(null);
     try {
       if (!whole) {
@@ -526,7 +545,7 @@ export function TalkCard({
 
   // The dig's own words come first, then every post in it.
   const posts = discussion
-    ? [{ uuid: discussion.uuid, user: discussion.owner, body: discussion.text, created_at: discussion.created_at, edited_at: discussion.edited_at, is_mine: discussion.is_mine, reactions: discussion.reactions }, ...discussion.posts]
+    ? [{ uuid: discussion.uuid, user: discussion.owner, body: discussion.text, created_at: discussion.created_at, edited_at: discussion.edited_at, is_mine: discussion.is_mine, reactions: discussion.reactions, files: discussion.files }, ...discussion.posts]
     : [];
   // Whom the reader can name in a post here: whoever else sees the dig
   // and is a friend of theirs, or in the project with them.
@@ -534,9 +553,13 @@ export function TalkCard({
   // The rewording of one thing said, for its row.
   const editOf = (post) => {
     if (editing?.uuid !== post.uuid) return null;
-    const mayBeEmpty = post.uuid !== discussion.uuid && (post.files ?? []).length > 0;
+    const own = post.uuid === discussion.uuid;
+    const mayBeEmpty = !own && (post.files ?? []).length > 0;
     return {
       body: editing.body, ready: !busy && (mayBeEmpty || Boolean(editing.body.trim())),
+      // A dig's own words are reworded with what they carry: its box adds
+      // to it and takes from it, and says here how it stands.
+      ...(own && discussion.is_mine ? { files: post.files ?? [], attached: rewording, fail: setError } : {}),
       change: (next) => setEditing({ uuid: post.uuid, body: next }),
       cancel: () => setEditing(null),
       save: (mentions) => save(mentions, mayBeEmpty),
@@ -566,6 +589,8 @@ export function TalkCard({
   // itself, not left for a stylesheet to find with :has(:empty), which
   // WebKit (the Mac app) does not look at again once the words arrive.
   const blank = !error && !discussion && !writing;
+  // A dig is its words: what is attached goes with them, once it has arrived.
+  const diggable = !busy && Boolean(body.trim()) && !attaching.storing && !attaching.failed;
   return (
     <section
       ref={card}
@@ -614,30 +639,37 @@ export function TalkCard({
 
       <div className="talk-card-body" ref={list}>
         {discussion === undefined ? null : writing && tucked ? (
-          <form className="talk-dig-new is-tucked" onSubmit={send}>
+          <form className={`talk-dig-new is-tucked${attaching.over ? ' is-over' : ''}`} onSubmit={send} {...attaching.drop}>
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look}
+              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={attaching.pasted}
               onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
-            <button type="submit" className="talk-send" disabled={busy || !body.trim()} aria-label="Dig" title="Dig (⌘↩)">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-            </button>
+            <span className="talk-dig-new-foot">
+              {/* Pressing a button must not take the caret out of the box. */}
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} /></span>
+              <button type="submit" className="talk-send" disabled={!diggable} aria-label="Dig" title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+              </button>
+            </span>
+            <AttachedDraft attaching={attaching} />
             {tagging.list}
             {naming.list}
           </form>
         ) : writing ? (
-          <form className="talk-dig-new" onSubmit={send}>
+          <form className={`talk-dig-new${attaching.over ? ' is-over' : ''}`} onSubmit={send} {...attaching.drop}>
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look}
+              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={attaching.pasted}
               onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <span className="talk-dig-new-foot">
-              <button type="submit" className="primary" disabled={busy || !body.trim()} title="Dig (⌘↩)">Dig</button>
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} /></span>
+              <button type="submit" className="primary" disabled={!diggable} title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>Dig</button>
             </span>
+            <AttachedDraft attaching={attaching} />
             {tagging.list}
             {naming.list}
           </form>

@@ -6,8 +6,8 @@ import { nativeRepository, newUuid } from '../nativeData.js';
 // kept in the nook's replica as a summary is: written there first, read
 // from there, and sent at the next sync. So a paper added a moment ago is
 // dug before the service has heard of it, and a dig is read and reworded
-// with no network at all. What others post in a dig, the emoji set on it,
-// and a dig on a project's card stay with the service (projects.js asks
+// with no network at all. What is posted in a dig, the emoji set on it,
+// what its own words carry, and a dig on a project's card stay with the service (projects.js asks
 // it for those, and adds them to what is read here).
 //
 // The rows are the replica's (`digs` in schema/domain/domain.sql), each
@@ -88,12 +88,13 @@ async function reader() {
 }
 
 // A dig as its card reads it (the service's digOut): its writer's words,
-// with nothing posted in it, which is the service's to add.
+// with nothing posted in it and nothing attached, which are the
+// service's to add.
 function card(row, owner) {
   return {
     uuid: row.uuid, created_at: row.created_at, updated_at: row.updated_at, revision: row.revision,
     project: null, subject: subjectOf(row, owner), owner, is_mine: true,
-    text: row.text, edited_at: row.edited_at ?? null, reactions: [],
+    text: row.text, edited_at: row.edited_at ?? null, reactions: [], files: [],
     can_post: false, mentionable: [], posts: [],
   };
 }

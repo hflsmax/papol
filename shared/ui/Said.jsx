@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import appLimits from '../appLimits.js';
-import { appPath, backendPath } from '../appUrls.js';
+import { appPath } from '../appUrls.js';
 import { formatBytes } from '../waiting.js';
 import ActionGlyph from './ActionGlyph.jsx';
 import { editOnDoubleClick } from './editOnDoubleClick.js';
@@ -11,7 +11,7 @@ import { useDigTags } from './DigTagPicker.jsx';
 import { useMentions } from './MentionPicker.jsx';
 import PaperTitle from './PaperTitle.jsx';
 import { ReactionAdd, ReactionChips } from './Reactions.jsx';
-import { FileGlyph } from './ThreadComposer.jsx';
+import { AttachedDraft, AttachTools, fetched, FileGlyph, useAttaching } from './Attaching.jsx';
 import { when } from './when.js';
 
 /**
@@ -21,10 +21,6 @@ import { when } from './when.js';
  * thread does: who and when, the words with whoever they name, the links
  * in them as cards, and the pictures and files they carry.
  */
-
-// Where something attached is fetched from: Papol's route for it, or
-// the service's route for it.
-const fetched = (url) => (url.startsWith('/') ? backendPath(url) : url);
 
 // What was attached to the starter's words or to a reply: the pictures shown, each opening
 // whole in a tab of its own, and the files by name, to open.
@@ -100,6 +96,9 @@ function LinkCards({ links }) {
 // place, from the pencil or by double-clicking the words, and can take it
 // back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
+// Where the words are a dig's own, `edit.files` is what they carry, to be
+// added to and taken from in the same box, and `edit.attached` a ref kept
+// to how that now stands, for whoever saves.
 // `react` is its reactions and what setting one does (Reactions.jsx).
 // `onReply` opens the box that answers it, from the word Reply. All that
 // is done to what was said stands together (emoji, Reply, Edit, Delete),
@@ -152,7 +151,7 @@ export function Said({
       {edit ? <Rewording edit={edit} label={editLabel} people={people} mentions={mentions} limit={limit} tagged={tagged} me={mine ? user?.uuid : null} />
         : words && <Markdown className="talk-post-body" text={words} mentions={mentions} shortLinks={links.map((link) => link.url)} tagHref={tagged ? digsTagPath : null} {...editOnDoubleClick(mine && onEdit)} />}
       {!edit && links.length > 0 && <LinkCards links={links} />}
-      {files.length > 0 && <Attached files={files} />}
+      {files.length > 0 && !edit?.files && <Attached files={files} />}
       {react && <ReactionChips {...react} />}
     </li>
   );
@@ -171,23 +170,38 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
   const offered = useDigTags(field, tagged);
   const tagging = tagged ? offered : null;
   const look = () => { naming.look(); tagging?.look(); };
+  // What the words carry, where they are a dig's own (`edit.files`): the
+  // box shows it in place of the row, adds to it and takes from it.
+  const carrying = Boolean(edit.files);
+  const attaching = useAttaching({ noun: 'A dig', setError: edit.fail, held: edit.files ?? [], onPicked: () => field.current?.focus() });
+  useEffect(() => {
+    if (!edit.attached) return undefined;
+    edit.attached.current = attaching;
+    return () => { edit.attached.current = null; };
+  });
+  const ready = edit.ready && !attaching.storing && !attaching.failed;
   return (
-    <form className="talk-post-edit" onSubmit={(event) => { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }}>
+    <form
+      className={`talk-post-edit${attaching.over ? ' is-over' : ''}`} {...(carrying ? attaching.drop : {})}
+      onSubmit={(event) => { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }}
+    >
       <MarkdownField
         ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
         maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names} tags={Boolean(tagging)}
-        onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look}
+        onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={carrying ? attaching.pasted : undefined}
         onKeyDown={(event) => {
           if (naming.keyDown(event) || tagging?.keyDown(event)) return;
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); edit.save(naming.mentioned(edit.body)); }
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }
           if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
         }}
       />
       {naming.list}
       {tagging?.list}
+      {carrying && <AttachedDraft attaching={attaching} />}
       <span className="talk-post-edit-foot">
+        {carrying && <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}><AttachTools attaching={attaching} /></span>}
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
-        <button type="submit" className="primary" disabled={!edit.ready}>Save</button>
+        <button type="submit" className="primary" disabled={!ready} title={attaching.storing ? 'Uploading…' : undefined}>Save</button>
       </span>
     </form>
   );

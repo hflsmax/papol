@@ -203,16 +203,18 @@ async function onceSent(send) {
 
 // What the service has to add to a dig read from the replica: what
 // others posted in it, the emoji set on it, and whether the reader may
-// post. The words are whichever side wrote last: the replica's while it
-// holds a change the service has not been sent, which its higher
-// revision says. Unreachable, or not sent the dig yet, the service adds
-// nothing and the replica's dig stands alone.
+// post, and what its own words carry. The words are whichever side wrote
+// last: the replica's while it holds a change the service has not been
+// sent, which its higher revision says. Unreachable, the service adds
+// nothing and the replica's dig stands alone. Not sent the dig yet, it
+// adds nothing either, but is there to post to: whatever is posted or
+// attached has the dig sent first (onceSent).
 async function withPosts(local) {
   if (inOfflineMode()) return local;
   try {
     return latestWords(local, await request(`/digs/${local.uuid}`));
-  } catch {
-    return local;
+  } catch (failure) {
+    return failure?.status === 404 ? { ...local, can_post: true } : local;
   }
 }
 function latestWords(local, served) {
@@ -256,7 +258,8 @@ export async function startDig(projectUuid, subject, text) {
   try {
     if (!projectUuid && nativeDataActive()) {
       const made = await startLocalDig(key, text);
-      if (made) return made;
+      // Written here, and the service's to post in once it is sent there.
+      if (made) return { ...made, can_post: !inOfflineMode() };
     }
     return await jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: key, text });
   } finally {
@@ -288,6 +291,18 @@ export async function editDig(uuid, text) {
   } finally {
     digsChanged();
   }
+}
+
+// Its owner says what the dig's own words carry: the pictures and files
+// attached to them, as they now stand. One carried already is named by
+// its uuid ({ uuid }); a new one is uploaded already as a board file is,
+// and named by its digest ({ sha256, name, mime, size }). The service
+// keeps them, on the Mac too, as it keeps what is posted in a dig: the
+// answer is the dig as the service has it, worded as it is here.
+export async function setDigFiles(uuid, files) {
+  const served = await onceSent(() => jsonRequest(`/digs/${uuid}/files`, 'PUT', { files }));
+  const local = nativeDataActive() ? await localDig(uuid).catch(() => null) : null;
+  return local ? latestWords(local, served) : served;
 }
 
 // Its owner, or a keeper, removes a dig and all posted in it.

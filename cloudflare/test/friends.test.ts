@@ -235,7 +235,7 @@ describe("what a friend sees", () => {
     const onPaper = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("a")}`, text: "The bound in section 3 is loose" } });
     const onAnchor = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${anchor.uuid}`, text: "Here it fails" } });
     const hidden = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("b")}`, text: "Mine alone" } });
-    expect(onPaper.can_post).toBe(false);
+    expect(onPaper.can_post).toBe(true);
 
     // Before they are friends, nothing.
     expect((await ok("GET", `/api/papers/${name("a")}/friend-digs`, { headers: grace.headers })).digs).toEqual([]);
@@ -263,7 +263,7 @@ describe("what a friend sees", () => {
     expect((await call("DELETE", `/api/digs/${onPaper.uuid}`, { headers: grace.headers })).status).toBe(403);
     expect((await call("POST", `/api/digs/${onPaper.uuid}/posts`, { headers: alan.headers, json: { body: "?" } })).status).toBe(404);
 
-    // Ada hears of it in her Lounge, never opened or not, and not in her inbox too; she can answer now that somebody has posted.
+    // Ada hears of it in her Lounge, never opened or not, and not in her inbox too; she answers, as she could from the start.
     expect(await marked(ada)).toContain("Grace posted");
     expect(await toldOf(ada, ["dig_post"])).toEqual([]);
     expect((await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ada.headers })).can_post).toBe(true);
