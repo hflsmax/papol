@@ -89,22 +89,22 @@ export function nookRoutes(router: Router) {
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
         // The time spent on each paper is its user's alone: how long someone
         // spends on a paper says nothing a shelf was asked to show.
-        own("SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_at FROM activity WHERE user_uuid = ? GROUP BY subject"),
+        // Read once for the whole nook: the papers under Passing take their
+        // time from these rows too (`last_read_at`, the last span that held
+        // any), so a user's spans are not gone through a second time.
+        own(`SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_at,
+               max(CASE WHEN seconds > 0 THEN ended_at END) AS last_read_at
+             FROM activity WHERE user_uuid = ? GROUP BY subject`),
         // Passing: read but not kept. The user's copies that are not in
         // their nook: one held because they read the paper or wrote on it
         // (holdPaper), and one they took out. Adding a paper keeps its
         // copy, which leaves this list, and taking it out puts it back.
         // Theirs alone, as their reading is.
-        // Their own reading is summed, and nobody else's: the sum is asked
-        // of this user's spans, not of every span there is.
+        // Their reading of each is in the rows above, and orders them below.
         own(`SELECT p.sha256, p.title, p.authors, p.journal, p.year,
-               coalesce(c.deleted_at, c.created_at) AS since, t.seconds, t.last_read_at
+               coalesce(c.deleted_at, c.created_at) AS since
              FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256 AND p.deleted_at IS NULL
-             LEFT JOIN (SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_read_at
-                        FROM activity WHERE user_uuid = ?1 AND seconds > 0 GROUP BY subject) t
-               ON t.subject = c.paper_sha256
-             WHERE c.user_uuid = ?1 AND (c.deleted_at IS NOT NULL OR NOT c.kept)
-             ORDER BY coalesce(t.last_read_at, c.deleted_at, c.created_at) DESC, p.sha256`),
+             WHERE c.user_uuid = ? AND (c.deleted_at IS NOT NULL OR NOT c.kept)`),
         // What their projects hold: a paper they keep says which of
         // their projects it is in, and a project they chose to have
         // listed here (shows_in_nook) brings its other papers and its
@@ -133,6 +133,11 @@ export function nookRoutes(router: Router) {
     const kept = new Set(copies.map((c) => c.paper_sha256 as string));
     const papers = new Map(paperRows.map((p) => [p.sha256, p]));
     const effort = effortRows && new Map(effortRows.map((r) => [r.subject as string, { seconds: r.seconds, last_at: r.last_at }]));
+    // Passing, latest read first; one never read by when it came to be there.
+    const read = new Map((effortRows ?? []).filter((r) => r.last_read_at).map((r) => [r.subject as string, r]));
+    const unkept: Row[] = (unkeptRows ?? []).map((m) => ({ ...m, seconds: read.get(m.sha256 as string)?.seconds ?? null, last_read_at: read.get(m.sha256 as string)?.last_read_at ?? null }));
+    const passingAt = (m: Row) => String(m.last_read_at ?? m.since);
+    unkept.sort((a, b) => (passingAt(a) < passingAt(b) ? 1 : passingAt(a) > passingAt(b) ? -1 : String(a.sha256) < String(b.sha256) ? -1 : 1));
     const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate);
     const owner = userPublic(user);
     return json({
@@ -153,7 +158,7 @@ export function nookRoutes(router: Router) {
         displayed: copies.filter((c) => c.shelf_public).length,
       },
       tags: tags ?? [],
-      unkept: (unkeptRows ?? []).map((m) => ({
+      unkept: unkept.map((m) => ({
         sha256: m.sha256, title: m.title, authors: m.authors, journal: m.journal, year: m.year,
         since: m.since,
         effort: m.seconds ? { seconds: m.seconds, last_at: m.last_read_at } : null,
