@@ -141,7 +141,9 @@ function byPerson(lines) {
 
 // In a project's lounge a row says how many digs are gathered under it and
 // unfolds them (`tail`, `open`).
-export function PaperRow({ row, currentUser, tail = null, open = false }) {
+// Unfolded in a project's lounge, the row carries the paper's ways in
+// (`ways`) where its glyphs were: the same things to do, said in words.
+export function PaperRow({ row, currentUser, tail = null, open = false, ways = null }) {
   const links = useContext(RoomLinks);
   return (
     <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
@@ -152,7 +154,7 @@ export function PaperRow({ row, currentUser, tail = null, open = false }) {
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
         </div>
         {/* Read it, and add it to my nook, without opening its jacket first. */}
-        <PaperQuick paper={row.paper} inNook={row.in_my_nook} read={(links.read ?? READ)(row.paper.sha256)} onAdded={links.added} className="room-quick" />
+        {ways ?? <PaperQuick paper={row.paper} inNook={row.in_my_nook} read={(links.read ?? READ)(row.paper.sha256)} onAdded={links.added} className="room-quick" />}
         {/* The reader's own is among them when they said it: then they are people, not all friends. */}
         <FondnessGroup
           entries={row.fondness} you={currentUser?.uuid} className="room-fondness"

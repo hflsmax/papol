@@ -27,8 +27,11 @@ import ThreadJacket from './ThreadJacket';
  * desk has. So that a paper much dug on stays one row, its digs are
  * gathered under it, and a card's under its board: the row says how many.
  * A paper's title or a board's is the one thing to press on its row: it
- * unfolds the row where it is, its jacket first (`renderPaper`,
- * `renderBoard`), then its digs when it has any, each shown whole, and pressed again folds it. A dig opens under its own row as a thread does
+ * unfolds the row where it is, and pressed again folds it. A board's
+ * jacket comes first under its row (`renderBoard`). A paper's is only its
+ * ways in, and the row has room for them: they take the place of the
+ * row's glyphs, on the row itself (`renderPaperWays`), and nothing of the
+ * jacket stands under it. Then the digs when there are any, each shown whole. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
  * thing is open at a time.
@@ -139,7 +142,7 @@ function useKept(key) {
   return [value, keep];
 }
 
-export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaper, renderBoard, onChanged }) {
+export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaperWays, renderBoard, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
   const [upTo, setUpTo] = useState(PAGE);
   // The dig opened under its row, kept for the visit as the tab is, and
@@ -253,12 +256,12 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
                       tail={hasDigs ? <DigsTail row={row} /> : null}
+                      ways={unfolded && row.kind === 'paper' ? renderPaperWays(row.paper.sha256) : null}
                     />
-                    {unfolded && (
+                    {/* A paper with no digs has nothing under its row: its ways in are on it. */}
+                    {unfolded && (row.kind === 'board' || hasDigs) && (
                       <li className="room-row-open is-unfolded">
-                        <div className={`room-jacket is-${row.kind}`}>
-                          {row.kind === 'paper' ? renderPaper(row.paper.sha256) : renderBoard(row.board.uuid)}
-                        </div>
+                        {row.kind === 'board' && <div className="room-jacket is-board">{renderBoard(row.board.uuid)}</div>}
                         {hasDigs && (
                           <ul className="room-rows room-digs" aria-label="Digs">
                             {/* Every dig is shown whole: the row was unfolded to read them. */}

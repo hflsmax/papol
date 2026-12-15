@@ -26,7 +26,7 @@ import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './Proj
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
-import PaperBrief from './PaperBrief';
+import PaperBrief, { PaperWays } from './PaperBrief';
 import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
@@ -468,11 +468,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               const opened = row.kind === 'paper' ? project.papers.find((x) => x.sha256 === row.paper.sha256) : boards.find((b) => b.uuid === row.board.uuid);
               if (opened?.is_new) void readItem(row.kind, row.kind === 'paper' ? opened.sha256 : opened.uuid, opened.news_through);
             }}
-            renderPaper={(sha256) => {
+            renderPaperWays={(sha256) => {
               const opened = project.papers.find((x) => x.sha256 === sha256);
               return opened && (
-                <PaperBrief
-                  key={sha256} project={project} paper={opened} currentUser={currentUser} underRow inLounge plain
+                <PaperWays
+                  key={sha256} project={project} paper={opened} currentUser={currentUser} inLounge className="room-ways"
                   onChanged={reload} onRead={onRead}
                 />
               );
