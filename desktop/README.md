@@ -38,6 +38,14 @@ the same synchronized schema locally and remotely.
 Shared actions—projects, public shelf/profile changes, feedback, and administration—show an
 online-required message instead of being queued.
 
+The upload form asks what the web's asks. A PDF that reached the service is
+offered **I am an author** and **Why it matters**, which the service keeps:
+the paper is written to the replica first, then pushed, and the two are said
+to the service as the paper's own page says them. It goes on the shelf
+chosen, a public one too. Offline, neither is asked and a paper bound for a
+public shelf is kept on a private one, since putting a paper on display is
+not queued.
+
 Synchronization is a permanent control at the bottom of the desktop sidebar.
 Its explicit action is simply **Sync**; detailed state remains available to
 assistive text and the control's tooltip. The **Automatic** or **Manual** preference lives in
