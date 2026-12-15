@@ -116,7 +116,9 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     `deleted-${user.uuid}@papol.invalid`, FORMER_USER, UNUSABLE_PASSWORD, now(), user.uuid);
   // Email held for them is never sent.
   const held = statement(db, "DELETE FROM email_held WHERE user_uuid = ?", user.uuid);
-  const results = await db.batch([...counted.map(([, s]) => s), ...projects, held, scrub]);
+  // The sums of their reading go with the spans they were sums of.
+  const sums = statement(db, "DELETE FROM activity_totals WHERE user_uuid = ?", user.uuid);
+  const results = await db.batch([...counted.map(([, s]) => s), sums, ...projects, held, scrub]);
 
   const removed: Record<string, number> = {};
   counted.forEach(([name], i) => { removed[name] = results[i].meta.changes ?? 0; });

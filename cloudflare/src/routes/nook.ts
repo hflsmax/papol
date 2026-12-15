@@ -74,9 +74,14 @@ export function nookRoutes(router: Router) {
     // A nook's boards are its user's own and in no project, so their owner
     // is the user and their project none.
     const reads = [
-      own(`SELECT c.*, coalesce(s.is_public, 0) AS shelf_public FROM copies c LEFT JOIN shelves s ON s.uuid = c.shelf_uuid
-           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY c.created_at DESC`),
-      own(`SELECT * FROM papers WHERE sha256 IN (SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL)`),
+      // Every copy they hold, each with its paper, read once: the ones
+      // kept in the nook and, for the user themselves, the ones under
+      // Passing are told apart below, from rows already here. A copy's
+      // shelf is among the shelves read beside it.
+      own(`SELECT c.*, p.doi AS p_doi, p.title AS p_title, p.authors AS p_authors, p.journal AS p_journal, p.year AS p_year,
+             p.file_path AS p_file_path, p.created_at AS p_created_at, p.deleted_at AS p_deleted_at
+           FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256
+           WHERE c.user_uuid = ? ${hidePrivate ? "AND c.deleted_at IS NULL AND c.kept" : ""}`),
       own(`SELECT b.*, (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
            FROM boards b LEFT JOIN shelves s ON s.uuid = b.shelf_uuid
            WHERE b.user_uuid = ? AND b.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""}
@@ -89,22 +94,9 @@ export function nookRoutes(router: Router) {
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
         // The time spent on each paper is its user's alone: how long someone
         // spends on a paper says nothing a shelf was asked to show.
-        // Read once for the whole nook: the papers under Passing take their
-        // time from these rows too (`last_read_at`, the last span that held
-        // any), so a user's spans are not gone through a second time.
-        own(`SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_at,
-               max(CASE WHEN seconds > 0 THEN ended_at END) AS last_read_at
-             FROM activity WHERE user_uuid = ? GROUP BY subject`),
-        // Passing: read but not kept. The user's copies that are not in
-        // their nook: one held because they read the paper or wrote on it
-        // (holdPaper), and one they took out. Adding a paper keeps its
-        // copy, which leaves this list, and taking it out puts it back.
-        // Theirs alone, as their reading is.
-        // Their reading of each is in the rows above, and orders them below.
-        own(`SELECT p.sha256, p.title, p.authors, p.journal, p.year,
-               coalesce(c.deleted_at, c.created_at) AS since
-             FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256 AND p.deleted_at IS NULL
-             WHERE c.user_uuid = ? AND (c.deleted_at IS NOT NULL OR NOT c.kept)`),
+        // Kept as one row a paper (activity_totals), not summed from
+        // their spans each time the nook is opened.
+        own("SELECT subject, seconds, last_at, last_read_at FROM activity_totals WHERE user_uuid = ?"),
         // What their projects hold: a paper they keep says which of
         // their projects it is in, and a project they chose to have
         // listed here (shows_in_nook) brings its other papers and its
@@ -116,7 +108,20 @@ export function nookRoutes(router: Router) {
     // The projects a keeper invited them to, which wait for their answer:
     // theirs alone.
     const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
-    const [copies, paperRows, boards, shelves, tags, effortRows, unkeptRows, heldRows, heldBoards] = results.map((r) => r.results);
+    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards] = results.map((r) => r.results);
+    // On display means on a public shelf that is still there.
+    const shown = new Set(shelves.filter((s) => s.is_public).map((s) => s.uuid as string));
+    const newest = (a: Row, b: Row) => (String(a.created_at) < String(b.created_at) ? 1 : String(a.created_at) > String(b.created_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1);
+    const copies: Row[] = theirs.filter((c) => !c.deleted_at && c.kept).map((c) => ({ ...c, shelf_public: shown.has(c.shelf_uuid as string) ? 1 : 0 }))
+      .filter((c) => !hidePrivate || c.shelf_public).sort(newest);
+    const paperRows: Row[] = theirs.map((c) => ({
+      sha256: c.paper_sha256, doi: c.p_doi, title: c.p_title, authors: c.p_authors, journal: c.p_journal, year: c.p_year,
+      file_path: c.p_file_path, created_at: c.p_created_at,
+    }));
+    // Passing: read but not kept, of the papers Papol still has.
+    const unkeptRows: Row[] = hidePrivate ? [] : theirs.filter((c) => (c.deleted_at || !c.kept) && !c.p_deleted_at).map((c) => ({
+      sha256: c.paper_sha256, title: c.p_title, authors: c.p_authors, journal: c.p_journal, year: c.p_year, since: c.deleted_at ?? c.created_at,
+    }));
     // A paper in several of their projects is one paper, in all of them.
     // Listed for a project that is shown here, it came to them when the
     // first such project took it.
@@ -135,7 +140,7 @@ export function nookRoutes(router: Router) {
     const effort = effortRows && new Map(effortRows.map((r) => [r.subject as string, { seconds: r.seconds, last_at: r.last_at }]));
     // Passing, latest read first; one never read by when it came to be there.
     const read = new Map((effortRows ?? []).filter((r) => r.last_read_at).map((r) => [r.subject as string, r]));
-    const unkept: Row[] = (unkeptRows ?? []).map((m) => ({ ...m, seconds: read.get(m.sha256 as string)?.seconds ?? null, last_read_at: read.get(m.sha256 as string)?.last_read_at ?? null }));
+    const unkept: Row[] = unkeptRows.map((m) => ({ ...m, seconds: read.get(m.sha256 as string)?.seconds ?? null, last_read_at: read.get(m.sha256 as string)?.last_read_at ?? null }));
     const passingAt = (m: Row) => String(m.last_read_at ?? m.since);
     unkept.sort((a, b) => (passingAt(a) < passingAt(b) ? 1 : passingAt(a) > passingAt(b) ? -1 : String(a.sha256) < String(b.sha256) ? -1 : 1));
     const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate);
