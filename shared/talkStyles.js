@@ -100,6 +100,8 @@ export const talkStyles = `
 .talk-post-actions svg { display: block; width: 14px; height: 14px; }
 .talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .talk-post-actions .action-glyph-fill { fill: currentColor; stroke: none; }
+/* Filled, and still stroked so its corners stay as round as the lines beside it. */
+.talk-post-actions .action-glyph-solid { fill: currentColor; }
 .talk-post-actions > button:not(.talk-post-reply):hover:not(:disabled), .talk-post-actions > button:not(.talk-post-reply):focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
