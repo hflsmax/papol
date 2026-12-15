@@ -8,7 +8,7 @@ import { formatBytes } from '../waiting.js';
  * Pictures and files attached to something being written: a thread, a
  * reply, a post in a dig (ThreadComposer.jsx), and a dig's own words as
  * they are written or reworded (Talk.jsx, Said.jsx). One way to attach,
- * so it is the same wherever words are written: from the two buttons, by
+ * so it is the same wherever words are written: from its buttons, by
  * pasting, or by dropping on the box. Each is uploaded as it is added, so
  * sending is quick and a file too large is refused at once.
  *
@@ -180,19 +180,25 @@ export function AttachedDraft({ attaching }) {
   );
 }
 
-// The two buttons that attach, and the choosers they open. `gap` sets
-// the first apart from what stands before it on a bar.
-export function AttachTools({ attaching, gap = false }) {
+// The buttons that attach, and the choosers they open: one for pictures
+// and one for files, on a bar (`gap` sets the first apart from what
+// stands before it there). With `filesOnly` there is the one for files
+// alone, which takes pictures as it takes anything: a dig's own box.
+export function AttachTools({ attaching, gap = false, filesOnly = false }) {
   const { attach, choose, full, pickPicture, pickFile } = attaching;
   return (
     <>
-      <button type="button" className={`thread-composer-tool${gap ? ' has-gap' : ''}`} aria-label="Attach pictures" title="Attach pictures" disabled={full} onClick={() => choose(pickPicture)}>
-        {icon(<><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>)}
-      </button>
+      {!filesOnly && (
+        <button type="button" className={`thread-composer-tool${gap ? ' has-gap' : ''}`} aria-label="Attach pictures" title="Attach pictures" disabled={full} onClick={() => choose(pickPicture)}>
+          {icon(<><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>)}
+        </button>
+      )}
       <button type="button" className="thread-composer-tool" aria-label="Attach files" title={`Attach files, up to ${FILE_MB} MB each`} disabled={full} onClick={() => choose(pickFile)}>
         {icon(<path d="m19.5 11.5-7.3 7.300a4.2 4.2 0 0 1-6-6l7.6-7.600a2.8 2.8 0 0 1 4 4l-7.5 7.500a1.4 1.4 0 0 1-2-2l6.8-6.8" />)}
       </button>
-      <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
+      {!filesOnly && (
+        <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
+      )}
       <input ref={pickFile} type="file" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
     </>
   );

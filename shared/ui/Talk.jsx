@@ -648,7 +648,7 @@ export function TalkCard({
             />
             <span className="talk-dig-new-foot">
               {/* Pressing a button must not take the caret out of the box. */}
-              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} /></span>
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>
               <button type="submit" className="talk-send" disabled={!diggable} aria-label="Dig" title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
               </button>
@@ -666,7 +666,7 @@ export function TalkCard({
               onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
             <span className="talk-dig-new-foot">
-              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} /></span>
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>
               <button type="submit" className="primary" disabled={!diggable} title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>Dig</button>
             </span>
             <AttachedDraft attaching={attaching} />

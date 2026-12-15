@@ -122,7 +122,7 @@ export const talkStyles = `
 .talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* A dig's own words reworded: what they carry is listed under the box,
-   and the two buttons that attach stand at the start of its foot. */
+   and the button that attaches stands at the start of its foot. */
 .talk-post-edit-tools { display: flex; gap: 2px; margin-right: auto; }
 .talk-post-edit .thread-composer-files { padding-left: 0; }
 .talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
@@ -136,7 +136,7 @@ export const talkStyles = `
 .talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
 /* Dig stands beside the box, level with its first line. */
 .talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
-/* The two buttons that attach stand before Dig; what is attached is
+/* The button that attaches stands before Dig; what is attached is
    listed under the box, as wide as it. A file held over the box shows
    where it will land. */
 .talk-dig-new-tools { display: flex; gap: 2px; }

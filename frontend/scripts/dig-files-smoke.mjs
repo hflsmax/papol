@@ -95,8 +95,8 @@ try {
   await shot('reword');
   if (checked) {
     assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach files"]'), 1, 'the box a dig is reworded in attaches files');
-    await browser.setFiles('#your-dig > .talk-card .talk-post-edit input[type=file]:not([accept])', [PDF]);
-    await browser.setFiles('#your-dig > .talk-card .talk-post-edit input[type=file][accept]', [picture]);
+    assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach pictures"]'), 0, 'one button attaches, pictures too');
+    await browser.setFiles('#your-dig > .talk-card .talk-post-edit input[type=file]', [PDF, picture]);
     await browser.waitFor("document.querySelectorAll('#your-dig > .talk-card .talk-post-edit .thread-composer-files li.is-stored').length === 2", { what: 'a file and a picture uploaded' });
     await pause(300);
     await shot('reword-attached');
@@ -123,8 +123,8 @@ try {
   await type('#your-dig > .talk-card .talk-dig-new .md-field', 'The taxonomy in section 2 is the one to use. #thesis');
   await shot('new');
   if (checked) {
-    assert.equal(await count('#your-dig > .talk-card .talk-dig-new button[aria-label="Attach pictures"]'), 1, 'the box a dig is written in attaches pictures');
-    await browser.setFiles('#your-dig > .talk-card .talk-dig-new input[type=file]:not([accept])', [PDF]);
+    assert.equal(await count('#your-dig > .talk-card .talk-dig-new button[aria-label="Attach files"]'), 1, 'the box a dig is written in attaches files');
+    await browser.setFiles('#your-dig > .talk-card .talk-dig-new input[type=file]', [PDF]);
     await browser.waitFor("document.querySelector('#your-dig > .talk-card .talk-dig-new .thread-composer-attached li.is-stored')", { what: 'a file uploaded' });
     await pause(300);
     await shot('new-attached');

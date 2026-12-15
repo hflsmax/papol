@@ -199,7 +199,7 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
       {tagging?.list}
       {carrying && <AttachedDraft attaching={attaching} />}
       <span className="talk-post-edit-foot">
-        {carrying && <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}><AttachTools attaching={attaching} /></span>}
+        {carrying && <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>}
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!ready} title={attaching.storing ? 'Uploading…' : undefined}>Save</button>
       </span>
