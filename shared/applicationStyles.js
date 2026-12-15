@@ -6645,10 +6645,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-row-open.is-unfolded > .room-jacket.is-board:has(+ .room-digs) .panel { border-radius: var(--radius) var(--radius) 0 0; }
 .room-row-open.is-unfolded > .room-jacket + .room-digs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .room-row-open.is-unfolded > .room-jacket + .room-digs > .room-row:first-child { border-radius: 0; }
-/* A paper's ways in, on its unfolded row: at the right of its words, where
-   the row's glyphs are while it is folded, without adding to its height.
-   Who added the paper is said beside them. */
-.room-ways { flex: none; flex-wrap: nowrap; margin: -4px 0; }
+/* A paper's ways in, on its unfolded row: straight after its words, at the
+   left, without adding to its height. The words then take only their own
+   width, and the room left over is at the right of the ways. Who added the
+   paper is said beside them. */
+.room-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
+.room-row-text:has(+ .room-ways) { flex: 0 1 auto; }
 .room-ways .project-paper-added { margin: 0 var(--space-2); white-space: nowrap; }
 /* A paper with no digs has nothing under its row, so the row keeps its rule. */
 .room-row.is-open.is-paper:not(:has(+ .room-row-open)) { border-bottom-color: var(--line); }
@@ -6656,6 +6658,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* On a phone they have a line of their own in the row, under its words. */
 @media (max-width: 640px) {
   .room-ways { order: 5; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+  .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
 }
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }
 .room-row.is-paper .room-title, .room-row.is-board .room-title { cursor: pointer; }

@@ -29,8 +29,8 @@ import ThreadJacket from './ThreadJacket';
  * A paper's title or a board's is the one thing to press on its row: it
  * unfolds the row where it is, and pressed again folds it. A board's
  * jacket comes first under its row (`renderBoard`). A paper's is only its
- * ways in, and the row has room for them: they take the place of the
- * row's glyphs, on the row itself (`renderPaperWays`), and nothing of the
+ * ways in, and the row has room for them: they stand on the row itself,
+ * straight after its words (`renderPaperWays`), and nothing of the
  * jacket stands under it. Then the digs when there are any, each shown whole. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
