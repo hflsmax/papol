@@ -21,7 +21,9 @@ export default function ActionGlyph({ name }) {
     // The actions of a paper's jacket.
     share: <><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 12v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" /></>,
     project: <><path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" /><path d="M12 11v5M9.5 13.5h5" /></>,
-    reply: <path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1" />,
+    // The bubble of discuss with an arrow turned back in it: an answer to
+    // what was said. The plain hooked arrow read as undo.
+    reply: <><path d="M7.5 3.5h9a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5H12l-4.2 3.3c-.4.3-1 .03-1-.5v-2.9A5 5 0 0 1 2.5 11.5v-3a5 5 0 0 1 5-5Z" /><path d="M10.5 7 8 9.5l2.5 2.5M8 9.5h5.2a2.8 2.8 0 0 1 2.8 2.8" /></>,
     edit: <><path d="M5 19h4L19 9l-4-4L5 15Z" /><path d="M13 7l4 4" /></>,
   };
 

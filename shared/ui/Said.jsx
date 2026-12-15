@@ -100,7 +100,7 @@ function LinkCards({ links }) {
 // added to and taken from in the same box, and `edit.attached` a ref kept
 // to how that now stands, for whoever saves.
 // `react` is its reactions and what setting one does (Reactions.jsx).
-// `onReply` opens the box that answers it, from the word Reply. All that
+// `onReply` opens the box that answers it, from its bubble, Reply. All that
 // is done to what was said stands together (emoji, Reply, Edit, Delete),
 // after the date on its top line, so it takes no line of its own and is
 // in the same place on everything said.
@@ -123,7 +123,7 @@ export function Said({
     <span className={`talk-post-actions${onReply || mine ? ' is-shown' : ''}`} role="group" aria-label={actionsLabel}>
       {react && <ReactionAdd {...react} />}
       {onReply && (
-        <button type="button" className="talk-post-reply" onClick={onReply}><ActionGlyph name="reply" />Reply</button>
+        <button type="button" className="talk-post-reply" aria-label="Reply" title="Reply" onClick={onReply}><ActionGlyph name="reply" /></button>
       )}
       {mine && onEdit && (
         <button type="button" aria-label={editLabel} title={editLabel} onClick={onEdit}>
