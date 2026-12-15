@@ -405,7 +405,7 @@ const signIn = () => ({
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
     localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
-    // The two lessons most pictures are not about, seen once as the tab
+    // The three lessons most pictures are not about, seen once as the tab
     // first opens: the app asks for hints as it opens and not again, so a
     // script cannot set them under an open page. One that is about a
     // lesson removes its key and opens the page again.
@@ -413,6 +413,7 @@ const signIn = () => ({
       sessionStorage.setItem('fixture.lessons', 'seen');
       localStorage.setItem('papol_learn_link_navigation', 'seen');
       localStorage.setItem('papol_learn_dark_pages', 'seen');
+      localStorage.setItem('papol_learn_reading_aids', 'seen');
     }
     ${HINTS_IN_STORAGE}
   </script>`),

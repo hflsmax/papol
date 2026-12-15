@@ -14,7 +14,7 @@ import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
 import { hasStory, showStory, storyMarks, storyShown, storyStops, subscribeStory } from './storyMap.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
-import { DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
+import { AIDS_TIP, DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
 import { useHintsKnown } from '../../shared/useHintsKnown.js';
 
 /**
@@ -802,12 +802,36 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
     setFeatureState(DARK_PAGES_TIP, true);
     setTold(true);
   };
+  // That this paper has reading aids, said the first time a reader opens
+  // one that has: the gear's choices open by themselves, and a card beside
+  // their Aids section points at it (`pointing`). Once for a reader, and
+  // not at all for one who has already opened the gear on such a paper.
+  // It waits its turn as the dark pages' card does (`hint`).
+  const aidsReady = aids?.status === 'ready';
+  const [aidsTold, setAidsTold] = useState(() => isFeatureStateSet(AIDS_TIP));
+  const [pointing, setPointing] = useState(false);
+  const tellAids = () => {
+    if (aidsTold) return;
+    setFeatureState(AIDS_TIP, true);
+    setAidsTold(true);
+  };
   useEffect(() => {
-    const look = () => { if (isFeatureStateSet(DARK_PAGES_TIP)) setTold(true); };
+    const look = () => {
+      if (isFeatureStateSet(DARK_PAGES_TIP)) setTold(true);
+      if (isFeatureStateSet(AIDS_TIP)) setAidsTold(true);
+    };
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);
-  useEffect(() => { if (open || darkPages) tell(); });
+  useEffect(() => {
+    if (!aidsReady || aidsTold || !hintsAreKnown || !hint) return;
+    if (!open) { setOpen(true); setPointing(true); }
+    tellAids();
+  });
+  useEffect(() => { if (pointing && (!open || !aidsReady)) setPointing(false); }, [pointing, open, aidsReady]);
+  // Choices that opened by themselves have not shown the reader, who did
+  // not ask for them, where dark mode is: that card keeps its turn.
+  useEffect(() => { if ((open && !pointing) || darkPages) tell(); });
   const boxRef = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -911,6 +935,16 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                 <span className="navigator-section-name" id="navigator-section-aids">Aids</span>
                 <ExperimentalBadge />
               </span>
+              {pointing && aidsReady && (
+                <span className="learn-papol aids-tip" role="dialog" aria-labelledby="aids-tip-title">
+                  <span className="kicker">Tip</span>
+                  <strong id="aids-tip-title">This paper has reading aids</strong>
+                  <span>Notes on its unfamiliar words, its background and its characters.</span>
+                  <button type="button" className="learn-papol-close" onClick={() => setPointing(false)} aria-label="Dismiss this tip">
+                    Got it
+                  </button>
+                </span>
+              )}
               {aids.status === 'off' && (
                 <>
                   <p className="navigator-aids-note">This paper has no reading aids yet. They can be prepared by the readers and in the projects Papol’s admin has chosen.</p>

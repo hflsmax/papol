@@ -88,6 +88,15 @@ export const DARK_PAGES_TIP = {
   unsetLabel: 'Not shown',
 };
 
+export const AIDS_TIP = {
+  key: 'papol_learn_reading_aids',
+  value: 'seen',
+  name: 'Reading aids tip',
+  description: 'The Learn Papol card beside the Aids section under the viewer’s gear, which opens by itself to show it, the first time a user opens a paper that has reading aids. Not shown again once it has been, or once they open the gear on such a paper themselves.',
+  setLabel: 'Shown',
+  unsetLabel: 'Not shown',
+};
+
 export const LOUNGE_TIP = {
   key: 'papol_learn_lounge',
   value: 'seen',
@@ -167,6 +176,7 @@ export const FEATURE_STATES = [
   PROJECT_VISIBILITY_TIP,
   PROJECT_VIEW_TIP,
   DARK_PAGES_TIP,
+  AIDS_TIP,
   LOUNGE_TIP,
   NOOK_TIP,
   JACKET_TIP,

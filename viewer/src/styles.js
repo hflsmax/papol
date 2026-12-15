@@ -1418,6 +1418,17 @@ ${fileDropStyles}
    its point under the gear's middle. */
 .learn-papol.dark-pages-tip { left: auto; right: 0; z-index: 2000; width: max-content; white-space: nowrap; }
 .learn-papol.dark-pages-tip::before { left: auto; right: 10px; }
+/* The aids' card stands to the left of the gear's choices, level with their
+   Aids section, its point aimed at the section's name. */
+.navigator-aids { position: relative; }
+.learn-papol.aids-tip { top: -6px; left: auto; right: calc(100% + 18px); z-index: 2001; width: 250px; white-space: normal; }
+.learn-papol.aids-tip::before {
+  top: 14px;
+  left: auto;
+  right: -7px;
+  border-left: 0;
+  border-right: 1px solid var(--accent);
+}
 /* The project pill is last in the bar, so its card hangs leftward from it. */
 .learn-papol.project-visibility-tip, .learn-papol.project-view-tip { left: auto; right: 0; }
 .learn-papol.project-visibility-tip::before, .learn-papol.project-view-tip::before { left: auto; right: 14px; }
