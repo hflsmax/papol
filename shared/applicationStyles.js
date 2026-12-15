@@ -1390,6 +1390,11 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .folder-row-details { color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); overflow-wrap: anywhere; }
 .folder-row-unread { color: var(--ink-soft); font: var(--fs-xs) var(--font-ui); }
 .folder-row-meta { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); overflow-wrap: anywhere; }
+/* Why the paper matters, from the manifest: its name, then the line,
+   a field like the details above it while the review is open. */
+.folder-row-why { display: flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
+.folder-row-why-label { flex: none; color: var(--ink-faint); font-size: var(--fs-xs); }
+.folder-row-why .folder-row-field { flex: 1; }
 .folder-row-dig { color: var(--ink-soft); font-size: var(--fs-sm); font-style: italic; }
 .folder-row-known { margin-top: 2px; font: var(--fs-xs) var(--font-ui); color: var(--ink-soft); }
 .folder-row-status { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); white-space: nowrap; text-align: right; padding-top: 4px; }
