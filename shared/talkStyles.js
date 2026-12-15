@@ -120,7 +120,12 @@ export const talkStyles = `
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
-.talk-post-edit-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+/* A dig's own words reworded: what they carry is listed under the box,
+   and the button that attaches stands at the start of its foot. */
+.talk-post-edit-tools { display: flex; gap: 2px; margin-right: auto; }
+.talk-post-edit .thread-composer-files { padding-left: 0; }
+.talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
 .talk-dig-new { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-2) 0; }
 .talk-dig-new .mini-avatar { width: 22px; height: 22px; margin-top: 7px; font-size: 11px; }
@@ -130,7 +135,15 @@ export const talkStyles = `
    the hand, and nothing shrinks from under a press on Dig. */
 .talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
 /* Dig stands beside the box, level with its first line. */
-.talk-dig-new-foot { display: flex; }
+.talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
+/* The button that attaches stands before Dig; what is attached is
+   listed under the box, as wide as it. A file held over the box shows
+   where it will land. */
+.talk-dig-new-tools { display: flex; gap: 2px; }
+.talk-dig-new .thread-composer-files { grid-column: 2 / -1; padding-left: 0; }
+.talk-dig-new.is-over :is(textarea, .md-field) { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+:is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 26px; height: 26px; }
+:is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool svg { width: 16px; height: 16px; }
 .talk-dig-new-foot .primary { min-height: 36px; }
 /* Tucked: your face, one thin line and its send button. The line stays one
    line when pressed and grows only as the words wrap, so writing a dig
