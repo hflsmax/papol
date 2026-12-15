@@ -18,7 +18,7 @@
 // to. The reader's own threads are in their room, so they read the replies.
 
 import { currentUser, type User } from "../auth";
-import { all, one, statement, type Row } from "../db";
+import { all, allIn, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
 import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
@@ -164,18 +164,17 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   }
 
   const digests = [...lines.keys()];
-  const marks = digests.map(() => "?").join(",");
-  const [papers, kept, fond] = digests.length ? (await env.DB.batch<Row>([
-    statement(env.DB, `SELECT sha256, title, authors, journal, year FROM papers WHERE deleted_at IS NULL AND sha256 IN (${marks})`, ...digests),
-    statement(env.DB, `SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept AND paper_sha256 IN (${marks})`, me.uuid, ...digests),
+  const [papers, kept, fond] = await Promise.all([
+    allIn<Row>(env.DB, digests, (marks) => `SELECT sha256, title, authors, journal, year FROM papers WHERE deleted_at IS NULL AND sha256 IN (${marks})`),
+    allIn<Row>(env.DB, digests, (marks) => `SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept AND paper_sha256 IN (${marks})`, (part) => [me.uuid, ...part]),
     // How fond the reader and their friends are of each paper, where they
     // said so in the open and keep it on a public shelf.
-    statement(env.DB,
-      `SELECT c.paper_sha256, c.rating_liking, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
+    allIn<Row>(env.DB, digests,
+      (marks) => `SELECT c.paper_sha256, c.rating_liking, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
        WHERE c.deleted_at IS NULL AND c.kept AND c.rating_liking IS NOT NULL
          AND c.user_uuid IN (SELECT ${mine} UNION SELECT * FROM ${friends}) AND c.paper_sha256 IN (${marks})
-       ORDER BY c.created_at, c.uuid`, ...digests),
-  ])).map((r) => r.results) : [[], [], []];
+       ORDER BY c.created_at, c.uuid`),
+  ]);
   const fondOf = new Map<string, { user: unknown; fondness: number }[]>();
   for (const f of fond) fondOf.set(f.paper_sha256 as string, [...(fondOf.get(f.paper_sha256 as string) ?? []), { user: who(f), fondness: f.rating_liking as number }]);
   const paperOf = new Map(papers.map((p) => [p.sha256 as string, p]));
@@ -219,7 +218,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
 
 async function ownersOf(env: Env, uuids: string[]): Promise<Map<string, unknown>> {
   if (!uuids.length) return new Map();
-  const rows = await all<Row>(env.DB, `SELECT ${PERSON} FROM users u WHERE u.uuid IN (${uuids.map(() => "?").join(",")})`, ...uuids);
+  const rows = await allIn<Row>(env.DB, uuids, (marks) => `SELECT ${PERSON} FROM users u WHERE u.uuid IN (${marks})`);
   return new Map(rows.map((u) => [u.uuid as string, userPublic(u)]));
 }
 

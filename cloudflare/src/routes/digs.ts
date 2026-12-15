@@ -29,7 +29,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
@@ -375,14 +375,16 @@ function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid())
 // latest). With no
 // project, the reader's own digs outside any.
 export async function pinsOf(env: Env, projectUuid: string | null, me: User, member: Member, subjects?: string[]) {
-  const rows = await all<Row>(env.DB,
-    `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at,
+  // Every subject's digs are in one part of the list, so each pin's are
+  // in the order asked for.
+  const rows = await allIn<Row>(env.DB, subjects ?? [null],
+    (marks) => `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at,
             (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
             ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
             (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
-     FROM digs d WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${subjects.map(() => "?").join(",")})` : ""}
+     FROM digs d WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${marks})` : ""}
      ORDER BY d.updated_at DESC, d.uuid`,
-    member.seen_at, me.uuid, member.seen_at, me.uuid, ...(projectUuid ? [] : [me.uuid]), ...(subjects ?? []));
+    (part) => [member.seen_at, me.uuid, member.seen_at, me.uuid, ...(projectUuid ? [] : [me.uuid]), ...(subjects ? part : [])]);
   const people = await usersByUuid(env, rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]));
   // The dig a pin opens on, the reader's own else the latest, in a line:
   // whose it is and how it begins.
@@ -412,7 +414,7 @@ export async function pinsOf(env: Env, projectUuid: string | null, me: User, mem
 async function usersByUuid(env: Env, uuids: string[]) {
   const unique = [...new Set(uuids)];
   if (!unique.length) return new Map<string, unknown>();
-  const rows = await all<Row>(env.DB, `SELECT ${PERSON} FROM users u WHERE u.uuid IN (${unique.map(() => "?").join(",")})`, ...unique);
+  const rows = await allIn<Row>(env.DB, unique, (marks) => `SELECT ${PERSON} FROM users u WHERE u.uuid IN (${marks})`);
   return new Map<string, unknown>(rows.map((u) => [u.uuid as string, userPublic(u)]));
 }
 

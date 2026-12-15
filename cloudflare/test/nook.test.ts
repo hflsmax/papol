@@ -346,3 +346,24 @@ describe("tags", () => {
       .toEqual(["chemistry", "economics", "biology"]);
   });
 });
+
+describe("a nook of more papers than D1 binds values", () => {
+  it("lists every one of them, with its readers and its tags", async () => {
+    const keeper = await register("many@example.test", "Ada");
+    const shelf = await defaultShelf(keeper);
+    const tag = await ok("POST", "/api/tags", { headers: keeper.headers, json: { name: "kept" } });
+    const digests = Array.from({ length: 205 }, (_, i) => i.toString(16).padStart(64, "0"));
+    const at = new Date().toISOString();
+    for (const digest of digests) {
+      const copy = await paperWithCopy(keeper, digest, `Paper ${digest.slice(-3)}`, { shelfUuid: shelf });
+      await exec("INSERT INTO copy_tags (uuid, copy_uuid, tag_uuid, user_uuid, created_at, updated_at, revision) VALUES (?, ?, ?, ?, ?, ?, 0)",
+        uuid(), copy, tag.uuid, keeper.uuid, at, at);
+    }
+    const own = await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: keeper.headers });
+    expect(own.papers.map((p: any) => p.sha256).sort()).toEqual(digests);
+    for (const paper of own.papers) {
+      expect(paper.users.map((u: any) => u.user.uuid)).toEqual([keeper.uuid]);
+      expect(paper.tags).toEqual([{ uuid: tag.uuid, name: "kept" }]);
+    }
+  }, 30_000);
+});

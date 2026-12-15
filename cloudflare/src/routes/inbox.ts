@@ -3,7 +3,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, optionalUser, type User } from "../auth";
-import { all, batch, insert, newUuid, now, one, statement, type Row } from "../db";
+import { all, allIn, batch, insert, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -22,7 +22,7 @@ export async function requireAdmin(request: Request, env: Env): Promise<User> {
 export async function audienceOf(env: Env, userUuids: unknown): Promise<{ uuid: string; email: string }[]> {
   if (!Array.isArray(userUuids)) return all(env.DB, "SELECT uuid, email FROM users WHERE deleted_at IS NULL");
   const wanted = [...new Set(userUuids.map(String))];
-  const recipients = await all<{ uuid: string; email: string }>(env.DB, `SELECT uuid, email FROM users WHERE deleted_at IS NULL AND uuid IN (${wanted.map(() => "?").join(",")})`, ...wanted);
+  const recipients = await allIn<{ uuid: string; email: string }>(env.DB, wanted, (marks) => `SELECT uuid, email FROM users WHERE deleted_at IS NULL AND uuid IN (${marks})`);
   if (recipients.length !== wanted.length) refuse(400, "One or more selected users are unavailable");
   return recipients;
 }

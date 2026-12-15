@@ -10,7 +10,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, optionalUser, type User } from "../auth";
-import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
@@ -441,17 +441,15 @@ function digsStatement(env: Env, projectUuid: string, me: User, member: Member, 
 export async function digsFrom(env: Env, rows: Row[], me: User) {
   if (!rows.length) return [];
   const peopleUuids = [...new Set(rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]))];
-  const [lasts, users] = (await env.DB.batch<Row>([
-    statement(env.DB,
-      `SELECT dp.dig_uuid, dp.body, dp.created_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
+  const [lasts, users] = await Promise.all([
+    allIn<Row>(env.DB, rows.map((r) => r.uuid),
+      (marks) => `SELECT dp.dig_uuid, dp.body, dp.created_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
        FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.dig_uuid IN (${rows.map(() => "?").join(",")})
-       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid)`,
-      ...rows.map((r) => r.uuid)),
-    statement(env.DB,
-      `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${peopleUuids.map(() => "?").join(",")})`,
-      ...peopleUuids),
-  ])).map((r) => r.results);
+       WHERE dp.dig_uuid IN (${marks})
+       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid)`),
+    allIn<Row>(env.DB, peopleUuids,
+      (marks) => `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${marks})`),
+  ]);
   const people = new Map(users.map((u) => [u.uuid as string, userPublic(u)]));
   return rows.map((d) => {
     const posted = lasts.find((l) => l.dig_uuid === d.uuid);

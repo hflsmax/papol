@@ -26,7 +26,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { blobKey, boardFileKey, DIGEST, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
@@ -91,8 +91,8 @@ export async function attachedFile(env: Env, file: Row | null): Promise<Response
 async function filesOf(env: Env, threadUuids: string[]): Promise<Map<string, Row[]>> {
   const found = new Map<string, Row[]>();
   if (!threadUuids.length) return found;
-  const rows = await all<Row>(env.DB,
-    `SELECT uuid, thread_uuid, reply_uuid, sha256, name, mime, size FROM thread_files WHERE thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY position`, ...threadUuids);
+  const rows = await allIn<Row>(env.DB, threadUuids,
+    (marks) => `SELECT uuid, thread_uuid, reply_uuid, sha256, name, mime, size FROM thread_files WHERE thread_uuid IN (${marks}) ORDER BY position`);
   for (const row of rows) {
     const on = String(row.reply_uuid ?? row.thread_uuid);
     found.set(on, [...(found.get(on) ?? []), row]);
@@ -106,8 +106,8 @@ type Named = { uuid: string; name: string };
 async function mentionsOf(env: Env, threadUuids: string[]): Promise<Map<string, Named[]>> {
   const found = new Map<string, Named[]>();
   if (!threadUuids.length) return found;
-  const rows = await all<Row>(env.DB,
-    `SELECT thread_uuid, reply_uuid, user_uuid, name FROM thread_mentions WHERE thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY created_at, uuid`, ...threadUuids);
+  const rows = await allIn<Row>(env.DB, threadUuids,
+    (marks) => `SELECT thread_uuid, reply_uuid, user_uuid, name FROM thread_mentions WHERE thread_uuid IN (${marks}) ORDER BY created_at, uuid`);
   for (const row of rows) {
     const on = String(row.reply_uuid ?? row.thread_uuid);
     found.set(on, [...(found.get(on) ?? []), { uuid: String(row.user_uuid), name: String(row.name) }]);
@@ -277,9 +277,9 @@ const paperOut = (row: Row) => (row.paper_found == null ? null : { sha256: row.p
 async function repliesOf(env: Env, threadUuids: string[]): Promise<Map<string, Row[]>> {
   const found = new Map<string, Row[]>();
   if (!threadUuids.length) return found;
-  const rows = await all<Row>(env.DB,
-    `SELECT ${REPLY()} FROM thread_replies r JOIN users u ON u.uuid = r.user_uuid
-     WHERE r.thread_uuid IN (${threadUuids.map(() => "?").join(",")}) ORDER BY r.created_at, r.uuid`, ...threadUuids);
+  const rows = await allIn<Row>(env.DB, threadUuids,
+    (marks) => `SELECT ${REPLY()} FROM thread_replies r JOIN users u ON u.uuid = r.user_uuid
+     WHERE r.thread_uuid IN (${marks}) ORDER BY r.created_at, r.uuid`);
   for (const row of rows) found.set(String(row.thread_uuid), [...(found.get(String(row.thread_uuid)) ?? []), row]);
   return found;
 }

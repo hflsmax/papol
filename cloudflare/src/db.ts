@@ -24,6 +24,33 @@ export async function all<T = Row>(db: D1Database, sql: string, ...binds: unknow
   return results;
 }
 
+// D1 binds at most a hundred values to a statement, so a list that grows
+// with what people keep (a nook's papers, a project's members) cannot be
+// named whole in one `IN (...)`. `allIn` asks about such a list a part at
+// a time, in one trip, and gives the rows of every part together: in the
+// order of each part, not of the whole, so a caller that needs an order
+// across the list sorts what it gets. `sql` is the statement for one part,
+// given its marks ("?,?,?"); `binds` lays the part's values among the
+// statement's other values, which count against the hundred too.
+export const BOUND_VALUES_MAX = 100;
+
+export async function allIn<T = Row>(
+  db: D1Database, values: readonly unknown[], sql: (marks: string) => string,
+  binds: (part: unknown[]) => unknown[] = (part) => part,
+): Promise<T[]> {
+  const unique = [...new Set(values)];
+  if (!unique.length) return [];
+  const size = BOUND_VALUES_MAX - binds([]).length;
+  if (size < 1) throw new Error("A statement's own values leave no room for a list");
+  const statements: D1PreparedStatement[] = [];
+  for (let at = 0; at < unique.length; at += size) {
+    const part = unique.slice(at, at + size);
+    statements.push(db.prepare(sql(part.map(() => "?").join(","))).bind(...binds(part)));
+  }
+  if (statements.length === 1) return (await statements[0].all<T>()).results;
+  return (await db.batch<T>(statements)).flatMap((result) => result.results);
+}
+
 export function statement(db: D1Database, sql: string, ...binds: unknown[]): D1PreparedStatement {
   return db.prepare(sql).bind(...binds);
 }
