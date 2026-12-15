@@ -5,7 +5,7 @@ import test from 'node:test';
 import {
   MANIFEST_NAME, agentInstructions, droppedFolder, filesFromPicker, filesInFolder, folderPath,
   folderRows, identifierFor, importSummary, looseFiles, parseManifest, rowAddable, rowFields, rowFieldsEditable, rowMetadata, rowStatus,
-  rowTitle, severalPdfs,
+  rowTitle, rowWhy, severalPdfs,
 } from './agentFolder.js';
 
 const pdf = (path, size = 1000) => ({ path, file: { name: path.split('/').pop(), type: 'application/pdf', size } });
@@ -16,13 +16,13 @@ test('the manifest describes papers, and says nothing about where they go', () =
     shelf: 'Thesis review',
     papers: [{
       file: './sub\\diffusion.pdf', doi: 'https://doi.org/10.15607/RSS.2023.XIX.026',
-      arxiv: 'arXiv:2303.04137v2', title: '  Diffusion Policy ', dig: 'Why it matters.', tags: ['x'],
+      arxiv: 'arXiv:2303.04137v2', title: '  Diffusion Policy ', why: ' Diffusion for actions. ', dig: 'The baseline for section 3.', tags: ['x'],
     }],
   }));
   assert.equal(error, undefined);
   assert.deepEqual(papers, [{
     file: 'sub/diffusion.pdf', doi: '10.15607/RSS.2023.XIX.026', arxiv_id: '2303.04137v2',
-    title: 'Diffusion Policy', dig: 'Why it matters.',
+    title: 'Diffusion Policy', why: 'Diffusion for actions.', dig: 'The baseline for section 3.',
   }]);
 });
 
@@ -41,7 +41,7 @@ test('an identifier that is not one is dropped, and an empty entry with it', () 
     { dig: 'nothing to find this by' },
     'a string',
   ] }));
-  assert.deepEqual(papers, [{ file: 'a.pdf', doi: null, arxiv_id: null, title: null, dig: null }]);
+  assert.deepEqual(papers, [{ file: 'a.pdf', doi: null, arxiv_id: null, title: null, why: null, dig: null }]);
 });
 
 test('the review lists the manifest in its order, then the other PDFs', () => {
@@ -93,6 +93,15 @@ test('a row is titled by what the user typed, the reading, the manifest, the fil
   assert.equal(rowTitle({ ...row, reading: { title: 'Read' } }), 'Read');
   assert.equal(rowTitle({ ...row, reading: { title: 'Read' }, editedTitle: ' Typed ' }), 'Typed');
   assert.equal(rowTitle({ ...row, editedTitle: '   ' }), 'From the manifest');
+});
+
+test('why a paper matters is the manifest\'s line, cut to a thought\'s length, until the user types over it', () => {
+  const { papers } = parseManifest(JSON.stringify({ papers: [{ file: 'a.pdf', why: 'x'.repeat(500) }, { file: 'b.pdf', thought: 'By its other name.' }] }));
+  assert.equal(papers[0].why.length, 200);
+  assert.equal(papers[1].why, 'By its other name.');
+  assert.equal(rowWhy({ entry: papers[1] }), 'By its other name.');
+  assert.equal(rowWhy({ entry: papers[1], editedWhy: '' }), '');
+  assert.equal(rowWhy({ entry: null }), '');
 });
 
 test('the manifest fills what the reading did not find, and never a paper Papol holds', () => {
@@ -194,8 +203,8 @@ test('the instructions point the agent at the format, and the format says what t
   const example = JSON.parse(format.slice(format.indexOf('{\n  "papol"'), format.indexOf('\n}\n') + 2));
   const { papers, error } = parseManifest(JSON.stringify(example));
   assert.equal(error, undefined);
-  assert.deepEqual(Object.keys(example.papers[0]).sort(), ['arxiv', 'dig', 'doi', 'file', 'title']);
-  assert.ok(papers[0].file && papers[0].doi && papers[0].arxiv_id && papers[0].title && papers[0].dig);
+  assert.deepEqual(Object.keys(example.papers[0]).sort(), ['arxiv', 'dig', 'doi', 'file', 'title', 'why']);
+  assert.ok(papers[0].file && papers[0].doi && papers[0].arxiv_id && papers[0].title && papers[0].why && papers[0].dig);
 });
 
 test('several PDFs dropped together are a batch; one is the one-paper upload\'s', () => {
