@@ -192,3 +192,98 @@ test('a PDF that is not the paper it claims to be is not kept', async () => {
   assert.equal(native.blobs.size, 0, 'the wrong bytes are discarded');
   assert.equal(native.argsOf('data_mutate').length, 0);
 });
+
+// ---- the upload form's parity with the web's (PaperUpload.jsx)
+
+const PUBLIC_SHELF = '99999999-9999-4999-8999-999999999999';
+const twoShelves = () => [
+  { uuid: DEFAULT_SHELF, name: 'Reading', is_default: 1, is_public: 0, position: 0 },
+  { uuid: PUBLIC_SHELF, name: 'On display', is_default: 0, is_public: 1, position: 1 },
+];
+// The paper's own address on the service, by the name its file gives it.
+const SAID = /\/api\/papers\/[0-9a-f]{32}$/;
+const copyWritten = () => native.argsOf('data_mutate').flatMap(({ changes }) => changes).find((change) => change.table === 'copies');
+
+test('a PDF added on the Mac goes on the public shelf chosen for it, as on the web', async () => {
+  const file = pdf('displayed');
+  serverReadsUploads();
+  native.query('shelves', twoShelves);
+  const extracted = await uploadPaper(file);
+  native.query('paper', { sha256: extracted.sha256, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  await createPaper({ ...extracted, title: 'On display', shelf_uuid: PUBLIC_SHELF });
+  assert.equal(copyWritten().values.shelf_uuid, PUBLIC_SHELF);
+});
+
+test('offline, a PDF is not put on display: it is kept on a private shelf', async () => {
+  const file = pdf('kept back');
+  native.query('shelves', twoShelves);
+  enterOfflineMode();
+  const extracted = await uploadPaper(file);
+  native.query('paper', { sha256: extracted.sha256, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  await createPaper({ ...extracted, title: 'Kept back', shelf_uuid: PUBLIC_SHELF });
+  assert.equal(copyWritten().values.shelf_uuid, DEFAULT_SHELF);
+  assert.deepEqual(native.requests(), []);
+});
+
+test('why it matters and being an author are said to the service once the Mac has added the paper', async () => {
+  const file = pdf('mine');
+  const digest = await digestOf(file);
+  serverReadsUploads();
+  native.route(SAID, ({ json }) => ({ json: { sha256: digest, ...json() } }));
+  const extracted = await uploadPaper(file);
+  native.query('paper', { sha256: digest, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  const paper = await createPaper({
+    ...extracted, title: 'Mine', shelf_uuid: DEFAULT_SHELF, thought: ' It started the field ', is_author: true,
+  });
+
+  const commands = native.commandNames();
+  const told = native.calls.findIndex(([command, request]) => (
+    command === 'network_fetch' && request.method === 'PUT' && SAID.test(request.url)));
+  assert.ok(told > commands.indexOf('data_mutate'), 'the nook has the paper first');
+  assert.ok(commands.slice(0, told).includes('sync_now'), 'and the service is sent it before it is told about it');
+  assert.deepEqual(native.calls[told][1].json(), { thought: 'It started the field', is_author: true });
+  // Neither is the replica's to write.
+  assert.equal(copyWritten().values.thought, undefined);
+  assert.equal(copyWritten().values.is_author, undefined);
+  assert.equal(paper.thought, 'It started the field');
+  assert.equal(paper.is_author, true);
+  assert.equal(paper.unsaid, undefined);
+});
+
+test('a paper is added on the Mac even when the service could not be told why it matters', async () => {
+  const file = pdf('untold');
+  const digest = await digestOf(file);
+  serverReadsUploads();
+  native.route(SAID, { status: 502, body: 'Bad gateway' });
+  const extracted = await uploadPaper(file);
+  native.query('paper', { sha256: digest, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  const paper = await createPaper({ ...extracted, title: 'Untold', shelf_uuid: DEFAULT_SHELF, thought: 'Worth it' });
+  assert.equal(paper.sha256, digest);
+  assert.ok(paper.unsaid, 'and says what it could not do');
+});
+
+test('nothing is said to the service for a paper with no thought and no author', async () => {
+  const file = pdf('plain');
+  serverReadsUploads();
+  const extracted = await uploadPaper(file);
+  const before = native.requests().length;
+  native.query('paper', { sha256: extracted.sha256, copy_uuid: '22222222-2222-4222-8222-222222222222' });
+  await createPaper({ ...extracted, title: 'Plain', shelf_uuid: DEFAULT_SHELF, thought: null, is_author: false });
+  assert.equal(native.requests().length, before);
+});
+
+test('the version Papol already holds is saved on the service after the nook is pushed, and pulled back', async () => {
+  const file = pdf('newer');
+  serverReadsUploads();
+  const known = 'c'.repeat(64);
+  native.route('POST /api/papers', ({ json }) => ({ json: { sha256: known, ...json() } }));
+  const extracted = await uploadPaper(file);
+  await createPaper({ title: 'Known', file_path: `${known}.pdf`, discard_file_path: extracted.file_path, shelf_uuid: DEFAULT_SHELF });
+  const commands = native.commandNames();
+  const posted = native.calls.findIndex(([command, request]) => (
+    command === 'network_fetch' && request.method === 'POST' && request.url.endsWith('/api/papers')));
+  assert.ok(posted >= 0);
+  const pushed = native.calls.findIndex(([command, args]) => command === 'sync_now' && args.request.mode === 'push');
+  assert.ok(pushed >= 0 && pushed < posted, 'the shelf and tags it names are on the service first');
+  assert.equal(commands.includes('data_mutate'), false, 'the nook writes no paper it holds no file for');
+});

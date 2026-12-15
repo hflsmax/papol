@@ -1275,6 +1275,10 @@ export default function App({ startupUser = null, startupError = null }) {
               incomingPaperFolder={incomingPaperFolder}
               onIncomingPaperFolderHandled={() => setIncomingPaperFolder(null)}
               onReportableError={offerErrorReport}
+              onNotice={(message) => {
+                setDesktopNotice(message);
+                window.setTimeout(() => setDesktopNotice(null), 8000);
+              }}
             />
           ) : (
             <div className="desktop-pane">

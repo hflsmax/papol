@@ -971,6 +971,15 @@ button.full-width {
   margin-left: 0;
 }
 
+/* The box is centred on its words' capitals, and the words on the label's,
+   not on the font's line box, which sits them a pixel or two high. */
+@supports (text-box: trim-both cap alphabetic) {
+  .field-label-row > label:first-child,
+  .field-label-row .checkbox-row.inline > span { text-box: trim-both cap alphabetic; }
+  /* The room the trimmed lines gave up, in whole pixels. */
+  .field-label-row { padding-block: 4px; }
+}
+
 /* The Download button of a paper whose file is withheld: in its place,
    greyed, answering no press; its title says why. */
 .glyph-action.is-forbidden,
