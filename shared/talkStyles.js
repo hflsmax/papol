@@ -97,17 +97,14 @@ export const talkStyles = `
    its own and is in the same place on everything said. */
 .talk-post-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -3px 0; white-space: nowrap; }
 .talk-post-actions > button { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
-.talk-post-actions svg { display: block; width: 14px; height: 14px; }
-.talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+/* The pencil and the bin are drawn small in their boxes: at this size their
+   ink is as tall as the face's and the bubble's beside them. */
+.talk-post-actions svg { display: block; width: 18px; height: 18px; }
+.talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .talk-post-actions .action-glyph-fill { fill: currentColor; stroke: none; }
 .talk-post-actions > button:hover:not(:disabled), .talk-post-actions > button:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
-/* Reply is the bubble alone, named by its tip as Edit and Delete are. Its
-   tail lifts the bubble, and the arrow in it, above the middle of the line:
-   set down a little, the arrow is nearer the middle and the tail not yet
-   under the glyphs beside it. */
-.talk-post-actions .talk-post-reply svg { width: 18px; height: 18px; stroke-width: 1.7; translate: 0 1px; }
 /* Always shown on the last thing said in a dig and on the reader's own;
    on the rest only with the pointer over the post, the keyboard inside
    it, or its emoji open. A finger has no hover, so there it always shows. */
