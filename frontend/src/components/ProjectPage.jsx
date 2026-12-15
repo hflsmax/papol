@@ -40,6 +40,7 @@ import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 
 // How long the page says the project already holds a dropped PDF.
 const HELD_TOLD_MS = 4000;
@@ -128,11 +129,13 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   // as it was while it sits behind it. Fetch in place when it comes back.
   useEffect(() => {
     let active = true;
-    const refresh = () => {
+    const refresh = oncePerReturn(() => {
       if (document.visibilityState !== 'visible') return;
       getProject(projectUuid).then((next) => { if (active) setProject(show(next)); }).catch(() => {});
-    };
-    const timer = window.setInterval(refresh, 60_000);
+    });
+    // While it is the window in use, it is also read again every minute:
+    // a window left open behind another asks nothing until it is come back to.
+    const timer = window.setInterval(() => { if (document.hasFocus()) refresh(); }, 60_000);
     window.addEventListener('focus', refresh);
     return () => {
       active = false;

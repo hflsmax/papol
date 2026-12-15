@@ -14,6 +14,7 @@ import BoardCreateForm from './BoardCreateForm';
 import { appPath } from '../base';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { paperName } from '../../../shared/paperName.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { formatAuthors, newestFirst } from '../paperFormat';
 import { keep, kept } from '../lastMember';
@@ -81,7 +82,7 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   // cache after adding and reading a paper.
   useEffect(() => {
     if (!isOwn) return undefined;
-    const refresh = () => loadNook();
+    const refresh = oncePerReturn(() => loadNook());
     const onShow = (event) => { if (event.persisted) refresh(); };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('pageshow', onShow);

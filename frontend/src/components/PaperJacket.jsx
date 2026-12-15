@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api/sharables.js';
 import { copyText, nativeBlobBytes, nativeBlobUrl, nativeDataActive } from '../../../shared/nativeData.js';
 import { paperName } from '../../../shared/paperName.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
 import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
@@ -223,10 +224,10 @@ export default function PaperJacket({
   // left. Refetch when the page is shown again, unless a form is open and
   // would lose what is in it.
   useEffect(() => {
-    const refresh = () => {
+    const refresh = oncePerReturn(() => {
       if (editMode || editingSummary || editingThought) return;
       loadPaper();
-    };
+    });
     const onShow = (e) => {
       if (e.persisted) refresh();
     };
