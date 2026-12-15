@@ -8,7 +8,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, newUuid, now, one, statement, type Row } from "../db";
+import { all, allIn, batch, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type RouteContext, type Router } from "../http";
 import { WEBPAGE, publicWebUrl } from "../jobs/capture";
 import { videoLink } from "../videos";
@@ -97,7 +97,7 @@ function sourcePaperSha256(item: Item): string | null {
 async function sourcePapers(env: Env, items: Item[]) {
   const digests = [...new Set(items.map(sourcePaperSha256).filter((d): d is string => d !== null))];
   if (!digests.length) return [];
-  return all(env.DB, `SELECT sha256, title, authors, year FROM papers WHERE sha256 IN (${digests.map(() => "?").join(",")})`, ...digests);
+  return allIn(env.DB, digests, (marks) => `SELECT sha256, title, authors, year FROM papers WHERE sha256 IN (${marks})`);
 }
 
 export async function boardOut(env: Env, board: Board, { includeItems = false, canEdit = false, viewer = null as User | null } = {}) {

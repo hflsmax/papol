@@ -11,7 +11,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser } from "../auth";
-import { all, batch, one, statement, type Row } from "../db";
+import { all, allIn, batch, one, statement, type Row } from "../db";
 import { DIGEST } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 
@@ -82,8 +82,8 @@ export function userStateRoutes(router: Router) {
     const valid = data.changes.map((c) => changeOf(c, at)).filter((c): c is StateChange => c != null);
     const papers = [...new Set(valid.filter((c) => c.kind === "place").map((c) => c.key))];
     const known = new Set(papers.length
-      ? (await all<{ sha256: string }>(env.DB,
-        `SELECT sha256 FROM papers WHERE sha256 IN (${papers.map(() => "?").join(",")})`, ...papers)).map((p) => p.sha256)
+      ? (await allIn<{ sha256: string }>(env.DB, papers,
+        (marks) => `SELECT sha256 FROM papers WHERE sha256 IN (${marks})`)).map((p) => p.sha256)
       : []);
     const kept = valid.filter((c) => c.kind !== "place" || known.has(c.key));
     await batch(env.DB, kept.map((c) => statement(env.DB,

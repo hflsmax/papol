@@ -5,7 +5,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, one, statement, type Row } from "../db";
+import { all, allIn, batch, one, statement, type Row } from "../db";
 import { DIGEST } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { holdPaper } from "../papers/detail";
@@ -52,8 +52,6 @@ export function spanOf(value: unknown, at = Date.now()): Span | null {
   return { uuid, kind: KIND, subject, started_at: new Date(started).toISOString(), ended_at: new Date(ended).toISOString(), seconds };
 }
 
-const marks = (list: string[]) => list.map(() => "?").join(",");
-
 // A user's total time on each paper, with when it last was.
 export async function effortByPaper(db: D1Database, userUuid: string): Promise<Map<string, { seconds: number; last_at: string }>> {
   const rows = await all<{ subject: string; seconds: number; last_at: string }>(db,
@@ -74,7 +72,7 @@ export function activityRoutes(router: Router) {
     const valid = data.spans.map((s) => spanOf(s, at)).filter((s): s is Span => s != null);
     const named = [...new Set(valid.map((s) => s.subject))];
     const known = new Set(named.length
-      ? (await all<{ sha256: string }>(env.DB, `SELECT sha256 FROM papers WHERE sha256 IN (${marks(named)})`, ...named)).map((p) => p.sha256)
+      ? (await allIn<{ sha256: string }>(env.DB, named, (marks) => `SELECT sha256 FROM papers WHERE sha256 IN (${marks})`)).map((p) => p.sha256)
       : []);
     const kept = valid.filter((s) => known.has(s.subject));
     // A span only ever grows, and only for the user and paper it was first
@@ -105,9 +103,9 @@ export function activityRoutes(router: Router) {
     const named = [...new Set(spans.map((s) => s.subject))];
     const papers: Record<string, { title: string; in_nook: boolean }> = {};
     if (named.length) {
-      for (const p of await all<{ sha256: string; title: string; in_nook: number }>(env.DB,
-        `SELECT p.sha256, p.title, EXISTS (SELECT 1 FROM copies c WHERE c.paper_sha256 = p.sha256 AND c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept) AS in_nook
-         FROM papers p WHERE p.sha256 IN (${marks(named)})`, user.uuid, ...named)) {
+      for (const p of await allIn<{ sha256: string; title: string; in_nook: number }>(env.DB, named,
+        (marks) => `SELECT p.sha256, p.title, EXISTS (SELECT 1 FROM copies c WHERE c.paper_sha256 = p.sha256 AND c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept) AS in_nook
+         FROM papers p WHERE p.sha256 IN (${marks})`, (part) => [user.uuid, ...part])) {
         papers[p.sha256] = { title: p.title, in_nook: Boolean(p.in_nook) };
       }
     }
