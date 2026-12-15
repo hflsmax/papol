@@ -5,7 +5,7 @@ import { P_ERROR, PROJECT, projectServer } from './fixtures/projectPages.mjs';
 // A brief's boxes open only when pressed. An editable box at rest let
 // the browser put the caret in it for a press on blank page beside it, so
 // a press anywhere on the desk opened the nearest box. The box that posts
-// in a dig is not there at all until its word, Reply, is pressed.
+// in a dig is not there at all until its bubble, Reply, is pressed.
 const paper = P_ERROR.slice(0, 32);
 const server = await projectServer();
 const browser = new Browser();
@@ -61,14 +61,14 @@ try {
   assert.equal(await browser.evaluate('return document.activeElement.innerText.trim();'), 'hello typed');
   await browser.evaluate('document.activeElement.blur(); return true;');
 
-  // Reply is a word on the top line of the last thing said in each dig,
+  // Reply is a bubble on the top line of the last thing said in each dig,
   // straight after the button that offers the emoji, both shown at rest.
   assert.equal(await browser.evaluate(`return [...document.querySelectorAll('.project-papers-panel .talk-card')].filter((c) => c.querySelector('.talk-post')).every((c) => {
     const said = [...c.querySelectorAll('.talk-post')];
     const word = c.querySelectorAll('.talk-post-reply');
     return word.length === 1 && word[0].closest('.talk-post') === said.at(-1) && word[0].parentElement.matches('.talk-post-head > .talk-post-actions')
       && word[0].previousElementSibling?.matches('.reaction-add') && getComputedStyle(word[0].parentElement).opacity === '1'
-      && word[0].textContent.trim() === 'Reply';
+      && word[0].getAttribute('aria-label') === 'Reply' && word[0].textContent === '';
   });`), true, 'Reply stands beside the emoji button on the top line of the last thing said in each dig');
 
   // Reply pressed brings the box that posts, with the caret in it; left

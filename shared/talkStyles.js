@@ -96,19 +96,15 @@ export const talkStyles = `
    Edit and Delete. After the date on the top line, so it takes no line of
    its own and is in the same place on everything said. */
 .talk-post-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -3px 0; white-space: nowrap; }
-.talk-post-actions > button:not(.talk-post-reply) { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
+.talk-post-actions > button { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
 .talk-post-actions svg { display: block; width: 14px; height: 14px; }
 .talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .talk-post-actions .action-glyph-fill { fill: currentColor; stroke: none; }
-.talk-post-actions > button:not(.talk-post-reply):hover:not(:disabled), .talk-post-actions > button:not(.talk-post-reply):focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+.talk-post-actions > button:hover:not(:disabled), .talk-post-actions > button:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
-.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; box-sizing: border-box; padding: 2px 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
+/* Reply is the bubble alone, named by its tip as Edit and Delete are. */
 .talk-post-actions .talk-post-reply svg { width: 18px; height: 18px; stroke-width: 1.7; }
-/* The bubble's ink hangs low in its box, and the word is set down with the
-   date: raised, the bubble is level with the word's capitals. */
-.talk-post-actions .talk-post-reply svg { translate: 0 -1.5px; }
-.talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 /* Always shown on the last thing said in a dig and on the reader's own;
    on the rest only with the pointer over the post, the keyboard inside
    it, or its emoji open. A finger has no hover, so there it always shows. */
@@ -116,7 +112,7 @@ export const talkStyles = `
   .talk-post-actions:not(.is-shown) { opacity: 0; transition: opacity .12s; }
   .talk-post:is(:hover, :focus-within) .talk-post-actions, .talk-post-actions:has(.reaction-add.is-open) { opacity: 1; }
 }
-@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button:not(.talk-post-reply) { width: 32px; height: 32px; } .talk-post-reply { height: 32px; } }
+@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
