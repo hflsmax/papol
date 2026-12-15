@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { DigThread } from '../../../shared/ui/Talk.jsx';
 import Avatar from './Avatar';
+import HintPop from './HintPop';
 import DigShown from './DigShown.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { annotationViewerPath, digsOnPaper, removePaperFromProject } from '../../../shared/api/projects.js';
@@ -22,14 +23,70 @@ function day(iso) {
 // below, as the paper's jacket says it.
 const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-dig-focus-what">on the whole paper</span></span>;
 
+// The ways into a paper from a project: read it with the project on, keep
+// it in my nook or go to my copy, take it out, and who added it. A brief
+// draws them under its heading; in the project's lounge they stand on the
+// paper's own row once it is unfolded (`inLounge`, ProjectLounge.jsx),
+// where what went wrong is said in a note hung from them.
+export function PaperWays({ project, paper, currentUser, inLounge = false, className = '', onChanged, onRead, onNotice }) {
+  const [refused, setRefused] = useState(null);
+  const say = onNotice ?? setRefused;
+  const act = async (work) => {
+    say(null);
+    try {
+      await work();
+      await onChanged();
+      return true;
+    } catch (err) {
+      say(err.message);
+      return false;
+    }
+  };
+  const isMe = (user) => user.uuid === currentUser?.uuid;
+  // Taking a paper out is done in the Papers tab, not on its row in the lounge.
+  const canTakeOut = !inLounge && (project.is_keeper || isMe(paper.added_by));
+  // The paper opens with this project on: every member's marks on it.
+  const viewer = appPath(annotationViewerPath(project.uuid, paper.sha256));
+  const takeOut = async () => {
+    const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
+    if (ok) await act(() => removePaperFromProject(project.uuid, paper.sha256));
+  };
+  return (
+    <div className={`paper-brief-actions${className ? ` ${className}` : ''}`}>
+      <a className="button primary" href={viewer} data-document onClick={opens(onRead, viewer)}>
+        <span className="cap-text">Read</span>
+      </a>
+      {/* One I keep leads to my own copy, where its shelf, tags and
+          fondness are; one I do not is mine to add. */}
+      {paper.in_my_nook ? (
+        <a className="button" href={appPath(`/paper/${paperName(paper.sha256)}`)}><span className="cap-text">Show in my nook</span></a>
+      ) : (
+        <span className="hint-anchor">
+          <button type="button" onClick={() => act(() => addToNook(paper.sha256))}><ActionGlyph name="add" /><span className="cap-text">Add to my nook</span></button>
+          {!onNotice && refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
+        </span>
+      )}
+      {canTakeOut && <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}></button>}
+      {paper.added_by && (
+        <span className="project-paper-added">Added by {isMe(paper.added_by) ? 'you' : paper.added_by.display_name} · {day(paper.added_at)}</span>
+      )}
+    </div>
+  );
+}
+
+// A link into the paper opens it here, as Read does.
+const opens = (onRead, href) => (e) => {
+  if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  onRead(href);
+};
+
 // A paper's brief: the paper as one project sees it, shown in the Papers
 // tab beside the list (or under its row on a narrow window). Where the
 // Library's jacket says what the paper is, the brief says what this group
 // makes of it: its digs, one per member who wrote about it, each on its
 // own, with yours, or the line to write it, first.
-// Where its digs are already listed (under the paper's row in the lounge),
-// the brief is `plain`: what the paper is and the ways in, without them.
-export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, plain = false, inLounge = false, onChanged, onRead }) {
+export default function PaperBrief({ project, paper, currentUser, unread = {}, underRow = false, onChanged, onRead }) {
   const [notice, setNotice] = useState(null);
   const subject = `paper:${paper.sha256}`;
   // Every dig shown here, whole, read in one go for all its cards: null
@@ -45,7 +102,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
       .then((found) => { if (asking.current === mine) setRead(found); })
       .catch(() => { if (asking.current === mine) setRead((last) => last ?? false); });
   }, [project.uuid, paper.sha256]);
-  useEffect(() => { setRead(null); setWritten(null); if (!plain) loadDigs(); }, [loadDigs, plain]);
+  useEffect(() => { setRead(null); setWritten(null); loadDigs(); }, [loadDigs]);
   // What each card is handed: its dig, and the digs on the same thing.
   const given = useMemo(() => {
     if (!read) return { of: () => (read === false ? undefined : null), none: read === false ? undefined : null };
@@ -58,23 +115,6 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   const listed = (project.digs ?? []).filter((d) => d.subject?.key === subject);
   const digs = written && !listed.some((d) => d.uuid === written.uuid) ? [...listed, written] : listed;
 
-  const act = async (work) => {
-    setNotice(null);
-    try {
-      await work();
-      await onChanged();
-      return true;
-    } catch (err) {
-      setNotice(err.message);
-      return false;
-    }
-  };
-
-  const isMe = (user) => user.uuid === currentUser?.uuid;
-  // Taking a paper out is done in the Papers tab, not under its row in the lounge.
-  const canTakeOut = !inLounge && (project.is_keeper || isMe(paper.added_by));
-  // The paper opens with this project on: every member's marks on it.
-  const viewer = appPath(annotationViewerPath(project.uuid, paper.sha256));
   const where = [paper.journal, paper.year].filter(Boolean).join(' · ');
 
   // The digs made inside the paper, on its anchors, ink and clips, in
@@ -88,12 +128,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
   useEffect(() => {
     if (read && shown.split(',').some((uuid) => uuid && !read.some((d) => d.uuid === uuid))) loadDigs();
   }, [shown]);
-  // A link into the paper opens it here, as Read does.
-  const open = (href) => (e) => {
-    if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    onRead(href);
-  };
+  const open = (href) => opens(onRead, href);
   // A dig you have just written takes its sheet at once, in the same card,
   // before the list comes back.
   const changed = (next) => {
@@ -103,11 +138,6 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
     onChanged().catch(() => {});
   };
   const mine = digs.find((d) => d.is_mine);
-  const takeOut = async () => {
-    const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
-    if (ok) await act(() => removePaperFromProject(project.uuid, paper.sha256));
-  };
-
   return (
     <article className="paper-brief" aria-label="Brief">
       <header className="paper-brief-head">
@@ -119,26 +149,11 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
             {where && <span>{where}</span>}
           </p>
         )}
-        <div className="paper-brief-actions">
-          <a className="button primary" href={viewer} data-document onClick={open(viewer)}>
-            <span className="cap-text">Read</span>
-          </a>
-          {/* One I keep leads to my own copy, where its shelf, tags and
-              fondness are; one I do not is mine to add. */}
-          {paper.in_my_nook ? (
-            <a className="button" href={appPath(`/paper/${paperName(paper.sha256)}`)}><span className="cap-text">Show in my nook</span></a>
-          ) : (
-            <button type="button" onClick={() => act(() => addToNook(paper.sha256))}><ActionGlyph name="add" /><span className="cap-text">Add to my nook</span></button>
-          )}
-          {canTakeOut && <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}></button>}
-          {paper.added_by && (
-            <span className="project-paper-added">Added by {isMe(paper.added_by) ? 'you' : paper.added_by.display_name} · {day(paper.added_at)}</span>
-          )}
-        </div>
+        <PaperWays project={project} paper={paper} currentUser={currentUser} onChanged={onChanged} onRead={onRead} onNotice={setNotice} />
       </header>
       {notice && <div className="error" role="alert">{notice}</div>}
 
-      {!plain && read !== null && (
+      {read !== null && (
         <section className="paper-brief-digs" aria-label="Digs">
           {/* Yours first, or the line to write it, then the others', as
               the Digs tab lists them. Yours is one card from the
@@ -168,7 +183,7 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, u
         </section>
       )}
 
-      {!plain && inside.length > 0 && (
+      {inside.length > 0 && (
         <section className="paper-brief-inside" aria-label="Digs inside the paper">
           {/* Each says its place in the paper on its first line, after who
               and when, as a dig does on the paper's jacket; the place opens
