@@ -6719,9 +6719,9 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
 /* Every row starts with its mark, in a gutter of its own at the middle of
-   the row's height, so the marks stand in one column down the card and
+   the whole row's height (it is placed in .room-row-head, faces and all), so the marks stand in one column down the card and
    the words start on one edge. */
-.room-row-text { position: relative; flex: 1; min-width: 0; padding-left: 36px; }
+.room-row-text { flex: 1; min-width: 0; padding-left: 36px; }
 .room-mark { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 24px; height: 24px; translate: 0 -50%; color: var(--ink-faint); }
 .room-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
