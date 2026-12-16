@@ -95,9 +95,9 @@ test('a row is titled by what the user typed, the reading, the manifest, the fil
   assert.equal(rowTitle({ ...row, editedTitle: '   ' }), 'From the manifest');
 });
 
-test('why a paper matters is the manifest\'s line, cut to a thought\'s length, until the user types over it', () => {
+test('why a paper matters is the manifest\'s, whole however long, until the user types over it', () => {
   const { papers } = parseManifest(JSON.stringify({ papers: [{ file: 'a.pdf', why: 'x'.repeat(500) }, { file: 'b.pdf', thought: 'By its other name.' }] }));
-  assert.equal(papers[0].why.length, 200);
+  assert.equal(papers[0].why.length, 500);
   assert.equal(papers[1].why, 'By its other name.');
   assert.equal(rowWhy({ entry: papers[1] }), 'By its other name.');
   assert.equal(rowWhy({ entry: papers[1], editedWhy: '' }), '');

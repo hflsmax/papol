@@ -443,7 +443,7 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your public one-line reason for keeping this paper"
+                placeholder="Your public reason for keeping this paper"
               />
             </div>
           </div>}
