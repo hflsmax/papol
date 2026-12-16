@@ -6644,6 +6644,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
 .room-digs-said { color: var(--ink-soft); font-weight: 600; }
+/* What a dig's row is on, in its line of small words: the paper or the
+   board, a little darker than the rest of the line, and the way to it. */
+.room-dig-on { color: var(--ink-soft); text-decoration: none; }
+.room-dig-on:hover, .room-dig-on:focus-visible { color: var(--accent); text-decoration: underline; }
+.room-digs-said:empty { display: none; }
 /* A paper's row or a board's unfolded from its title. A board's jacket is
    a card of its own inside the band, then its digs. A paper's ways in
    stand on its row, so only its digs are under it. */
@@ -6713,7 +6718,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-who:hover .room-pop, .room-who:focus-within .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
-.room-row-text { flex: 1; min-width: 0; }
+/* Every row starts with its mark, in a gutter of its own at the middle of
+   the whole row's height (it is placed in .room-row-head, faces and all), so the marks stand in one column down the card and
+   the words start on one edge. */
+.room-row-text { flex: 1; min-width: 0; padding-left: 36px; }
+.room-mark { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 24px; height: 24px; translate: 0 -50%; color: var(--ink-faint); }
+.room-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
 .room-title { overflow-wrap: anywhere; }
@@ -6910,8 +6920,10 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
-  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-  .room-row-text { flex-basis: 100%; }
+  /* The faces and whatever else wraps under the words start on the words'
+     edge, after the mark's gutter. */
+  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding-left: 36px; }
+  .room-row-text { flex-basis: calc(100% + 36px); margin-left: -36px; }
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }

@@ -9,7 +9,7 @@ import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
-import { BoardRow, PaperRow, RoomLinks, Said, ThreadRow, Who } from './Room';
+import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
 
 /**
@@ -25,7 +25,8 @@ import ThreadJacket from './ThreadJacket';
  *
  * The project's digs are here too, and this is the one list of them the
  * desk has. So that a paper much dug on stays one row, its digs are
- * gathered under it, and a card's under its board: the row says how many.
+ * gathered under it, and a card's under its board: the row says how many,
+ * and is the dig's own row while a dig is its latest news (Room.jsx, DigLed).
  * A paper's title or a board's is the one thing to press on its row: it
  * unfolds the row where it is, and pressed again folds it. A board's
  * jacket comes first under its row (`renderBoard`). A paper's is only its
@@ -82,8 +83,8 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
     <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
+          <RowMark kind="dig" />
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
-            <span className="room-kind">Dig</span>
             {!open && <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>}
             {row.is_new && <NewsDot />}
           </a>
@@ -103,20 +104,6 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
         <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
       </div>
     </li>
-  );
-}
-
-// How many digs are gathered under a row, said after what the row says
-// of itself. It is not pressed: the row's title unfolds them.
-function DigsTail({ row }) {
-  const count = row.digs.length;
-  return (
-    <>
-      {' · '}
-      <span className="room-digs-said" data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}>
-        {count} {count === 1 ? 'dig' : 'digs'}
-      </span>
-    </>
   );
 }
 
@@ -203,9 +190,18 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
     added: onChanged,
     // A dig named on a face's card: its paper's row unfolds, with it open.
+    // The same from the words of a dig that leads its paper's row, which
+    // pressed again fold the row as its title does.
     dig: (sha256, named) => ({
-      href: '#dig',
-      onClick: (event) => { event.preventDefault(); if (thread) onOpenThread(null, { replace: true }); setGroup(sha256); setPickedDig(named.uuid); },
+      href: '#dig', 'aria-expanded': group === sha256,
+      onClick: (event) => {
+        event.preventDefault();
+        if (group === sha256) { toggle(sha256); return; }
+        if (thread) onOpenThread(null, { replace: true });
+        const row = rows.find((each) => each.key === sha256);
+        if (row) onUnfolded?.(row);
+        setGroup(sha256); setPickedDig(named.uuid);
+      },
     }),
     // And a board's title its row, where its jacket is.
     board: (uuid) => ({
@@ -255,7 +251,6 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
-                      tail={hasDigs ? <DigsTail row={row} /> : null}
                       ways={unfolded && row.kind === 'paper' ? renderPaperWays(row.paper.sha256) : null}
                     />
                     {/* A paper with no digs has nothing under its row: its ways in are on it. */}
