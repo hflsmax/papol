@@ -6112,7 +6112,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li:last-child { border-bottom: 0; }
 .their-boards { margin-top: var(--space-6); }
 .their-title { display: block; }
-.their-thought { display: block; margin-top: 4px; color: var(--ink-soft); font: italic 400 var(--fs-sm)/1.4 var(--font-serif); }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .desk-rail { position: sticky; top: var(--space-4); }
 .desk-rail-body { display: grid; gap: var(--space-5); }

@@ -231,7 +231,7 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   }
 
   // Someone else's nook on the web: who they are, then a plain list of
-  // what they keep, newest first, each with their thought on it.
+  // what they keep, newest first.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
     return (
@@ -255,7 +255,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
                   {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
                   {paper.journal && ` · ${paper.journal}`}
                 </span>
-                {paper.thought && <span className="their-thought">“{paper.thought}”</span>}
                 {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
                 <span className="their-end">
                   <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
