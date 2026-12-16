@@ -20,8 +20,8 @@ export interface UserEntry {
 // Every displayed copy of these papers, with its user: the readers shown
 // against a paper, which is each user's own business to be among. Of each
 // copy, only what its user lets be seen.
-export function displayedCopies(db: D1Database, digests: string[]): Promise<Map<string, UserEntry[]>> {
-  return shownCopies(db, digests, { join: "JOIN shelves s ON s.uuid = c.shelf_uuid AND s.is_public = 1" });
+export function displayedCopies(db: D1Database, digests: string[], known?: Known): Promise<Map<string, UserEntry[]>> {
+  return shownCopies(db, digests, { join: "JOIN shelves s ON s.uuid = c.shelf_uuid AND s.is_public = 1", known });
 }
 
 // Every copy these users keep of these papers, on whatever shelf: the
@@ -46,25 +46,42 @@ export function membersCopies(db: D1Database, digests: string[], userUuids: stri
   });
 }
 
-async function shownCopies(db: D1Database, digests: string[], { join = "", where = "", binds = [] as string[], only = (_row: Row) => true, fond = (_row: Row) => true }): Promise<Map<string, UserEntry[]>> {
+// One who is known already, and whose copies are too: a nook's user, when
+// it is their nook being listed. Their copies are left out of what is read
+// and their entries made from the rows the caller holds, so that listing a
+// nook does not read every copy in it a second time, each with its shelf.
+interface Known {
+  user: Row;
+  copies: Row[];
+}
+
+async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOIN shelves s ON s.uuid = c.shelf_uuid", where = "", binds = [] as string[], only = (_row: Row) => true, fond = (_row: Row) => true, known = undefined as Known | undefined }): Promise<Map<string, UserEntry[]>> {
   const shown = new Map<string, UserEntry[]>();
   if (!digests.length) return shown;
-  const rows = await allIn<Row>(
+  // A copy's shelf is read once, beside it, and says both whether the
+  // copy is on display and (`shelf_public`, null of a shelf that is gone)
+  // whether its fondness may be said. Who each copy is of is asked
+  // afterwards, a user once however many of the papers they keep; and the
+  // order is made here, where it costs no reading.
+  const rows = (await allIn<Row>(
     db, digests,
-    (marks) => `SELECT c.uuid, c.paper_sha256, c.is_author, c.thought, c.summary,
+    (marks) => `SELECT c.uuid, c.paper_sha256, c.user_uuid, c.created_at, c.is_author, c.thought, c.summary,
             c.thought_public, c.summary_public, c.tags_public, c.rating_liking, c.ratings_public,
-            (SELECT x.is_public FROM shelves x WHERE x.uuid = c.shelf_uuid AND x.deleted_at IS NULL) AS shelf_public,
-            u.uuid AS user_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
-     FROM copies c ${join} JOIN users u ON u.uuid = c.user_uuid
-     WHERE c.deleted_at IS NULL AND c.kept ${where} AND c.paper_sha256 IN (${marks})
-     ORDER BY c.created_at, c.uuid`,
-    (part) => [...binds, ...part],
-  );
-  for (const row of rows) {
-    if (!only(row)) continue;
+            CASE WHEN s.deleted_at IS NULL THEN s.is_public END AS shelf_public
+     FROM copies c ${join}
+     WHERE c.deleted_at IS NULL AND c.kept ${where} ${known ? "AND c.user_uuid != ?" : ""} AND c.paper_sha256 IN (${marks})`,
+    (part) => [...binds, ...(known ? [known.user.uuid] : []), ...part],
+  )).filter(only);
+  const users = new Map((await allIn<Row>(db, rows.map((r) => r.user_uuid),
+    (marks) => `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${marks})`)).map((u) => [u.uuid as string, u]));
+  if (known) users.set(known.user.uuid as string, known.user);
+  const all: Row[] = [...rows, ...(known?.copies ?? []).map((c): Row => ({ ...c, user_uuid: known!.user.uuid }))]
+    .filter((row) => users.has(row.user_uuid as string))
+    .sort((a, b) => (String(a.created_at) < String(b.created_at) ? -1 : String(a.created_at) > String(b.created_at) ? 1 : String(a.uuid) < String(b.uuid) ? -1 : 1));
+  for (const row of all) {
     const entries = shown.get(row.paper_sha256 as string) ?? [];
     entries.push({
-      user: userPublic({ uuid: row.user_uuid, display_name: row.display_name, affiliation: row.affiliation, avatar_path: row.avatar_path, email: row.email, email_public: row.email_public }),
+      user: userPublic(users.get(row.user_uuid as string)!),
       is_author: Boolean(row.is_author), ...shownFields(row), ...(fond(row) ? {} : { fondness: null }), tags: [],
     });
     shown.set(row.paper_sha256 as string, entries);
@@ -72,16 +89,15 @@ async function shownCopies(db: D1Database, digests: string[], { join = "", where
   return shown;
 }
 
-// The tags on each of these copies, by name.
-async function tagsOf(db: D1Database, copyUuids: string[]): Promise<Map<string, { uuid: string; name: string }[]>> {
+// The tags on each of a user's copies, by name: their links are read by
+// whose they are, not copy by copy.
+async function tagsOf(db: D1Database, userUuid: string | undefined, copyUuids: string[]): Promise<Map<string, { uuid: string; name: string }[]>> {
   const tags = new Map<string, { uuid: string; name: string }[]>();
-  if (!copyUuids.length) return tags;
-  const rows = await allIn<{ copy_uuid: string; uuid: string; name: string }>(
-    db, copyUuids,
-    (marks) => `SELECT l.copy_uuid, t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
-     WHERE l.deleted_at IS NULL AND t.deleted_at IS NULL AND l.copy_uuid IN (${marks})`,
-  );
-  for (const row of rows) tags.set(row.copy_uuid, [...(tags.get(row.copy_uuid) ?? []), { uuid: row.uuid, name: row.name }]);
+  if (!userUuid || !copyUuids.length) return tags;
+  const wanted = new Set(copyUuids);
+  const { results } = await db.prepare(`SELECT l.copy_uuid, t.uuid, t.name FROM copy_tags l JOIN tags t ON t.uuid = l.tag_uuid
+     WHERE l.user_uuid = ? AND l.deleted_at IS NULL AND t.deleted_at IS NULL`).bind(userUuid).all<{ copy_uuid: string; uuid: string; name: string }>();
+  for (const row of results) if (wanted.has(row.copy_uuid)) tags.set(row.copy_uuid, [...(tags.get(row.copy_uuid) ?? []), { uuid: row.uuid, name: row.name }]);
   for (const list of tags.values()) list.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   return tags;
 }
@@ -94,11 +110,15 @@ export interface Listed {
 
 // The rows, in the order given. `hidePrivate` is every list but the
 // user's own nook: there a copy shows only what its user lets be seen.
-export async function paperListEntries(db: D1Database, listed: Listed[], hidePrivate: boolean): Promise<Row[]> {
+// `owner` is whose nook it is, when a nook is listed: every copy listed is
+// theirs, and the ones on display are shown against their papers from the
+// rows given, not read again.
+export async function paperListEntries(db: D1Database, listed: Listed[], hidePrivate: boolean, owner?: Row): Promise<Row[]> {
   const digests = [...new Set(listed.map((l) => l.paper.sha256 as string))];
+  const theirs = listed.map((l) => l.copy).filter((c): c is NonNullable<Listed["copy"]> => Boolean(c));
   const [shown, tags] = await Promise.all([
-    displayedCopies(db, digests),
-    tagsOf(db, listed.map((l) => l.copy).filter((c) => c && !hidePrivate).map((c) => c!.uuid as string)),
+    displayedCopies(db, digests, owner && { user: owner, copies: theirs.filter((c) => c.is_public) }),
+    tagsOf(db, owner?.uuid as string | undefined, hidePrivate ? [] : theirs.map((c) => c.uuid as string)),
   ]);
   return listed.map(({ paper, copy }) => {
     const personal = copy && hidePrivate ? shownFields(copy) : copy;

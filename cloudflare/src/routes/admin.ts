@@ -3,7 +3,7 @@
 // database, not of a model held beside it.
 
 import limits from "../../../config/app_limits.json";
-import { all, batch, insert, newUuid, now, one, type Row } from "../db";
+import { all, batch, insert, newUuid, now, one, statement, type Row } from "../db";
 import { frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
 import { HELD_SEEN, nextRun } from "../jobs/digests";
@@ -174,41 +174,63 @@ function days(value: string | null, fallback: number): number {
 
 // Every date here is written one way (migration 0074), so the dates are
 // compared as they are, with a day counted back from now in the same form.
-const AGO = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)";
-const SEEN = `SELECT user_uuid, max(at) AS at FROM (
-    SELECT user_uuid, last_used_at AS at FROM auth_tokens WHERE last_used_at IS NOT NULL
-    UNION ALL SELECT user_uuid, max(ended_at) FROM activity GROUP BY user_uuid
-  ) GROUP BY user_uuid`;
-
-const USER_STATS = `u.uuid, u.display_name, u.email, u.affiliation, u.avatar_path, u.is_admin,
-    strftime('%Y-%m-%dT%H:%M:%SZ', u.created_at) AS created_at,
-    strftime('%Y-%m-%dT%H:%M:%SZ', seen.at) AS last_active_at,
-    (SELECT platform FROM auth_tokens t WHERE t.user_uuid = u.uuid AND t.last_used_at IS NOT NULL ORDER BY t.last_used_at DESC LIMIT 1) AS platform,
-    (SELECT count(*) FROM copies c WHERE c.user_uuid = u.uuid AND c.deleted_at IS NULL AND c.kept) AS papers,
-    (SELECT count(*) FROM digs d WHERE d.user_uuid = u.uuid) AS digs,
-    (SELECT count(*) FROM annotations a WHERE a.user_uuid = u.uuid AND a.kind = 'anchor' AND a.deleted_at IS NULL) AS anchors,
-    (SELECT coalesce(sum(seconds), 0) FROM activity r WHERE r.user_uuid = u.uuid AND r.started_at >= ${AGO}) AS reading_recent_seconds,
-    (SELECT coalesce(sum(seconds), 0) FROM activity r WHERE r.user_uuid = u.uuid) AS reading_seconds,
-    (SELECT count(*) FROM friendships f WHERE f.state = 'friends' AND u.uuid IN (f.asker_uuid, f.asked_uuid)) AS friends,
-    (SELECT count(*) FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = u.uuid) AS projects`;
+//
+// Each table is gone through once, grouped by user, and the lists are put
+// together here. Asked of the database user by user, the same page went
+// through every session and every span of reading three times over, and
+// then through each listed user's spans twice more.
+const seconds = (at: unknown): string | null => (at ? `${new Date(String(at)).toISOString().slice(0, 19)}Z` : null);
 
 export async function recentUsers(db: D1Database, activeDays: number, newDays: number) {
-  const recent = `-${activeDays} days`;
-  const [active, joined, totals] = await Promise.all([
-    all<Row>(db, `SELECT ${USER_STATS} FROM users u JOIN (${SEEN}) seen ON seen.user_uuid = u.uuid
-      WHERE u.deleted_at IS NULL AND seen.at >= ${AGO} ORDER BY seen.at DESC, u.uuid LIMIT ?`, recent, recent, USER_ROWS),
-    all<Row>(db, `SELECT ${USER_STATS} FROM users u LEFT JOIN (${SEEN}) seen ON seen.user_uuid = u.uuid
-      WHERE u.deleted_at IS NULL AND u.created_at >= ${AGO} ORDER BY u.created_at DESC, u.uuid LIMIT ?`, recent, `-${newDays} days`, USER_ROWS),
-    one<{ users: number; active: number; joined: number }>(db, `SELECT count(*) AS users,
-      coalesce(sum(seen.at >= ${AGO}), 0) AS active,
-      coalesce(sum(u.created_at >= ${AGO}), 0) AS joined
-      FROM users u LEFT JOIN (${SEEN}) seen ON seen.user_uuid = u.uuid WHERE u.deleted_at IS NULL`, recent, `-${newDays} days`),
-  ]);
-  const out = (r: Row) => ({ ...r, is_admin: Boolean(r.is_admin) });
+  const ago = (daysBack: number) => new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString();
+  const activeSince = ago(activeDays), newSince = ago(newDays);
+  const by = (sql: string, ...binds: unknown[]) => statement(db, sql, ...binds);
+  const [users, sessions, read, lately, papers, digs, anchors, friends, projects] = (await db.batch<Row>([
+    by("SELECT uuid, display_name, email, affiliation, avatar_path, is_admin, created_at FROM users WHERE deleted_at IS NULL"),
+    by("SELECT user_uuid, platform, last_used_at FROM auth_tokens WHERE last_used_at IS NOT NULL"),
+    // A paper's sum is kept (activity_totals); a user's is the sum of theirs.
+    by("SELECT user_uuid, sum(seconds) AS n, max(last_at) AS at FROM activity_totals GROUP BY user_uuid"),
+    // Only the spans begun within the window are read, user by user.
+    by(`SELECT u.uuid AS user_uuid, sum(r.seconds) AS n FROM users u JOIN activity r ON r.user_uuid = u.uuid AND r.started_at >= ?
+        WHERE u.deleted_at IS NULL GROUP BY u.uuid`, activeSince),
+    by("SELECT user_uuid, count(*) AS n FROM copies WHERE deleted_at IS NULL AND kept GROUP BY user_uuid"),
+    by("SELECT user_uuid, count(*) AS n FROM digs GROUP BY user_uuid"),
+    by("SELECT user_uuid, count(*) AS n FROM annotations WHERE kind = 'anchor' AND deleted_at IS NULL GROUP BY user_uuid"),
+    by("SELECT asker_uuid, asked_uuid FROM friendships WHERE state = 'friends'"),
+    by("SELECT m.user_uuid, count(*) AS n FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL GROUP BY m.user_uuid"),
+  ])).map((r) => r.results);
+  const counted = (rows: Row[]) => new Map(rows.map((r) => [r.user_uuid as string, Number(r.n)]));
+  const [readOf, latelyOf, papersOf, digsOf, anchorsOf, projectsOf] = [read, lately, papers, digs, anchors, projects].map(counted);
+  const friendsOf = new Map<string, number>();
+  for (const f of friends) for (const who of [f.asker_uuid, f.asked_uuid] as string[]) friendsOf.set(who, (friendsOf.get(who) ?? 0) + 1);
+  // Seen: the latest of a signed-in request and the end of a stretch of
+  // reading; the platform is that of the session used last.
+  const seen = new Map<string, string>(), platform = new Map<string, { at: string; platform: unknown }>();
+  const later = (uuid: string, at: string) => { if (at > (seen.get(uuid) ?? "")) seen.set(uuid, at); };
+  for (const r of read) later(r.user_uuid as string, String(r.at));
+  for (const t of sessions) {
+    const uuid = t.user_uuid as string, at = String(t.last_used_at);
+    later(uuid, at);
+    if (at > (platform.get(uuid)?.at ?? "")) platform.set(uuid, { at, platform: t.platform });
+  }
+  const out = (u: Row) => {
+    const uuid = u.uuid as string;
+    return {
+      uuid, display_name: u.display_name, email: u.email, affiliation: u.affiliation, avatar_path: u.avatar_path, is_admin: Boolean(u.is_admin),
+      created_at: seconds(u.created_at), last_active_at: seconds(seen.get(uuid)), platform: platform.get(uuid)?.platform ?? null,
+      papers: papersOf.get(uuid) ?? 0, digs: digsOf.get(uuid) ?? 0, anchors: anchorsOf.get(uuid) ?? 0,
+      reading_recent_seconds: latelyOf.get(uuid) ?? 0, reading_seconds: readOf.get(uuid) ?? 0,
+      friends: friendsOf.get(uuid) ?? 0, projects: projectsOf.get(uuid) ?? 0,
+    };
+  };
+  const newestFirst = (at: (u: Row) => string) => (a: Row, b: Row) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1);
+  const seenAt = (u: Row) => seen.get(u.uuid as string) ?? "", madeAt = (u: Row) => String(u.created_at ?? "");
+  const active = users.filter((u) => seenAt(u) >= activeSince).sort(newestFirst(seenAt));
+  const joined = users.filter((u) => madeAt(u) >= newSince).sort(newestFirst(madeAt));
   return {
     active_days: activeDays, new_days: newDays,
-    total_users: totals?.users ?? 0, active_count: totals?.active ?? 0, new_count: totals?.joined ?? 0,
-    active: active.map(out), new: joined.map(out),
+    total_users: users.length, active_count: active.length, new_count: joined.length,
+    active: active.slice(0, USER_ROWS).map(out), new: joined.slice(0, USER_ROWS).map(out),
   };
 }
 

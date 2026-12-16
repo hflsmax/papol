@@ -389,7 +389,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
     membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid))),
-    digsFrom(env, digRows, me),
+    digsFrom(env, latestChanged(digRows), me),
     // The project's lounge: every thread started in it, newest talk first;
     // none of them while its keeper has the lounge off.
     project.shows_lounge ? threadRows(env, me, "", member.seen_at, project.uuid, member.uuid) : [],
@@ -441,49 +441,62 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
 // `only` keeps it to one dig, `subject` to the digs on one thing.
 export async function digsOf(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
   const { results } = await digsStatement(env, projectUuid, me, member, only, subject).all<Row>();
-  return digsFrom(env, results, me);
+  return digsFrom(env, latestChanged(results), me);
 }
 
+// Each dig with what names its subject and when this member last read it
+// (`read_at`). What its posts add (how many, how many unread, who spoke,
+// the last of them) is worked out in digsFrom from one reading of the
+// posts, not asked of the database dig by dig; and the rows come in no
+// order, to be put latest changed first (latestChanged) by whoever reads them.
 function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
   return statement(env.DB,
-    `SELECT d.*, ${SUBJECT_COLUMNS},
-            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
-            max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS news_through,
-            ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
-            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
+    `SELECT d.*, ${SUBJECT_COLUMNS}, coalesce(r.seen_at, ?) AS read_at
      FROM digs d ${SUBJECT_JOINS}
      LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ${subject ? "AND d.subject = ?" : ""} ORDER BY d.updated_at DESC, d.uuid`,
-    member.seen_at, me.uuid, member.seen_at, me.uuid, member.uuid, ...(only ? [only] : []), ...(subject ? [subject] : []));
+     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ${subject ? "AND d.subject = ?" : ""}`,
+    member.seen_at, member.uuid, ...(only ? [only] : []), ...(subject ? [subject] : []));
 }
 
-// The last post in each dig and everyone who spoke, read together.
+// The digs as lines of a list, in the order given: the posts of all of
+// them read together, and everyone who spoke in them. A row that says when
+// it was last read (`read_at`) has its posts counted here; one that does
+// not says its own count and voices, as a dig of one's own does.
+export const latestChanged = (rows: Row[]): Row[] => [...rows].sort((a, b) => (String(a.updated_at) < String(b.updated_at) ? 1 : String(a.updated_at) > String(b.updated_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1));
+
 export async function digsFrom(env: Env, rows: Row[], me: User) {
   if (!rows.length) return [];
-  const peopleUuids = [...new Set(rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]))];
-  const [lasts, users] = await Promise.all([
-    allIn<Row>(env.DB, rows.map((r) => r.uuid),
-      (marks) => `SELECT dp.dig_uuid, dp.body, dp.created_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
-       FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.dig_uuid IN (${marks})
-       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid)`),
-    allIn<Row>(env.DB, peopleUuids,
-      (marks) => `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${marks})`),
-  ]);
-  const people = new Map(users.map((u) => [u.uuid as string, userPublic(u)]));
-  return rows.map((d) => {
-    const posted = lasts.find((l) => l.dig_uuid === d.uuid);
-    const last = posted ?? { ...(people.get(String(d.user_uuid)) as Row ?? {}), body: d.text, created_at: d.created_at };
+  const posts = await allIn<Row>(env.DB, rows.map((r) => r.uuid),
+    (marks) => `SELECT dig_uuid, user_uuid, body, created_at FROM dig_posts WHERE dig_uuid IN (${marks})`);
+  const postsOf = new Map<string, Row[]>();
+  for (const post of posts) postsOf.set(post.dig_uuid as string, [...(postsOf.get(post.dig_uuid as string) ?? []), post]);
+  const listed = rows.map((d) => {
+    const mine = postsOf.get(d.uuid as string) ?? [];
+    const last = mine.reduce<Row | null>((latest, post) => (!latest || String(post.created_at) > String(latest.created_at) ? post : latest), null);
+    if (d.read_at === undefined) return { d, last, post_count: d.post_count, unread: Number(d.unread), news_through: d.news_through, voices: String(d.voices ?? "").split(",").filter(Boolean) };
+    const since = String(d.read_at);
+    const theirs = (row: Row) => String(row.created_at) > since && row.user_uuid !== me.uuid;
     return {
-      uuid: d.uuid, project_uuid: d.project_uuid, created_at: d.created_at, updated_at: d.updated_at,
-      owner: people.get(String(d.user_uuid)) ?? null, is_mine: d.user_uuid === me.uuid,
-      text: d.text, excerpt: excerpt(String(d.text)),
-      subject: subjectOut(d),
-      post_count: d.post_count, unread: Number(d.unread), is_new: Number(d.unread) > 0, news_through: d.news_through,
-      voices: String(d.voices ?? "").split(",").filter(Boolean).map((uuid) => people.get(uuid)).filter(Boolean),
-      last_post: { user: posted ? userPublic(last) : people.get(String(d.user_uuid)) ?? null, excerpt: excerpt(String(last.body)), created_at: last.created_at },
+      d, last, post_count: mine.length, unread: Number(theirs(d)) + mine.filter(theirs).length,
+      news_through: last && String(last.created_at) > String(d.created_at) ? last.created_at : d.created_at,
+      voices: [...new Set([String(d.user_uuid), ...mine.map((post) => String(post.user_uuid))])],
     };
   });
+  const peopleUuids = [...new Set(listed.flatMap(({ d, voices, last }) => [String(d.user_uuid), ...voices, ...(last ? [String(last.user_uuid)] : [])]))];
+  const users = await allIn<Row>(env.DB, peopleUuids,
+    (marks) => `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${marks})`);
+  const people = new Map(users.map((u) => [u.uuid as string, userPublic(u)]));
+  return listed.map(({ d, last, post_count, unread, news_through, voices }) => ({
+    uuid: d.uuid, project_uuid: d.project_uuid, created_at: d.created_at, updated_at: d.updated_at,
+    owner: people.get(String(d.user_uuid)) ?? null, is_mine: d.user_uuid === me.uuid,
+    text: d.text, excerpt: excerpt(String(d.text)),
+    subject: subjectOut(d),
+    post_count, unread, is_new: unread > 0, news_through,
+    voices: voices.map((uuid) => people.get(uuid)).filter(Boolean),
+    last_post: last
+      ? { user: people.get(String(last.user_uuid)) ?? null, excerpt: excerpt(String(last.body)), created_at: last.created_at }
+      : { user: people.get(String(d.user_uuid)) ?? null, excerpt: excerpt(String(d.text)), created_at: d.created_at },
+  }));
 }
 
 // A post as a line of plain words: its own words before any it quotes,
@@ -499,12 +512,14 @@ export function excerpt(body: string): string {
   return flat.length > 180 ? `${flat.slice(0, 177).trimEnd()}…` : flat;
 }
 
-// Everything subjectOut needs to name a subject.
+// Everything subjectOut needs to name a subject. A mark of ink comes with
+// every stroke of it, found by the group they share (migration 0082), and
+// not by going through all the ink its writer has on the paper.
 export const SUBJECT_COLUMNS = `p.title AS paper_title,
   bi.kind AS card_kind, bi.content AS card_content, bi.excerpt_text AS card_excerpt, bi.original_filename AS card_file,
   bi.board_uuid AS card_board, b.name AS board_name,
   an.kind AS annotation_kind, an.page AS annotation_page, an.body AS annotation_body,
-  (SELECT json_group_array(json(ag.body)) FROM annotations ag WHERE an.kind = 'ink' AND an.group_uuid IS NOT NULL AND ag.group_uuid = an.group_uuid
+  (SELECT json_group_array(json(ag.body)) FROM annotations ag INDEXED BY ix_annotations_group_uuid WHERE an.kind = 'ink' AND an.group_uuid IS NOT NULL AND ag.group_uuid = an.group_uuid
     AND ag.user_uuid = an.user_uuid AND ag.paper_sha256 = an.paper_sha256 AND ag.page = an.page AND ag.kind = 'ink' AND ag.deleted_at IS NULL) AS annotation_group,
   an.user_uuid AS annotation_user, au.display_name AS annotation_by`;
 export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256

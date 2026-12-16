@@ -283,6 +283,8 @@ describe("the admin pages", () => {
     await exec("UPDATE auth_tokens SET last_used_at = ? WHERE user_uuid = ?", ago(10), quiet.uuid);
     await exec("INSERT INTO activity (uuid, user_uuid, kind, subject, started_at, ended_at, seconds) VALUES (?, ?, 'paper', 'a', ?, ?, 600)", uuid(), old.uuid, ago(1 / 12), ago(1 / 24));
     await exec("INSERT INTO activity (uuid, user_uuid, kind, subject, started_at, ended_at, seconds) VALUES (?, ?, 'paper', 'b', ?, ?, 3000)", uuid(), old.uuid, ago(40), ago(40));
+    // The spans were written past the route that keeps their sums, so the sums are written as it would have.
+    await exec("INSERT INTO activity_totals (user_uuid, subject, seconds, last_at, last_read_at) SELECT user_uuid, subject, sum(seconds), max(ended_at), max(ended_at) FROM activity GROUP BY user_uuid, subject");
 
     await paperWithCopy(old, "a".repeat(64), "One");
     await paperWithCopy(old, "b".repeat(64), "Two");
