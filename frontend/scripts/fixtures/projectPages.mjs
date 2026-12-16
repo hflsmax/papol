@@ -341,11 +341,11 @@ const THEIR_EXTRA = [
 function theirNook(owner) {
   const takes = papers.filter((p) => p.users.some((u) => u.user.uuid === owner.uuid)).map((p, i) => {
     const own = p.users.find((u) => u.user.uuid === owner.uuid);
-    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought, fondness: own.fondness ?? null };
+    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought, fondness: own.fondness ?? null, in_my_nook: Boolean(p.in_my_nook) };
   });
   const extra = owner.uuid === ANA ? THEIR_EXTRA.map((x) => ({
     ...listed({ ...x, added_at: daysAgo(x.days), users: [{ user: owner, thought: x.thought, fondness: x.fondness ?? null }] }),
-    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought, fondness: x.fondness ?? null,
+    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought, fondness: x.fondness ?? null, in_my_nook: false,
   })) : [];
   const all = [...takes, ...extra].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const shelves = THEIR_SHELVES.slice(0, owner.uuid === ANA ? 3 : 1).map((s) => ({ ...s, paper_count: all.filter((p) => p.shelf_uuid === s.uuid).length, board_count: 0 }));
@@ -971,6 +971,11 @@ function answer(method, path, search, sent = {}) {
       project_papers: left || !listedInNook.yes ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
         sha256: p.sha256, title: p.title, authors: p.authors, journal: p.journal, year: p.year,
         added_at: p.added_at, project_uuids: [PROJECT], effort: i ? null : { seconds: 1500, last_at: hoursAgo(30) },
+      })),
+      // Passing: what the member read without keeping it.
+      unkept: THEIR_EXTRA.slice(0, 2).map((x, i) => ({
+        sha256: x.sha256, title: x.title, authors: x.authors, journal: x.journal, year: x.year, since: daysAgo(x.days),
+        effort: i ? null : { seconds: 1200, last_at: daysAgo(3) },
       })),
       project_boards: left || !listedInNook.yes ? [] : boards.map((b) => ({ uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: PROJECT })),
     };

@@ -20,6 +20,7 @@ import { formatAuthors, newestFirst } from '../paperFormat';
 import { keep, kept } from '../lastMember';
 import { sendWantedAids } from '../shelfAids';
 import FriendButton from './FriendButton';
+import PaperQuick from './PaperQuick';
 
 const sectionKey = (userUuid) => `papol_nook_section_${userUuid}`;
 const storedSection = (userUuid) => {
@@ -248,14 +249,18 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
         {nook.papers.length > 0 && (
           <ul className="their-list" aria-label="Papers">
             {[...nook.papers].sort(newestFirst).map((paper) => (
-              <li key={paper.sha256} className={paper.fondness ? 'is-fond' : undefined}>
+              <li key={paper.sha256}>
                 <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
                 <span className="desk-meta their-meta">
                   {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
                   {paper.journal && ` · ${paper.journal}`}
                 </span>
                 {paper.thought && <span className="their-thought">“{paper.thought}”</span>}
-                <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
+                <span className="their-end">
+                  <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
+                  <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                </span>
               </li>
             ))}
           </ul>

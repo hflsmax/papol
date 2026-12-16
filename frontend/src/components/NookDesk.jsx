@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 import RowGlyph from './RowGlyph';
+import PaperQuick from './PaperQuick';
 import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
 import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
-import { acceptProjectInvitation, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, annotationViewerPath, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
@@ -517,6 +518,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 {markedPapers.map((p) => (
                   <tr key={p.sha256}>
                     <td className="desk-col-title">
+                      {/* Read it again, and keep it after all. */}
+                      <span className="desk-tools">
+                        <PaperQuick paper={p} inNook={false} onAdded={onChanged} className="desk-quick" read={{ href: appPath(`/viewer/?pdf=${p.sha256}`) }} />
+                      </span>
                       <a className="desk-title" href={paperPlace(p.sha256, { marked: true })}><PaperTitle title={p.title} /></a>
                       <span className="desk-meta">
                         {[formatAuthors(p.authors), p.year].filter(Boolean).join(' · ')}
@@ -644,6 +649,16 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                             once they have said, as a pin that is on does. */}
                         <Fondness sha256={paper.sha256} fondness={paper.fondness} className="desk-fondness" size={16} onChanged={onChanged} />
                         <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
+                      </span>
+                    )}
+                    {/* A project's paper they do not keep: read it, with
+                        its project on, and add it to their nook. */}
+                    {!paper.kept && (
+                      <span className="desk-tools">
+                        <PaperQuick
+                          paper={paper} inNook={false} onAdded={onChanged} className="desk-quick"
+                          read={{ href: appPath(projectsOf(paper, nook.projects)[0] ? annotationViewerPath(projectsOf(paper, nook.projects)[0].uuid, paper.sha256) : `/viewer/?pdf=${paper.sha256}`) }}
+                        />
                       </span>
                     )}
                     <a

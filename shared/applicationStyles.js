@@ -6328,7 +6328,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
 }
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
@@ -6346,6 +6346,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .desk-tool { display: none; }
   .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
 }
+/* A row of the nook whose paper I do not keep (a project's, or one in
+   Passing) has the two glyphs of any such row where a kept paper's tools
+   are. */
+.desk-marked .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 72px); }
+@media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
 .desk-meta { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
@@ -6411,10 +6416,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
 .project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
 .project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
-/* On a row of someone else's nook, at its end, centred against all of it. */
-.their-list li.is-fond { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
-.their-list li.is-fond > :not(.their-fondness) { grid-column: 1; }
-.their-fondness { grid-column: 2; grid-row: 1 / span 3; align-self: center; min-width: 4.6em; }
+/* On a row of someone else's nook, at its end, centred against all of
+   it: the row's glyphs (PaperQuick.jsx), then how fond they are of it. */
+.their-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+.their-list li > :not(.their-end) { grid-column: 1; }
+.their-end { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; align-items: center; gap: 12px; }
+.their-fondness { min-width: 4.6em; }
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */

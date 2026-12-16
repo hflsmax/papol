@@ -11,8 +11,10 @@ import RowGlyph from './RowGlyph';
  * read it, and add it to my nook. Each a glyph, drawn and lit as the
  * tools at the end of a row of the nook are (NookDesk.jsx), and there as
  * they are: under the pointer or with focus, and always for a finger. On a paper's
- * row in the Lounge and in a project's lounge (Room.jsx), and in a
- * project's Papers (ProjectPage.jsx).
+ * row in the Lounge and in a project's lounge (Room.jsx), in a project's
+ * Papers (ProjectPage.jsx), in someone else's nook (Nook.jsx), and in my
+ * own nook on the rows of what I do not keep: a project's papers listed
+ * there, and Passing (NookDesk.jsx).
  *
  * A paper I already keep says so in the same place: a tick over the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and

@@ -43,6 +43,18 @@ describe("a nook", () => {
     expect(theirs.user).toMatchObject({ uuid: keeper.uuid, display_name: "Ada" });
   });
 
+  it("says to its reader which of its papers they keep too, and nothing of that to its owner", async () => {
+    const keeper = await register("keeper@example.test", "Ada"), reader = await register("reader@example.test", "Grace");
+    const shared = "a".repeat(64), theirs = "b".repeat(64);
+    await paperWithCopy(keeper, shared, "Kept by both", { shelfUuid: await defaultShelf(keeper) });
+    await paperWithCopy(keeper, theirs, "Kept by one", { shelfUuid: await defaultShelf(keeper) });
+    const seen = async () => Object.fromEntries((await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: reader.headers })).papers.map((p: any) => [p.sha256, p.in_my_nook]));
+    expect(await seen()).toEqual({ [shared]: false, [theirs]: false });
+    await ok("POST", `/api/papers/${shared.slice(0, 32)}/add-to-nook`, { headers: reader.headers });
+    expect(await seen()).toEqual({ [shared]: true, [theirs]: false });
+    for (const paper of (await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: keeper.headers })).papers) expect(paper).not.toHaveProperty("in_my_nook");
+  });
+
   it("is not there for a user who has left, or one who never was", async () => {
     const me = await register(), gone = await register();
     await exec("UPDATE users SET deleted_at = ? WHERE uuid = ?", new Date().toISOString(), gone.uuid);

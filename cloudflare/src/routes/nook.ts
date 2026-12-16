@@ -116,7 +116,13 @@ export function nookRoutes(router: Router) {
     ];
     // The projects a keeper invited them to, which wait for their answer:
     // theirs alone.
-    const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
+    // Someone else's nook says which of its papers its reader keeps too,
+    // so a row there can offer to add the ones they do not.
+    const [results, projects, invitations, readerKeeps] = await Promise.all([
+      env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me),
+      hidePrivate ? all<Row>(env.DB, "SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept", me.uuid) : [],
+    ]);
+    const inMine = new Set(readerKeeps.map((c) => c.paper_sha256 as string));
     const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards, wantedRows] = results.map((r) => r.results);
     // On display means on a public shelf that is still there.
     const shown = new Set(shelves.filter((s) => s.is_public).map((s) => s.uuid as string));
@@ -159,7 +165,7 @@ export function nookRoutes(router: Router) {
       papers: entries.map((p) => ({
         ...p, effort: effort?.get(p.sha256 as string) ?? null,
         // Which of their projects hold a paper they keep; nobody else is told.
-        ...(hidePrivate ? {} : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
+        ...(hidePrivate ? { in_my_nook: inMine.has(p.sha256 as string) } : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
       })),
       boards: boards.map((b) => ({
         uuid: b.uuid, revision: b.revision, user_uuid: b.user_uuid, owner, project: null, digs: {},
