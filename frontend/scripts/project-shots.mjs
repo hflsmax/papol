@@ -296,6 +296,12 @@ const SHOTS = {
   // project listed there: its papers they do not keep among their own,
   // and its boards after theirs.
   'nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: wide, listed: true },
+  // The pointer on a row of the nook that is a project's paper the member
+  // does not keep, on a row of Passing, and on a row of someone else's
+  // nook: Read and Add to my nook, as on any other paper's row.
+  'nook-project-listed-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", pointer: [['move', '.desk-table tr.is-project .desk-meta']], size: wide, listed: true },
+  'nook-passing-hover': { path: '/passing?shell=web', ready: "document.querySelector('.desk-marked .desk-title')", pointer: [['move', '.desk-marked .desk-table tbody tr .desk-meta']], size: wide },
+  'their-nook-hover': { path: '/u/a1b2c3d4-0000-4000-8000-000000000002?shell=web', ready: "document.querySelector('.their-list .their-meta')", pointer: [['move', '.their-list li:nth-child(2) .their-meta']], size: wide },
   'phone-nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: phone, listed: true },
   // One of that project's boards picked in the nook's rail: its jacket
   // beside the rail, as one of the member's own boards opens.
