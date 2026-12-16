@@ -2020,16 +2020,12 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 /* With a project on, a face is ringed in its member's colour, as their
    marks are. */
 .dig-margin-face.worn .mini-avatar { box-shadow: 0 0 0 2px var(--who); }
-/* The reader's own dig on a thing others have dug, not yet written: their
-   face in a dashed ring, as the dig card's own chip for it is. */
-.dig-margin-face.is-unwritten:not(.is-open) .mini-avatar { box-shadow: none; outline: 1.5px dashed var(--line-strong); outline-offset: 2px; opacity: 0.7; }
 .dig-margin-face:hover, .dig-margin-face:focus-visible, .dig-margin-face.is-open { background: color-mix(in srgb, var(--ink) 9%, transparent); outline: none; }
 /* The thing picked on the page: its faces stand out, ringed in their
    member's colour on a white ground, and every other line falls back. */
 .dig-margin-line { transition: opacity var(--motion-fast) var(--ease-out); }
 .pages:has(.dig-margin-line.is-picked) .dig-margin-line:not(.is-picked) { opacity: 0.35; }
 .dig-margin-line.is-picked .dig-margin-face { background: var(--card); box-shadow: 0 0 0 2px var(--who, var(--ink)); }
-.dig-margin-line.is-picked .dig-margin-face.is-unwritten:not(.is-open) { box-shadow: none; }
 .dig-margin-face .news-dot { position: absolute; top: 2px; right: 2px; box-sizing: content-box; border: 2px solid var(--paper-sunken); }
 /* The dig a face opens: beside the faces, over the page's edge when the
    window has no room past them. */

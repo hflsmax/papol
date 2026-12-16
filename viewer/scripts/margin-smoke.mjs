@@ -154,17 +154,17 @@ try {
   const fromFace = await browser.evaluate(shape);
   check('its face opens the same card in the same place', JSON.stringify(fromFace) === JSON.stringify(fromPaint), `${JSON.stringify(fromPaint)} | ${JSON.stringify(fromFace)}`);
 
-  // Open, the line shows the reader's own face under Ben's, dashed: the
-  // reader has not dug this paint. Pressed, it opens their dig there to
-  // be written, where the others' digs open.
-  await browser.waitFor("document.querySelector('.dig-margin-line[data-key=\"d1b2c3d4-0000-4000-8000-000000000008\"] .dig-margin-face.is-unwritten')", { what: 'the reader\'s unwritten face on the open line' });
-  check('a thing others dug offers the reader a dig of their own', true);
-  await browser.evaluate("document.querySelector('.dig-margin-face.is-unwritten').click(); return true;");
+  // The card names whose dig it shows: a chip for Ben's and one, dashed,
+  // for the reader's own, not yet written. Pressed, that one opens their
+  // dig on the same paint to be written, in the same card.
+  const chips = await browser.evaluate("return [...document.querySelectorAll('.dig-margin-card .talk-card-owners button')].map((b) => b.textContent.trim() + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''));");
+  check('the card has a chip for each dig and one for the reader\'s own', chips.join('|') === 'BBen Hall*|DYou', chips.join('|'));
+  await browser.evaluate("document.querySelector('.dig-margin-card .talk-card-yours').click(); return true;");
   await browser.waitFor("document.querySelector('.dig-margin-card .talk-dig-new .md-field')", { what: 'the reader\'s dig to open, to be written' });
-  check('pressed, it opens their dig to be written', await browser.evaluate("return document.querySelector('.dig-margin-face.is-unwritten').classList.contains('is-open') && !document.querySelector('.dig-margin-card .talk-post');"));
-  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
-  await browser.waitFor("!document.querySelector('.dig-margin-card')", { what: 'the unwritten dig to close' });
-  check('closed, the unwritten face is gone', await browser.evaluate("return !document.querySelector('.dig-margin-face.is-unwritten');"));
+  check('the reader\'s chip opens their dig to be written', await browser.evaluate("return document.querySelector('.dig-margin-card .talk-card-yours').getAttribute('aria-pressed') === 'true' && !document.querySelector('.dig-margin-card .talk-post');"));
+  await browser.evaluate("document.querySelector('.dig-margin-card .talk-card-owners button').click(); return true;");
+  await browser.waitFor(theirs, { what: 'Ben\'s dig to come back from his chip' });
+  check('and Ben\'s chip brings his dig back', await browser.evaluate("return Boolean(document.querySelector('.dig-margin-face.is-open'));"));
 
   // Reading alone, the dig on picked paint comes up in the margin too,
   // though the margin shows no faces.

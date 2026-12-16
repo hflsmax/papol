@@ -37,6 +37,10 @@ export function facesOf(pin) {
 // Reading alone, every dig is the reader's own, so the margin shows no
 // faces: a dig still opens there from its thing on the page.
 //
+// With a project on, the open card names whose dig it shows, a chip for
+// each member's dig on the thing and one, dashed, for the reader's own
+// still to be written; a chip pressed opens that dig, as its face does.
+//
 // Pressing a face opens that dig and the posts under it beside the face,
 // and so does picking out the thing itself on the page; pressing anywhere
 // else closes it. When faces would meet, a thing's faces
@@ -125,16 +129,10 @@ export default function DigMargin({
   // else the one the thing opens on.
   const mineOn = (pin) => pin.mine || (project.me && facesOf(pin).find((face) => face.owner?.uuid === project.me.uuid)?.uuid) || null;
   const openDig = openLine && (open.dig && open.dig !== 'mine' ? open.dig : (mineOn(openLine.pin) || (open.dig === 'mine' ? null : openLine.pin.uuid)));
-  // With a project on, a thing others have dug and the reader has not
-  // shows, while its line is open, the reader's own face last, dashed:
-  // their dig there, still to be written.
+  // A dig still being written wears the reader's face.
   const facesShown = (line) => {
     const faces = facesOf(line.pin);
-    if (!project.me) return faces;
-    const yours = { uuid: null, owner: project.me, is_new: false };
-    // A dig still being written wears the reader's face.
-    if (!faces.length) return [yours];
-    return faced && openLine?.key === line.key && !mineOn(line.pin) ? [...faces, { ...yours, unwritten: true }] : faces;
+    return faces.length || !project.me ? faces : [{ uuid: null, owner: project.me, is_new: false }];
   };
 
   // Where a thing's faces stand in its page: level with its place, and
@@ -171,7 +169,7 @@ export default function DigMargin({
                 <button
                   key={face.uuid ?? 'new'}
                   type="button"
-                  className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}${face.unwritten ? ' is-unwritten' : ''}`}
+                  className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}`}
                   style={worn ? { '--who': memberInk(face.owner) } : undefined}
                   aria-expanded={isOpen}
                   aria-label={`${who ?? 'A dig'}: ${line.label}${fresh ? ', new' : ''}`}
@@ -206,7 +204,7 @@ export default function DigMargin({
         >
           <DigThread
             key={`${openLine.key}|${open.dig === 'mine' ? 'mine' : openDig ?? 'mine'}`}
-            focus tucked={!open.writing} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
+            focus tucked={!open.writing} single={!faced} onPick={(dig) => onOpen(openLine, dig)} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
             dig={open.dig === 'mine' ? 'mine' : openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
             onChanged={(discussion, total) => onChanged(openLine.subject, discussion, total)}
           />
