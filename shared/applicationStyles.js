@@ -6920,8 +6920,10 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
-  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-  .room-row-text { flex-basis: 100%; }
+  /* The faces and whatever else wraps under the words start on the words'
+     edge, after the mark's gutter. */
+  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding-left: 36px; }
+  .room-row-text { flex-basis: calc(100% + 36px); margin-left: -36px; }
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }
