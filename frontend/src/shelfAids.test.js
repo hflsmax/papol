@@ -26,7 +26,7 @@ test('a waiting paper has its text sent only while the service says it waits', a
     assert.deepEqual(calls.splice(0), [['forget', 'b2']]);
   }
   // The day's count reached: the rest wait.
-  assert.equal(await sendOne('c3', { file_path: 'c3.pdf' }, with_({ status: 'none', can_prepare: true, auto: true }, { status: 'none', can_prepare: false, why: 'Try again tomorrow.' })), false);
+  assert.equal(await sendOne('c3', { file_path: 'c3.pdf' }, with_({ status: 'none', can_prepare: true, auto: true }, { status: 'none', can_prepare: false, why: 'Papol has prepared all the reading aids it can this month.' })), false);
   // No text in it: on to the next.
   assert.equal(await sendOne('d4', null, with_({ status: 'none', can_prepare: true, auto: true }, Object.assign(new Error('pages'), { status: 422 }))), true);
 });

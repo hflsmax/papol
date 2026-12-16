@@ -29,7 +29,7 @@ async function textOf(paper) {
 }
 
 // Sends one waiting paper's text. False when no more can be prepared for
-// now (the day's or the month's count is reached), so the rest wait.
+// now (the month's count is reached), so the rest wait.
 export async function sendOne(sha256, paper, { ask = paperAids, read = textOf, prepare = preparePaperAids, forget = forgetWantedAids } = {}) {
   const asked = await ask(sha256);
   if (!(asked?.status === 'none' && asked.can_prepare && asked.auto)) {

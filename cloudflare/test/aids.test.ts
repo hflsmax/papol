@@ -315,12 +315,11 @@ describe("a paper's reading aids", () => {
     }
   });
 
-  it("are prepared for only so many papers a day by one reader", async () => {
+  it("are prepared for as many papers a day as one reader asks", async () => {
     const account = await admin();
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
-      for (let n = 0; n < 5; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });
-      expect(await (await prepare(account, await story(account), PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
+      for (let n = 0; n < 8; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });
     } finally {
       Object.assign(env, { ANTHROPIC_API_KEY: undefined });
     }
