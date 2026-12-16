@@ -330,11 +330,11 @@ def offline_then_online(pid, backend, auth, home, identifier):
     say("Stopped; adding a shelf")
 
     # The one change the desk makes with presses alone: the nook manager's
-    # "Add shelf" names the shelf itself.
+    # "Add another shelf" names the shelf itself.
     press(pid, "Manage nook")
-    wait_for(pid, "Add shelf")
-    press(pid, "Add shelf")
-    say("Pressed Add shelf")
+    wait_for(pid, "Add another shelf")
+    press(pid, "Add another shelf")
+    say("Pressed Add another shelf")
     added = eventually("the new shelf reaching the replica", lambda: shelves() - before, 30)
     (shelf,) = added
     # The dialog is modal: while it is open, WebKit publishes nothing

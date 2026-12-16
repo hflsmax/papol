@@ -38,10 +38,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
           </button>
         </div>
         {error && <p className="nook-manager-error" role="alert">{error}</p>}
-        <section className="nook-manager-section nook-manager-shelves" aria-labelledby="manage-shelves-title">
-          <div className="nook-manager-section-head">
-            <h4 id="manage-shelves-title">Shelves</h4>
-          </div>
+        <section className="nook-manager-section nook-manager-shelves" aria-label="Shelves">
           {/* What each column of the rows says; on a narrow screen the rows
               stack and each control wears its own label instead. */}
           <div className="shelf-manager-cols" aria-hidden="true">
@@ -130,26 +127,19 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
               </button>
             </div>
           ))}
-          {/* Where the next shelf will stand: the last row of the list. */}
-          {nook.shelves.length < 5 && (
-            <button type="button" className="shelf-add" onClick={() => {
-              const colors = ['#b3923d', '#6b3f5e', '#35606b'];
-              attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
-            }}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              <span>Add shelf</span>
-            </button>
-          )}
         </div>
+        {nook.shelves.length < 5 && (
+          <button className="link-button shelf-add" onClick={() => {
+            const colors = ['#b3923d', '#6b3f5e', '#35606b'];
+            attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
+          }}>Add another shelf</button>
+        )}
         </section>
         {nook.projects?.length > 0 && (
           // The member's colour for each of their projects: what the papers
           // of theirs that it holds wear in their nook. Theirs alone; the
           // other members each have their own.
-          <section className="nook-manager-section" aria-labelledby="manage-projects-title">
-            <div className="nook-manager-section-head">
-              <h4 id="manage-projects-title">Project colors</h4>
-            </div>
+          <section className="nook-manager-section" aria-label="Project colors">
             <div className="manage-project-list">
               {nook.projects.map((project) => (
                 <label className="manage-project-row" key={project.uuid}>
@@ -172,10 +162,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
             </div>
           </section>
         )}
-        <section className="nook-manager-section" aria-labelledby="manage-tags-title">
-          <div className="nook-manager-section-head">
-            <h4 id="manage-tags-title">Tags</h4>
-          </div>
+        <section className="nook-manager-section" aria-label="Tags">
           {nook.tags.length > 0 && (
             <div className="manage-tag-list">
               {nook.tags.map((tag) => (
