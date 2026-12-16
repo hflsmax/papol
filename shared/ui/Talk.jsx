@@ -304,6 +304,9 @@ export function TalkCard({
   // cards in one go (PaperBrief.jsx): `{ digs, discussion }`, or null while
   // it is on its way. The card then asks for nothing itself.
   given,
+  // Where whoever shows the card keeps which dig is open (the viewer's
+  // margin, whose faces say so too): a chip pressed is handed to it.
+  onPick = null,
   // The digs here that hold news for the reader (`news`, their uuids),
   // where the card is what reads them: one shown is marked read in its
   // project, through the last thing it shows, and `onRead` is told.
@@ -584,7 +587,8 @@ export function TalkCard({
       // its topic, nothing reloads, and the removed dig stayed on screen.
       setDiscussion(after);
       report(after, rest);
-      setTopic({ ...topic, dig: after ? after.uuid : 'mine' });
+      if (onPick) onPick(after ? after.uuid : 'mine');
+      else setTopic({ ...topic, dig: after ? after.uuid : 'mine' });
     } catch (err) {
       setError(err.message);
     }
@@ -666,7 +670,7 @@ export function TalkCard({
             <button
               key={d.uuid} type="button" aria-pressed={discussion?.uuid === d.uuid}
               className={discussion?.uuid === d.uuid ? 'is-on' : ''}
-              onClick={() => setTopic({ ...topic, dig: d.uuid })}
+              onClick={() => (onPick ? onPick(d.uuid) : setTopic({ ...topic, dig: d.uuid }))}
             >
               {d.owner && <Face user={d.owner} />}{d.is_mine ? 'You' : d.owner?.display_name}
             </button>
@@ -676,7 +680,7 @@ export function TalkCard({
           {!digs.some((d) => d.is_mine) && currentUser && (
             <button
               type="button" className={`talk-card-yours${!discussion ? ' is-on' : ''}`} aria-pressed={!discussion}
-              onClick={() => setTopic({ ...topic, dig: 'mine' })}
+              onClick={() => (onPick ? onPick('mine') : setTopic({ ...topic, dig: 'mine' }))}
             >
               <Face user={currentUser} />You
             </button>
