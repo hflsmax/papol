@@ -641,6 +641,12 @@ is a dig: one person's writing about one thing, under the one spade pin.
   Visibility is a compact Public/Private switch. The default shelf is a radio
   group because exactly one shelf receives newly added papers; do not present
   either choice as an action button.
+  The shelves are a small table: one line of column names (Shelf, Visibility,
+  Default, and Prepare aids for someone chosen to have reading aids
+  prepared) over a row a shelf, so Default is a bare radio and Prepare aids a
+  bare tick under its column's name. Below 560px the rows stack, the column
+  names go, and each control wears its own label. `Add shelf` sits in the
+  section's head, as each section of the editor has a head of its own.
   Shelf selection itself is private configuration, including in upload forms,
   so its label and control border use the private accent family. Select options
   still state each shelf's paper visibility explicitly as `Public` or `Private`.

@@ -1506,8 +1506,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .manage-nook-gear:hover, .manage-nook-gear:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--accent); }
 .gear-symbol { display: block; font-family: var(--font-ui); font-size: 18px; font-weight: 400; line-height: 1; }
 .shelf-manager-overlay { padding: 20px; }
-.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(80vh, 520px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
-.shelf-manager-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(86vh, 700px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
+.shelf-manager-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .shelf-manager-head h3 { font-size: var(--fs-lg); }
 .shelf-manager-head p { margin-top: 2px; color: var(--ink-faint); font-size: var(--fs-xs); }
 .nook-manager-error { margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--red); border-radius: var(--radius); background: var(--red-soft); color: var(--red); font-size: var(--fs-xs); }
@@ -1515,7 +1515,14 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .shelf-manager-close { flex: 0 0 auto; }
 .shelf-manager .icon-button svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shelf-manager-list { display: grid; gap: 5px; }
-.shelf-manager-row { position: relative; display: grid; grid-template-columns: 26px minmax(8rem, 1fr) minmax(7rem, auto) minmax(5.5rem, auto); align-items: center; gap: 7px; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+/* The shelves are a small table: a line of column names, then a row a
+   shelf. Default and Prepare aids are a bare radio and a bare tick under
+   their column's name; where the rows stack (below) each wears its name. */
+.shelf-manager-cols, .shelf-manager-row { --shelf-cols: 26px minmax(7rem, 1fr) 6.5rem 3.5rem; display: grid; grid-template-columns: var(--shelf-cols); align-items: center; gap: 7px; }
+.shelves-ask-aids .shelf-manager-cols, .shelves-ask-aids .shelf-manager-row { --shelf-cols: 26px minmax(7rem, 1fr) 6.5rem 3.5rem 5.5rem; }
+.shelf-manager-cols { padding: 0 35px 4px 7px; color: var(--ink-faint); font-size: var(--fs-xs); }
+.shelf-manager-cols span:nth-child(n+4) { text-align: center; }
+.shelf-manager-row { position: relative; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 /* A shelf's colour is its owner's pick, made against a light page; at night
    a dark pick (the navy most shelves start with) would sink into the
    ground, so every mark of a shelf's colour is lifted. */
@@ -1530,23 +1537,19 @@ ${inDark([[
 .shelf-name-input:hover { border-bottom-color: var(--line-strong); }
 .shelf-name-input:focus { outline: 0; border-bottom-color: var(--accent); box-shadow: none; }
 .shelf-visibility-toggle { justify-self: start; }
-.shelf-default { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-default { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .shelf-default input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
-/* A fifth column, for someone whose shelves may ask for reading aids. */
-.shelf-manager.shelves-ask-aids.modal-box { width: min(630px, 100%); }
-.shelves-ask-aids .shelf-manager-row { grid-template-columns: 26px minmax(8rem, 1fr) minmax(7rem, auto) minmax(5.5rem, auto) auto; }
-/* The fifth column needs the room sooner than the four do. */
-@media (max-width: 680px) {
-  .shelves-ask-aids .shelf-manager-row { grid-template-columns: 30px minmax(0, 1fr); }
-  .shelves-ask-aids .shelf-manager-row .shelf-visibility-toggle,
-  .shelves-ask-aids .shelf-manager-row .shelf-aids,
-  .shelves-ask-aids .shelf-manager-row .shelf-default { grid-column: 2; justify-self: start; }
-}
-.shelf-aids { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-aids { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .shelf-aids input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+/* Named by their column while the rows are one line; read out by their
+   own labels always. */
+.shelf-default span, .shelf-aids span { display: none; }
+/* A wider hit than the 14px mark alone. */
+.shelf-default, .shelf-aids { min-width: 28px; min-height: 28px; justify-content: center; }
 .shelf-delete-button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--ink); }
-.shelf-add { margin-top: 9px; font-size: var(--fs-xs); }
+.shelf-manager .shelf-add { flex: 0 0 auto; margin-left: 12px; padding: calc(5px + var(--cap-room, 0px)) 9px; font-size: var(--fs-xs); white-space: nowrap; box-shadow: none; }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.nook-manager-section.nook-manager-shelves { margin-top: 0; padding-top: 0; border-top: 0; }
 .nook-manager-section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 7px; }
 .nook-manager-section-head h4 { font-size: var(--fs-base); }
 .nook-manager-section-head p { color: var(--ink-faint); font-size: var(--fs-xs); }
@@ -5182,15 +5185,24 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 }
 
 @media (max-width: 560px) {
-  .shelf-manager-row {
-    grid-template-columns: 30px minmax(0, 1fr);
+  /* The shelves' rows stack: no line of column names, and each control
+     says what it is. */
+  .shelf-manager-cols { display: none; }
+
+  .shelf-manager .shelf-manager-row {
+    grid-template-columns: 30px auto minmax(0, 1fr);
+    column-gap: 12px;
   }
 
-  .shelf-manager-row .shelf-visibility-toggle,
-  .shelf-manager-row .shelf-default {
-    grid-column: 2;
-    justify-self: start;
-  }
+  .shelf-manager-row .shelf-name-block { grid-column: 2 / -1; }
+
+  .shelf-manager-row .shelf-visibility-toggle { grid-column: 2; }
+
+  .shelf-manager-row .shelf-default { grid-column: 3; justify-self: start; justify-content: flex-start; }
+
+  .shelf-manager-row .shelf-aids { grid-column: 2 / -1; justify-self: start; justify-content: flex-start; }
+
+  .shelf-default span, .shelf-aids span { display: inline; }
 
   .app {
     padding: 16px 12px 48px;

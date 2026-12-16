@@ -32,16 +32,35 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
     <div className="modal-overlay shelf-manager-overlay" onMouseDown={() => onClose()}>
       <div ref={dialogRef} className={`modal-box shelf-manager${shelvesAsk ? ' shelves-ask-aids' : ''}`} role="dialog" aria-modal="true" aria-labelledby="shelf-manager-title" tabIndex="-1" onMouseDown={(event) => event.stopPropagation()}>
         <div className="shelf-manager-head">
-          <div>
-            <h3 id="shelf-manager-title">Manage nook</h3>
-            <p>You can create up to five shelves.</p>
-            {shelvesAsk && <p>A shelf set to prepare aids has reading aids prepared for every paper added to it from then on.</p>}
-          </div>
+          <h3 id="shelf-manager-title">Manage nook</h3>
           <button className="icon-button shelf-manager-close" onClick={() => onClose()} title="Close" aria-label="Close nook manager">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
         {error && <p className="nook-manager-error" role="alert">{error}</p>}
+        <section className="nook-manager-section nook-manager-shelves" aria-labelledby="manage-shelves-title">
+          <div className="nook-manager-section-head">
+            <div>
+              <h4 id="manage-shelves-title">Shelves</h4>
+              <p>Up to five. New papers go on the default shelf.</p>
+              {shelvesAsk && <p>With Prepare aids on, every paper added to the shelf from then on gets reading aids.</p>}
+            </div>
+            {nook.shelves.length < 5 && (
+              <button type="button" className="shelf-add" onClick={() => {
+                const colors = ['#b3923d', '#6b3f5e', '#35606b'];
+                attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
+              }}>Add shelf</button>
+            )}
+          </div>
+          {/* What each column of the rows says; on a narrow screen the rows
+              stack and each control wears its own label instead. */}
+          <div className="shelf-manager-cols" aria-hidden="true">
+            <span />
+            <span>Shelf</span>
+            <span>Visibility</span>
+            <span>Default</span>
+            {shelvesAsk && <span>Prepare aids</span>}
+          </div>
         <div className="shelf-manager-list">
           {nook.shelves.map((shelf) => (
             <div className="shelf-manager-row" key={shelf.uuid}>
@@ -81,6 +100,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
                   type="radio"
                   name="default-shelf"
                   checked={shelf.is_default}
+                  aria-label={`${shelf.name} is the default shelf`}
                   onChange={() => { if (!shelf.is_default) attempt(() => updateShelf(shelf.uuid, { is_default: true })); }}
                 />
                 <span>Default</span>
@@ -121,12 +141,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
             </div>
           ))}
         </div>
-        {nook.shelves.length < 5 && (
-          <button className="link-button shelf-add" onClick={() => {
-            const colors = ['#b3923d', '#6b3f5e', '#35606b'];
-            attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
-          }}>Add another shelf</button>
-        )}
+        </section>
         {nook.projects?.length > 0 && (
           // The member's colour for each of their projects: what the papers
           // of theirs that it holds wear in their nook. Theirs alone; the
