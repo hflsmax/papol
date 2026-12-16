@@ -128,6 +128,10 @@ const each = (d, isNew = false) => ({ uuid: d.uuid, owner: d.owner, created_at: 
 const personalPin = (d) => ({ uuid: d.uuid, mine: d.uuid, dig_count: 1, post_count: 0, unread: 0, is_new: false, voices: [me], lead: { owner: me, excerpt: d.text }, digs: [each(d)] });
 
 const allDigs = [dig, inkDig, paperDig, paperDigBen, ...personalDigs];
+// The digs the reader has read in the project, as Papol keeps them a
+// member (`POST /projects/<uuid>/reads`): one read is news no longer,
+// here or anywhere. `/dig-reads` says which.
+const read = new Set();
 
 const members = [
   { user: me, is_keeper: true, joined_at: daysAgo(20) },
@@ -216,7 +220,7 @@ function answer(method, path, search) {
       places: theirs.filter((a) => a.kind !== 'ink' && [id(7), id(8)].includes(a.uuid)),
       my_shelf: NOT_KEPT ? null : (process.env.PAPOL_FIXTURE_SHELF || 'public'),
       digs: {
-        [id(7)]: { uuid: DIG, dig_count: 1, post_count: 1, is_new: true, voices: [me, ana], lead: { owner: ana, excerpt: dig.text }, digs: [each(dig, true)] },
+        [id(7)]: { uuid: DIG, dig_count: 1, post_count: 1, unread: read.has(DIG) ? 0 : 1, is_new: !read.has(DIG), voices: [me, ana], lead: { owner: ana, excerpt: dig.text }, digs: [each(dig, !read.has(DIG))] },
         [id(8)]: { uuid: INK_DIG, dig_count: 1, post_count: 1, is_new: false, voices: [ben, me], lead: { owner: ben, excerpt: inkDig.text }, digs: [each(inkDig)] },
       },
       paper_digs: { uuid: PAPER_DIG, dig_count: 2, post_count: 0, is_new: false, voices: [ana, ben], lead: { owner: ana, excerpt: paperDig.text }, digs: [each(paperDig), each(paperDigBen)] },
@@ -364,6 +368,17 @@ function viewerFixture(server) {
     const path = req.url.split('?')[0];
     const send = (body) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
     if (path === '/dig-writes') return send(writes);
+    if (path === '/dig-reads') return send([...read]);
+    if (req.method === 'POST' && path === `/projects/${PROJECT}/reads`) {
+      let said = '';
+      req.on('data', (chunk) => { said += chunk; });
+      req.on('end', () => {
+        const { kind, item, through } = JSON.parse(said || '{}');
+        if (kind === 'dig') read.add(item);
+        send({ kind, item, seen_at: through });
+      });
+      return undefined;
+    }
     const reworded = req.method === 'PUT' && personalDigs.find((d) => path === `/digs/${d.uuid}`);
     if (!reworded && !(req.method === 'POST' && path === '/digs')) return next();
     let body = '';

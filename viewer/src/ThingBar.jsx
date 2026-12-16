@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
-import { TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
+import { newDigs, pinRead, TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
 import { subjectKey } from '../../shared/api/projects.js';
 import { memberInk } from './project.js';
 
@@ -31,6 +31,7 @@ export function DigPin({ digs, annotation, label, startOpen = false, reopen = nu
       startOpen={startOpen && !inMargin}
       reopen={reopen}
       unnamed
+      quiet
       onPress={inMargin}
     />
   );
@@ -38,8 +39,8 @@ export function DigPin({ digs, annotation, label, startOpen = false, reopen = nu
 
 // Another member's thing is theirs, so it wears their face and nothing
 // else: pressing the face opens the digs on it, where the spade would for
-// the reader's own. A gold dot on the face says someone wrote since the
-// reader looked.
+// the reader's own. The face wears no dot for news, as no face in the
+// margin does (DigMargin.jsx).
 function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) {
   const who = annotation.user;
   const uuid = annotation.uuid;
@@ -47,7 +48,6 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
   const openOn = digs?.landing?.annotation === uuid ? digs.landing.dig : null;
   const [open, setOpen] = useState(Boolean(openOn) || startOpen);
   const [asked, setAsked] = useState(openOn);
-  const [seen, setSeen] = useState(false);
   const face = useRef(null);
   const key = subjectKey({ annotation: uuid });
   const inMargin = digs?.inMargin?.(uuid);
@@ -60,15 +60,13 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
     reopened.current = reopen;
     if (reopen != null && !inMargin) setOpen(true);
   }, [reopen, inMargin]);
-  useEffect(() => { setSeen(false); }, [summary?.post_count, summary?.uuid]);
   const changed = useCallback((discussion, total) => {
     const next = discussion
       ? { uuid: discussion.uuid, dig_count: total?.digs ?? 1, post_count: total?.posts ?? discussion.posts.length, is_new: false, digs: total?.list }
       : { uuid: null, post_count: 0, is_new: false };
-    setSeen(true);
     digs?.onDigChanged?.(key, next, discussion);
   }, [key, digs]);
-  const fresh = !seen && Boolean(summary?.is_new);
+  const read = useCallback((dig) => { digs?.onDigChanged?.(key, pinRead(summary, dig)); }, [key, digs, summary]);
   return (
     <>
       <button
@@ -78,12 +76,11 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
         style={{ '--who': memberInk(who) }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`${who.display_name}: the digs on ${label}${fresh ? ', new' : ''}`}
+        aria-label={`${who.display_name}: the digs on ${label}`}
         title={who.display_name}
-        onClick={() => { setSeen(true); if (inMargin) inMargin(); else setOpen(!open); }}
+        onClick={() => { if (inMargin) inMargin(); else setOpen(!open); }}
       >
         <Avatar user={who} className="mini-avatar" />
-        {fresh && <span className="news-dot" role="img" aria-label="New" />}
       </button>
       {host && createPortal(
         <TalkCard
@@ -95,6 +92,8 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
           currentUser={digs.me}
           tucked
           unnamed
+          news={newDigs(summary)}
+          onRead={read}
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); face.current?.focus({ preventScroll: true }); }}
         />,

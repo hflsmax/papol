@@ -48,7 +48,7 @@ import { nextPlace, papolPlace, samePlace } from './readingPlace.js';
 import { useModalDialog } from '../../shared/useModalDialog.js';
 import { useDismiss } from '../../shared/useDismiss.js';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
-import { TalkGlyph } from '../../shared/ui/Talk.jsx';
+import { pinRead, TalkGlyph } from '../../shared/ui/Talk.jsx';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import FeedbackDialog from '../../shared/ui/FeedbackDialog.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
@@ -2178,6 +2178,15 @@ export default function App() {
   const marginDigChanged = useEvent((key, discussion, total) => digChanged(key, discussion ? {
     uuid: discussion.uuid, dig_count: total?.digs ?? 1, post_count: total?.posts ?? discussion.posts?.length ?? 0, is_new: false, digs: total?.list,
   } : null, discussion));
+  // A dig read in the margin is read on its thing's pin and face too.
+  const marginDigRead = useEvent((key, uuid) => {
+    (projectView ? setProjectView : setPersonalView)((view) => {
+      if (!view) return view;
+      if (key.startsWith('paper:')) return { ...view, paperDigs: pinRead(view.paperDigs, uuid) };
+      const id = key.slice('annotation:'.length);
+      return view.digs[id] ? { ...view, digs: { ...view.digs, [id]: pinRead(view.digs[id], uuid) } } : view;
+    });
+  });
   // What PdfPage needs to pin a dig on an annotation, and nothing else of
   // the project: one object, so the pages are not redrawn for the bar.
   // Whether an annotation is another member's: theirs to keep, not the
@@ -6245,7 +6254,7 @@ export default function App() {
           {withMargin && scale && (
             <DigMargin
               scrollerRef={scrollerRef} lines={marginLines} layoutKey={scale}
-              open={marginOpen} picked={marginPicked} onOpen={(line, dig) => openInMargin(line, dig)} onClose={() => closeMargin()}
+              open={marginOpen} picked={marginPicked} onOpen={(line, dig) => openInMargin(line, dig)} onClose={() => closeMargin()} onRead={marginDigRead}
               project={digView} onChanged={marginDigChanged}
             />
           )}
