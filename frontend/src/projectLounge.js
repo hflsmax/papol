@@ -25,6 +25,9 @@ function digRow(dig) {
   return { kind: 'dig', key: `dig:${dig.uuid}`, at: dig.news_through ?? dig.last_post?.created_at ?? dig.created_at, is_new: Boolean(dig.is_new), news_through: dig.news_through, dig, lines };
 }
 
+// What was last written in a dig: its latest post, or its own words.
+const said = (dig) => dig.last_post?.excerpt ?? dig.excerpt ?? dig.text ?? null;
+
 // The digs gathered under a row, the latest written in first.
 const gathered = (digs) => digs.map(digRow).sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
 
@@ -49,6 +52,11 @@ export function loungeRows(project) {
     rows.push({
       kind: 'paper', key: paper.sha256, at: [paper.added_at, ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(paper.is_new) || under.some((row) => row.is_new),
+      // Which is new, the paper or a dig on it: the row's dot is beside that one.
+      new_own: Boolean(paper.is_new), new_dig: under.some((row) => row.is_new),
+      // The dig last written in, which the row says under its paper, in the
+      // words last written there.
+      dig_line: under[0] ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year },
       in_my_nook: paper.in_my_nook, lines, digs: under,
     });
@@ -68,6 +76,8 @@ export function loungeRows(project) {
     rows.push({
       kind: 'board', key: `board:${board.uuid}`, at: [newest(lines), ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(board.is_new) || under.some((row) => row.is_new),
+      new_own: Boolean(board.is_new), new_dig: under.some((row) => row.is_new),
+      dig_line: under[0] ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       board: { uuid: board.uuid, name: board.name, description: board.description, item_count: board.item_count }, lines, digs: under,
     });
   }

@@ -48,6 +48,11 @@ test("a paper's digs are gathered under its row, and a card's under its board", 
   // The row is as late, and as new, as what was last written under it.
   assert.equal(paper.at, day(5));
   assert.equal(paper.is_new, true);
+  // What is new is the dig, not the paper, and the row says the words last written in it.
+  assert.deepEqual([paper.new_own, paper.new_dig], [false, true]);
+  assert.equal(paper.dig_line.dig.uuid, 'd1');
+  const added = rows.find((row) => row.key === 'b'.repeat(64));
+  assert.deepEqual([added.new_own, added.new_dig, added.dig_line], [true, false, null]);
   assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did]), [['u-ana', 'dug'], ['u-dana', 'added']]);
   assert.deepEqual(paper.lines[0].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
   assert.deepEqual(rows.find((row) => row.key === 'b'.repeat(64)).digs, []);

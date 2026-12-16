@@ -25,7 +25,8 @@ import ThreadJacket from './ThreadJacket';
  *
  * The project's digs are here too, and this is the one list of them the
  * desk has. So that a paper much dug on stays one row, its digs are
- * gathered under it, and a card's under its board: the row says how many.
+ * gathered under it, and a card's under its board: the row says how many
+ * on a line of its own, with the words of the latest (Room.jsx, DigSaid).
  * A paper's title or a board's is the one thing to press on its row: it
  * unfolds the row where it is, and pressed again folds it. A board's
  * jacket comes first under its row (`renderBoard`). A paper's is only its
@@ -103,20 +104,6 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
         <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
       </div>
     </li>
-  );
-}
-
-// How many digs are gathered under a row, said after what the row says
-// of itself. It is not pressed: the row's title unfolds them.
-function DigsTail({ row }) {
-  const count = row.digs.length;
-  return (
-    <>
-      {' · '}
-      <span className="room-digs-said" data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}>
-        {count} {count === 1 ? 'dig' : 'digs'}
-      </span>
-    </>
   );
 }
 
@@ -255,7 +242,6 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
-                      tail={hasDigs ? <DigsTail row={row} /> : null}
                       ways={unfolded && row.kind === 'paper' ? renderPaperWays(row.paper.sha256) : null}
                     />
                     {/* A paper with no digs has nothing under its row: its ways in are on it. */}
