@@ -345,6 +345,15 @@ export function TalkCard({
   const attaching = useAttaching({ noun: 'A dig', setError, onPicked: () => box.current?.focus() });
   const rewording = useRef(null);
   const onHome = topic.subject === subject;
+  const shownSubject = useRef(topic.subject);
+  // Where the dig open is kept outside the card (`onPick`), the card
+  // follows it: another dig asked for is brought into this same card.
+  const askedDig = useRef(dig);
+  useEffect(() => {
+    if (!onPick || askedDig.current === dig) return;
+    askedDig.current = dig;
+    setTopic((now) => (now.dig === dig ? now : { ...now, dig }));
+  }, [dig, onPick]);
   const personal = !projectUuid;
 
   useEffect(() => {
@@ -358,8 +367,14 @@ export function TalkCard({
     }
     let active = true;
     const last = seenTalk.get(talkKey(projectUuid, topic));
-    setDigs(last?.digs ?? []);
-    setDiscussion(last?.discussion);
+    // Another dig on the same thing, not yet read: the one showing stays
+    // until it comes, so the card does not blink out between the two.
+    const sameThing = shownSubject.current === topic.subject;
+    shownSubject.current = topic.subject;
+    if (last || !sameThing) {
+      setDigs(last?.digs ?? []);
+      setDiscussion(last?.discussion);
+    }
     // The dig asked for, else the reader's own, else the latest; a thing
     // nobody has dug opens on the reader's own, to be written. A dig asked
     // for by name is read alongside the list.

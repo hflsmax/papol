@@ -201,7 +201,7 @@ export default function DigMargin({
           }}
         >
           <DigThread
-            key={`${openLine.key}|${open.dig === 'mine' ? 'mine' : openDig ?? 'mine'}`}
+            key={openLine.key}
             focus tucked={!open.writing} single={!faced} onPick={(dig) => onOpen(openLine, dig)} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
             dig={open.dig === 'mine' ? 'mine' : openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
             onChanged={(discussion, total) => onChanged(openLine.subject, discussion, total)}
