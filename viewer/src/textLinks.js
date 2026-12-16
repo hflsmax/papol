@@ -6,6 +6,8 @@
 // are the same classes spelled with `u`. DOIs are Papol's addition: a
 // paper's references are full of them, and pdf.js does not look for them.
 
+import { runningText } from '../../shared/paperText.js';
+
 // pdf.js: /\b(?:https?:\/\/|mailto:|www\.)(?:[\S--[\p{P}<>]]|\/|[\S--[\[\]]]+[\S--[\p{P}<>]])+
 //         |(?=\p{L})[\S--[@\p{Ps}\p{Pe}<>]]{1,64}@([\S--[[\p{P}--\-]<>]]{1,63}(?:\.[\S--[[\p{P}--\-]<>]]{1,63})+)/gv
 const DOMAIN_PART = '(?:-|[^\\s\\p{P}<>]){1,63}';
@@ -67,29 +69,9 @@ export function findTextLinks(text) {
   return found.sort((a, b) => a.index - b.index);
 }
 
-/**
- * A page's text items as running text, with where each character came from.
- * Items run together as pdf.js's find text does. A line end is a space,
- * except after a hyphen that follows a word, where the line is joined and
- * the hyphen kept — "https://example-\norg.com" is one address — as pdf.js
- * reads text for its Autolinker.
- */
-export function runningText(items) {
-  let text = '';
-  const from = [];
-  items.forEach((item, itemIndex) => {
-    if (typeof item?.str !== 'string') return;
-    for (let offset = 0; offset < item.str.length; offset += 1) {
-      text += item.str[offset];
-      from.push({ itemIndex, offset });
-    }
-    if (item.hasEOL && !/\S-$/u.test(text)) {
-      text += ' ';
-      from.push(null);
-    }
-  });
-  return { text, from };
-}
+// A page's text items as running text: shared/paperText.js, which the
+// website reads a paper's text with too.
+export { runningText };
 
 /** A link's characters, as runs within single items: { itemIndex, start, end }. */
 export function linkPieces(from, index, length) {

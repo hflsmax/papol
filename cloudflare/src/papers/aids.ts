@@ -116,7 +116,9 @@ export type Asked =
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
-  | { status: "none"; can_prepare: boolean; why?: string };
+  // `auto` says the reader need not ask: the paper was put on a shelf of
+  // theirs that asks for it (wantsAids), and waits only for its text.
+  | { status: "none"; can_prepare: boolean; why?: string; auto?: true };
 
 // Whether a reader may have this paper's aids prepared. The admin chooses
 // who (migration 0075, the admin page's Aids): a person, for the papers
@@ -133,6 +135,21 @@ async function mayPrepare(env: Env, sha256: string, user: User | null): Promise<
   return (await one(env.DB, "SELECT 1 FROM copies WHERE paper_sha256 = ? AND user_uuid = ? AND deleted_at IS NULL AND kept", sha256, user.uuid)) ? "yes" : "nook";
 }
 
+// Whether a user's shelves may ask for the aids of what is put on them
+// (migration 0082): theirs to say while they are someone who has aids
+// prepared for their own nook, and while there is a Claude to ask.
+export const shelvesMayAsk = (env: Env, user: User): boolean => configured(env) && Boolean(user.is_admin || user.can_prepare_aids);
+
+// A paper waits for its aids when it was put on such a shelf
+// (sync/write.ts, aidsWanted). It stops waiting when the writing is set
+// going, or when whoever it waits for says there is nothing to prepare.
+const waits = async (env: Env, sha256: string, user: User): Promise<boolean> =>
+  Boolean(await one(env.DB, "SELECT 1 FROM aids_wanted WHERE user_uuid = ? AND paper_sha256 = ?", user.uuid, sha256));
+
+export async function forgetWanted(env: Env, sha256: string, user: User): Promise<void> {
+  await env.DB.prepare("DELETE FROM aids_wanted WHERE user_uuid = ? AND paper_sha256 = ?").bind(user.uuid, sha256).run();
+}
+
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
   if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: `/${aidsKey(sha256)}` };
@@ -143,7 +160,7 @@ export async function aidsFor(env: Env, sha256: string, user: User | null): Prom
   const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);
   if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
   if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 10 * 60 * 1000) return { status: "failed" };
-  return { status: "none", can_prepare: true };
+  return { status: "none", can_prepare: true, ...(user && shelvesMayAsk(env, user) && await waits(env, sha256, user) ? { auto: true as const } : {}) };
 }
 
 // Set the writing going, from the pages a reader sent. Says how the
@@ -154,7 +171,11 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
   if (standing.status === "ready" || standing.status === "pending" || standing.status === "off") return standing;
   if (standing.status === "none" && !standing.can_prepare) return standing;
   const pages = pagesGiven(given);
-  if (!pages) return null;
+  if (!pages) {
+    // A paper with no text to read has nothing to wait for.
+    await forgetWanted(env, sha256, user);
+    return null;
+  }
   const at = new Date();
   const day = new Date(at.getTime() - 24 * 60 * 60 * 1000);
   const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
@@ -166,7 +187,9 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
   }
   await env.FILES.put(sourceKey(sha256), JSON.stringify({ pages }), { httpMetadata: { contentType: "application/json" } });
   const job = enqueue(env.DB, KIND, { sha256 }, { key: `${KIND}:${sha256}`, userUuid: user.uuid });
-  await batch(env.DB, [job.statement]);
+  // Set going, it waits for nobody: one try is made for a paper a shelf
+  // asked for, and after it the aids are asked for by hand.
+  await batch(env.DB, [job.statement, env.DB.prepare("DELETE FROM aids_wanted WHERE paper_sha256 = ?").bind(sha256)]);
   await wake(env, [job.uuid]);
   return { status: "pending" };
 }

@@ -1105,6 +1105,14 @@ export default function App() {
       setAidsPreparing(false);
     }
   };
+  // A paper put on a shelf that asks for aids (`auto`) has them prepared
+  // without the reader asking, once, as soon as its text can be read here.
+  const aidsAutoRef = useRef(null);
+  useEffect(() => {
+    if (!doc || !source?.aids || aids?.status !== 'none' || !aids.can_prepare || !aids.auto || aidsAutoRef.current === source) return;
+    aidsAutoRef.current = source;
+    prepareAids();
+  }, [aids, doc, source]);
   // What a page is given of them, once they are ready.
   // The story map (storyMap.js): where the aids say the story's shape, its
   // parts and turning points as places on these pages, for the bar and

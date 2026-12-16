@@ -305,6 +305,9 @@ const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./at
 // Whether the member chose to have the fixture's project listed in their
 // nook: its papers they do not keep, and its boards.
 export const listedInNook = { yes: false };
+// Whether the member is someone chosen to have reading aids prepared, so
+// that their shelves may ask for them; and the shelves that do.
+export const shelvesAsk = { yes: false, shelves: new Set() };
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -945,7 +948,8 @@ function answer(method, path, search, sent = {}) {
   }
   if (path === `/users/${ME}/nook`) {
     return {
-      user: me, shelves: [{ ...SHELF, board_count: 1 }, DRAWER], tags: TAGS, stats: { papers: 3, displayed: 3, notes: 4 },
+      user: me, shelves: [{ ...SHELF, board_count: 1 }, DRAWER].map((shelf) => ({ ...shelf, aids_auto: shelvesAsk.shelves.has(shelf.uuid) })), tags: TAGS,
+      aids: { shelves_may_ask: shelvesAsk.yes, wanted: [] }, stats: { papers: 3, displayed: 3, notes: 4 },
       papers: papers.filter((p) => p.in_my_nook && !removedNow.has(p.sha256)).map((p, i) => ({
         ...listed(p, true), tags: [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][i] ?? [],
         // In the project, and the survey in the reading group too.

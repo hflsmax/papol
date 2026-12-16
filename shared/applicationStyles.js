@@ -1532,6 +1532,18 @@ ${inDark([[
 .shelf-visibility-toggle { justify-self: start; }
 .shelf-default { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .shelf-default input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+/* A fifth column, for someone whose shelves may ask for reading aids. */
+.shelf-manager.shelves-ask-aids.modal-box { width: min(630px, 100%); }
+.shelves-ask-aids .shelf-manager-row { grid-template-columns: 26px minmax(8rem, 1fr) minmax(7rem, auto) minmax(5.5rem, auto) auto; }
+/* The fifth column needs the room sooner than the four do. */
+@media (max-width: 680px) {
+  .shelves-ask-aids .shelf-manager-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .shelves-ask-aids .shelf-manager-row .shelf-visibility-toggle,
+  .shelves-ask-aids .shelf-manager-row .shelf-aids,
+  .shelves-ask-aids .shelf-manager-row .shelf-default { grid-column: 2; justify-self: start; }
+}
+.shelf-aids { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-aids input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
 .shelf-delete-button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--ink); }
 .shelf-add { margin-top: 9px; font-size: var(--fs-xs); }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }

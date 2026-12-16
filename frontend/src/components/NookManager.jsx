@@ -12,6 +12,10 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
   const [error, setError] = useState(null);
   const [newTagName, setNewTagName] = useState('');
   const dialogRef = useModalDialog(true, onClose);
+  // Whether a shelf may ask for the reading aids of what is put on it:
+  // only for someone Papol's admin chose to have aids prepared, and said
+  // by the service (`aids` on their own nook), which keeps the choice.
+  const shelvesAsk = Boolean(nook.aids?.shelves_may_ask);
 
   // Publishing and default changes need the server, so any of these can fail.
   const attempt = async (action) => {
@@ -26,11 +30,12 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
 
   return (
     <div className="modal-overlay shelf-manager-overlay" onMouseDown={() => onClose()}>
-      <div ref={dialogRef} className="modal-box shelf-manager" role="dialog" aria-modal="true" aria-labelledby="shelf-manager-title" tabIndex="-1" onMouseDown={(event) => event.stopPropagation()}>
+      <div ref={dialogRef} className={`modal-box shelf-manager${shelvesAsk ? ' shelves-ask-aids' : ''}`} role="dialog" aria-modal="true" aria-labelledby="shelf-manager-title" tabIndex="-1" onMouseDown={(event) => event.stopPropagation()}>
         <div className="shelf-manager-head">
           <div>
             <h3 id="shelf-manager-title">Manage nook</h3>
             <p>You can create up to five shelves.</p>
+            {shelvesAsk && <p>A shelf set to prepare aids has reading aids prepared for every paper added to it from then on.</p>}
           </div>
           <button className="icon-button shelf-manager-close" onClick={() => onClose()} title="Close" aria-label="Close nook manager">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -80,6 +85,17 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
                 />
                 <span>Default</span>
               </label>
+              {shelvesAsk && (
+                <label className="shelf-aids" title="Prepare reading aids for every paper added to this shelf">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(shelf.aids_auto)}
+                    aria-label={`Prepare reading aids for every paper added to ${shelf.name}`}
+                    onChange={(e) => attempt(() => updateShelf(shelf.uuid, { aids_auto: e.target.checked }))}
+                  />
+                  <span>Prepare aids</span>
+                </label>
+              )}
               <button
                 className="icon-button shelf-delete-button"
                 title={`Delete ${shelf.name}`}

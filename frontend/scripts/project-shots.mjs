@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -303,6 +303,11 @@ const SHOTS = {
   // Manage, opened from the rail: the shelves, the member's colour for
   // each of their projects, and their tags.
   'nook-manage': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-rail .desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager')", size: wide },
+  // The same for someone chosen to have reading aids prepared: each shelf
+  // says whether a paper added to it has its aids prepared, and one does.
+  'nook-manage-aids': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-rail .desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager .shelf-aids')", shelvesAsk: [DRAFTS], size: wide },
+  'phone-nook-manage': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager')", size: phone },
+  'phone-nook-manage-aids': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "[...document.querySelectorAll('.desk-quiet')].find((b) => b.textContent === 'Manage').click(); return true;", settled: "document.querySelector('.shelf-manager .shelf-aids')", shelvesAsk: [DRAFTS], size: phone },
   // A paper taken by its row's bar: the pointer on the bar; the row held
   // over a shelf; and what the nook says once it is dropped on a shelf, on
   // the shelf it was already on, on a project, and on a project that
@@ -761,6 +766,8 @@ try {
     holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);
+    shelvesAsk.yes = Boolean(shot.shelvesAsk);
+    shelvesAsk.shelves = new Set(shot.shelvesAsk ?? []);
     undug.yes = Boolean(shot.undug);
     for (const sha256 of shot.pins ?? []) pinnedNow.add(sha256);
     uploadReads.as = shot.reads ?? 'known';
