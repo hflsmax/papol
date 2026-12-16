@@ -76,12 +76,12 @@ describe("client requirements", () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'd1_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' ORDER BY name",
     ).all<{ name: string }>();
     expect(results.map((row) => row.name)).toEqual([
-      "_server_change_log", "_server_clients", "activity", "activity_totals", "admin_message_deliveries", "admin_messages",
+      "_server_change_log", "_server_clients", "activity", "activity_totals", "admin_message_deliveries", "admin_messages", "aids_wanted",
       "annotations", "announcement_recipients", "announcements", "api_usage", "applied_mutations", "auth_tokens", "board_groups", "board_items", "boards",
       "copies", "copy_news", "copy_tags", "defined_terms", "dig_mentions", "dig_post_files", "dig_posts", "dig_reactions", "digs", "email_held", "email_preferences", "error_logs", "feedback", "friend_suggestions", "friendships",
       "jobs", "link_previews", "notifications", "paper_references", "papers", "password_resets",
       "project_asks", "project_boards", "project_invitations", "project_member_reads", "project_members", "project_papers", "projects",
-      "settings", "sharables", "shelves", "tags", "thread_files", "thread_mentions", "thread_reactions", "thread_replies", "threads", "user_hints", "user_states", "users",
+      "settings", "sharables", "shelf_aids", "shelves", "tags", "thread_files", "thread_mentions", "thread_reactions", "thread_replies", "threads", "user_hints", "user_states", "users",
     ]);
   });
 });

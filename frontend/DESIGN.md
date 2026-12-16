@@ -641,12 +641,23 @@ is a dig: one person's writing about one thing, under the one spade pin.
   Visibility is a compact Public/Private switch. The default shelf is a radio
   group because exactly one shelf receives newly added papers; do not present
   either choice as an action button.
+  The shelves are a small table: one line of column names (Shelf, Visibility,
+  Default, and Auto aids for someone chosen to have reading aids
+  prepared) over a row a shelf, so Default is a bare radio and Auto aids a
+  bare tick under its column's name. Below 560px the rows stack, the column
+  names go, and each control wears its own label. `Add another shelf`
+  is a quiet link under the list.
+  No explanatory text: the editor is its title and its controls, with no
+  sentence saying what they do. No colours are set in it: a shelf shows its
+  colour as the rail's narrow swatch. The owner asked for this
+  (December 2026) and it holds for new dialogs and settings too: name the
+  control well, put what must be said in its `title`, and write no prose
+  beside it.
   Shelf selection itself is private configuration, including in upload forms,
   so its label and control border use the private accent family. Select options
   still state each shelf's paper visibility explicitly as `Public` or `Private`.
-  `Manage nook` also owns the private tag vocabulary: tags can be created or
-  deleted there, while assignment stays on individual papers. Deleting a tag
-  removes only that label from papers, never the papers themselves.
+  `Manage nook` is the shelves alone: tags are made where they are put on a
+  paper, and neither tags nor colours are managed in it.
   Shelves use the same compact black × removal affordance as tags. Removing a
   shelf moves its papers to another shelf; the final shelf cannot be removed.
 - **Desktop shell** — inside Papol macOS (the Tauri app;

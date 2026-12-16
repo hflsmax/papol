@@ -274,19 +274,9 @@ export function paragraphEnd(lines, from, aspect = 1) {
 
 // ------------------------------------------------------- aids on a page
 
-/** A page's running text, as the aids are written from it and found in it. */
-export async function pageText(doc, pageNumber) {
-  const page = await doc.getPage(pageNumber);
-  const items = (await page.getTextContent()).items || [];
-  return runningText(items).text;
-}
-
-/** Every page's text, as `POST /api/papers/:name/aids` takes it. */
-export async function paperText(doc) {
-  const pages = [];
-  for (let page = 1; page <= doc.numPages; page += 1) pages.push({ page, text: (await pageText(doc, page)).trim() });
-  return pages;
-}
+// A page's running text, and every page's, as the aids are written from
+// them and found in them: shared/paperText.js.
+export { pageText, paperText } from '../../shared/paperText.js';
 
 /**
  * A page's words, as a phrase is found among them and its place on the

@@ -1231,7 +1231,6 @@ export default function App({ startupUser = null, startupError = null }) {
             setNook={nookState.setNook}
             onChanged={nookState.reload}
             onClose={() => setManagingNook(false)}
-            onTagDeleted={(tagUuid) => { if (desktopListing === `tag:${tagUuid}`) navigate('/'); }}
           />
         )}
         <div className={`desktop-app${loungeMode ? ' is-lounge' : ''}`} onClickCapture={routeAppLinks}>

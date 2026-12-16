@@ -22,7 +22,7 @@ export async function writeSynced(
   for (const name of names) full[name] = row[name] ?? null;
   const key = keyColumn(table);
   const write = isNew ? insert(db, table, full) : update(db, table, key, row[key], omit(full, key));
-  const news = table === "copies" && !isNew ? await copyNews(db, full) : [];
+  const news = table === "copies" ? [...(isNew ? [] : await copyNews(db, full)), ...await aidsWanted(db, full, isNew)] : [];
   if (replica === null) return [write, ...news];
   return [write, ...news, logChange(db, replica, table, String(row[key]), await rowSnapshot(db, table, row))];
 }
@@ -40,6 +40,26 @@ async function copyNews(db: D1Database, copy: Row): Promise<D1PreparedStatement[
     `INSERT INTO copy_news (copy_uuid, thought_at) VALUES (?, ?)
      ON CONFLICT (copy_uuid) DO UPDATE SET thought_at = excluded.thought_at`,
     copy.uuid, copy.updated_at)];
+}
+
+// A paper put on a shelf that asks for reading aids (shelf_aids,
+// migration 0082) waits for them (aids_wanted) until its user's browser
+// sends the text they are written from (papers/aids.ts). Put on the
+// shelf: kept there now, and not kept there before this write. The shelf
+// asks only while its user is someone who has aids prepared. Here for the
+// reason the news is: every write of a copy comes through this function.
+async function aidsWanted(db: D1Database, copy: Row, isNew: boolean): Promise<D1PreparedStatement[]> {
+  if (!copy.shelf_uuid || copy.deleted_at || !copy.kept) return [];
+  const asks = await one(db,
+    `SELECT 1 FROM shelf_aids a JOIN shelves s ON s.uuid = a.shelf_uuid JOIN users u ON u.uuid = s.user_uuid
+     WHERE a.shelf_uuid = ? AND s.deleted_at IS NULL AND s.user_uuid = ? AND (u.can_prepare_aids = 1 OR u.is_admin = 1)`,
+    copy.shelf_uuid, copy.user_uuid);
+  if (!asks) return [];
+  if (!isNew) {
+    const before = await one<Row>(db, "SELECT shelf_uuid, kept, deleted_at FROM copies WHERE uuid = ?", copy.uuid);
+    if (before && before.kept && !before.deleted_at && before.shelf_uuid === copy.shelf_uuid) return [];
+  }
+  return [statement(db, "INSERT OR IGNORE INTO aids_wanted (user_uuid, paper_sha256, created_at) VALUES (?, ?, ?)", copy.user_uuid, copy.paper_sha256, copy.updated_at)];
 }
 
 // Whose replica holds a board, and so its groups and cards: its maker's,

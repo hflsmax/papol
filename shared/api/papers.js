@@ -563,6 +563,21 @@ export function deleteTag(tagUuid) {
   return request(`/tags/${tagUuid}`, { method: 'DELETE' });
 }
 
+// A paper's reading aids (the Worker's papers/aids.ts), for a paper a
+// shelf asked them for: how they stand, the pages' text sent to have them
+// written, and the word that there is nothing to send it for.
+export function paperAids(sha256) {
+  return request(`/papers/${paperName(sha256)}/aids`);
+}
+
+export function preparePaperAids(sha256, pages) {
+  return jsonRequest(`/papers/${paperName(sha256)}/aids`, 'POST', { pages });
+}
+
+export function forgetWantedAids(sha256) {
+  return request(`/papers/${paperName(sha256)}/aids/wanted`, { method: 'DELETE' });
+}
+
 export function listShelves() {
   if (nativeDataActive()) return nativeRepository.shelves().then((rows) => rows.map(shelfView));
   return request('/shelves');
@@ -578,8 +593,10 @@ export function createShelf(data) {
   return onServer(() => jsonRequest('/shelves', 'POST', data));
 }
 
+// Whether a shelf asks for the reading aids of what is put on it
+// (`aids_auto`) is the service's to keep, as its visibility is.
 export function updateShelf(uuid, data) {
-  if (nativeDataActive() && !('is_public' in data) && !('is_default' in data)) {
+  if (nativeDataActive() && !('is_public' in data) && !('is_default' in data) && !('aids_auto' in data)) {
     return nativeRepository.transact([{
       table: 'shelves', uuid, operation: 'upsert', values: data,
     }]).then((receipt) => shelfView(receipt.rows[0]));

@@ -18,6 +18,7 @@ import { oncePerReturn } from '../../../shared/onReturn.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { formatAuthors, newestFirst } from '../paperFormat';
 import { keep, kept } from '../lastMember';
+import { sendWantedAids } from '../shelfAids';
 import FriendButton from './FriendButton';
 
 const sectionKey = (userUuid) => `papol_nook_section_${userUuid}`;
@@ -66,7 +67,12 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     let active = true;
     setError(null);
     getNook(userUuid)
-      .then((data) => { if (active) setNook(data); })
+      .then((data) => {
+        if (active) setNook(data);
+        // The papers a shelf of theirs asked reading aids for: their text
+        // is read and sent from here, behind the page.
+        sendWantedAids(data);
+      })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [userUuid]);
@@ -217,7 +223,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
             setNook={setNook}
             onChanged={loadNook}
             onClose={() => setManagingShelves(false)}
-            onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
           />
         )}
       </div>
@@ -365,7 +370,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
           setNook={setNook}
           onChanged={loadNook}
           onClose={() => setManagingShelves(false)}
-          onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
         />
       )}
 

@@ -1506,8 +1506,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .manage-nook-gear:hover, .manage-nook-gear:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--accent); }
 .gear-symbol { display: block; font-family: var(--font-ui); font-size: 18px; font-weight: 400; line-height: 1; }
 .shelf-manager-overlay { padding: 20px; }
-.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(80vh, 520px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
-.shelf-manager-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(86vh, 700px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
+.shelf-manager-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .shelf-manager-head h3 { font-size: var(--fs-lg); }
 .shelf-manager-head p { margin-top: 2px; color: var(--ink-faint); font-size: var(--fs-xs); }
 .nook-manager-error { margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--red); border-radius: var(--radius); background: var(--red-soft); color: var(--red); font-size: var(--fs-xs); }
@@ -1515,7 +1515,14 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .shelf-manager-close { flex: 0 0 auto; }
 .shelf-manager .icon-button svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shelf-manager-list { display: grid; gap: 5px; }
-.shelf-manager-row { position: relative; display: grid; grid-template-columns: 26px minmax(8rem, 1fr) minmax(7rem, auto) minmax(5.5rem, auto); align-items: center; gap: 7px; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+/* The shelves are a small table: a line of column names, then a row a
+   shelf. Default and Prepare aids are a bare radio and a bare tick under
+   their column's name; where the rows stack (below) each wears its name. */
+.shelf-manager-cols, .shelf-manager-row { --shelf-cols: 4px minmax(7rem, 1fr) 6.5rem 3.5rem; display: grid; grid-template-columns: var(--shelf-cols); align-items: center; gap: 7px; }
+.shelves-ask-aids .shelf-manager-cols, .shelves-ask-aids .shelf-manager-row { --shelf-cols: 4px minmax(7rem, 1fr) 6.5rem 3.5rem 5.5rem; }
+.shelf-manager-cols { padding: 0 35px 4px 7px; color: var(--ink-faint); font-size: var(--fs-xs); }
+.shelf-manager-cols span:nth-child(n+4) { text-align: center; }
+.shelf-manager-row { position: relative; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 /* A shelf's colour is its owner's pick, made against a light page; at night
    a dark pick (the navy most shelves start with) would sink into the
    ground, so every mark of a shelf's colour is lifted. */
@@ -1523,33 +1530,26 @@ ${inDark([[
   '.desk-dot, .paper-browser-dot, .shelf-current, .shelf-palette button > span, .shelf-filter-spine, .desktop-sidebar-swatch, .desktop-row-swatch, .desk-table td.desk-col-title::before, .bar-marks',
   'filter: brightness(1.55) saturate(0.9);',
 ]])}
-.shelf-color-control { display: grid; place-items: center; }
-.shelf-color-input { width: 22px; height: 22px; padding: 1px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--card); cursor: pointer; }
+/* A shelf's colour, as the rail's narrow swatch: shown, not set. */
+.shelf-swatch { align-self: stretch; width: 4px; border-radius: 2px; }
 .shelf-name-block { display: grid; min-width: 0; }
 .shelf-name-input { width: 100%; min-width: 0; padding: 2px 2px 3px;border-bottom: 1px solid transparent; border-radius: 0;color: var(--ink); font-size: var(--fs-base); font-weight: 600;}
 .shelf-name-input:hover { border-bottom-color: var(--line-strong); }
 .shelf-name-input:focus { outline: 0; border-bottom-color: var(--accent); box-shadow: none; }
 .shelf-visibility-toggle { justify-self: start; }
-.shelf-default { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-default { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .shelf-default input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+.shelf-aids { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-aids input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+/* Named by their column while the rows are one line; read out by their
+   own labels always. */
+.shelf-default span, .shelf-aids span { display: none; }
+/* A wider hit than the 14px mark alone. */
+.shelf-default, .shelf-aids { min-width: 28px; min-height: 28px; justify-content: center; }
 .shelf-delete-button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--ink); }
 .shelf-add { margin-top: 9px; font-size: var(--fs-xs); }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.nook-manager-section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 7px; }
-.nook-manager-section-head h4 { font-size: var(--fs-base); }
-.nook-manager-section-head p { color: var(--ink-faint); font-size: var(--fs-xs); }
-.manage-project-list { display: grid; gap: 4px; }
-.manage-project-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-.manage-project-name { overflow: hidden; font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.manage-tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
-.manage-tag-row { display: inline-flex; align-items: center; gap: 1px; padding-right: 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--paper); }
-.manage-tag-row .tag-chip {color: var(--ink-soft); font-size: var(--fs-xs); }
-.manage-tag-row .icon-button { width: 24px; height: 24px; }
-.manage-tag-row .tag-delete-button { color: var(--ink); }
-.manage-tag-add { display: flex; gap: 6px; margin-top: 8px; }
-.manage-tag-add input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); font-size: var(--fs-sm); }
-.manage-tag-add input:focus { outline: 0; border-color: var(--accent); }
-.manage-tag-add button { padding: calc(5px + var(--cap-room, 0px)) 9px; font-size: var(--fs-xs); box-shadow: none; }
+.nook-manager-section.nook-manager-shelves { margin-top: 0; padding-top: 0; border-top: 0; }
 .shelf-bar { display: flex; align-items: stretch; padding: 7px 5px; }
 .shelf-current { width: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--shelf-color); box-shadow: none; opacity: .82; transition: width .12s ease, opacity .12s ease; }
 .shelf-current:hover, .shelf-current:focus-visible { width: 10px; opacity: 1; }
@@ -5170,15 +5170,24 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 }
 
 @media (max-width: 560px) {
-  .shelf-manager-row {
-    grid-template-columns: 30px minmax(0, 1fr);
+  /* The shelves' rows stack: no line of column names, and each control
+     says what it is. */
+  .shelf-manager-cols { display: none; }
+
+  .shelf-manager .shelf-manager-row {
+    grid-template-columns: 4px auto minmax(0, 1fr);
+    column-gap: 12px;
   }
 
-  .shelf-manager-row .shelf-visibility-toggle,
-  .shelf-manager-row .shelf-default {
-    grid-column: 2;
-    justify-self: start;
-  }
+  .shelf-manager-row .shelf-name-block { grid-column: 2 / -1; }
+
+  .shelf-manager-row .shelf-visibility-toggle { grid-column: 2; }
+
+  .shelf-manager-row .shelf-default { grid-column: 3; justify-self: start; justify-content: flex-start; }
+
+  .shelf-manager-row .shelf-aids { grid-column: 2 / -1; justify-self: start; justify-content: flex-start; }
+
+  .shelf-default span, .shelf-aids span { display: inline; }
 
   .app {
     padding: 16px 12px 48px;

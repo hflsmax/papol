@@ -340,6 +340,17 @@ export function paperRoutes(router: Router) {
     return json(asked);
   });
 
+  // A paper a shelf asked aids for (migration 0082) waits for its user's
+  // browser to send the text. The browser says so here when it finds
+  // nothing to send it for: the aids are kept already, or are being
+  // written, or are no longer this reader's to have prepared.
+  router.on("DELETE", "/api/papers/:name/aids/wanted", async ({ request, env, params }) => {
+    const user = await currentUser(request, env);
+    const paper = await paperOr404(env.DB, params.name);
+    await aids.forgetWanted(env, paper.sha256, user);
+    return new Response(null, { status: 204 });
+  });
+
   // Update a paper. Personal fields apply to the viewer's own copy;
   // metadata lives on the one canonical paper, and any signed-in user may
   // edit it, for everyone.

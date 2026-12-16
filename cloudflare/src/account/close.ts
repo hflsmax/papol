@@ -89,6 +89,8 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["board_items", statement(db, `DELETE FROM board_items WHERE ${inBoards}`, ...boardUuids)],
     ["board_groups", statement(db, `DELETE FROM board_groups WHERE ${inBoards}`, ...boardUuids)],
     ["boards", statement(db, "DELETE FROM boards WHERE user_uuid = ?", user.uuid)],
+    ["shelf_aids", statement(db, "DELETE FROM shelf_aids WHERE user_uuid = ?", user.uuid)],
+    ["aids_wanted", statement(db, "DELETE FROM aids_wanted WHERE user_uuid = ?", user.uuid)],
     ["shelves", statement(db, "DELETE FROM shelves WHERE user_uuid = ?", user.uuid)],
     ["notifications", statement(db, "DELETE FROM notifications WHERE user_uuid = ?", user.uuid)],
     // A request of theirs still waiting in someone's inbox goes with them.

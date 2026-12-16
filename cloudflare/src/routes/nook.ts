@@ -6,6 +6,7 @@ import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
+import { shelvesMayAsk } from "../papers/aids";
 import { paperListEntries } from "../papers/list";
 import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
@@ -33,12 +34,16 @@ async function liveShelves(env: Env, userUuid: string): Promise<Shelf[]> {
   return all<Shelf>(env.DB, "SELECT * FROM shelves WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY position, created_at", userUuid);
 }
 
+// `aids_auto`: whether a paper put on the shelf has its reading aids
+// prepared unasked (shelf_aids, migration 0082). Its user's alone to know.
 async function shelfOut(env: Env, shelf: Shelf) {
+  const asks = await one(env.DB, "SELECT 1 FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid);
   const papers = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM copies WHERE shelf_uuid = ? AND deleted_at IS NULL", shelf.uuid);
   const boards = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM boards WHERE shelf_uuid = ? AND deleted_at IS NULL", shelf.uuid);
   return {
     uuid: shelf.uuid, name: shelf.name, color: shelf.color, is_public: Boolean(shelf.is_public),
     is_default: Boolean(shelf.is_default), position: shelf.position, paper_count: papers!.n, board_count: boards!.n,
+    aids_auto: Boolean(asks),
   };
 }
 
@@ -88,7 +93,8 @@ export function nookRoutes(router: Router) {
            AND b.uuid NOT IN (SELECT board_uuid FROM project_boards) ORDER BY b.updated_at DESC, b.uuid DESC`),
       own(`SELECT s.*,
              (SELECT count(*) FROM copies c WHERE c.shelf_uuid = s.uuid AND c.deleted_at IS NULL) AS paper_count,
-             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count
+             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count${hidePrivate ? "" : `,
+             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto`}
            FROM shelves s WHERE s.user_uuid = ? AND s.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY s.position, s.created_at`),
       ...(hidePrivate ? [] : [
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
@@ -103,12 +109,15 @@ export function nookRoutes(router: Router) {
         // boards. Unless they chose so, a nook lists only what its user
         // keeps.
         ...projectHoldingsStatements(env, user.uuid),
+        // The papers a shelf of theirs asked reading aids for, which wait
+        // for this browser to send their text (migration 0082).
+        own("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY created_at"),
       ]),
     ];
     // The projects a keeper invited them to, which wait for their answer:
     // theirs alone.
     const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
-    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards] = results.map((r) => r.results);
+    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards, wantedRows] = results.map((r) => r.results);
     // On display means on a public shelf that is still there.
     const shown = new Set(shelves.filter((s) => s.is_public).map((s) => s.uuid as string));
     const newest = (a: Row, b: Row) => (String(a.created_at) < String(b.created_at) ? 1 : String(a.created_at) > String(b.created_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1);
@@ -170,6 +179,12 @@ export function nookRoutes(router: Router) {
       })),
       projects,
       ...(hidePrivate ? {} : {
+        // Whether their shelves may ask for the reading aids of what is
+        // put on them, and the papers that wait for this browser to send
+        // their text (migration 0082; frontend/src/shelfAids.js).
+        aids: shelvesMayAsk(env, me)
+          ? { shelves_may_ask: true, wanted: (wantedRows ?? []).map((w) => w.paper_sha256) }
+          : { shelves_may_ask: false, wanted: [] },
         project_invitations: invitations,
         // The papers they do not keep of the projects they chose to have
         // listed here, and those projects' boards: on no shelf, each
@@ -185,6 +200,7 @@ export function nookRoutes(router: Router) {
       shelves: shelves.map((s) => ({
         uuid: s.uuid, name: s.name, color: s.color, is_public: Boolean(s.is_public),
         is_default: Boolean(s.is_default), position: s.position, paper_count: s.paper_count, board_count: s.board_count,
+        ...(hidePrivate ? {} : { aids_auto: Boolean(s.aids_auto) }),
       })),
     });
   });
@@ -291,6 +307,17 @@ export function nookRoutes(router: Router) {
       // visibility of its own to update.
       shelf.is_public = data.is_public ? 1 : 0;
     }
+    // Whether the shelf asks for the aids of what is put on it: its
+    // user's to say while they are someone who has aids prepared, and
+    // anyone's to take back.
+    if (data.aids_auto !== undefined) {
+      const asks = check.boolean("aids_auto", data.aids_auto);
+      check.done();
+      if (asks && !shelvesMayAsk(env, user)) refuse(403, "Reading aids are prepared for the readers Papol's admin has chosen");
+      statements.push(asks
+        ? statement(env.DB, "INSERT OR IGNORE INTO shelf_aids (shelf_uuid, user_uuid, created_at) VALUES (?, ?, ?)", shelf.uuid, user.uuid, now())
+        : statement(env.DB, "DELETE FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid));
+    }
     if (data.is_default) {
       for (const other of others.filter((s) => s.is_default)) {
         other.is_default = 0;
@@ -324,6 +351,7 @@ export function nookRoutes(router: Router) {
       statements.push(...await writeSynced(env.DB, "shelves", destination, user.uuid, false));
     }
     shelf.deleted_at = now();
+    statements.push(statement(env.DB, "DELETE FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid));
     statements.push(...await writeSynced(env.DB, "shelves", shelf, user.uuid, false));
     await batch(env.DB, statements);
     return new Response(null, { status: 204 });
