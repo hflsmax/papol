@@ -154,6 +154,18 @@ try {
   const fromFace = await browser.evaluate(shape);
   check('its face opens the same card in the same place', JSON.stringify(fromFace) === JSON.stringify(fromPaint), `${JSON.stringify(fromPaint)} | ${JSON.stringify(fromFace)}`);
 
+  // Open, the line shows the reader's own face under Ben's, dashed: the
+  // reader has not dug this paint. Pressed, it opens their dig there to
+  // be written, where the others' digs open.
+  await browser.waitFor("document.querySelector('.dig-margin-line[data-key=\"d1b2c3d4-0000-4000-8000-000000000008\"] .dig-margin-face.is-unwritten')", { what: 'the reader\'s unwritten face on the open line' });
+  check('a thing others dug offers the reader a dig of their own', true);
+  await browser.evaluate("document.querySelector('.dig-margin-face.is-unwritten').click(); return true;");
+  await browser.waitFor("document.querySelector('.dig-margin-card .talk-dig-new .md-field')", { what: 'the reader\'s dig to open, to be written' });
+  check('pressed, it opens their dig to be written', await browser.evaluate("return document.querySelector('.dig-margin-face.is-unwritten').classList.contains('is-open') && !document.querySelector('.dig-margin-card .talk-post');"));
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.waitFor("!document.querySelector('.dig-margin-card')", { what: 'the unwritten dig to close' });
+  check('closed, the unwritten face is gone', await browser.evaluate("return !document.querySelector('.dig-margin-face.is-unwritten');"));
+
   // Reading alone, the dig on picked paint comes up in the margin too,
   // though the margin shows no faces.
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);

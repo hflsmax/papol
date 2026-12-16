@@ -123,14 +123,26 @@ export default function DigMargin({
 
   // Which face the open dig is: the one asked for, else the reader's own,
   // else the one the thing opens on.
-  const openDig = openLine && (open.dig && open.dig !== 'mine' ? open.dig : (openLine.pin.mine || (open.dig === 'mine' ? null : openLine.pin.uuid)));
+  const mineOn = (pin) => pin.mine || (project.me && facesOf(pin).find((face) => face.owner?.uuid === project.me.uuid)?.uuid) || null;
+  const openDig = openLine && (open.dig && open.dig !== 'mine' ? open.dig : (mineOn(openLine.pin) || (open.dig === 'mine' ? null : openLine.pin.uuid)));
+  // With a project on, a thing others have dug and the reader has not
+  // shows, while its line is open, the reader's own face last, dashed:
+  // their dig there, still to be written.
+  const facesShown = (line) => {
+    const faces = facesOf(line.pin);
+    if (!project.me) return faces;
+    const yours = { uuid: null, owner: project.me, is_new: false };
+    // A dig still being written wears the reader's face.
+    if (!faces.length) return [yours];
+    return faced && openLine?.key === line.key && !mineOn(line.pin) ? [...faces, { ...yours, unwritten: true }] : faces;
+  };
 
   // Where a thing's faces stand in its page: level with its place, and
   // as far below as they gave way.
   const topOf = (line) => `calc(${(line.down * 100).toFixed(4)}% - ${MARGIN_WIDTH / 2}px + ${pushes[line.key] ?? 0}px)`;
   // Over the page, the open dig stands under its thing's faces, so the
   // thing, its bar and its faces all stay in sight above it.
-  const openFaces = openLine ? Math.max(1, facesOf(openLine.pin).length) : 0;
+  const openFaces = openLine ? Math.max(1, facesShown(openLine).length) : 0;
   const openBelow = openFaces * MARGIN_WIDTH + (openFaces - 1) * FACE_GAP + CARD_GAP;
 
   return (
@@ -138,9 +150,7 @@ export default function DigMargin({
       {faced && lines.map((line) => {
         const pageEl = pages[line.page];
         if (!pageEl) return null;
-        const faces = facesOf(line.pin);
-        // A dig still being written wears the reader's face.
-        const shown = faces.length || !project.me ? faces : [{ uuid: null, owner: project.me, is_new: false }];
+        const shown = facesShown(line);
         return createPortal(
           <div
             key={line.key}
@@ -161,7 +171,7 @@ export default function DigMargin({
                 <button
                   key={face.uuid ?? 'new'}
                   type="button"
-                  className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}`}
+                  className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}${face.unwritten ? ' is-unwritten' : ''}`}
                   style={worn ? { '--who': memberInk(face.owner) } : undefined}
                   aria-expanded={isOpen}
                   aria-label={`${who ?? 'A dig'}: ${line.label}${fresh ? ', new' : ''}`}
@@ -170,7 +180,7 @@ export default function DigMargin({
                   onClick={() => {
                     if (face.uuid) setSeen((was) => new Set(was).add(face.uuid));
                     if (isOpen) onClose();
-                    else onOpen(line, face.uuid);
+                    else onOpen(line, face.uuid ?? 'mine');
                   }}
                 >
                   {face.owner && <Avatar user={face.owner} className="mini-avatar" />}
@@ -195,9 +205,9 @@ export default function DigMargin({
           }}
         >
           <DigThread
-            key={`${openLine.key}|${openDig ?? 'mine'}`}
+            key={`${openLine.key}|${open.dig === 'mine' ? 'mine' : openDig ?? 'mine'}`}
             focus tucked={!open.writing} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
-            dig={openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
+            dig={open.dig === 'mine' ? 'mine' : openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
             onChanged={(discussion, total) => onChanged(openLine.subject, discussion, total)}
           />
         </div>,

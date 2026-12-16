@@ -62,6 +62,13 @@ const SHOTS = {
   // With the project on, another member's dug paint brings its dig up in
   // the margin, as its face there does.
   'project-ink-dug': { path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // …and under their face the reader's own, dashed: pressed, it opens the
+  // reader's dig on the same paint, to be written.
+  'project-ink-yours': {
+    path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`,
+    then: `${pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`).replace('done(true);', "const t = setInterval(() => { const b = document.querySelector('.dig-margin-face.is-unwritten'); if (b) { clearInterval(t); b.click(); done(true); } }, 50);")}`,
+    settled: '.dig-margin-card .talk-dig-new .md-field', size: wide,
+  },
   // Its face in the margin pressed: the dig opens there.
   'project-ink-face': { path: on, ready: `${painted} && document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face')`, then: `document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face').click(); return true;`, settled: '.dig-margin-card .talk-post', size: wide },
   // Paint pressed near its start: its bar comes up there, under the hand,
