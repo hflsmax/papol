@@ -647,6 +647,11 @@ is a dig: one person's writing about one thing, under the one spade pin.
   bare tick under its column's name. Below 560px the rows stack, the column
   names go, and each control wears its own label. `Add shelf` sits in the
   section's head, as each section of the editor has a head of its own.
+  No explanatory text: a section is its heading and its controls, with no
+  sentence under the heading saying what they do. The owner asked for this
+  (December 2026) and it holds for new dialogs and settings too: name the
+  control well, put what must be said in its `title`, and write no prose
+  beside it.
   Shelf selection itself is private configuration, including in upload forms,
   so its label and control border use the private accent family. Select options
   still state each shelf's paper visibility explicitly as `Public` or `Private`.

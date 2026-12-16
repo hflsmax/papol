@@ -40,11 +40,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
         {error && <p className="nook-manager-error" role="alert">{error}</p>}
         <section className="nook-manager-section nook-manager-shelves" aria-labelledby="manage-shelves-title">
           <div className="nook-manager-section-head">
-            <div>
-              <h4 id="manage-shelves-title">Shelves</h4>
-              <p>Up to five. New papers go on the default shelf.</p>
-              {shelvesAsk && <p>With Prepare aids on, every paper added to the shelf from then on gets reading aids.</p>}
-            </div>
+            <h4 id="manage-shelves-title">Shelves</h4>
             {nook.shelves.length < 5 && (
               <button type="button" className="shelf-add" onClick={() => {
                 const colors = ['#b3923d', '#6b3f5e', '#35606b'];
@@ -148,10 +144,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
           // other members each have their own.
           <section className="nook-manager-section" aria-labelledby="manage-projects-title">
             <div className="nook-manager-section-head">
-              <div>
-                <h4 id="manage-projects-title">Project colors</h4>
-                <p>Marks your papers that are in a project. Only you see it.</p>
-              </div>
+              <h4 id="manage-projects-title">Project colors</h4>
             </div>
             <div className="manage-project-list">
               {nook.projects.map((project) => (
@@ -177,10 +170,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
         )}
         <section className="nook-manager-section" aria-labelledby="manage-tags-title">
           <div className="nook-manager-section-head">
-            <div>
-              <h4 id="manage-tags-title">Tags</h4>
-              <p>Private labels you can add to any paper.</p>
-            </div>
+            <h4 id="manage-tags-title">Tags</h4>
           </div>
           {nook.tags.length > 0 && (
             <div className="manage-tag-list">

@@ -1550,7 +1550,7 @@ ${inDark([[
 .shelf-manager .shelf-add { flex: 0 0 auto; margin-left: 12px; padding: calc(5px + var(--cap-room, 0px)) 9px; font-size: var(--fs-xs); white-space: nowrap; box-shadow: none; }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nook-manager-section.nook-manager-shelves { margin-top: 0; padding-top: 0; border-top: 0; }
-.nook-manager-section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 7px; }
+.nook-manager-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
 .nook-manager-section-head h4 { font-size: var(--fs-base); }
 .nook-manager-section-head p { color: var(--ink-faint); font-size: var(--fs-xs); }
 .manage-project-list { display: grid; gap: 4px; }
