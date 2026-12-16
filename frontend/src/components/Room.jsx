@@ -139,10 +139,27 @@ function byPerson(lines) {
   return [...people.values()];
 }
 
+// What a row is about, said by one mark at its head, the same place on
+// every row: a page for a paper, a spade for a dig, a bubble for a thread,
+// cards for a board, a folder for a project. The spade is the dig's mark
+// wherever a dig is (Talk.jsx), and the bubble and the folder are the ones
+// the paper's jacket uses.
+const MARKS = {
+  paper: ['Paper', <><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>],
+  dig: ['Dig', <g transform="rotate(32 12 12)"><path className="room-mark-blade" d="M6.8 10.5h10.4v4.6c0 3-2.4 5.6-5.2 7.1-2.8-1.5-5.2-4.1-5.2-7.1Z" /><path d="M12 10.5V4.2M9.6 2.2h4.8v2H9.6Z" /></g>],
+  thread: ['Thread', <path d="M7.5 3.5h9a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5H12l-4.2 3.3c-.4.3-1 .03-1-.5v-2.9A5 5 0 0 1 2.5 11.5v-3a5 5 0 0 1 5-5Z" />],
+  board: ['Board', <><rect x="3.5" y="4" width="7.5" height="9" rx="1" /><rect x="13" y="4" width="7.5" height="5.5" rx="1" /><rect x="13" y="11.5" width="7.5" height="8.5" rx="1" /><rect x="3.5" y="15" width="7.5" height="5" rx="1" /></>],
+  project: ['Project', <path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" />],
+};
+export function RowMark({ kind }) {
+  const [name, paths] = MARKS[kind];
+  return <span className={`room-mark is-${kind}`} role="img" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg></span>;
+}
+
 // What was dug on a row's paper or board, on a line of its own under what
 // the row says of itself: how many digs, and the words of the latest. A
-// row with this line is one somebody dug on; a row without it is a paper
-// or a board that was only added. The gold dot is on this line when the
+// The line wears the dig's mark, under the row's own, so a row with two
+// marks is one somebody dug on and a row with one was only added. The gold dot is on this line when the
 // dig is what is new, and beside the title when the paper or board is.
 // Unfolded in a project's lounge (`open`) the digs are whole just below,
 // so only how many is said.
@@ -150,7 +167,8 @@ export function DigSaid({ count, words, uuids = null, isNew = false, open = fals
   if (!count) return null;
   return (
     <a className="room-dig-said" {...link}>
-      <span className="room-kind room-digs-said" data-dig-count={count} data-digs={uuids?.join(' ')}>{count === 1 ? 'Dig' : `${count} digs`}</span>
+      <RowMark kind="dig" />
+      <span className="room-kind room-digs-said" data-dig-count={count} data-digs={uuids?.join(' ')}>{count === 1 ? '' : `${count} digs`}</span>
       {!open && words && <span className="room-dig-words">{words}</span>}
       {!open && isNew && <NewsDot />}
     </a>
@@ -181,6 +199,7 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
     <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${dug.line ? ' is-dug' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
+          <RowMark kind="paper" />
           <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
           {news.own && <NewsDot />}
           <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
@@ -219,7 +238,7 @@ export function BoardRow({ row, tail = null, open = false }) {
     <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${digs.length ? ' is-dug' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <span className="room-kind">Board</span>
+          <RowMark kind="board" />
           <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
           {news.own && <NewsDot />}
           <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}{tail}</span>
@@ -252,7 +271,7 @@ function ProjectRow({ row }) {
     <li className={`room-row is-project${row.is_new ? ' is-new' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <span className="room-kind">Project</span>
+          <RowMark kind="project" />
           <a className="desk-title room-title" href={appPath(`/project/${row.project.uuid}`)}>{row.project.name}</a>
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">
@@ -292,8 +311,8 @@ export function ThreadRow({ row, open = false, tail = null }) {
     <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
+          <RowMark kind="thread" />
           <a className="room-thread-open" {...links.thread(thread.uuid)}>
-            <span className="room-kind">Thread</span>
             <span className={`desk-title room-title room-thread-about${thread.words ? '' : ' is-quote'}`}>
               {about ? (thread.words ? about : `“${about}”`) : (carried || 'A clip')}
             </span>

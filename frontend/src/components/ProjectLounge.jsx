@@ -9,7 +9,7 @@ import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
-import { BoardRow, PaperRow, RoomLinks, Said, ThreadRow, Who } from './Room';
+import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
 
 /**
@@ -83,8 +83,8 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
     <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
+          <RowMark kind="dig" />
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
-            <span className="room-kind">Dig</span>
             {!open && <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>}
             {row.is_new && <NewsDot />}
           </a>

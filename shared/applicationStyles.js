@@ -6645,11 +6645,13 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    own line, and unfolded as a list of their own inside the band. */
 .room-digs-said { color: var(--ink-soft); font-weight: 600; }
 /* What was dug on the row's paper or board, under what the row says of
-   itself: how many digs and the latest one's words, behind a gold rule as
-   a quotation is. A row with this line was dug on; one without was only
-   added. The line is one line, cut where it ends. */
-.room-dig-said { display: flex; align-items: baseline; width: fit-content; max-width: 100%; margin-top: 5px; padding-left: var(--space-2); border-left: 2px solid var(--gold-line); color: inherit; text-decoration: none; }
+   itself: the dig's mark in the row's gutter, under the row's own, then
+   how many digs when there are several, and the latest one's words. A row
+   with this line was dug on; one without was only added. The line is one
+   line, cut where it ends. */
+.room-dig-said { position: relative; display: flex; align-items: baseline; width: fit-content; max-width: 100%; margin-top: 5px; color: inherit; text-decoration: none; }
 .room-dig-said > .room-kind { flex: none; }
+.room-dig-said > .room-kind:empty { display: none; }
 .room-dig-said > .room-kind:last-child { margin-right: 0; }
 .room-dig-words { min-width: 0; overflow: hidden; color: var(--ink-soft); font: 400 var(--fs-sm) var(--font-serif); white-space: nowrap; text-overflow: ellipsis; }
 .room-dig-said:hover .room-dig-words, .room-dig-said:focus-visible .room-dig-words { color: var(--accent); text-decoration: underline; }
@@ -6723,7 +6725,16 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-who:hover .room-pop, .room-who:focus-within .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
-.room-row-text { flex: 1; min-width: 0; }
+/* Every row starts with its mark, in a gutter of its own beside the
+   title's line, so the marks stand in one column down the card and the
+   words start on one edge. */
+.room-row-text { position: relative; flex: 1; min-width: 0; padding-left: 30px; }
+.room-mark { position: absolute; top: 1px; left: 0; display: grid; place-items: center; width: 20px; height: 20px; color: var(--ink-faint); }
+.room-mark svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* The dig's mark is the gold of a dig's rule, its blade washed with it. */
+.room-mark.is-dig { color: var(--gold); }
+.room-mark-blade { fill: color-mix(in srgb, var(--gold) 22%, transparent); }
+.room-dig-said > .room-mark { top: -1px; left: -30px; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
 .room-title { overflow-wrap: anywhere; }
