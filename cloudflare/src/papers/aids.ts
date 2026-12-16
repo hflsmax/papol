@@ -27,11 +27,10 @@
 // the job's key. Every phrase kept is one the page it names really
 // prints, so the aids of a paper can only ever point into that paper.
 //
-// What it costs is held down four ways: a paper is annotated once, ever,
+// What it costs is held down three ways: a paper is annotated once, ever,
 // and only when a signed-in reader asks; only for a reader or a project
-// the admin chose (mayPrepare); a reader starts no more than
-// `reading_aids.papers_per_user_per_day`; and no more papers are sent in
-// a calendar month than `reading_aids.papers_per_month`.
+// the admin chose (mayPrepare); and no more papers are sent in a
+// calendar month than `reading_aids.papers_per_month`.
 //
 // One secret turns it on (secrets.d.ts): ANTHROPIC_API_KEY. Without it
 // nothing is asked of Claude, and the viewer offers no aids to prepare.
@@ -58,7 +57,7 @@ const MAX_TOKENS = 64000;
 
 const {
   text_chars_max: TEXT_MAX, page_chars_max: PAGE_MAX, pages_max: PAGES_MAX,
-  papers_per_user_per_day: PER_USER_PER_DAY, papers_per_month: PER_MONTH,
+  papers_per_month: PER_MONTH,
   phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX,
   characters_max: CHARACTERS_MAX, character_names_max: NAMES_MAX, who_chars_max: WHO_MAX,
   parts_max: PARTS_MAX, turns_max: TURNS_MAX,
@@ -99,11 +98,9 @@ export function pagesGiven(given: unknown): PageText[] | null {
   return pages;
 }
 
-async function startedSince(db: D1Database, since: Date, userUuid: string | null): Promise<number> {
+async function startedSince(db: D1Database, since: Date): Promise<number> {
   const row = await one<{ n: number }>(
-    db,
-    `SELECT count(*) AS n FROM jobs WHERE kind = ? AND status != 'failed' AND created_at >= ?${userUuid ? " AND user_uuid = ?" : ""}`,
-    ...[KIND, since.toISOString(), ...(userUuid ? [userUuid] : [])],
+    db, "SELECT count(*) AS n FROM jobs WHERE kind = ? AND status != 'failed' AND created_at >= ?", KIND, since.toISOString(),
   );
   return row?.n ?? 0;
 }
@@ -177,12 +174,8 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
     return null;
   }
   const at = new Date();
-  const day = new Date(at.getTime() - 24 * 60 * 60 * 1000);
   const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
-  if ((await startedSince(env.DB, day, user.uuid)) >= PER_USER_PER_DAY) {
-    return { status: "none", can_prepare: false, why: `Reading aids can be prepared for ${PER_USER_PER_DAY} papers a day. Try again tomorrow.` };
-  }
-  if ((await startedSince(env.DB, month, null)) >= PER_MONTH) {
+  if ((await startedSince(env.DB, month)) >= PER_MONTH) {
     return { status: "none", can_prepare: false, why: "Papol has prepared all the reading aids it can this month." };
   }
   await env.FILES.put(sourceKey(sha256), JSON.stringify({ pages }), { httpMetadata: { contentType: "application/json" } });
