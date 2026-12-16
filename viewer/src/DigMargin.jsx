@@ -1,7 +1,7 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
-import { DigThread } from '../../shared/ui/Talk.jsx';
+import { DigThread, newDigs } from '../../shared/ui/Talk.jsx';
 import { useDismiss } from '../../shared/useDismiss.js';
 import { memberInk } from './project.js';
 
@@ -42,7 +42,7 @@ export function facesOf(pin) {
 // give way downward and never upward, so nothing sits above the place it
 // is about.
 export default function DigMargin({
-  scrollerRef, lines, layoutKey, open, picked, onOpen, onClose, project, onChanged,
+  scrollerRef, lines, layoutKey, open, picked, onOpen, onClose, project, onChanged, onRead,
 }) {
   // Each page by number, once laid; how far each thing's faces give way
   // below their place (px); and which side of its faces the open dig
@@ -196,6 +196,7 @@ export default function DigMargin({
             focus tucked={!open.writing} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
             dig={openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
             onChanged={(discussion, total) => onChanged(openLine.subject, discussion, total)}
+            news={newDigs(openLine.pin)} onRead={(uuid) => onRead?.(openLine.subject, uuid)}
           />
         </div>,
         pages[openLine.page],

@@ -767,8 +767,10 @@ export function projectRoutes(router: Router) {
     if (!belongs || (kind !== 'paper' && !belongs.uuid)) refuse(404, "Project item not found");
     const latest = String(belongs.latest ?? through);
     const seenAt = through > latest ? latest : through;
+    // A mark is only ever moved on: read again through no later a time, as
+    // the same dig is from the lounge and the viewer, its row is not written.
     await statement(env.DB, `INSERT INTO project_member_reads (member_uuid, item_kind, item_uuid, seen_at) VALUES (?, ?, ?, ?)
-      ON CONFLICT(member_uuid, item_kind, item_uuid) DO UPDATE SET seen_at = max(seen_at, excluded.seen_at)`,
+      ON CONFLICT(member_uuid, item_kind, item_uuid) DO UPDATE SET seen_at = excluded.seen_at WHERE excluded.seen_at > seen_at`,
     member.uuid, kind, item, seenAt).run();
     return json({ kind, item, seen_at: seenAt });
   });

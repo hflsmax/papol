@@ -329,6 +329,31 @@ describe("what is new", () => {
     expect((await ok("GET", "/api/projects", { headers: dana.headers })).find((p: any) => p.uuid === project.uuid).new_count).toBe(0);
   });
 
+  it("reads a dig in one place for every place: the viewer's pins take the mark the lounge takes", async () => {
+    const dana = await register(), ana = await register();
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await copyOf(dana, A_PAPER, "Loss Curves");
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const dig = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `paper:${A_PAPER}`, text: "Worth a second read" } });
+    const pin = async () => (await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: dana.headers })).paper_digs;
+    const inLounge = async () => (await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).digs.find((d: any) => d.uuid === dig.uuid);
+
+    expect(await pin()).toMatchObject({ is_new: true, unread: 1, digs: [{ uuid: dig.uuid, is_new: true }] });
+    const listed = await inLounge();
+    expect(listed.is_new).toBe(true);
+    await ok("POST", `/api/projects/${project.uuid}/reads`, { headers: dana.headers, json: { kind: "dig", item: dig.uuid, through: listed.news_through } });
+    expect(await pin()).toMatchObject({ is_new: false, unread: 0, digs: [{ uuid: dig.uuid, is_new: false }] });
+    expect((await inLounge()).is_new).toBe(false);
+
+    // What is said after the mark is new again, in both.
+    await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ana.headers, json: { body: "Page four" } });
+    expect(await pin()).toMatchObject({ is_new: true, unread: 1, digs: [{ uuid: dig.uuid, is_new: true }] });
+    expect((await inLounge()).is_new).toBe(true);
+    // The writer's own dig is never news to them.
+    expect((await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers })).paper_digs).toMatchObject({ is_new: false, unread: 0 });
+  });
+
   it("says, for a paper, which of my projects hold it", async () => {
     const dana = await register();
     const one = await start(dana, "One"), two = await start(dana, "Two");

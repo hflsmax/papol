@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  deletePost, editDig, editPost, findDigs, getDig, postInDig, removeDig, setDigFiles, startDig, subjectKey,
+  deletePost, editDig, editPost, findDigs, getDig, markProjectItemRead, postInDig, removeDig, setDigFiles, startDig, subjectKey,
 } from '../api/projects.js';
 import appLimits from '../appLimits.js';
 import { confirmAction } from '../confirmAction';
@@ -86,9 +86,15 @@ export function TalkPin({
   // Every dig on the thing and every post in them.
   const count = (state?.dig_count ?? (state?.uuid ? 1 : 0)) + (state?.post_count ?? 0);
   const dug = count > 0;
-  const fresh = !local && Boolean(summary?.is_new);
+  const fresh = Boolean(state?.is_new);
 
   useEffect(() => { setLocal(null); }, [summary?.post_count, summary?.uuid]);
+  // A dig read in the card is read on the pin, and wherever else it shows.
+  const read = useCallback((uuid) => {
+    const next = pinRead(state, uuid);
+    setLocal(next);
+    onChanged?.(key, next);
+  }, [state, key, onChanged]);
   // `reopen` is a value that changes when the pin's thing is reached for
   // again (a paint pressed once more): a card that was closed comes back.
   const reopened = useRef(reopen);
@@ -134,6 +140,8 @@ export function TalkPin({
           dig={asked}
           currentUser={currentUser}
           unnamed={unnamed}
+          news={newDigs(state)}
+          onRead={read}
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); pin.current?.focus({ preventScroll: true }); }}
         />,
@@ -264,6 +272,22 @@ function tally(next, all) {
   return { digs: others.length + 1, posts: others.reduce((n, d) => n + Number(d.post_count ?? 0), next.posts.length), list };
 }
 
+// The digs on a thing that hold news for the reader, from its pin: each
+// dig says so itself, and a pin from before the server listed them says
+// it of the one it opens.
+export function newDigs(pin) {
+  if (pin?.digs?.length) return pin.digs.filter((d) => d.is_new).map((d) => d.uuid);
+  return pin?.is_new && pin.uuid ? [pin.uuid] : [];
+}
+
+// A pin once one of its digs is read: new only while another still is.
+export function pinRead(pin, uuid) {
+  if (!pin) return pin;
+  const digs = pin.digs?.map((d) => (d.uuid === uuid ? { ...d, is_new: false } : d));
+  const left = Boolean(digs?.some((d) => d.is_new));
+  return { ...pin, digs, is_new: left, unread: left ? pin.unread : 0 };
+}
+
 // One dig read as a conversation: the dig's words, its posts a step in,
 // Edit and Delete on each of your
 // own. The same in a paper's brief, the Digs tab and the viewer's margin.
@@ -278,6 +302,10 @@ export function TalkCard({
   // cards in one go (PaperBrief.jsx): `{ digs, discussion }`, or null while
   // it is on its way. The card then asks for nothing itself.
   given,
+  // The digs here that hold news for the reader (`news`, their uuids),
+  // where the card is what reads them: one shown is marked read in its
+  // project, through the last thing it shows, and `onRead` is told.
+  news = null, onRead = null,
 }) {
   const [topic, setTopic] = useState({ subject, label, dig });
   const [digs, setDigs] = useState(() => given?.digs ?? seenTalk.get(talkKey(projectUuid, topic))?.digs ?? []);
@@ -350,6 +378,23 @@ export function TalkCard({
   useEffect(() => {
     if (discussion !== undefined) seenTalk.set(talkKey(projectUuid, topic), { digs, discussion });
   }, [discussion, digs]);
+
+  const reading = useRef({ news, onRead, told: new Set() });
+  reading.current.news = news;
+  reading.current.onRead = onRead;
+  useEffect(() => {
+    const { told } = reading.current;
+    if (!projectUuid || !discussion?.uuid || !reading.current.news?.includes(discussion.uuid)) return;
+    const through = [discussion.created_at, ...(discussion.posts ?? []).map((post) => post.created_at)]
+      .reduce((latest, at) => (String(at ?? '') > latest ? String(at) : latest), '');
+    const key = `${discussion.uuid}:${through}`;
+    if (!through || told.has(key)) return;
+    told.add(key);
+    const { uuid } = discussion;
+    markProjectItemRead(projectUuid, 'dig', uuid, through)
+      .then(() => reading.current.onRead?.(uuid))
+      .catch(() => { told.delete(key); });
+  }, [projectUuid, discussion]);
 
   const reposition = useCallback(() => {
     if (inline || !anchor.current) return;

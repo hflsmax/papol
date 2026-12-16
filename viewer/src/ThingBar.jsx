@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
-import { TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
+import { newDigs, pinRead, TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
 import { subjectKey } from '../../shared/api/projects.js';
 import { memberInk } from './project.js';
 
@@ -66,6 +66,7 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
     setSeen(true);
     digs?.onDigChanged?.(key, next, discussion);
   }, [key, digs]);
+  const read = useCallback((dig) => { digs?.onDigChanged?.(key, pinRead(summary, dig)); }, [key, digs, summary]);
   const fresh = !seen && Boolean(summary?.is_new);
   return (
     <>
@@ -93,6 +94,8 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
           currentUser={digs.me}
           tucked
           unnamed
+          news={newDigs(summary)}
+          onRead={read}
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); face.current?.focus({ preventScroll: true }); }}
         />,
