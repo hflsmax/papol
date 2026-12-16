@@ -378,19 +378,33 @@ function newPost(dig: Dig, me: User, body: string, at: string, uuid = newUuid())
 // Every dig on each of the given subjects, folded into what one pin on it
 // shows: how many digs and posts, whether any of it is new to this
 // member, who wrote, and the dig the pin opens (their own, or else the
-// latest). With no
+// latest). New is since the member last read that dig, wherever they read
+// it (project_member_reads, one row by its key for each dig), as the
+// project's lounge counts it. With no
 // project, the reader's own digs outside any.
 export async function pinsOf(env: Env, projectUuid: string | null, me: User, member: Member, subjects?: string[]) {
   // Every subject's digs are in one part of the list, so each pin's are
   // in the order asked for.
   const rows = await allIn<Row>(env.DB, subjects ?? [null],
-    (marks) => `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at,
-            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
-            ((d.created_at > ? AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > ? AND dp.user_uuid != ?)) AS unread,
-            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
-     FROM digs d WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${marks})` : ""}
+    (marks) => `SELECT d.uuid, d.subject, d.user_uuid, d.text, d.created_at, coalesce(r.seen_at, ?) AS read_at
+     FROM digs d LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
+     WHERE ${projectUuid ? inProject(projectLiteral(projectUuid)) : "d.project_uuid IS NULL AND d.user_uuid = ?"} ${subjects ? `AND d.subject IN (${marks})` : ""}
      ORDER BY d.updated_at DESC, d.uuid`,
-    (part) => [member.seen_at, me.uuid, member.seen_at, me.uuid, ...(projectUuid ? [] : [me.uuid]), ...(subjects ? part : [])]);
+    (part) => [member.seen_at, member.uuid ?? "", ...(projectUuid ? [] : [me.uuid]), ...(subjects ? part : [])]);
+  // The posts of all of them are read once, and counted here: how many,
+  // how many another wrote since the reader last read the dig, and who
+  // spoke. Asked of each dig in its own row, they were read three times.
+  const posts = await allIn<Row>(env.DB, rows.map((d) => d.uuid),
+    (marks) => `SELECT dig_uuid, user_uuid, created_at FROM dig_posts WHERE dig_uuid IN (${marks})`);
+  const postsOf = new Map<string, Row[]>();
+  for (const post of posts) postsOf.set(String(post.dig_uuid), [...(postsOf.get(String(post.dig_uuid)) ?? []), post]);
+  for (const d of rows) {
+    const under = postsOf.get(String(d.uuid)) ?? [];
+    const theirs = (row: Row) => String(row.created_at) > String(d.read_at) && row.user_uuid !== me.uuid;
+    d.post_count = under.length;
+    d.unread = Number(theirs(d)) + under.filter(theirs).length;
+    d.voices = [...new Set([String(d.user_uuid), ...under.map((post) => String(post.user_uuid))])].sort().join(",");
+  }
   const people = await usersByUuid(env, rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]));
   // The dig a pin opens on, the reader's own else the latest, in a line:
   // whose it is and how it begins.

@@ -118,7 +118,6 @@ ${fileDropStyles}
 .thing-face { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 32px; padding: 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-2xs) var(--font-ui); cursor: pointer; }
 .thing-face .mini-avatar { width: 24px; height: 24px; font-size: 11px; box-shadow: 0 0 0 2px var(--who); }
 .thing-face:hover:not(:disabled), .thing-face:focus-visible, .thing-face.is-open { background: var(--accent-soft); outline: none; }
-.thing-face .news-dot { position: absolute; top: 2px; right: 2px; box-sizing: content-box; border: 2px solid var(--card); }
 .thing-dig { display: inline-grid; min-width: 32px; height: 32px; padding: 0 2px; place-items: center; box-sizing: border-box; }
 .thing-dig .talk-pin { padding: 0 4px; }
 .thing-dig .talk-pin.is-empty { opacity: 1; }
@@ -2026,7 +2025,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-line { transition: opacity var(--motion-fast) var(--ease-out); }
 .pages:has(.dig-margin-line.is-picked) .dig-margin-line:not(.is-picked) { opacity: 0.35; }
 .dig-margin-line.is-picked .dig-margin-face { background: var(--card); box-shadow: 0 0 0 2px var(--who, var(--ink)); }
-.dig-margin-face .news-dot { position: absolute; top: 2px; right: 2px; box-sizing: content-box; border: 2px solid var(--paper-sunken); }
 /* The dig a face opens: beside the faces, over the page's edge when the
    window has no room past them. */
 /* Over everything else on the page: anchors, ink, clips and their bars. */
