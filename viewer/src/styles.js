@@ -2036,6 +2036,12 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-card { position: absolute; z-index: 20; }
 .dig-margin-card > .talk-card.is-inline.is-conversation { box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow-md); }
 .dig-margin-card > .talk-card[data-blank] { visibility: hidden; }
+/* It comes in once its words have: a short rise out of the margin, the
+   same from a face as from the thing itself. */
+.dig-margin-card > .talk-card:not([data-blank]) { animation: dig-margin-in var(--motion-base) var(--ease-out); }
+@keyframes dig-margin-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .dig-margin-card > .talk-card:not([data-blank]) { animation: none; } }
+.dig-margin-face { transition: background-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out); }
 /* Inside, the card keeps the margin's one column: owners, posts and the
    box all start where the line's name did. */
 .dig-margin-card .talk-card.is-inline .talk-card-owners { flex-wrap: wrap; margin: 0 0 6px; padding: 0; }

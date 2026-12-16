@@ -37,8 +37,9 @@ export function facesOf(pin) {
 // Reading alone, every dig is the reader's own, so the margin shows no
 // faces: a dig still opens there from its thing on the page.
 //
-// Pressing a face opens that dig and the posts under it beside the face;
-// pressing anywhere else closes it. When faces would meet, a thing's faces
+// Pressing a face opens that dig and the posts under it beside the face,
+// and so does picking out the thing itself on the page; pressing anywhere
+// else closes it. When faces would meet, a thing's faces
 // give way downward and never upward, so nothing sits above the place it
 // is about.
 export default function DigMargin({
@@ -113,8 +114,10 @@ export default function DigMargin({
     revealUntil.current = open && !open.landed ? Date.now() + 800 : 0;
   }, [open?.key, open?.dig]);
 
+  // A press on the very thing whose dig is open keeps it open.
   useDismiss(Boolean(open), (event) => Boolean(
     card.current?.contains(event.target)
+    || (openLine?.annotation && event.target.closest?.('[data-ink]')?.dataset.ink === openLine.annotation)
     || event.target.closest?.('.thing-bar, .talk-pin, .thing-face, .dig-margin-face, .papol-confirm-overlay, [role="dialog"], [role="listbox"]'),
   ), onClose, { escape: false });
 

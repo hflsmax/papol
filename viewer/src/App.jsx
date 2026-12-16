@@ -3081,13 +3081,11 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
-  // Paint that has been dug brings its dig up when it is picked, beside
-  // the paint, as the card of its bar's pin (or, another member's, of
-  // their face there), where the reader is looking: alone or with a
-  // project on, on a wide window or a phone. The margin opens a dig only
-  // when a face in it is pressed. Paint nobody has dug only shows its bar.
-  // A link's landing has opened the dig it asked for already, in the
-  // margin, and that one is left be.
+  // Paint that has been dug brings its dig up when it is picked: in the
+  // margin, the same card its face there opens, or with no margin (a
+  // phone) as the card of its bar's pin or face. Paint nobody has dug only
+  // shows its bar. A link's landing has opened the dig it asked for
+  // already, in the margin, and that one is left be.
   const inkDug = useMemo(
     () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
     [selectedStrokes, digView?.digs],
@@ -5139,13 +5137,6 @@ export default function App() {
   // `at` is where on its page the stroke was pressed, which is where its
   // bar goes.
   const pageSelectInk = useEvent((stroke, at = null) => {
-    // Pressed while the margin holds this paint's dig open, the dig moves
-    // to the paint: it is shown once, beside what was pressed.
-    if (stroke && at && marginOpen) {
-      const line = marginLines.find((l) => l.key === marginOpen.key);
-      const held = line?.kind === 'ink' && shownInk.find((x) => x.uuid === line.annotation);
-      if (held && (held.uuid === stroke.uuid || (stroke.group_uuid && held.group_uuid === stroke.group_uuid))) setMarginOpen(null);
-    }
     setSelectedInk(stroke ? {
       uuid: stroke.uuid,
       groupUuid: stroke.group_uuid || null,
@@ -6374,8 +6365,7 @@ export default function App() {
                 key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
-                startOpen={(Boolean(inkDug) && marginOpen?.key !== inkDug.uuid) || Boolean(selectedInk?.dig)}
-                beside
+                startOpen={Boolean(inkDug) || Boolean(selectedInk?.dig)}
                 unseen={Boolean(inkDug) && inkPick.current.dug}
                 reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}
