@@ -74,7 +74,7 @@ function plural(count, one, many) {
 // somewhere else already (the viewer's margin), `onPress` takes the press
 // instead of opening a card of the pin's own.
 export function TalkPin({
-  projectUuid, subject, label, summary, currentUser, onChanged, size = 'md', className = '', title, openOn = null, onPress = null, startOpen = false, reopen = null, unnamed = false,
+  projectUuid, subject, label, summary, currentUser, onChanged, size = 'md', className = '', title, openOn = null, onPress = null, startOpen = false, reopen = null, unnamed = false, quiet = false,
 }) {
   const [open, setOpen] = useState(Boolean(openOn) || startOpen);
   const [asked, setAsked] = useState(openOn);
@@ -86,7 +86,9 @@ export function TalkPin({
   // Every dig on the thing and every post in them.
   const count = (state?.dig_count ?? (state?.uuid ? 1 : 0)) + (state?.post_count ?? 0);
   const dug = count > 0;
-  const fresh = Boolean(state?.is_new);
+  // In the viewer the pin wears no dot (`quiet`): what is new is told in
+  // the project, not over the page being read. A dig opened is read all the same.
+  const fresh = !quiet && Boolean(state?.is_new);
 
   useEffect(() => { setLocal(null); }, [summary?.post_count, summary?.uuid]);
   // A dig read in the card is read on the pin, and wherever else it shows.

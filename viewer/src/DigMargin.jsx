@@ -31,8 +31,10 @@ export function facesOf(pin) {
 // the digs inside it level with their anchor, ink or clip. Each thing's
 // faces live in its own page, placed in fractions of it, so a zoom — which
 // resizes the pages directly, frame by frame — carries them with the page
-// with nothing to measure first: they never flicker or lag. A gold dot on
-// a face says there is news in that dig.
+// with nothing to measure first: they never flicker or lag. A face wears
+// no dot for news: over a paper being read, what is new in a dig is no
+// help, and whoever wants a dig opens it. A dig with news opened here is
+// read in the project all the same (Talk.jsx), so its dot goes there.
 //
 // Reading alone, every dig is the reader's own, so the margin shows no
 // faces: a dig still opens there from its thing on the page.
@@ -50,7 +52,6 @@ export default function DigMargin({
   const [pages, setPages] = useState({});
   const [pushes, setPushes] = useState({});
   const [past, setPast] = useState(false);
-  const [seen, setSeen] = useState(() => new Set());
   const elements = useRef(new Map());
   const card = useRef(null);
   // A dig just opened is kept in view while its card fills in.
@@ -150,7 +151,6 @@ export default function DigMargin({
           >
             {shown.map((face) => {
               const isOpen = openLine?.key === line.key && (face.uuid ?? null) === (openDig ?? null);
-              const fresh = face.is_new && !seen.has(face.uuid);
               // With a project on, each face is ringed in its member's colour.
               const worn = Boolean(project.uuid && face.owner);
               const who = face.owner?.uuid && face.owner.uuid === project.me?.uuid ? 'You' : face.owner?.display_name;
@@ -161,17 +161,15 @@ export default function DigMargin({
                   className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}`}
                   style={worn ? { '--who': memberInk(face.owner) } : undefined}
                   aria-expanded={isOpen}
-                  aria-label={`${who ?? 'A dig'}: ${line.label}${fresh ? ', new' : ''}`}
+                  aria-label={`${who ?? 'A dig'}: ${line.label}`}
                   title={who}
                   data-dig={face.uuid ?? undefined}
                   onClick={() => {
-                    if (face.uuid) setSeen((was) => new Set(was).add(face.uuid));
                     if (isOpen) onClose();
                     else onOpen(line, face.uuid);
                   }}
                 >
                   {face.owner && <Avatar user={face.owner} className="mini-avatar" />}
-                  {fresh && <span className="news-dot" role="img" aria-label="New" />}
                 </button>
               );
             })}

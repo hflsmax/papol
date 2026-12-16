@@ -23,13 +23,12 @@ try {
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}&project=${PROJECT}`);
   await browser.waitFor(`document.querySelector('.pdf-page[data-page="1"] canvas') && document.querySelectorAll('.dig-margin-face').length > 2`,
     { timeout: 60_000, what: 'the margin faces' });
-  // A dig with news wears the gold dot on its face. Opened, it is read in
-  // the project, so the dot is gone from the face at once and is not back
-  // when the paper is opened again: the same mark the project's lounge
-  // goes by. It once went only until the page was loaded again.
-  const dotted = "document.querySelector('.dig-margin-face .news-dot')";
-  check('a dig with news wears a dot on its face', await browser.evaluate(`return Boolean(${dotted});`));
-  await browser.evaluate(`${dotted}.closest('.dig-margin-face').click(); return true;`);
+  // Over the paper nothing wears the gold dot of news, a dig with news
+  // included. Opened here it is read in the project all the same, so its
+  // dot goes from the project's lounge: the one mark both go by.
+  const dotted = "document.querySelector('.dig-margin-face .news-dot, .thing-face .news-dot, .viewer .talk-pin.is-new, .pages .talk-pin.is-new')";
+  check('a dig with news wears no dot on its face', await browser.evaluate(`return !${dotted};`));
+  await browser.evaluate("document.querySelector('.dig-margin-face[data-dig=\"e1b2c3d4-0000-4000-8000-000000000050\"]').click(); return true;");
   await browser.waitFor("document.querySelector('.dig-margin-card .talk-post')", { what: 'the new dig to open' });
   let marked = [];
   for (let i = 0; i < 40 && !marked.length; i += 1) {
@@ -37,12 +36,10 @@ try {
     if (!marked.length) await new Promise((done) => setTimeout(done, 100));
   }
   check('opened, the dig is read in the project', marked.length === 1, JSON.stringify(marked));
-  await browser.waitFor(`!${dotted}`, { what: 'the dot to go' });
-  check('opened, the dig loses its dot', await browser.evaluate(`return !${dotted};`));
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}&project=${PROJECT}`);
   await browser.waitFor(`document.querySelector('.pdf-page[data-page="1"] canvas') && document.querySelectorAll('.dig-margin-face').length > 2`,
     { timeout: 60_000, what: 'the margin faces again' });
-  check('the paper opened again, the dig read has no dot', await browser.evaluate(`return !${dotted};`));
   // A page that fits is held in the window's middle; wider than the window
   // it zooms about the pointer. The page once leapt between the two, back
   // under where the pinch began, as it outgrew the window, and to the
