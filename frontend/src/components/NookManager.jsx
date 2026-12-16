@@ -41,12 +41,6 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
         <section className="nook-manager-section nook-manager-shelves" aria-labelledby="manage-shelves-title">
           <div className="nook-manager-section-head">
             <h4 id="manage-shelves-title">Shelves</h4>
-            {nook.shelves.length < 5 && (
-              <button type="button" className="shelf-add" onClick={() => {
-                const colors = ['#b3923d', '#6b3f5e', '#35606b'];
-                attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
-              }}>Add shelf</button>
-            )}
           </div>
           {/* What each column of the rows says; on a narrow screen the rows
               stack and each control wears its own label instead. */}
@@ -136,6 +130,16 @@ export default function NookManager({ nook, setNook, onChanged, onClose, onTagDe
               </button>
             </div>
           ))}
+          {/* Where the next shelf will stand: the last row of the list. */}
+          {nook.shelves.length < 5 && (
+            <button type="button" className="shelf-add" onClick={() => {
+              const colors = ['#b3923d', '#6b3f5e', '#35606b'];
+              attempt(() => createShelf({ name: `Shelf ${nook.shelves.length + 1}`, color: colors[(nook.shelves.length - 2) % colors.length], is_public: false }));
+            }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span>Add shelf</span>
+            </button>
+          )}
         </div>
         </section>
         {nook.projects?.length > 0 && (

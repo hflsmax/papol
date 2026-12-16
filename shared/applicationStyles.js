@@ -1547,7 +1547,11 @@ ${inDark([[
 /* A wider hit than the 14px mark alone. */
 .shelf-default, .shelf-aids { min-width: 28px; min-height: 28px; justify-content: center; }
 .shelf-delete-button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--ink); }
-.shelf-manager .shelf-add { flex: 0 0 auto; margin-left: 12px; padding: calc(5px + var(--cap-room, 0px)) 9px; font-size: var(--fs-xs); white-space: nowrap; box-shadow: none; }
+/* Add shelf is the list's last row, drawn as the place a shelf will take:
+   a dashed outline the width of a row, quiet until it is pointed at. */
+.shelf-manager .shelf-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px 6px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: transparent; color: var(--ink-soft); font-size: var(--fs-sm); box-shadow: none; cursor: pointer; }
+.shelf-manager .shelf-add svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.shelf-manager .shelf-add:hover, .shelf-manager .shelf-add:focus-visible { border-color: var(--accent); background: var(--paper); color: var(--accent); }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nook-manager-section.nook-manager-shelves { margin-top: 0; padding-top: 0; border-top: 0; }
 .nook-manager-section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }

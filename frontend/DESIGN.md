@@ -645,8 +645,8 @@ is a dig: one person's writing about one thing, under the one spade pin.
   Default, and Prepare aids for someone chosen to have reading aids
   prepared) over a row a shelf, so Default is a bare radio and Prepare aids a
   bare tick under its column's name. Below 560px the rows stack, the column
-  names go, and each control wears its own label. `Add shelf` sits in the
-  section's head, as each section of the editor has a head of its own.
+  names go, and each control wears its own label. `Add shelf` is the list's
+  last row, a dashed outline with a plus where the new shelf will stand.
   No explanatory text: a section is its heading and its controls, with no
   sentence under the heading saying what they do. The owner asked for this
   (December 2026) and it holds for new dialogs and settings too: name the
