@@ -146,7 +146,7 @@ function byPerson(lines) {
 // the paper's jacket uses.
 const MARKS = {
   paper: ['Paper', <><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>],
-  dig: ['Dig', <g transform="rotate(32 12 12)"><path className="room-mark-blade" d="M6.8 10.5h10.4v4.6c0 3-2.4 5.6-5.2 7.1-2.8-1.5-5.2-4.1-5.2-7.1Z" /><path d="M12 10.5V4.2M9.6 2.2h4.8v2H9.6Z" /></g>],
+  dig: ['Dig', <g transform="rotate(32 12 12)"><path d="M6.8 10.5h10.4v4.6c0 3-2.4 5.6-5.2 7.1-2.8-1.5-5.2-4.1-5.2-7.1Z" /><path d="M12 10.5V4.2M9.6 2.2h4.8v2H9.6Z" /></g>],
   thread: ['Thread', <path d="M7.5 3.5h9a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5H12l-4.2 3.3c-.4.3-1 .03-1-.5v-2.9A5 5 0 0 1 2.5 11.5v-3a5 5 0 0 1 5-5Z" />],
   board: ['Board', <><rect x="3.5" y="4" width="7.5" height="9" rx="1" /><rect x="13" y="4" width="7.5" height="5.5" rx="1" /><rect x="13" y="11.5" width="7.5" height="8.5" rx="1" /><rect x="3.5" y="15" width="7.5" height="5" rx="1" /></>],
   project: ['Project', <path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" />],
