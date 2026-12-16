@@ -223,7 +223,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
             setNook={setNook}
             onChanged={loadNook}
             onClose={() => setManagingShelves(false)}
-            onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
           />
         )}
       </div>
@@ -371,7 +370,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
           setNook={setNook}
           onChanged={loadNook}
           onClose={() => setManagingShelves(false)}
-          onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
         />
       )}
 
