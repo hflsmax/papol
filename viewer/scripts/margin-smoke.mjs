@@ -183,6 +183,28 @@ try {
   await browser.waitFor(theirs, { what: 'Ben\'s dig to come back from his chip' });
   check('and Ben\'s chip brings his dig back', await browser.evaluate("return Boolean(document.querySelector('.dig-margin-face.is-open'));"));
 
+  // A chip pressed brings its dig into the card that is showing: the
+  // card stays, and is never blank between one dig and the next, even for
+  // a dig not read before. The paper's own line holds Ana's dig and Ben's.
+  await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.waitFor("!document.querySelector('.dig-margin-card')", { what: 'the card to close before the paper\'s line opens' });
+  await browser.evaluate(`document.querySelector('.pages').scrollTop = 0; document.querySelector('.dig-margin-line[data-key="paper"] .dig-margin-face').click(); return true;`);
+  await browser.waitFor("document.querySelector('.dig-margin-card .talk-post') && document.querySelectorAll('.dig-margin-card .talk-card-owners button').length > 1", { what: 'the paper\'s dig and its chips' });
+  await browser.evaluate(`
+    const sheet = document.querySelector('.dig-margin-card .talk-card');
+    window.__sheet = sheet;
+    window.__blinks = 0;
+    new MutationObserver(() => { if (!sheet.isConnected || sheet.hasAttribute('data-blank') || !sheet.querySelector('.talk-post, .talk-dig-new')) window.__blinks += 1; })
+      .observe(document.querySelector('.pages'), { subtree: true, childList: true, attributes: true, attributeFilter: ['data-blank'] });
+    return true;`);
+  const first = await browser.evaluate("return document.querySelector('.dig-margin-card .talk-post').textContent;");
+  await browser.evaluate("[...document.querySelectorAll('.dig-margin-card .talk-card-owners button')].find((b) => b.getAttribute('aria-pressed') !== 'true' && !b.classList.contains('talk-card-yours')).click(); return true;");
+  await browser.waitFor(`document.querySelector('.dig-margin-card .talk-post')?.textContent !== ${JSON.stringify(first)}`, { what: 'the other member\'s dig to come into the card' });
+  await new Promise((done) => setTimeout(done, 300));
+  const kept = await browser.evaluate("return { same: document.querySelector('.dig-margin-card .talk-card') === window.__sheet, blinks: window.__blinks, open: document.querySelectorAll('.dig-margin-line[data-key=\"paper\"] .dig-margin-face.is-open').length };");
+  check('switching chips keeps the one card, never blank', kept.same && kept.blinks === 0, JSON.stringify(kept));
+  check('and the face of the dig now showing is the open one', kept.open === 1, JSON.stringify(kept));
+
   // Reading alone, the dig on picked paint comes up in the margin too,
   // though the margin shows no faces.
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);
