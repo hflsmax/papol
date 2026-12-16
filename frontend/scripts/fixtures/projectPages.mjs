@@ -540,11 +540,11 @@ const threadRow = (thread, isNew) => {
 const roomRows = () => {
   const line = (user, did, at, more = {}) => ({ user, did, at, words: null, dig: null, ...more });
   const rows = [
-    { kind: 'paper', key: `paper:${P_SURVEY}`, paper: paperOut(papers[2]), fondness: roomFondness(papers[2]), in_my_nook: true, at: hoursAgo(2), is_new: true, new_own: false, new_dig: true, lines: [
+    { kind: 'paper', key: `paper:${P_SURVEY}`, paper: paperOut(papers[2]), fondness: roomFondness(papers[2]), in_my_nook: true, at: hoursAgo(2), is_new: true, lines: [
       line(ben, 'posted', hoursAgo(2), { words: friendDig.posts[0].body, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
       line(ana, 'dug', hoursAgo(7), { words: friendDig.text, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
     ] },
-    { kind: 'paper', key: `paper:${P_LEARN}`, paper: paperOut(papers[0]), fondness: roomFondness(papers[0]), in_my_nook: false, at: hoursAgo(5), is_new: true, new_own: true, new_dig: false, lines: [
+    { kind: 'paper', key: `paper:${P_LEARN}`, paper: paperOut(papers[0]), fondness: roomFondness(papers[0]), in_my_nook: false, at: hoursAgo(5), is_new: true, lines: [
       line(ben, 'thought', hoursAgo(5), { words: 'Worth trying on the bench this month.' }),
       line(ana, 'added', hoursAgo(30)),
     ] },

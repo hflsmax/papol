@@ -156,58 +156,70 @@ export function RowMark({ kind }) {
   return <span className={`room-mark is-${kind}`} role="img" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg></span>;
 }
 
-// What was dug on a row's paper or board, on a line of its own under what
-// the row says of itself: how many digs, and the words of the latest. A
-// The line wears the dig's mark, under the row's own, so a row with two
-// marks is one somebody dug on and a row with one was only added. The gold dot is on this line when the
-// dig is what is new, and beside the title when the paper or board is.
-// Unfolded in a project's lounge (`open`) the digs are whole just below,
-// so only how many is said.
-export function DigSaid({ count, words, uuids = null, isNew = false, open = false, link }) {
+// How many digs a row's paper or board has, said in its line of small
+// words. One dig that leads its row is not counted aloud: the row is it.
+function DigCount({ uuids, quiet = false }) {
+  const count = uuids.length;
   if (!count) return null;
+  const said = quiet && count === 1 ? '' : `${count} ${count === 1 ? 'dig' : 'digs'}`;
+  return <>{said && ' · '}<span className="room-digs-said" data-dig-count={count} data-digs={uuids.join(' ')}>{said}</span></>;
+}
+
+// A row whose latest news is a dig is the dig's row: the spade at its
+// head, the words last written there where a title would be, and under
+// them what it is on (the paper or board, which still leads to it) and how
+// many digs that has. A row with no dig, or with something later than its
+// digs, is the paper's or the board's own. `link` is the way to the dig,
+// `on` the way to what it is on.
+function DigLed({ words, isNew, link, on, name, uuids, tail }) {
   return (
-    <a className="room-dig-said" {...link}>
+    <>
       <RowMark kind="dig" />
-      <span className="room-kind room-digs-said" data-dig-count={count} data-digs={uuids?.join(' ')}>{count === 1 ? '' : `${count} digs`}</span>
-      {!open && words && <span className="room-dig-words">{words}</span>}
-      {!open && isNew && <NewsDot />}
-    </a>
+      <a className="room-thread-open" {...link}>
+        <span className="desk-title room-title room-thread-about">{words || 'A dig'}</span>
+        {isNew && <NewsDot />}
+      </a>
+      <span className="desk-meta room-meta"><a className="room-dig-on" {...on}>{name}</a><DigCount uuids={uuids} quiet />{tail}</span>
+    </>
   );
 }
 
-// Which of a row's two things is new: the paper or board itself, or a dig
-// on it. Rows kept from before the two were told apart say only is_new.
-export function newsOf(row) {
-  const dig = Boolean(row.new_dig);
-  return { dig, own: Boolean(row.is_new) && (row.new_own ?? !dig) };
-}
-
-// The latest dig on a row's paper, from its lines (the newest first).
+// The digs on a row's paper, and the one that leads the row when a dig is
+// the latest thing done with it. A project's lounge says which
+// (projectLounge.js, dig_line); the friends' Lounge sends its lines the
+// newest first.
 function dugOn(row) {
   const said = row.lines.filter((line) => line.dig);
-  return { line: row.dig_line ?? said[0] ?? null, uuids: row.digs ? row.digs.map((each) => each.dig.uuid) : [...new Set(said.map((line) => line.dig.uuid))] };
+  return {
+    lead: row.dig_line !== undefined ? row.dig_line : (row.lines[0]?.dig ? row.lines[0] : null),
+    uuids: row.digs ? row.digs.map((each) => each.dig.uuid) : [...new Set(said.map((line) => line.dig.uuid))],
+  };
 }
 
 // In a project's lounge a row unfolds the digs gathered under it (`open`).
-// Unfolded in a project's lounge, the row carries the paper's ways in
-// (`ways`) where its glyphs were: the same things to do, said in words.
+// Unfolded, it is the paper's own row whatever led it, since the digs are
+// whole just below, and it carries the paper's ways in (`ways`) where its
+// glyphs were: the same things to do, said in words.
 export function PaperRow({ row, currentUser, tail = null, open = false, ways = null }) {
   const links = useContext(RoomLinks);
-  const news = newsOf(row);
   const dug = dugOn(row);
+  const led = !open && dug.lead;
   return (
-    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${dug.line ? ' is-dug' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <RowMark kind="paper" />
-          <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
-          {news.own && <NewsDot />}
-          <span className="desk-meta room-meta">{metaOf(row.paper)}{tail}</span>
-          {dug.line && (
-            <DigSaid
-              count={dug.uuids.length} uuids={dug.uuids} words={dug.line.words && plainWords(dug.line.words)}
-              isNew={news.dig} open={open} link={links.dig(row.paper.sha256, dug.line.dig)}
+          {led ? (
+            <DigLed
+              words={led.words && plainWords(led.words)} isNew={row.is_new} link={links.dig(row.paper.sha256, led.dig)}
+              on={links.paper(row.paper.sha256)} name={<PaperTitle title={row.paper.title} />} uuids={dug.uuids} tail={tail}
             />
+          ) : (
+            <>
+              <RowMark kind="paper" />
+              <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
+              {row.is_new && <NewsDot />}
+              <span className="desk-meta room-meta">{metaOf(row.paper)}<DigCount uuids={dug.uuids} />{tail}</span>
+            </>
           )}
         </div>
         {/* Read it, and add it to my nook, without opening its jacket first. */}
@@ -230,22 +242,28 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
 
 // A board says who put it on a public shelf; in a project's lounge its row
 // carries lines of its own (`said`): who made it and who last added a card.
+// There a dig on one of its cards leads the row as it does a paper's.
 export function BoardRow({ row, tail = null, open = false }) {
   const links = useContext(RoomLinks);
-  const news = newsOf(row);
-  const digs = row.digs ?? [];
+  const uuids = (row.digs ?? []).map((each) => each.dig.uuid);
+  const led = !open && row.dig_line;
   return (
-    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${digs.length ? ' is-dug' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`}>
       <div className="room-row-head">
         <div className="room-row-text">
-          <RowMark kind="board" />
-          <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
-          {news.own && <NewsDot />}
-          <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}{tail}</span>
-          <DigSaid
-            count={digs.length} uuids={digs.map((each) => each.dig.uuid)} words={row.dig_line?.words && plainWords(row.dig_line.words)}
-            isNew={news.dig} open={open} link={links.board(row.board.uuid)}
-          />
+          {led ? (
+            <DigLed
+              words={led.words && plainWords(led.words)} isNew={row.is_new} link={links.board(row.board.uuid)}
+              on={links.board(row.board.uuid)} name={row.board.name} uuids={uuids} tail={tail}
+            />
+          ) : (
+            <>
+              <RowMark kind="board" />
+              <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
+              {row.is_new && <NewsDot />}
+              <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}<DigCount uuids={uuids} />{tail}</span>
+            </>
+          )}
         </div>
         <span className="room-faces">
           {row.lines ? byPerson(row.lines).map(({ user, lines }) => (

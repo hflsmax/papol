@@ -25,8 +25,8 @@ import ThreadJacket from './ThreadJacket';
  *
  * The project's digs are here too, and this is the one list of them the
  * desk has. So that a paper much dug on stays one row, its digs are
- * gathered under it, and a card's under its board: the row says how many
- * on a line of its own, with the words of the latest (Room.jsx, DigSaid).
+ * gathered under it, and a card's under its board: the row says how many,
+ * and is the dig's own row while a dig is its latest news (Room.jsx, DigLed).
  * A paper's title or a board's is the one thing to press on its row: it
  * unfolds the row where it is, and pressed again folds it. A board's
  * jacket comes first under its row (`renderBoard`). A paper's is only its
@@ -190,9 +190,18 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
     added: onChanged,
     // A dig named on a face's card: its paper's row unfolds, with it open.
+    // The same from the words of a dig that leads its paper's row, which
+    // pressed again fold the row as its title does.
     dig: (sha256, named) => ({
-      href: '#dig',
-      onClick: (event) => { event.preventDefault(); if (thread) onOpenThread(null, { replace: true }); setGroup(sha256); setPickedDig(named.uuid); },
+      href: '#dig', 'aria-expanded': group === sha256,
+      onClick: (event) => {
+        event.preventDefault();
+        if (group === sha256) { toggle(sha256); return; }
+        if (thread) onOpenThread(null, { replace: true });
+        const row = rows.find((each) => each.key === sha256);
+        if (row) onUnfolded?.(row);
+        setGroup(sha256); setPickedDig(named.uuid);
+      },
     }),
     // And a board's title its row, where its jacket is.
     board: (uuid) => ({

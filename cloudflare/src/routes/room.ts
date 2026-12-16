@@ -180,18 +180,13 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   const paperOf = new Map(papers.map((p) => [p.sha256 as string, p]));
   const inNook = new Set(kept.map((k) => k.paper_sha256 as string));
 
-  type Out = { kind: string; key: string; at: string; is_new: boolean; new_own?: boolean; new_dig?: boolean } & Row;
+  type Out = { kind: string; key: string; at: string; is_new: boolean } & Row;
   const rows: Out[] = [];
 
   for (const [digest, said] of lines) {
     if (!paperOf.has(digest)) continue;
     said.sort((a, b) => b.at.localeCompare(a.at));
-    // Which is new, the paper (someone added it) or a dig on it: the row's
-    // dot is beside that one.
-    const fresh = said.filter((line) => theirs(line.user) && line.at > seen && isNews(line));
-    const newOwn = fresh.some((line) => line.did === "added");
-    const newDig = fresh.some((line) => line.did !== "added");
-    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: fresh.length > 0, new_own: newOwn, new_dig: newDig, paper: paperOf.get(digest), in_my_nook: inNook.has(digest), fondness: fondOf.get(digest) ?? [], lines: said });
+    rows.push({ kind: "paper", key: digest, at: said[0].at, is_new: said.some((line) => theirs(line.user) && line.at > seen && isNews(line)), paper: paperOf.get(digest), in_my_nook: inNook.has(digest), fondness: fondOf.get(digest) ?? [], lines: said });
   }
   for (const b of boards) {
     rows.push({

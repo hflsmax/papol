@@ -570,7 +570,7 @@ describe("a paper with the project on", () => {
     // The dig is Dana's own on a paper, so the post is a line of her Lounge, marked there and not in her inbox too; the email leads to the project.
     const told = (await ok("GET", "/api/notifications", { headers: dana.headers })).notifications.filter((n: any) => n.kind === "mention");
     expect(told).toEqual([]);
-    expect(((await ok("GET", "/api/room", { headers: dana.headers })).rows as any[]).filter((r) => r.is_new).map((r) => [r.kind, r.new_own, r.new_dig])).toEqual([["paper", false, true]]);
+    expect(((await ok("GET", "/api/room", { headers: dana.headers })).rows as any[]).filter((r) => r.is_new).map((r) => r.kind)).toEqual(["paper"]);
     const mail = (await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.to === dana.email && m.subject === "Ana mentioned you on Papol");
     expect(mail).toHaveLength(1);
     expect(mail[0].body).toContain(`Ana mentioned you in a dig on Error dynamics.`);

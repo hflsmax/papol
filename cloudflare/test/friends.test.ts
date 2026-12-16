@@ -444,9 +444,8 @@ describe("the Lounge", () => {
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
     await paperWithCopy(grace, digest("b"), "Fresh", { shelfUuid: await defaultShelf(grace) });
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(true);
-    const seen = (await room(ada)).rows.filter((r: any) => r.kind === "paper").map((r: any) => [r.paper.title, r.is_new, r.new_own, r.new_dig]);
-    // What is new is the paper itself: nobody dug on it.
-    expect(seen).toEqual([["Fresh", true, true, false], ["Old news", false, false, false]]);
+    const seen = (await room(ada)).rows.filter((r: any) => r.kind === "paper").map((r: any) => [r.paper.title, r.is_new]);
+    expect(seen).toEqual([["Fresh", true], ["Old news", false]]);
 
     expect((await call("POST", "/api/room/seen", { headers: ada.headers })).status).toBe(204);
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);

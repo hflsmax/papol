@@ -6644,18 +6644,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
 .room-digs-said { color: var(--ink-soft); font-weight: 600; }
-/* What was dug on the row's paper or board, under what the row says of
-   itself: the dig's mark in the row's gutter, under the row's own, then
-   how many digs when there are several, and the latest one's words. A row
-   with this line was dug on; one without was only added. The line is one
-   line, cut where it ends. */
-.room-dig-said { position: relative; display: flex; align-items: baseline; width: fit-content; max-width: 100%; margin-top: 5px; color: inherit; text-decoration: none; }
-.room-dig-said > .room-kind { flex: none; }
-.room-dig-said > .room-kind:empty { display: none; }
-.room-dig-said > .room-kind:last-child { margin-right: 0; }
-.room-dig-words { min-width: 0; overflow: hidden; color: var(--ink-soft); font: 400 var(--fs-sm) var(--font-serif); white-space: nowrap; text-overflow: ellipsis; }
-.room-dig-said:hover .room-dig-words, .room-dig-said:focus-visible .room-dig-words { color: var(--accent); text-decoration: underline; }
-.room-dig-said > .news-dot { flex: none; font: 400 var(--fs-sm) var(--font-serif); }
+/* What a dig's row is on, in its line of small words: the paper or the
+   board, a little darker than the rest of the line, and the way to it. */
+.room-dig-on { color: var(--ink-soft); text-decoration: none; }
+.room-dig-on:hover, .room-dig-on:focus-visible { color: var(--accent); text-decoration: underline; }
+.room-digs-said:empty { display: none; }
 /* A paper's row or a board's unfolded from its title. A board's jacket is
    a card of its own inside the band, then its digs. A paper's ways in
    stand on its row, so only its digs are under it. */
@@ -6734,7 +6727,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The dig's mark is the gold of a dig's rule, its blade washed with it. */
 .room-mark.is-dig { color: var(--gold); }
 .room-mark-blade { fill: color-mix(in srgb, var(--gold) 22%, transparent); }
-.room-dig-said > .room-mark { top: -1px; left: -30px; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
 .room-title { overflow-wrap: anywhere; }
@@ -6939,7 +6931,6 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
   /* On a phone the line is narrow, so the words get three of them, and the
      thread's own page has the rest. */
   .room-thread-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: none; white-space: normal; }
-  .room-dig-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
   .room-pop { left: 0; right: 0; width: auto; max-width: none; }
     .their-head { flex-wrap: wrap; }
 }

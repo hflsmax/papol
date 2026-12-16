@@ -52,11 +52,9 @@ export function loungeRows(project) {
     rows.push({
       kind: 'paper', key: paper.sha256, at: [paper.added_at, ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(paper.is_new) || under.some((row) => row.is_new),
-      // Which is new, the paper or a dig on it: the row's dot is beside that one.
-      new_own: Boolean(paper.is_new), new_dig: under.some((row) => row.is_new),
-      // The dig last written in, which the row says under its paper, in the
-      // words last written there.
-      dig_line: under[0] ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
+      // The dig that leads the row, in the words last written there, when a
+      // dig is the latest thing done with the paper.
+      dig_line: under[0] && under[0].at >= paper.added_at ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year },
       in_my_nook: paper.in_my_nook, lines, digs: under,
     });
@@ -76,8 +74,7 @@ export function loungeRows(project) {
     rows.push({
       kind: 'board', key: `board:${board.uuid}`, at: [newest(lines), ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(board.is_new) || under.some((row) => row.is_new),
-      new_own: Boolean(board.is_new), new_dig: under.some((row) => row.is_new),
-      dig_line: under[0] ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
+      dig_line: under[0] && under[0].at >= newest(lines) ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       board: { uuid: board.uuid, name: board.name, description: board.description, item_count: board.item_count }, lines, digs: under,
     });
   }
