@@ -43,7 +43,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose }) {
             <span>Shelf</span>
             <span>Visibility</span>
             <span>Default</span>
-            {shelvesAsk && <span>Prepare aids</span>}
+            {shelvesAsk && <span>Auto aids</span>}
           </div>
         <div className="shelf-manager-list">
           {nook.shelves.map((shelf) => (
@@ -90,7 +90,7 @@ export default function NookManager({ nook, setNook, onChanged, onClose }) {
                     aria-label={`Prepare reading aids for every paper added to ${shelf.name}`}
                     onChange={(e) => attempt(() => updateShelf(shelf.uuid, { aids_auto: e.target.checked }))}
                   />
-                  <span>Prepare aids</span>
+                  <span>Auto aids</span>
                 </label>
               )}
               <button

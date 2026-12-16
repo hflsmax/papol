@@ -642,8 +642,8 @@ is a dig: one person's writing about one thing, under the one spade pin.
   group because exactly one shelf receives newly added papers; do not present
   either choice as an action button.
   The shelves are a small table: one line of column names (Shelf, Visibility,
-  Default, and Prepare aids for someone chosen to have reading aids
-  prepared) over a row a shelf, so Default is a bare radio and Prepare aids a
+  Default, and Auto aids for someone chosen to have reading aids
+  prepared) over a row a shelf, so Default is a bare radio and Auto aids a
   bare tick under its column's name. Below 560px the rows stack, the column
   names go, and each control wears its own label. `Add another shelf`
   is a quiet link under the list.

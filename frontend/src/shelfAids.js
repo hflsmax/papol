@@ -1,7 +1,7 @@
 // Reading aids for the papers a shelf asked them for.
 //
 // A user chosen to have reading aids prepared may say of a shelf that
-// every paper put on it has its aids prepared unasked ("Prepare aids" in
+// every paper put on it has its aids prepared unasked ("Auto aids" in
 // NookManager.jsx). The aids are written from the pages' text as a
 // browser reads it, which the Worker never does (papers/aids.ts): so the
 // service names the papers that wait (`aids.wanted` on the user's own
