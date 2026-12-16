@@ -152,7 +152,7 @@ export function nookRoutes(router: Router) {
     const unkept: Row[] = unkeptRows.map((m) => ({ ...m, seconds: read.get(m.sha256 as string)?.seconds ?? null, last_read_at: read.get(m.sha256 as string)?.last_read_at ?? null }));
     const passingAt = (m: Row) => String(m.last_read_at ?? m.since);
     unkept.sort((a, b) => (passingAt(a) < passingAt(b) ? 1 : passingAt(a) > passingAt(b) ? -1 : String(a.sha256) < String(b.sha256) ? -1 : 1));
-    const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate);
+    const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate, user);
     const owner = userPublic(user);
     return json({
       user: owner,
