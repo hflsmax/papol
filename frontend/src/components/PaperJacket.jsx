@@ -1390,7 +1390,7 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your one-line reason for keeping this paper"
+                    placeholder="Your reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setEditingThought(false);

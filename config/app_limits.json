@@ -53,7 +53,7 @@
     "announcement_body": 20000,
     "feedback": 4000,
     "feedback_page": 300,
-    "paper_thought": 200,
+    "paper_thought": 20000,
     "paper_title": 500,
     "paper_doi": 300,
     "paper_authors": 4000,

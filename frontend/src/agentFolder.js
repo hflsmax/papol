@@ -97,7 +97,7 @@ export function parseManifest(source) {
       arxiv_id: bareArxiv(entry.arxiv ?? entry.arxiv_id),
       title: text(entry.title, appLimits.text.paper_title),
       why: text(entry.why ?? entry.thought, appLimits.text.paper_thought),
-      dig: text(entry.dig, appLimits.text.comment),
+      dig: text(entry.dig, appLimits.text.dig_post),
     }))
     .filter((entry) => entry.file || entry.doi || entry.arxiv_id || entry.title);
   return { papers };
