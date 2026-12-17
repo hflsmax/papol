@@ -6208,8 +6208,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .upload-menu button:hover, .upload-menu button:focus-visible { background: var(--paper-sunken); }
 .desk-actions .upload-section.is-trigger .error { position: absolute; right: 0; z-index: 10; width: min(360px, 80vw); margin-top: 6px; }
 /* The filter and the column heads stay at the top of the window while the
-   rows scroll under them; NookDesk measures the filter into --desk-filter-h. */
-.desk-filter { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0 var(--space-3); background: var(--paper); }
+   rows scroll under them; NookDesk measures the filter into --desk-filter-h.
+   Both stand a layer over the handle on a row's bar (.desk-grip), which
+   is raised over its cell and carries the bar's marks. */
+.desk-filter { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0 var(--space-3); background: var(--paper); }
 .desk-search { flex: 0 1 15rem; min-width: 8rem; height: 32px; box-sizing: border-box; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font: 400 var(--fs-sm) var(--font-ui); }
 .desk-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); min-width: 0; }
 .desk-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -6218,7 +6220,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-tag:hover, .desk-tag:focus-visible { background: var(--paper-sunken); }
 .desk-tag.is-on { background: var(--accent-soft); color: var(--accent); }
 .desk-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.desk-table th { position: sticky; top: calc(var(--desk-filter-h, 1px) - 1px); z-index: 1; height: 32px; padding: 0 var(--space-3); background: var(--card); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.desk-table th { position: sticky; top: calc(var(--desk-filter-h, 1px) - 1px); z-index: 2; height: 32px; padding: 0 var(--space-3); background: var(--card); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .desk-table td { height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; vertical-align: middle; }
 .desk-table tbody tr:last-child td { border-bottom: 0; }
 .desk-table tbody tr { background: var(--read-ground, transparent); }
