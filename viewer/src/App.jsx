@@ -2823,18 +2823,22 @@ export default function App() {
     }
     if (line.kind === 'clip') setSelectedClipUuid(line.annotation);
   });
-  // With the margin shown, a pin opens its thing's line there rather than
-  // a card of its own; on a thing nobody has dug, a line for the reader's
-  // dig, level with it, for as long as they write.
+  // With a project on and the margin shown, a pin opens its thing's line
+  // there rather than a card of its own; on a thing nobody has dug, a line
+  // for the reader's dig, level with it, for as long as they write.
+  // Reading alone, the margin has no faces to open a dig from, and the dig
+  // is a card beside its thing: at the anchor, or where the ink was
+  // pressed.
+  const marginDigs = withMargin && Boolean(projectView);
   const inMargin = useCallback((uuid) => {
-    if (!withMargin) return null;
+    if (!marginDigs) return null;
     const line = marginLines.find((l) => l.annotation === uuid);
     if (line) return () => openInMargin(line);
     const kind = shownAnchors.some((a) => a.uuid === uuid) ? 'anchor'
       : shownInk.some((a) => a.uuid === uuid) ? 'ink'
       : shownClips.some((a) => a.uuid === uuid) ? 'clip' : null;
     return kind ? () => openInMargin({ key: uuid, annotation: uuid, kind }, 'mine', true) : null;
-  }, [withMargin, marginLines, shownAnchors, shownInk, shownClips]);
+  }, [marginDigs, marginLines, shownAnchors, shownInk, shownClips]);
   // Escape folds the open line and hands the keyboard back to it.
   const closeMargin = useEvent(({ refocus = false } = {}) => {
     const key = marginOpen?.key;
@@ -3090,11 +3094,12 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
-  // Paint that has been dug brings its dig up when it is picked: in the
-  // margin, the same card its face there opens, or with no margin (a
-  // phone) as the card of its bar's pin or face. Paint nobody has dug only
-  // shows its bar. A link's landing has opened the dig it asked for
-  // already, in the margin, and that one is left be.
+  // Paint that has been dug brings its dig up when it is picked: with a
+  // project on, in the margin, the same card its face there opens; alone,
+  // or with no margin (a phone), as the card of its bar's pin or face,
+  // where the paint was pressed. Paint nobody has dug only shows its bar.
+  // A link's landing has opened the dig it asked for already, in the
+  // margin, and that one is left be.
   const inkDug = useMemo(
     () => selectedStrokes.find((stroke) => digView?.digs[stroke.uuid]?.uuid) ?? null,
     [selectedStrokes, digView?.digs],
@@ -4924,7 +4929,7 @@ export default function App() {
       const page = pageEl.getBoundingClientRect();
       const box = scroller.getBoundingClientRect();
       scroller.scrollTo({ top: scroller.scrollTop + page.top + down * page.height - box.top - box.height / 2 });
-      const line = marginLinesRef.current.find((l) => l.annotation === found.uuid);
+      const line = projectView ? marginLinesRef.current.find((l) => l.annotation === found.uuid) : null;
       if (line) openInMargin(line, wantedDigUuid, false, true);
       else if (!place) setLanding({ annotation: found.uuid, dig: wantedDigUuid });
       if (anchor) setActiveAnchorUuid(anchor.uuid);
