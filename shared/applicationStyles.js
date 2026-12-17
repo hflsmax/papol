@@ -6421,6 +6421,15 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li > :not(.their-end) { grid-column: 1; }
 .their-end { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; align-items: center; gap: 12px; }
 .their-fondness { min-width: 4.6em; }
+/* The row's glyphs keep their place there while they are hidden, and
+   stand within the height of the row's words, so the pointer coming onto
+   a row moves nothing in it or under it. A narrow window has no width
+   to keep for them, and there the words give way as before. */
+.their-end .paper-quick { margin: -4px 0; }
+@media (hover: hover) and (min-width: 641px) {
+  .their-end .paper-quick { display: inline-flex; visibility: hidden; }
+  .their-list li:is(:hover, :focus-within) .paper-quick, .their-end .paper-quick:has(.hint-pop) { visibility: visible; }
+}
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */
