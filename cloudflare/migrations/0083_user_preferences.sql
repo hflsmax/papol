@@ -8,8 +8,13 @@
 -- dismissed or brought back, a word for a choice
 -- (routes/userPreferences.ts says what each name may hold).
 --
--- The table is not synchronized, so the schema version stays; and it goes
--- with its user.
+-- How often a user is sent each kind of email (`email_preferences`,
+-- migration 0064) is a choice like any other and moves here too: a row
+-- named `email.<kind>`, its value the frequency (emails.ts, which alone
+-- writes them and knows what each kind offers).
+--
+-- Neither table is synchronized, so the schema version stays; and the
+-- one that remains goes with its user.
 CREATE TABLE user_preferences (
 	user_uuid VARCHAR(36) NOT NULL,
 	name VARCHAR(64) NOT NULL,
@@ -23,3 +28,8 @@ INSERT INTO user_preferences (user_uuid, name, value, at)
 SELECT user_uuid, hint, CASE dismissed WHEN 1 THEN 'true' ELSE 'false' END, at FROM user_hints;
 
 DROP TABLE user_hints;
+
+INSERT INTO user_preferences (user_uuid, name, value, at)
+SELECT user_uuid, 'email.' || kind, json_quote(frequency), strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM email_preferences;
+
+DROP TABLE email_preferences;

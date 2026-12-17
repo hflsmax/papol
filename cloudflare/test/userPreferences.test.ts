@@ -73,9 +73,10 @@ describe("user preferences", () => {
   it("lets go of what cannot be true, and refuses a stranger", async () => {
     const ada = await register();
     const answer = await send(ada, [
-      change("has space", true, 0), change("x".repeat(70), true, 0), change("papol_x", "seen", 0),
-      change("papol_x", null, 0), change("papol_x", true, 0, { at: "yesterday" }),
-      change("papol_x", true, 90 * 24 * 60 * MINUTE), "nonsense",
+      // Not a name Papol knows (config/user_preferences.json).
+      change("papol_x", true, 0), change("constructor", true, 0),
+      change("papol_learn_lounge", "seen", 0), change("papol_learn_lounge", null, 0), change("papol_learn_lounge", true, 0, { at: "yesterday" }),
+      change("papol_learn_lounge", true, 90 * 24 * 60 * MINUTE), "nonsense",
     ]);
     expect(answer).toEqual({ recorded: 0, skipped: 7 });
     expect(await rows("SELECT * FROM user_preferences")).toEqual([]);

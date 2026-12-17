@@ -4,7 +4,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { all, batch, insert, newUuid, now, one, statement, type Row } from "../db";
-import { frequencyOf, isChosenKind } from "../emails";
+import { chosenSql, frequencyOf, isChosenKind } from "../emails";
 import { json, readJson, refuse, type Router } from "../http";
 import { HELD_SEEN, nextRun } from "../jobs/digests";
 import { loungeMails } from "../jobs/lounge";
@@ -119,7 +119,7 @@ export interface PendingEmail {
 export async function pendingEmails(db: D1Database, from = new Date()): Promise<{ emails: PendingEmail[] }> {
   const iso = (at: unknown) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(String(at)) ? String(at) : `${String(at).replace(" ", "T")}Z`).toISOString();
   const held = await all<Row>(db, `SELECT h.uuid, h.kind, h.subject, h.body, h.created_at, u.email, u.display_name, ${HELD_SEEN} AS seen,
-      (SELECT p.frequency FROM email_preferences p WHERE p.user_uuid = h.user_uuid AND p.kind = h.kind) AS chosen
+      (${chosenSql("h.user_uuid", "h.kind")}) AS chosen
     FROM email_held h JOIN users u ON u.uuid = h.user_uuid AND u.deleted_at IS NULL ORDER BY h.created_at, h.uuid LIMIT ?`, limits.counts.admin_table_rows);
   const daily = nextRun(false, from), weekly = nextRun(true, from);
   const emails: PendingEmail[] = [];

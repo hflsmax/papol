@@ -15,9 +15,13 @@
 // A kind with `admins` is one only an admin gets, and only an admin is
 // shown its choice.
 //
-// What a user chose is kept in `email_preferences` (migration 0064): a
-// row for each kind they moved from where it starts. A kind added here
-// is at its preset for everyone.
+// What a user chose is kept with what else they answered or chose, in
+// `user_preferences` (migration 0083): a row named `email.<kind>` for
+// each kind they moved from where it starts, its value the frequency as
+// JSON. A kind added here is at its preset for everyone. These rows are
+// written here alone, through the user's Preferences, which knows what
+// each kind offers and to whom; routes/userPreferences.ts takes no change
+// to them.
 //
 // Mail to a user is queued by queueEmail (jobs/notifications.ts), which
 // takes the kind and asks here: it sends now, holds for the day's or the
@@ -25,7 +29,7 @@
 // own recipients in SQL (jobs/lounge.ts) filters
 // with frequencySql.
 
-import { all, one, statement } from "./db";
+import { all, now, one, statement } from "./db";
 import { refuse } from "./http";
 
 export type Frequency = "now" | "daily" | "weekly" | "never";
@@ -66,6 +70,9 @@ export interface Mailed { uuid: string; email: string; is_admin?: number | boole
 export type Chosen = Record<string, string>;
 
 const KINDS = Object.keys(CHOSEN) as ChosenEmailKind[];
+// A kind's row in user_preferences, and the frequency its value holds.
+const NAMED = "email.";
+const FREQUENCY = "json_extract(value, '$')";
 const choice = (kind: ChosenEmailKind): Choice => CHOSEN[kind];
 
 export function isChosenKind(kind: string): kind is ChosenEmailKind {
@@ -73,8 +80,9 @@ export function isChosenKind(kind: string): kind is ChosenEmailKind {
 }
 
 export async function chosenBy(db: D1Database, userUuid: string): Promise<Chosen> {
-  const rows = await all<{ kind: string; frequency: string }>(db, "SELECT kind, frequency FROM email_preferences WHERE user_uuid = ?", userUuid);
-  return Object.fromEntries(rows.map((row) => [row.kind, row.frequency]));
+  const rows = await all<{ name: string; frequency: string }>(db,
+    `SELECT name, ${FREQUENCY} AS frequency FROM user_preferences WHERE user_uuid = ? AND name LIKE '${NAMED}%'`, userUuid);
+  return Object.fromEntries(rows.map((row) => [row.name.slice(NAMED.length), row.frequency]));
 }
 
 // How often a kind is sent given what was chosen: the choice, if the
@@ -85,14 +93,20 @@ export function frequencyOf(chosen: Chosen, kind: ChosenEmailKind): Frequency {
 
 // How often this user is sent this kind.
 export async function frequencyFor(db: D1Database, user: Pick<Mailed, "uuid">, kind: ChosenEmailKind): Promise<Frequency> {
-  const row = await one<{ frequency: string }>(db, "SELECT frequency FROM email_preferences WHERE user_uuid = ? AND kind = ?", user.uuid, kind);
+  const row = await one<{ frequency: string }>(db, `SELECT ${FREQUENCY} AS frequency FROM user_preferences WHERE user_uuid = ? AND name = ?`, user.uuid, NAMED + kind);
   return frequencyOf(row ? { [kind]: row.frequency } : {}, kind);
 }
 
 // The same as an expression on a users row, for a query that picks who
 // to write to.
 export function frequencySql(kind: ChosenEmailKind, users = "users"): string {
-  return `COALESCE((SELECT p.frequency FROM email_preferences p WHERE p.user_uuid = ${users}.uuid AND p.kind = '${kind}'), '${choice(kind).preset}')`;
+  return `COALESCE((${chosenSql(`${users}.uuid`, `'${kind}'`)}), '${choice(kind).preset}')`;
+}
+
+// What a user chose for a kind, each an expression, or NULL where they
+// left it where it starts: for a query that reads it beside other rows.
+export function chosenSql(userUuid: string, kind: string): string {
+  return `SELECT json_extract(p.value, '$') FROM user_preferences p WHERE p.user_uuid = ${userUuid} AND p.name = '${NAMED}' || ${kind}`;
 }
 
 export function digestSubject(kind: ChosenEmailKind, count: number): string {
@@ -126,6 +140,6 @@ export function emailChoicesChanged(db: D1Database, user: Pick<Mailed, "uuid" | 
     refuse(422, `emails must set ${Object.keys(mine).map((kind) => `${kind} to ${choice(kind as ChosenEmailKind).choices.join(", ")}`).join("; ")}`);
   }
   return Object.entries(change as Record<ChosenEmailKind, Frequency>).map(([kind, how]) => (how === choice(kind as ChosenEmailKind).preset
-    ? statement(db, "DELETE FROM email_preferences WHERE user_uuid = ? AND kind = ?", user.uuid, kind)
-    : statement(db, "INSERT INTO email_preferences (user_uuid, kind, frequency) VALUES (?, ?, ?) ON CONFLICT (user_uuid, kind) DO UPDATE SET frequency = excluded.frequency", user.uuid, kind, how)));
+    ? statement(db, "DELETE FROM user_preferences WHERE user_uuid = ? AND name = ?", user.uuid, NAMED + kind)
+    : statement(db, "INSERT INTO user_preferences (user_uuid, name, value, at) VALUES (?, ?, ?, ?) ON CONFLICT (user_uuid, name) DO UPDATE SET value = excluded.value, at = excluded.at", user.uuid, NAMED + kind, JSON.stringify(how), now())));
 }

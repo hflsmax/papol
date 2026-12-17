@@ -1,9 +1,11 @@
 // What a user has answered or chosen, kept with their account. Most are
 // hints, what Papol has told a user once or been told by them: the Learn
 // Papol cards they have seen, the return pill hidden, "Don't show again"
-// on a notice (shared/featureStates.js names them all); each is true
+// on a notice (shared/featureStates.js describes them all); each is true
 // once dismissed and false when brought back. The rest are choices with
-// a word for an answer, named in CHOICES below. These rows are the only
+// a word for an answer. config/user_preferences.json names every hint
+// and every choice with the words it may be, and nothing else is kept:
+// a user has at most a row for each. These rows are the only
 // place they are kept: a window asks for them as it opens, shows no hint
 // before it has the answer, and says of each change as it happens.
 //
@@ -11,21 +13,19 @@
 // server's clock is taken as now, so a fast clock cannot pin an answer.
 
 import limits from "../../../config/app_limits.json";
+import known from "../../../config/user_preferences.json";
 import { currentUser } from "../auth";
-import { all, batch, one, statement, type Row } from "../db";
+import { all, batch, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
 
 const DAY_MS = 24 * 60 * 60_000;
-const NAME = /^[a-z][a-z0-9_.]{0,63}$/i;
-
 // What the last column of a nook's papers says, and so lists them by
 // (frontend/src/nookColumn.js); the nook itself gives it back
 // (routes/nook.ts).
 export const NOOK_COLUMN = "nook.column";
-export const NOOK_COLUMNS = ["added", "read"];
 
-// The choices, and the words each may be. Any other name is a hint.
-const CHOICES: Record<string, string[]> = { [NOOK_COLUMN]: NOOK_COLUMNS };
+const HINTS = new Set<string>(known.hints);
+const CHOICES: Record<string, string[]> = known.choices;
 
 export interface PreferenceChange {
   name: string;
@@ -37,9 +37,9 @@ export interface PreferenceChange {
 export function preferenceChangeOf(raw: unknown, at = Date.now()): PreferenceChange | null {
   if (!raw || typeof raw !== "object") return null;
   const row = raw as Row;
-  if (typeof row.name !== "string" || !NAME.test(row.name)) return null;
-  const words = CHOICES[row.name];
-  if (words ? typeof row.value !== "string" || !words.includes(row.value) : typeof row.value !== "boolean") return null;
+  if (typeof row.name !== "string") return null;
+  const words = Object.hasOwn(CHOICES, row.name) ? CHOICES[row.name] : null;
+  if (words ? typeof row.value !== "string" || !words.includes(row.value) : !HINTS.has(row.name) || typeof row.value !== "boolean") return null;
   if (typeof row.at !== "string" || row.at.length > 40) return null;
   const made = Date.parse(row.at);
   if (!Number.isFinite(made) || made < at - limits.user_state.age_days_max * DAY_MS) return null;
@@ -78,10 +78,6 @@ export function userPreferenceRoutes(router: Router) {
     }
     const at = Date.now();
     const kept = data.changes.map((c) => preferenceChangeOf(c, at)).filter((c): c is PreferenceChange => c != null);
-    if (kept.length) {
-      const held = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM user_preferences WHERE user_uuid = ?", user.uuid);
-      if ((held?.n ?? 0) + kept.length > limits.user_state.preferences_max) refuse(400, `At most ${limits.user_state.preferences_max} preferences`);
-    }
     await batch(env.DB, kept.map((c) => statement(env.DB,
       `INSERT INTO user_preferences (user_uuid, name, value, at) VALUES (?, ?, ?, ?)
        ON CONFLICT (user_uuid, name) DO UPDATE SET value = excluded.value, at = excluded.at

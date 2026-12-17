@@ -10,7 +10,8 @@
 //
 // Admin can flip them to see a lesson again or bring back what was
 // hidden. A new remembered state belongs here, so Admin lists it without
-// changes.
+// changes, and its key in config/user_preferences.json, where Papol reads
+// which names it keeps.
 //
 // What belongs is a choice or a lesson: something a user said once, that goes
 // on being true until they say otherwise, and that they must be able to take

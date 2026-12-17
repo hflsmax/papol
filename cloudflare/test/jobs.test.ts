@@ -173,13 +173,14 @@ describe("mail", () => {
   it("sends now, holds or drops by how often its recipient chose the kind, and always sends a kind nobody chooses", async () => {
     const reader = await register("reader@example.test");
     const to = { uuid: reader.uuid, email: "reader@example.test" };
-    const chose = async (kind: string, often: string) => { await exec("DELETE FROM email_preferences"); await exec("INSERT INTO email_preferences (user_uuid, kind, frequency) VALUES (?, ?, ?)", reader.uuid, kind, often); };
+    const chose = async (kind: string, often: string) => { await exec("DELETE FROM user_preferences"); await exec("INSERT INTO user_preferences (user_uuid, name, value, at) VALUES (?, ?, ?, ?)", reader.uuid, `email.${kind}`, JSON.stringify(often), new Date().toISOString()); };
     await chose("friend_request", "never");
     expect(await queueEmail(env.DB, "friend_request", to, "Subject", "Body")).toBeNull();
-    // Where the kind starts: now. What is not a frequency at all, the table refuses.
-    await exec("DELETE FROM email_preferences");
+    // Where the kind starts: now. So is what is not a frequency at all.
+    await exec("DELETE FROM user_preferences");
     expect((await queueEmail(env.DB, "friend_request", to, "Subject", "Body"))!.wake).toHaveLength(1);
-    await expect(chose("feedback_report", "hourly")).rejects.toThrow();
+    await chose("friend_request", "hourly");
+    expect((await queueEmail(env.DB, "friend_request", to, "Subject", "Body"))!.wake).toHaveLength(1);
     // A kind nobody chooses is sent whatever is kept under its name.
     await chose("password_reset", "never");
     expect((await queueEmail(env.DB, "password_reset", to, "Subject", "Body")).wake).toHaveLength(1);

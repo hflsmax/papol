@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byNookColumn, nookCell, nookColumn, nookColumnsFor, nookColumnChosen } from './nookColumn.js';
+import known from '../../config/user_preferences.json' with { type: 'json' };
+import { FEATURE_STATES } from '../../shared/featureStates.js';
+import { NOOK_COLUMNS, byNookColumn, nookCell, nookColumn, nookColumnsFor, nookColumnChosen } from './nookColumn.js';
 
 const NOW = Date.parse('2026-12-17T12:00:00Z');
 const paper = (sha256, created_at, last_at, year, pinned = false) => ({ sha256, created_at, effort: last_at ? { seconds: 60, last_at } : null, year, pinned });
@@ -42,4 +44,9 @@ test('a nook opens on the column it says, or on Added', () => {
   assert.equal(nookColumnChosen({ column: 'read' }), 'read');
   assert.equal(nookColumnChosen({ column: 'published' }), 'added');
   assert.equal(nookColumnChosen({}), 'added');
+});
+
+test('Papol keeps every hint and every column this build can send', () => {
+  assert.deepEqual(known.hints, FEATURE_STATES.map((state) => state.key));
+  assert.deepEqual(known.choices['nook.column'], NOOK_COLUMNS.map((column) => column.value));
 });
