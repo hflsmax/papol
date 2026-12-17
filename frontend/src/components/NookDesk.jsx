@@ -13,7 +13,9 @@ import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
 import Fondness from './Fondness';
 import { appPath } from '../base';
-import { formatAuthors, pinnedFirst } from '../paperFormat';
+import { formatAuthors } from '../paperFormat';
+import { Select } from '../../../shared/ui/Select.jsx';
+import { byNookColumn, nookCell, nookColumnsFor, rememberNookColumn, rememberedNookColumn } from '../nookColumn.js';
 import PinButton from './PinButton';
 import { deletePaper } from '../../../shared/api/papers.js';
 import { confirmAction } from '../../../shared/confirmAction';
@@ -241,13 +243,19 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // stand with their own (projectBar.js): on no shelf, so under All
   // papers alone.
   const rows = useMemo(() => nookRows(nook), [nook.papers, nook.project_papers]);
+  // The last column says one thing of each paper, chosen in its head, and
+  // the papers are listed by it (nookColumn.js).
+  const columns = useMemo(() => nookColumnsFor(rows), [rows]);
+  const [columnAsked, setColumnAsked] = useState(rememberedNookColumn);
+  const column = columns.some((c) => c.value === columnAsked) ? columnAsked : columns[0].value;
+  const chooseColumn = (value) => { rememberNookColumn(value); setColumnAsked(value); };
   const papers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((p) =>
       (shelf == null || p.shelf_uuid === shelf) &&
       (tag == null || p.tags.some((t) => t.uuid === tag)) &&
-      (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(pinnedFirst);
-  }, [rows, shelf, tag, search]);
+      (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(byNookColumn(column));
+  }, [rows, shelf, tag, search, column]);
 
   // Only a paper the member keeps has a handle, and only one in sight is
   // picked: a paper the filter took away does not go along unseen.
@@ -577,7 +585,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
                 <th scope="col" className="desk-col-effort">Effort</th>
-                <th scope="col" className="desk-col-date">Added</th>
+                <th scope="col" className="desk-col-date is-chosen" aria-sort="descending">
+                  <Select value={column} options={columns} onChange={chooseColumn} buttonClassName="desk-col-pick" listClassName="desk-col-list" aria-label="Sort by" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -688,7 +698,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     )}
                   </td>
                   <td className="desk-col-effort"><Effort effort={paper.effort} subject={paper.sha256} compact /></td>
-                  <td className="desk-col-date">{added(paper.created_at)}</td>
+                  <td className="desk-col-date">{nookCell(paper, column)}</td>
                 </tr>
                 );
               })}

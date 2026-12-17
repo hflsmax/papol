@@ -6361,6 +6361,15 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-col-date { width: 4.5rem; white-space: nowrap; }
 .desk-col-date { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-align: right; font-variant-numeric: tabular-nums; }
 .desk-table th.desk-col-date { text-align: right; }
+/* The last column's head is where what it says is chosen (nookColumn.js):
+   the head's own words with a chevron, and the list under its right edge. */
+.desk-table th.desk-col-date.is-chosen { width: 7.5rem; overflow: visible; }
+.desk-col-date .papol-select { font: inherit; letter-spacing: inherit; }
+.desk-col-date .papol-select > button.desk-col-pick { display: inline-flex; align-items: center; gap: 2px; min-height: 0; margin: 0 -4px 0 0; padding: 4px 2px 4px 6px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; transform: none; cursor: pointer; --cap-room: 0px; }
+.desk-col-date .papol-select > button.desk-col-pick:hover, .desk-col-date .papol-select.is-open > button.desk-col-pick { background: var(--paper-sunken); color: var(--ink-soft); }
+.desk-col-date .papol-select > button.desk-col-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.desk-col-pick .papol-select-chevron { width: 12px; height: 12px; stroke: currentColor; }
+.desk-col-list { right: -4px; left: auto; min-width: 8rem; letter-spacing: 0; text-transform: none; }
 /* The time spent on each paper, its level's colour behind it; the time
    opens beneath it, from its right edge so it stays on the page. */
 .desk-col-effort { width: 5rem; white-space: nowrap; }
