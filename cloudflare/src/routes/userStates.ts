@@ -1,4 +1,6 @@
-// Small things a user's devices keep for them: where they left each paper.
+// Small things a user's devices keep for them: where they left each paper,
+// and what the last column of their nook's papers says ('nook', 'column':
+// frontend/src/nookColumn.js), which their nook gives back (routes/nook.ts).
 // (The hints they have seen or dismissed are rows of their own,
 // routes/userHints.ts.) Each device keeps its own copy in its storage,
 // and sends a change here when it can (shared/userState.js);
@@ -44,9 +46,15 @@ export function placeOf(value: unknown): Place | null {
   return { page, x: x as number, y: y as number, scale };
 }
 
+// What the last column of a nook's papers may say, and so list them by.
+export const NOOK_COLUMNS = ["added", "read"];
+export const nookColumnOf = (value: unknown): string | null =>
+  (typeof value === "string" && NOOK_COLUMNS.includes(value) ? value : null);
+
 // What each kind may hold.
 const KINDS: Record<string, { key: RegExp; value: (value: unknown) => unknown | undefined }> = {
   place: { key: DIGEST, value: (value) => placeOf(value) ?? undefined },
+  nook: { key: /^column$/, value: (value) => nookColumnOf(value) ?? undefined },
 };
 
 // A change as a device sent it, or null for one that cannot be true.

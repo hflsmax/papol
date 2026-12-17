@@ -1,9 +1,12 @@
+import { rememberState, waitingState } from '../../shared/userState.js';
+
 // The last column of the nook's papers (NookDesk.jsx): one thing about
 // each paper, chosen in the column's own head, which the papers are then
-// listed by. When the paper came to the nook, when the member last read
-// it, or the year it was published. The choice is kept in this browser.
+// listed by. When the paper came to the nook, or when the member last
+// read it. The choice is the account's, kept in Papol's database with
+// the other small things a user's devices share (shared/userState.js):
+// their nook says it (`column`), and a change goes there as it is made.
 
-const KEY = 'papol.nookColumn';
 
 const time = (at) => {
   const ms = Date.parse(at ?? '');
@@ -23,7 +26,6 @@ const day = (at, now) => {
 export const NOOK_COLUMNS = [
   { value: 'added', label: 'Added', of: (paper) => time(paper.created_at), says: (paper, now) => day(paper.created_at, now) ?? '' },
   { value: 'read', label: 'Last read', of: (paper) => time(paper.effort?.last_at), says: (paper, now) => day(paper.effort?.last_at, now) ?? '—' },
-  { value: 'published', label: 'Published', of: (paper) => (Number(paper.year) > 0 ? Number(paper.year) : null), says: (paper) => (paper.year ? String(paper.year) : '—') },
 ];
 
 export const nookColumn = (value) => NOOK_COLUMNS.find((column) => column.value === value) ?? NOOK_COLUMNS[0];
@@ -55,17 +57,12 @@ export function byNookColumn(value) {
   };
 }
 
-function storage() {
-  try { return globalThis.localStorage ?? null; } catch { return null; }
-}
-
-export function rememberedNookColumn() {
-  try { return nookColumn(storage()?.getItem(KEY)).value; } catch { return NOOK_COLUMNS[0].value; }
+// The column a nook's papers are listed by as it opens: what this device
+// chose and has yet to send, or else what the nook says.
+export function nookColumnChosen(nook) {
+  return nookColumn(waitingState('nook', 'column')?.value ?? nook?.column).value;
 }
 
 export function rememberNookColumn(value) {
-  try {
-    if (value === NOOK_COLUMNS[0].value) storage()?.removeItem(KEY);
-    else storage()?.setItem(KEY, value);
-  } catch { /* A private window may refuse storage; the choice lasts the visit. */ }
+  rememberState('nook', 'column', nookColumn(value).value);
 }

@@ -15,7 +15,7 @@ import Fondness from './Fondness';
 import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { Select } from '../../../shared/ui/Select.jsx';
-import { byNookColumn, nookCell, nookColumnsFor, rememberNookColumn, rememberedNookColumn } from '../nookColumn.js';
+import { byNookColumn, nookCell, nookColumnsFor, nookColumnChosen, rememberNookColumn } from '../nookColumn.js';
 import PinButton from './PinButton';
 import { deletePaper } from '../../../shared/api/papers.js';
 import { confirmAction } from '../../../shared/confirmAction';
@@ -246,9 +246,12 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // The last column says one thing of each paper, chosen in its head, and
   // the papers are listed by it (nookColumn.js).
   const columns = useMemo(() => nookColumnsFor(rows), [rows]);
-  const [columnAsked, setColumnAsked] = useState(rememberedNookColumn);
+  // What was chosen here stands over what the nook says when it is read
+  // again, which may be from before the choice reached Papol.
+  const [columnPicked, setColumnPicked] = useState(null);
+  const columnAsked = columnPicked ?? nookColumnChosen(nook);
   const column = columns.some((c) => c.value === columnAsked) ? columnAsked : columns[0].value;
-  const chooseColumn = (value) => { rememberNookColumn(value); setColumnAsked(value); };
+  const chooseColumn = (value) => { rememberNookColumn(value); setColumnPicked(value); };
   const papers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((p) =>

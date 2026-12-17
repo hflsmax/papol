@@ -47,6 +47,22 @@ describe("user state", () => {
     expect((await placeOf(ada)).value.page).toBe(5);
   });
 
+  it("keeps what the last column of a nook's papers says, and the nook gives it back", async () => {
+    const ada = await register(), grace = await register();
+    const column = async (who: Account = ada, whose: Account = ada) => (await ok("GET", `/api/users/${whose.uuid}/nook`, { headers: who.headers })).column;
+    expect(await column()).toBe("added");
+    expect(await send(ada, [{ kind: "nook", key: "column", value: "read", at: ago(MINUTE) }])).toEqual({ recorded: 1, skipped: 0 });
+    expect(await column()).toBe("read");
+    // Not a column, and not a thing a nook keeps.
+    expect(await send(ada, [{ kind: "nook", key: "column", value: "published", at: ago(0) }, { kind: "nook", key: "rail", value: "read", at: ago(0) }])).toEqual({ recorded: 0, skipped: 2 });
+    expect(await column()).toBe("read");
+    // Theirs alone: nobody else's nook is listed by it, or says it.
+    expect(await column(grace, grace)).toBe("added");
+    expect(await column(grace, ada)).toBeUndefined();
+    await send(ada, [{ kind: "nook", key: "column", value: "added", at: ago(0) }]);
+    expect(await column()).toBe("added");
+  });
+
   it("is each user's own", async () => {
     const ada = await register(), grace = await register();
     await paperWithCopy(ada, PAPER, "Read closely");
