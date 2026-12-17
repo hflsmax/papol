@@ -12,6 +12,7 @@ import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { invitationsFor, projectHoldingsStatements, projectsOfUser } from "./projects";
+import { choiceOf, NOOK_COLUMN } from "./userPreferences";
 
 // When a tag was last used: the latest time it went onto one of its owner's
 // copies (a live link's last write, or a removed link's making), and never
@@ -112,6 +113,9 @@ export function nookRoutes(router: Router) {
         // The papers a shelf of theirs asked reading aids for, which wait
         // for this browser to send their text (migration 0082).
         own("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY created_at"),
+        // What they chose the last column of their papers to say
+        // (routes/userPreferences.ts).
+        own(`SELECT value FROM user_preferences WHERE user_uuid = ? AND name = '${NOOK_COLUMN}'`),
       ]),
     ];
     // The projects a keeper invited them to, which wait for their answer:
@@ -123,7 +127,7 @@ export function nookRoutes(router: Router) {
       hidePrivate ? all<Row>(env.DB, "SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept", me.uuid) : [],
     ]);
     const inMine = new Set(readerKeeps.map((c) => c.paper_sha256 as string));
-    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards, wantedRows] = results.map((r) => r.results);
+    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards, wantedRows, columnRows] = results.map((r) => r.results);
     // On display means on a public shelf that is still there.
     const shown = new Set(shelves.filter((s) => s.is_public).map((s) => s.uuid as string));
     const newest = (a: Row, b: Row) => (String(a.created_at) < String(b.created_at) ? 1 : String(a.created_at) > String(b.created_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1);
@@ -191,6 +195,8 @@ export function nookRoutes(router: Router) {
         aids: shelvesMayAsk(env, me)
           ? { shelves_may_ask: true, wanted: (wantedRows ?? []).map((w) => w.paper_sha256) }
           : { shelves_may_ask: false, wanted: [] },
+        // What the last column of their papers says, and lists them by.
+        column: choiceOf(NOOK_COLUMN, columnRows?.[0]?.value),
         project_invitations: invitations,
         // The papers they do not keep of the projects they chose to have
         // listed here, and those projects' boards: on no shelf, each

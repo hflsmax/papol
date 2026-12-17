@@ -15,7 +15,7 @@ import limits from './appLimits.js';
 import { accountMark } from './activity.js';
 import { currentCredential } from './credentials.js';
 import { deviceOutbox } from './deviceOutbox.js';
-import { getUserPlace, sendUserHints, sendUserState } from './api/userState.js';
+import { getUserPlace, sendReadingPlaces, sendUserPreferences } from './api/userState.js';
 
 const PREFIX = 'papol.state.change.';
 const {
@@ -39,17 +39,17 @@ const id = (kind, key) => `${kind}:${key}`;
 let timer = null;
 let sending = null;
 
-// A 'flag' is a hint as a build before user_hints left it waiting on this
+// A 'flag' is a hint as a build before user_preferences left it waiting on this
 // device, its value the word that build kept in storage, or null for
 // brought back: it goes to where hints are kept now.
 async function send(changes) {
-  const hints = [], states = [];
+  const hints = [], places = [];
   for (const { kind, key, value, at } of changes) {
-    if (kind === 'flag') hints.push({ hint: key, dismissed: value != null, at });
-    else states.push({ kind, key, value, at });
+    if (kind === 'flag') hints.push({ name: key, value: value != null, at });
+    else if (kind === 'place') places.push({ sha256: key, ...value, at });
   }
-  if (states.length) await sendUserState(states);
-  if (hints.length) await sendUserHints(hints);
+  if (places.length) await sendReadingPlaces(places);
+  if (hints.length) await sendUserPreferences(hints);
 }
 
 // Send every change this device holds for the signed-in user, now.

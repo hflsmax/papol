@@ -143,7 +143,6 @@
   },
   "user_state": {
     "changes_per_request": 200,
-    "hints_max": 100,
     "age_days_max": 60,
     "send_delay_ms": 1500
   },
