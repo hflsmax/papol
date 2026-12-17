@@ -1,7 +1,7 @@
 // What Papol has already shown a user, or been told by them: its hints.
 //
 // Signed in, they are the account's and are kept in Papol's database and
-// nowhere else (user_hints): a window asks for them as it opens, holds the
+// nowhere else (user_preferences): a window asks for them as it opens, holds the
 // answer while it is open, and tells Papol of each change as it is made.
 // So a hint dismissed on one device is dismissed on every device, and no
 // hint is shown before Papol has answered. Signed out there is no account
@@ -17,8 +17,8 @@
 // back. Three other things live in a browser's storage and none of them are
 // that, which is the whole of the rule for deciding:
 //
-//   * A preference is the live state of a control, not an answer given once —
-//     the ink width and colour, the tool in hand, the rail's width, the animal,
+//   * A device's setting is the live state of a control, not an answer given
+//     once — the ink width and colour, the tool in hand, the rail's width, the animal,
 //     where a paper was left open (`papol_viewer_position_…`), where a board
 //     was panned to (`papol_board_view_…`). Setting one again is how it is
 //     undone, and the control that sets it is where that belongs.
@@ -31,7 +31,7 @@
 //     `papol_token`, `papol.localAccountUuid`, `papol.syncPreference`,
 //     `papol.clientCompatibility`.
 import { RETIRED_KEY } from './macHandoff.js';
-import { getUserHints, sendUserHints } from './api/userState.js';
+import { getUserPreferences, sendUserPreferences } from './api/userState.js';
 import { sendUserStateNow, sessionMark } from './userState.js';
 
 export const LINK_NAVIGATION_TIP = {
@@ -222,7 +222,7 @@ export function setFeatureState(state, on) {
   if (session) {
     forSession(session);
     changed.set(state.key, on);
-    void sendUserHints([{ hint: state.key, dismissed: on, at: new Date().toISOString() }]).catch(() => {});
+    void sendUserPreferences([{ name: state.key, value: on, at: new Date().toISOString() }]).catch(() => {});
     return true;
   }
   try {
@@ -273,9 +273,9 @@ async function take() {
   forSession(session);
   askedAt = Date.now();
   let answer;
-  try { answer = await getUserHints(); } catch { return false; }
-  if (sessionMark() !== session || !Array.isArray(answer?.hints)) return false;
-  held = new Map(answer.hints.map((one) => [one.hint, one.dismissed === true]));
+  try { answer = await getUserPreferences(); } catch { return false; }
+  if (sessionMark() !== session || !Array.isArray(answer?.preferences)) return false;
+  held = new Map(answer.preferences.map((one) => [one.name, one.value === true]));
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new Event(FEATURE_STATES_TAKEN));
   }

@@ -6,15 +6,17 @@ export function sendUserState(changes) {
   return jsonRequest('/user-state', 'POST', { changes });
 }
 
-// Every hint the user has answered: { user_uuid, hints: [{ hint, dismissed, at }] }.
-export function getUserHints() {
-  return request('/user-hints');
+// Everything the user has answered or chosen:
+// { user_uuid, preferences: [{ name, value, at }] }. A hint's value is
+// true once dismissed and false when brought back; a choice's is its word.
+export function getUserPreferences() {
+  return request('/user-preferences');
 }
 
-// Hints dismissed or brought back: [{ hint, dismissed, at }]. Papol keeps,
-// for each, the change made last.
-export function sendUserHints(changes) {
-  return jsonRequest('/user-hints', 'POST', { changes });
+// Preferences changed: [{ name, value, at }]. Papol keeps, for each, the
+// change made last.
+export function sendUserPreferences(changes) {
+  return jsonRequest('/user-preferences', 'POST', { changes });
 }
 
 // Where the user left a paper: { key, value: { page, x, y, scale }, at }, or null.

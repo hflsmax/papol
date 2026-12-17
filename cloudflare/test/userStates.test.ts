@@ -47,22 +47,6 @@ describe("user state", () => {
     expect((await placeOf(ada)).value.page).toBe(5);
   });
 
-  it("keeps what the last column of a nook's papers says, and the nook gives it back", async () => {
-    const ada = await register(), grace = await register();
-    const column = async (who: Account = ada, whose: Account = ada) => (await ok("GET", `/api/users/${whose.uuid}/nook`, { headers: who.headers })).column;
-    expect(await column()).toBe("added");
-    expect(await send(ada, [{ kind: "nook", key: "column", value: "read", at: ago(MINUTE) }])).toEqual({ recorded: 1, skipped: 0 });
-    expect(await column()).toBe("read");
-    // Not a column, and not a thing a nook keeps.
-    expect(await send(ada, [{ kind: "nook", key: "column", value: "published", at: ago(0) }, { kind: "nook", key: "rail", value: "read", at: ago(0) }])).toEqual({ recorded: 0, skipped: 2 });
-    expect(await column()).toBe("read");
-    // Theirs alone: nobody else's nook is listed by it, or says it.
-    expect(await column(grace, grace)).toBe("added");
-    expect(await column(grace, ada)).toBeUndefined();
-    await send(ada, [{ kind: "nook", key: "column", value: "added", at: ago(0) }]);
-    expect(await column()).toBe("added");
-  });
-
   it("is each user's own", async () => {
     const ada = await register(), grace = await register();
     await paperWithCopy(ada, PAPER, "Read closely");
@@ -77,7 +61,7 @@ describe("user state", () => {
       place(0, 0), place(1.5, 0), place(2, 0, { value: { page: 2, x: 1.2, y: 0.5, scale: 1 } }),
       place(2, 0, { value: { page: 2, x: 0.5, y: 0.5, scale: 0 } }), place(2, 0, { at: "yesterday" }),
       place(2, 90 * 24 * 60 * MINUTE), place(2, 0, { key: "d".repeat(64) }), place(2, 0, { key: "not-a-paper" }),
-      // A hint as a build before user_hints sent it: not a kind any more.
+      // A hint as a build before user_preferences sent it: not a kind any more.
       { kind: "flag", key: "papol_learn_visibility", value: "seen", at: ago(0) },
       { kind: "weather", key: "today", value: "sun", at: ago(0) }, "nonsense",
     ]);

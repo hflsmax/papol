@@ -159,10 +159,10 @@ async function recordScene(browser, name, scene, outDir) {
     const token = localStorage.getItem('papol_token');
     if (!token) return true;
     const at = new Date().toISOString();
-    return fetch('/api/user-hints', {
+    return fetch('/api/user-preferences', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ changes: Object.keys(quiet).map((hint) => ({ hint, dismissed: true, at })) }),
+      body: JSON.stringify({ changes: Object.keys(quiet).map((name) => ({ name, value: true, at })) }),
     }).then(() => true, () => true);`);
   await browser.navigate(scene.url);
   if (scene.prepare) await scene.prepare(new Stage(browser));

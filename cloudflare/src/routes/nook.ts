@@ -12,7 +12,7 @@ import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { invitationsFor, projectHoldingsStatements, projectsOfUser } from "./projects";
-import { NOOK_COLUMNS, nookColumnOf } from "./userStates";
+import { choiceOf, NOOK_COLUMN } from "./userPreferences";
 
 // When a tag was last used: the latest time it went onto one of its owner's
 // copies (a live link's last write, or a removed link's making), and never
@@ -114,8 +114,8 @@ export function nookRoutes(router: Router) {
         // for this browser to send their text (migration 0082).
         own("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY created_at"),
         // What they chose the last column of their papers to say
-        // (routes/userStates.ts).
-        own(`SELECT value FROM user_states WHERE user_uuid = ? AND kind = 'nook' AND "key" = 'column'`),
+        // (routes/userPreferences.ts).
+        own(`SELECT value FROM user_preferences WHERE user_uuid = ? AND name = '${NOOK_COLUMN}'`),
       ]),
     ];
     // The projects a keeper invited them to, which wait for their answer:
@@ -196,7 +196,7 @@ export function nookRoutes(router: Router) {
           ? { shelves_may_ask: true, wanted: (wantedRows ?? []).map((w) => w.paper_sha256) }
           : { shelves_may_ask: false, wanted: [] },
         // What the last column of their papers says, and lists them by.
-        column: nookColumnOf(JSON.parse((columnRows?.[0]?.value as string | undefined) ?? "null")) ?? NOOK_COLUMNS[0],
+        column: choiceOf(NOOK_COLUMN, columnRows?.[0]?.value),
         project_invitations: invitations,
         // The papers they do not keep of the projects they chose to have
         // listed here, and those projects' boards: on no shelf, each
