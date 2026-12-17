@@ -1,9 +1,9 @@
 import { jsonRequest, request } from '../httpClient.js';
 
-// Changes to the small things a user's devices share: [{ kind, key, value, at }].
-// Papol keeps, for each, the change made last.
-export function sendUserState(changes) {
-  return jsonRequest('/user-state', 'POST', { changes });
+// Where the user left papers: [{ sha256, page, x, y, scale, at }]. Papol
+// keeps, for each paper, the change made last.
+export function sendReadingPlaces(changes) {
+  return jsonRequest('/reading-places', 'POST', { changes });
 }
 
 // Everything the user has answered or chosen:
@@ -21,5 +21,8 @@ export function sendUserPreferences(changes) {
 
 // Where the user left a paper: { key, value: { page, x, y, scale }, at }, or null.
 export async function getUserPlace(sha256) {
-  return (await request(`/user-state/place/${sha256}`)).state;
+  const { place } = await request(`/reading-places/${sha256}`);
+  if (!place) return null;
+  const { sha256: key, at, ...value } = place;
+  return { key, value, at };
 }

@@ -42,8 +42,8 @@ function respond(status, body) {
 function fakePapol(url, options = {}) {
   if (offline) return Promise.reject(new TypeError('Failed to fetch'));
   const path = new URL(String(url), 'https://papol.test').pathname.replace(/^.*\/api/, '');
-  if ((options.method || 'GET') === 'POST' && path === '/user-state') {
-    const { changes } = JSON.parse(options.body);
+  if ((options.method || 'GET') === 'POST' && path === '/reading-places') {
+    const changes = JSON.parse(options.body).changes.map(({ sha256, at, ...value }) => ({ kind: 'place', key: sha256, value, at }));
     sent.push(changes);
     for (const change of changes) {
       const kept = papol.get(`${change.kind}:${change.key}`);
@@ -66,10 +66,10 @@ function fakePapol(url, options = {}) {
       preferences: [...papol.values()].filter((s) => s.kind === 'hint').map(({ key, value, at }) => ({ name: key, value, at })),
     });
   }
-  const place = path.match(/^\/user-state\/place\/(\w+)$/);
+  const place = path.match(/^\/reading-places\/(\w+)$/);
   if (place) {
     const kept = papol.get(`place:${place[1]}`);
-    return respond(200, { state: kept ? { key: kept.key, value: kept.value, at: kept.at } : null });
+    return respond(200, { place: kept ? { sha256: kept.key, ...kept.value, at: kept.at } : null });
   }
   return respond(404, { error: 'Not found' });
 }

@@ -290,16 +290,14 @@ function viewerFixture(server) {
       res.end(JSON.stringify({ status: 'ready', url: '/reading-aids.json' }));
     });
   }
-  // The small things the reader's devices share, as Papol keeps them:
-  // the change made last wins.
-  const states = new Map();
-  server.middlewares.use('/api/user-state', (req, res) => {
-    const path = req.url.split('?')[0].replace(/^\//, '');
+  // Where the reader left each paper, as Papol keeps it: the change made
+  // last wins.
+  const places = new Map();
+  server.middlewares.use('/api/reading-places', (req, res) => {
+    const paper = req.url.split('?')[0].replace(/^\//, '');
     res.setHeader('Content-Type', 'application/json');
     if (req.method === 'GET') {
-      const [kind, key] = path.split('/');
-      const kept = states.get(`${kind}:${key}`);
-      res.end(JSON.stringify({ state: kept ? { key, ...kept } : null }));
+      res.end(JSON.stringify({ place: places.get(paper) ?? null }));
       return;
     }
     let body = '';
@@ -308,10 +306,9 @@ function viewerFixture(server) {
       const { changes = [] } = JSON.parse(body || '{}');
       let recorded = 0;
       for (const change of changes) {
-        const id = `${change.kind}:${change.key}`;
-        const kept = states.get(id);
+        const kept = places.get(change.sha256);
         if (kept && Date.parse(change.at) <= Date.parse(kept.at)) continue;
-        states.set(id, { value: change.value, at: change.at });
+        places.set(change.sha256, change);
         recorded += 1;
       }
       res.end(JSON.stringify({ recorded, skipped: changes.length - recorded }));

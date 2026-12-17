@@ -15,7 +15,7 @@ import limits from './appLimits.js';
 import { accountMark } from './activity.js';
 import { currentCredential } from './credentials.js';
 import { deviceOutbox } from './deviceOutbox.js';
-import { getUserPlace, sendUserPreferences, sendUserState } from './api/userState.js';
+import { getUserPlace, sendReadingPlaces, sendUserPreferences } from './api/userState.js';
 
 const PREFIX = 'papol.state.change.';
 const {
@@ -43,12 +43,12 @@ let sending = null;
 // device, its value the word that build kept in storage, or null for
 // brought back: it goes to where hints are kept now.
 async function send(changes) {
-  const hints = [], states = [];
+  const hints = [], places = [];
   for (const { kind, key, value, at } of changes) {
     if (kind === 'flag') hints.push({ name: key, value: value != null, at });
-    else states.push({ kind, key, value, at });
+    else if (kind === 'place') places.push({ sha256: key, ...value, at });
   }
-  if (states.length) await sendUserState(states);
+  if (places.length) await sendReadingPlaces(places);
   if (hints.length) await sendUserPreferences(hints);
 }
 

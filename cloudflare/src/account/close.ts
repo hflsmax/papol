@@ -64,7 +64,7 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["digs", statement(db, `DELETE FROM digs WHERE uuid IN (${inDigs})`, ...goneDigs)],
     ["annotations", statement(db, "DELETE FROM annotations WHERE user_uuid = ?", user.uuid)],
     ["activity", statement(db, "DELETE FROM activity WHERE user_uuid = ?", user.uuid)],
-    ["user_states", statement(db, "DELETE FROM user_states WHERE user_uuid = ?", user.uuid)],
+    ["reading_places", statement(db, "DELETE FROM reading_places WHERE user_uuid = ?", user.uuid)],
     ["user_preferences", statement(db, "DELETE FROM user_preferences WHERE user_uuid = ?", user.uuid)],
     ["defined_terms", statement(db, "DELETE FROM defined_terms WHERE user_uuid = ?", user.uuid)],
     // What they said in the Lounge: the threads they started, with every
