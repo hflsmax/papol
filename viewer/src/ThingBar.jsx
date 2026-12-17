@@ -12,9 +12,10 @@ import { memberInk } from './project.js';
 // pageProject): whose, the pins, and where a press should open.
 const diggable = (digs, annotation) => Boolean(digs) && typeof annotation.uuid === 'string' && !annotation.uuid.startsWith('wet-');
 
-// Where there is a margin, the dig opens there, from the thing as from its
-// face: one card, in one place. With none (a phone), it is a card of the
-// pin's own.
+// Where the margin holds digs (a project on, and room for it), the dig
+// opens there, from the thing as from its face: one card, in one place.
+// Reading alone, or with no margin (a phone), it is a card of the pin's
+// own, beside the thing.
 export function DigPin({ digs, annotation, label, startOpen = false, reopen = null }) {
   if (!diggable(digs, annotation)) return null;
   const inMargin = digs.inMargin?.(annotation.uuid);
@@ -111,7 +112,7 @@ export default function ThingBar({ digs, annotation, label, actions = [], action
   const can = diggable(digs, annotation);
   // A thing that brings its dig up by itself — picked out already dug,
   // reached for again, or just made to be dug — brings it up in the
-  // margin where there is one, unless the margin holds it open already.
+  // margin where the margin holds digs, unless it holds it open already.
   const inMargin = can ? digs.inMargin?.(annotation.uuid) : null;
   const landed = can && digs.landing?.annotation === annotation.uuid ? digs.landing.dig : null;
   const bring = useRef(null);

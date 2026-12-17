@@ -205,8 +205,9 @@ try {
   check('switching chips keeps the one card, never blank', kept.same && kept.blinks === 0, JSON.stringify(kept));
   check('and the face of the dig now showing is the open one', kept.open === 1, JSON.stringify(kept));
 
-  // Reading alone, the dig on picked paint comes up in the margin too,
-  // though the margin shows no faces.
+  // Reading alone, the dig on picked paint comes up beside the paint,
+  // where it was pressed, as the card of its bar's pin: the margin shows
+  // no faces and opens no dig.
   await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);
   await browser.waitFor(`document.querySelector('[data-ink] .ink-grab') && document.querySelector('.pages.with-margin')`,
     { timeout: 60_000, what: 'the paint and the margin, alone' });
@@ -214,8 +215,15 @@ try {
   await new Promise((done) => setTimeout(done, 500));
   check('alone, the margin shows no faces', await browser.evaluate("return !document.querySelector('.dig-margin-face');"));
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001'));
-  await browser.waitFor("[...document.querySelectorAll('.dig-margin-card .talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig of the picked paint, alone' });
-  check('alone, the dig is the margin\'s one card', await browser.evaluate("return document.querySelectorAll('.talk-card').length === 1;"));
+  await browser.waitFor("[...document.querySelectorAll('.talk-card')].some((card) => card.textContent.includes('Check this against the timing'))", { what: 'the dig of the picked paint, alone' });
+  check('alone, the dig is one card and the margin stays folded', await browser.evaluate("return document.querySelectorAll('.talk-card').length === 1 && !document.querySelector('.dig-margin-card');"));
+  const beside = await browser.evaluate(`
+    const card = [...document.querySelectorAll('.talk-card')].find((c) => c.textContent.includes('Check this against the timing')).getBoundingClientRect();
+    const paint = document.querySelector('[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab').getBoundingClientRect();
+    return { card: [card.left, card.right, card.top, card.bottom], pressed: [paint.left + paint.width / 2, paint.top + paint.height / 2] };`);
+  check('alone, the card stands by where the paint was pressed',
+    beside.card[0] <= beside.pressed[0] && beside.pressed[0] <= beside.card[1] && Math.min(Math.abs(beside.card[2] - beside.pressed[1]), Math.abs(beside.card[3] - beside.pressed[1])) < 120,
+    JSON.stringify(beside));
   // Dug paint's bar leaves the spade out; closed, the dig comes back when
   // the paint is pressed again.
   const spade = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
@@ -246,11 +254,19 @@ try {
   const bare = await browser.evaluate("return getComputedStyle(document.querySelector('.ink-actions .talk-pin')).visibility;");
   check('paint nobody has dug keeps its spade', bare === 'visible', bare);
   // With no face to press, a dug anchor picked still brings its dig up,
-  // in the margin.
+  // beside the anchor.
   await browser.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); return true;");
+  await browser.evaluate("document.querySelector('.pin').scrollIntoView({ block: 'center' }); return new Promise((done) => setTimeout(() => done(true), 300));");
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000001').replace(/\[data-ink="[^"]+"\] \.ink-grab/, '.pin'));
-  await browser.waitFor("document.querySelector('.thing-bar') && document.querySelector('.dig-margin-card .talk-post')", { what: 'the anchor\'s dig in the margin, alone' });
-  check('alone, an anchor\'s dig opens with no face shown', await browser.evaluate("return !document.querySelector('.dig-margin-face');"));
+  await browser.waitFor("document.querySelector('.thing-bar') && document.querySelector('.talk-card .talk-post')", { what: 'the anchor\'s dig beside it, alone' });
+  check('alone, an anchor\'s dig opens with no face shown', await browser.evaluate("return !document.querySelector('.dig-margin-face') && !document.querySelector('.dig-margin-card');"));
+  const atAnchor = await browser.evaluate(`
+    const card = document.querySelector('.talk-card').getBoundingClientRect();
+    const pin = document.querySelector('.anchor-bar').getBoundingClientRect();
+    return { card: [card.left, card.right, card.top, card.bottom], pin: [pin.left + pin.width / 2, pin.top + pin.height / 2] };`);
+  check('alone, the card stands by the anchor',
+    Math.abs((atAnchor.card[0] + atAnchor.card[1]) / 2 - atAnchor.pin[0]) < 260 && Math.min(Math.abs(atAnchor.card[2] - atAnchor.pin[1]), Math.abs(atAnchor.card[3] - atAnchor.pin[1])) < 120,
+    JSON.stringify(atAnchor));
   await checks.settle();
 } finally {
   await browser.stop();

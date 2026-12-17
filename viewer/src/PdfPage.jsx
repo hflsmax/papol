@@ -2879,8 +2879,9 @@ function PdfPage({
           {/* The anchor in hand wears the bar every picked thing wears:
               whose it is with a project on, its dig, and — the reader's
               own — the way to remove it. An anchor is the place of its
-              digs, so its dig opens at once: in the margin, level with
-              it, or with no margin as a card beside the anchor. */}
+              digs, so its dig opens at once: with a project on, in the
+              margin, level with it; alone, or with no margin, as a card
+              beside the anchor. */}
           {anchors.filter((pin) => pin.uuid === activeAnchorUuid && !(drag?.uuid === pin.uuid && drag.moved)).map((pin) => (
             <ThingBar
               key={`bar-${pin.uuid}`}

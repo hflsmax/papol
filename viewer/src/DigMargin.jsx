@@ -37,7 +37,7 @@ export function facesOf(pin) {
 // read in the project all the same (Talk.jsx), so its dot goes there.
 //
 // Reading alone, every dig is the reader's own, so the margin shows no
-// faces: a dig still opens there from its thing on the page.
+// faces and opens no dig: a dig opens beside its thing on the page.
 //
 // With a project on, the open card names whose dig it shows, a chip for
 // each member's dig on the thing and one, dashed, for the reader's own
