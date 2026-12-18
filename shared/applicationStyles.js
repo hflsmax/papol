@@ -5748,7 +5748,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
 .project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
 .project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
@@ -6400,6 +6400,13 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
 /* The heart's own middle is a little under its box's, and a digit's a little over its line's: the glyph is raised to meet the digits. */
 .fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
+/* Who said it, in the heart's place: their faces lapped, in a slot of one
+   width, so the faces end and the means begin in one line down a column. */
+.fondness-group-faces { display: inline-flex; flex: none; align-items: center; justify-content: flex-end; width: 3.75rem; margin-right: 2px; }
+.fondness-group-faces .mini-avatar { width: 18px; height: 18px; margin-left: -3px; box-shadow: 0 0 0 1.5px var(--card); font-size: 9px; }
+.fondness-group-more { margin-right: 8px; color: var(--ink-faint); font: 400 var(--fs-2xs) var(--font-ui); }
+.project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--paper); }
+@media (max-width: 760px) { .fondness-group-faces { width: auto; } }
 /* The digits stand on the heart's middle: their box is cut to the digits themselves, so the row centres ink on ink whatever the face. */
 @supports (text-box: trim-both cap alphabetic) {
   .fondness-group-mean { text-box: trim-both cap alphabetic; }
@@ -6518,7 +6525,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* The table a project's papers and boards are rows of: the nook's card
    and its head (.desk-table). */
 .project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-table-head span:nth-child(n+2) { text-align: right; }
 /* Digs and fondness stand in the middle of their columns, under their

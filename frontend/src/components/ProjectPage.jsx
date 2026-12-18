@@ -1333,7 +1333,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                 </div>
                 <span className="project-row-digs" aria-label={digs ? plural(digs, 'dig', 'digs') : undefined}>{digs || ''}</span>
                 <span className="project-row-end">
-                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
+                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} faces />
                 </span>
                 <span className="project-row-added">
                   {dateBy === 'added' && paper.added_by && <Face user={paper.added_by} />}
