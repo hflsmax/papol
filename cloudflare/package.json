@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
-    "@cloudflare/puppeteer": "^1.4.0",
+    "@cloudflare/puppeteer": "^2.0.1",
     "@noble/hashes": "^2.4.0",
     "aws4fetch": "^1.0.20",
     "fflate": "^0.8.3",
