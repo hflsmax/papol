@@ -172,6 +172,11 @@ const digs = [
   { uuid: DIG_SURVEY, owner: me, is_mine: true, text: 'The best map of the field so far; the taxonomy in section 2 is worth keeping.', subject: subject.paperSurvey, post_count: 4, unread: 0, is_new: false, voices: [me, ana, ben], updated_at: daysAgo(5), created_at: daysAgo(6), last_post: { user: me, excerpt: 'Dug into Sparse attention at long context', created_at: daysAgo(5) } },
 ];
 
+// How far each one's news goes, as the service says it.
+for (const p of papers) p.news_through = p.added_at;
+for (const b of boards) b.news_through = b.updated_at;
+for (const d of digs) d.news_through = d.last_post?.created_at ?? d.created_at;
+
 // The member's personal digs, outside any project: theirs alone, on the
 // papers in their nook. One on the survey; none on the others.
 const PERSONAL_DIG = 'e1b2c3d4-0000-4000-8000-000000000050';
@@ -893,6 +898,12 @@ function answer(method, path, search, sent = {}) {
     project.asks = project.asks.filter((a) => a !== ask);
     if (ask && answered[2] === 'accept') project.members = [...project.members, { user: ask.user, is_keeper: false, joined_at: new Date().toISOString() }];
     return project;
+  }
+  // News read: the paper, board or dig is new no longer, for the visit.
+  if (path === `/projects/${PROJECT}/reads` && method === 'POST') {
+    const read = sent.kind === 'paper' ? papers.find((p) => p.sha256 === sent.item) : sent.kind === 'board' ? boards.find((b) => b.uuid === sent.item) : sent.kind === 'dig' ? digs.find((d) => d.uuid === sent.item) : null;
+    if (read) Object.assign(read, { is_new: false }, sent.kind === 'dig' ? { unread: 0 } : {});
+    return { kind: sent.kind, item: sent.item, seen_at: sent.through };
   }
   if (path === `/projects/${PROJECT}/people`) {
     const asked = (search?.get('q') ?? '').toLowerCase();
