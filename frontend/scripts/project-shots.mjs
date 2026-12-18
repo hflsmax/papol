@@ -161,6 +161,8 @@ const SHOTS = {
   'forgot-password': { path: '/signin?shell=web', ready: "document.querySelector('.auth-card')", then: "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Forgot password?').click(); return true;", settled: "document.querySelector('.auth-card h2')?.textContent === 'Reset password'", size: wide },
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
+  // The Library's date column turned to when each paper was last active.
+  'desk-papers-active': { ...desk('papers', '.project-paper'), then: "const pick = document.querySelector('.project-table-date'); pick.value = 'active'; pick.dispatchEvent(new Event('change', { bubbles: true }));", size: wide },
   'desk-papers-fondness-off': { ...desk('papers', '.project-paper'), fondOff: true, size: wide },
   'desk-manage-fondness-off': { ...desk('manage', '.project-manage-danger'), fondOff: true, size: wide },
   // The project's lounge: what its members did in it and the threads they

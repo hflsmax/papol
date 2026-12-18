@@ -42,6 +42,9 @@ import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 
+// Where the date a project's Library shows is kept: added, or last active.
+const DATE_BY = 'papol:project-date';
+
 // How long the page says the project already holds a dropped PDF.
 const HELD_TOLD_MS = 4000;
 
@@ -1245,6 +1248,14 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     for (const d of briefed) onReadDig?.(d);
   }, [unreadBriefed]);
   const chosen = papers.find((p) => p.sha256 === picked) ?? null;
+  // Which date the table's last column says, kept from one visit to the next.
+  const [dateBy, setDateBy] = useState(() => {
+    try { return localStorage.getItem(DATE_BY) === 'active' ? 'active' : 'added'; } catch { return 'added'; }
+  });
+  const chooseDate = (next) => {
+    setDateBy(next);
+    try { localStorage.setItem(DATE_BY, next); } catch { /* not kept */ }
+  };
   // With no papers yet, the way to add them, and what it will hold.
   if (!project.papers.length) {
     return (
@@ -1271,8 +1282,13 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       <div className="project-papers-list">
         {adder}
         <div className="project-table">
-        <div className="project-table-head" aria-hidden="true">
-          <span>Title</span><span>Digs</span><span>Fondness</span><span>Added</span><span>Last active</span>
+        <div className="project-table-head">
+          <span>Title</span><span>Digs</span><span>Fondness</span>
+          {/* One column of dates, and the reader says which. */}
+          <select className="project-table-date" aria-label="Date shown" value={dateBy} onChange={(e) => chooseDate(e.target.value)}>
+            <option value="added">Added</option>
+            <option value="active">Last active</option>
+          </select>
         </div>
         <ul className="project-papers project-rows">
         {papers.map((paper) => {
@@ -1280,7 +1296,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
           const selected = chosen?.sha256 === paper.sha256;
           const choose = () => onPick(selected ? null : paper.sha256);
           const digs = digsInBrief(project, paper.sha256).length;
-          const active = paperLastActive(project, paper);
+          const dated = dateBy === 'active' ? paperLastActive(project, paper) : paper.added_at;
           return (
             <React.Fragment key={paper.sha256}>
               <li
@@ -1320,10 +1336,9 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
                 </span>
                 <span className="project-row-added">
-                  {paper.added_by && <Face user={paper.added_by} />}
-                  <time dateTime={paper.added_at} title={when(paper.added_at, { time: true })}>{when(paper.added_at)}</time>
+                  {dateBy === 'added' && paper.added_by && <Face user={paper.added_by} />}
+                  <time dateTime={dated} title={when(dated, { time: true })}>{when(dated)}</time>
                 </span>
-                <time className="project-row-active" dateTime={active} title={when(active, { time: true })}>{when(active)}</time>
               </li>
               {selected && (
                 <li className="project-paper-open">

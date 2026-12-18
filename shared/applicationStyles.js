@@ -5748,7 +5748,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
 .project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.5rem 5.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
 .project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
@@ -6518,7 +6518,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* The table a project's papers and boards are rows of: the nook's card
    and its head (.desk-table). */
 .project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.5rem 5.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-table-head span:nth-child(n+2) { text-align: right; }
 /* Digs and fondness stand in the middle of their columns, under their
@@ -6528,15 +6528,18 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .project-rows > li:last-child { border-bottom: 0; }
 .project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
 .project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
-.project-row-added { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.project-row-active { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.project-row-added { display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The date column's heading is its chooser: the heading's own small caps,
+   with the nook's chevron after it. */
+.project-table-date { field-sizing: content; justify-self: start; max-width: 100%; margin-left: -4px; padding: 2px 16px 2px 4px; border: 0; border-radius: var(--radius); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 4px center no-repeat; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.project-table-date:hover { color: var(--ink); background-color: var(--accent-soft); }
 .project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
 .project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .project-lounge .thread-composer { border-radius: var(--radius); box-shadow: none; }
 @media (max-width: 760px) {
   .project-table-head { display: none; }
   .project-row, .project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
-  .project-row-digs, .project-row-added, .project-row-active { display: none; }
+  .project-row-digs, .project-row-added { display: none; }
 }
 /* Inside a project there is no rail: the project takes the width. */
 .nook-desk.is-project { grid-template-columns: minmax(0, 1fr); }
