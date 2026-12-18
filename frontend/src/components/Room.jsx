@@ -169,11 +169,10 @@ function DigCount({ uuids, quiet = false }) {
 
 // A row whose latest news is a dig is the dig's row: the spade at its
 // head, the words last written there where a title would be, and under
-// them what it is on (the paper or board, which still leads to it) and how
-// many digs that has. A row with no dig, or with something later than its
-// digs, is the paper's or the board's own. `link` is the way to the dig,
-// `on` the way to what it is on.
-function DigLed({ words, isNew, link, on, name, uuids, tail }) {
+// them what it is on (the paper or board, said and not a link of its own:
+// the row has one thing to press) and how many digs that has. A row with no dig, or with something later than its
+// digs, is the paper's or the board's own. `link` is the way to the dig.
+function DigLed({ words, isNew, link, name, uuids, tail }) {
   return (
     <>
       <RowMark kind="dig" />
@@ -181,7 +180,7 @@ function DigLed({ words, isNew, link, on, name, uuids, tail }) {
         <span className="desk-title room-title room-thread-about">{words || 'A dig'}</span>
         {isNew && <NewsDot />}
       </a>
-      <span className="desk-meta room-meta"><a className="room-dig-on" {...on}>{name}</a><DigCount uuids={uuids} quiet />{tail}</span>
+      <span className="desk-meta room-meta"><span className="room-dig-on">{name}</span><DigCount uuids={uuids} quiet />{tail}</span>
     </>
   );
 }
@@ -213,7 +212,7 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
           {led ? (
             <DigLed
               words={led.words && plainWords(led.words)} isNew={row.is_new} link={links.dig(row.paper.sha256, led.dig)}
-              on={links.paper(row.paper.sha256)} name={<PaperTitle title={row.paper.title} />} uuids={dug.uuids} tail={tail}
+              name={<PaperTitle title={row.paper.title} />} uuids={dug.uuids} tail={tail}
             />
           ) : (
             <>
@@ -256,7 +255,7 @@ export function BoardRow({ row, tail = null, open = false }) {
           {led ? (
             <DigLed
               words={led.words && plainWords(led.words)} isNew={row.is_new} link={links.board(row.board.uuid)}
-              on={links.board(row.board.uuid)} name={row.board.name} uuids={uuids} tail={tail}
+              name={row.board.name} uuids={uuids} tail={tail}
             />
           ) : (
             <>

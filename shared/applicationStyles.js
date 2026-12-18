@@ -6664,19 +6664,20 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* A row is pressed on its mark and anywhere in its title's column, not
    only on the title: the title's link is spread over that column, from
    the row's left edge to where the column ends and over the row's whole
-   height. The faces and the date are not part of it. What else the column
-   holds to press comes after the title and stands over the link: the
-   paper a dig is on, the project a row is from. On a phone the column is
+   height. The faces and the date are not part of it, but on a row that is
+   open, which folds from anywhere on it. What else the column holds to
+   press comes after the title and stands over the link: the project a row
+   is from. On a phone the column is
    the row's width and the rest wraps under it, so the link is the whole
    row there (it is placed in the head), with the glyphs and the faces
    over it. */
 .room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
-.room-row :is(.room-dig-on, .room-in-project, .paper-quick, .room-ways, .room-who-face) { position: relative; }
+.room-row :is(.room-in-project, .paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
 /* The mark keeps its place: the column is at the middle of the head, as
    the mark is, and starts at the head's left edge. */
 @media (min-width: 641px) {
-  .room-row-text { position: relative; }
-  .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
+  .room-row:not(.is-open) .room-row-text { position: relative; }
+  .room-row:not(.is-open) .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
 }
 /* In a project's lounge a thread or a dig opens under its own row: the row
    stays as its heading, and the two read as one tinted band of the card. */
@@ -6688,9 +6689,8 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    own line, and unfolded as a list of their own inside the band. */
 .room-digs-said { color: var(--ink-soft); font-weight: 600; }
 /* What a dig's row is on, in its line of small words: the paper or the
-   board, a little darker than the rest of the line, and the way to it. */
-.room-dig-on { color: var(--ink-soft); text-decoration: none; }
-.room-dig-on:hover, .room-dig-on:focus-visible { color: var(--accent); text-decoration: underline; }
+   board, a little darker than the rest of the line. */
+.room-dig-on { color: var(--ink-soft); }
 .room-digs-said:empty { display: none; }
 /* A paper's row or a board's unfolded from its title. A board's jacket is
    a card of its own inside the band, then its digs. A paper's ways in
