@@ -5924,13 +5924,13 @@ ${talkStyles}
    their post boxes start. */
 /* The line to write my dig is the brief's first and widest ask, so it is
    drawn a size up: the face, the box, and the tools after it. */
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 28px; height: 28px; margin-top: 0; font-size: var(--fs-xs); }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked :is(textarea, .md-field) { min-height: 38px; padding: 8px 12px; font-size: var(--fs-md); line-height: 1.4; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send { width: 34px; height: 34px; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send svg { width: 18px; height: 18px; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool { width: 32px; height: 32px; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool svg { width: 18px; height: 18px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 24px; height: 24px; margin-top: 0; font-size: var(--fs-xs); }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked :is(textarea, .md-field) { min-height: 32px; padding: 5px 10px; font-size: var(--fs-md); line-height: 1.4; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send { width: 30px; height: 30px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send svg { width: 16px; height: 16px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool { width: 28px; height: 28px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool svg { width: 17px; height: 17px; }
 /* The digs made inside the paper, in reading order. Each says its place
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
