@@ -28,7 +28,9 @@ import { inLounge } from '../projectLounge.js';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 
-// Where a row's things open, each as what its link is given. From the
+// Where a row's things open, each as what its link is given. The link on
+// a row's title is spread over its mark and the title's column
+// (.room-row-text in applicationStyles.js), which are pressed anywhere. From the
 // Lounge they open on their own jackets. A project's lounge
 // (ProjectLounge.jsx) draws the same rows and leads into the project
 // instead: its paper's brief, its board and its thread in its own frame.
