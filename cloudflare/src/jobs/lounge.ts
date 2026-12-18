@@ -160,7 +160,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const intro = "New from your friends:";
   const rest = left > 0 ? `And ${left} more in the Lounge.` : "";
   // The HTML makes "profile" the link; plain text has only the address to give.
-  const change = "Change these emails in your";
+  const change = "Change your email preference in your";
   const said = (line: Item["lines"][number]) => `${line.who} ${line.did}${line.words ? `: “${line.words}”` : ""}`;
   const heading = (item: Item) => `${item.kind ? `${item.kind}: ` : ""}${item.title}`;
   const more = (item: Item) => (item.more > 0 ? `and ${item.more} more` : "");
