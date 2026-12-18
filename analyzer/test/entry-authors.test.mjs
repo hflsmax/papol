@@ -32,6 +32,11 @@ const cases = [
     "Latch-Based Control of Energy Output in Spring Actuated Systems", ["Sathvik Divi", "Xiaotian Ma", "Ryan St. Pierre", "Sarah Bergbreiter"], 2020],
   ["Md. Farhan Tasnim Oshim and Tauhidur Rahman. 2020. MechanoBeat: Monitoring Interactions with Everyday Objects. In Proceedings of UIST.",
     "MechanoBeat: Monitoring Interactions with Everyday Objects", ["Md. Farhan Tasnim Oshim", "Tauhidur Rahman"], 2020],
+  // Reported from Project Everest's list: eight authors of a five-word title are most of the entry, and it was titled "2017".
+  ["Danel Ahman, Cătălin Hriţcu, Kenji Maillard, Guido Martínez, Gordon Plotkin, Jonathan Protzenko, Aseem Rastogi, and Nikhil Swamy. 2017. Dijkstra monads for free. ACM SIGPLAN Notices 52, 1 (January 2017), 515–529.",
+    "Dijkstra monads for free", ["Danel Ahman", "Cătălin Hriţcu", "Kenji Maillard", "Guido Martínez", "Gordon Plotkin", "Jonathan Protzenko", "Aseem Rastogi", "Nikhil Swamy"], 2017],
+  ["Sathvik Divi, Xiaotian Ma, Ryan St. Pierre, Sarah Bergbreiter, Mako Bates, Shun Kashiwa, and Joseph P. Near. 2020. Latch control. Interface 17.",
+    "Latch control", ["Sathvik Divi", "Xiaotian Ma", "Ryan St. Pierre", "Sarah Bergbreiter", "Mako Bates", "Shun Kashiwa", "Joseph P. Near"], 2020],
   ["Chen J, Miao X, Ma H, et al. (2024) Intelligent mechanical metamaterials. Advanced Materials.", "Intelligent mechanical metamaterials", ["Chen J", "Miao X", "Ma H"], 2024],
 ];
 

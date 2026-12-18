@@ -455,6 +455,15 @@ function moreThanNames(text: string): boolean {
   return /(?<![\p{L}\p{N}])\p{Ll}[\p{Ll}-]{3,}[.?!][”"’]?\s+[“"‘]?[\p{Lu}\d]|[.?!][”"’]?\s+In:?\s/u.test(text);
 }
 
+// Does the year stand as its own sentence after what was read as the
+// names? Then the names end there however much of the entry they are:
+// eight authors of a short title ("Danel Ahman, … and Nikhil Swamy. 2017.
+// Dijkstra monads for free. ACM SIGPLAN Notices 52, 1 (January 2017),
+// 515–529.") are more than half of it, and the entry was titled "2017".
+function yearEndsNames(raw: string, names: number): boolean {
+  return /^\.\s(?:1[5-9]\d\d|20\d\d)[a-z]?\.\s/.test(raw.slice(names));
+}
+
 // Names surname first with given names in full, as some author–year lists
 // print them: "Fredkin, Edward, and Toffoli, Tommaso", "Reif, John H".
 // Each name is a surname, a comma and given names; names part at "and" or
@@ -596,7 +605,7 @@ export function parseEntry(printed: string): Pick<Entry, "title" | "authors" | "
     rules.push(FIELD_AUTHORS_INVERTED.id);
     authors = [...inverted.groups.authors.matchAll(/([\p{Lu}][\p{L}'’-]+(?:\s[\p{Lu}][\p{L}'’-]+)?),\s((?:[\p{Lu}]\.\s?-?)+)/gu)].map((m) => `${m[2].trim()} ${m[1]}`);
     title = leadingTitle(inverted.groups.rest);
-  } else if (yearFirst?.groups && yearFirst.groups.authors.length < 400 && yearFirst.groups.authors.length < 0.6 * raw.length && !moreThanNames(yearFirst.groups.authors)) {
+  } else if (yearFirst?.groups && yearFirst.groups.authors.length < 400 && (yearFirst.groups.authors.length < 0.6 * raw.length || yearEndsNames(raw, yearFirst.groups.authors.length)) && !moreThanNames(yearFirst.groups.authors)) {
     rules.push(FIELD_AUTHORS_YEAR_FIRST.id);
     authors = invertedGivenNames(yearFirst.groups.authors.trim())
       ?? yearFirst.groups.authors.split(/,\s(?:and\s)?|\sand\s|\s&\s/).map((a) => a.trim()).filter((a) => a && !/^et al\.?$/.test(a));
