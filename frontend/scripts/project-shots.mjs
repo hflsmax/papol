@@ -125,10 +125,10 @@ const SHOTS = {
   'room-thread-row-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-thread') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-thread .room-mark']], size: wide },
   'desk-lounge-row-hover': { ...desk('lounge', '.project-lounge .room-row.is-thread', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-thread .room-mark']], size: wide },
   // A dig's row: the paper it is on is said, not a link of its own, so the
-  // pointer on it is on the row. And a row unfolded, the pointer on its
-  // date: all of it folds it.
+  // pointer on it is on the row. And a row unfolded, the pointer in
+  // the room beside its ways in: it folds from its title's column, as it unfolds.
   'desk-lounge-dig-on-hover': { ...desk('lounge', '.project-lounge .room-row.is-dig-led .room-dig-on', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-dig-led .room-dig-on']], size: wide },
-  'desk-lounge-open-row-hover': { ...desk('lounge', '.project-lounge .room-row.is-open .room-ways', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-row.is-paper')].find((r) => !r.querySelector('[data-dig-count]')); if (t) t.querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-open .room-when']], size: wide },
+  'desk-lounge-open-row-hover': { ...desk('lounge', '.project-lounge .room-row.is-open .room-ways', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-row.is-paper')].find((r) => !r.querySelector('[data-dig-count]')); if (t) t.querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-open .room-row-lead', 0.9]], size: wide },
   'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
   'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
   'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },
@@ -815,10 +815,10 @@ try {
     if (shot.then) { await browser.evaluate(shot.then); await new Promise((done) => setTimeout(done, 300)); }
     if (shot.settled) await browser.waitFor(shot.settled, { what: `${name} to settle` });
     // A real pointer: it moves to (or clicks) the middle of each selector in
-    // turn, or moves to a point, waiting a little after each step.
-    for (const [act, at] of shot.pointer ?? []) {
+    // turn (or that far across it), or moves to a point, waiting a little after each step.
+    for (const [act, at, across = 0.5] of shot.pointer ?? []) {
       const { x, y } = typeof at === 'string'
-        ? await browser.evaluate(`const box = document.querySelector('${at}').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 };`)
+        ? await browser.evaluate(`const box = document.querySelector('${at}').getBoundingClientRect(); return { x: box.x + box.width * ${across}, y: box.y + box.height / 2 };`)
         : at;
       await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
       if (act === 'click') {

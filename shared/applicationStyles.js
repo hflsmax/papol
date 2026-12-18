@@ -6661,11 +6661,14 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+.room-row-lead { display: contents; }
 /* A row is pressed on its mark and anywhere in its title's column, not
    only on the title: the title's link is spread over that column, from
    the row's left edge to where the column ends and over the row's whole
-   height. The faces and the date are not part of it, but on a row that is
-   open, which folds from anywhere on it. What else the column holds to
+   height. The faces and the date are not part of it. An open row folds
+   from the same place it unfolds from: a paper's ways in stand in that
+   column once it is unfolded (.room-row-lead holds its words and them),
+   and the link is spread over all of it. What else the column holds to
    press comes after the title and stands over the link: the project a row
    is from. On a phone the column is
    the row's width and the rest wraps under it, so the link is the whole
@@ -6676,8 +6679,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The mark keeps its place: the column is at the middle of the head, as
    the mark is, and starts at the head's left edge. */
 @media (min-width: 641px) {
-  .room-row:not(.is-open) .room-row-text { position: relative; }
-  .room-row:not(.is-open) .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
+  .room-row-text, .room-row-lead { position: relative; }
+  .room-row-lead > .room-row-text { position: static; }
+  .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
+  .room-row-lead { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; }
 }
 /* In a project's lounge a thread or a dig opens under its own row: the row
    stays as its heading, and the two read as one tinted band of the card. */
