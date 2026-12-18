@@ -909,9 +909,9 @@ export function projectRoutes(router: Router) {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
       const mail = await queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
-        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to join the project ${project.name} on Papol.`,
+        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to ${project.name} on Papol.`,
           ...(project.description ? ["", project.description] : []), "",
-          `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
+          `Answer in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [
         insert(env.DB, "project_invitations", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, invited_by: me.uuid, created_at: at, declined_at: null, withdrawn_at: null }),
         notice(env, user.uuid, `${me.display_name} invites you to join ${project.name}.`, "project_invitation", me, `/project/${project.uuid}`, at, line, project.uuid),

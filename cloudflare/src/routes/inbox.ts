@@ -210,7 +210,7 @@ export function inboxRoutes(router: Router) {
     const headline = fb.content.split(/\r?\n/)[0].slice(0, limits.text.notification_email_headline);
     const body = [`New feedback from ${reporter}`, ...(fb.context ? [] : fb.page ? [`Page: ${fb.page}`] : []), "", fb.content, "",
       ...(fb.context ? [...feedbackContextLines(fb.context), ""] : []),
-      `See all reports on the admin page: ${(await siteUrl(env)).replace(/\/$/, "")}/admin`, "", "— Papol"].join("\n");
+      `All reports: ${(await siteUrl(env)).replace(/\/$/, "")}/admin`, "", "— Papol"].join("\n");
     const statements: D1PreparedStatement[] = [insert(env.DB, "feedback", fb)];
     const wakeups: string[] = [];
     for (const admin of admins) {
