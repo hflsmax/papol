@@ -6403,7 +6403,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* Who said it, in the heart's place: their faces lapped, in a slot of one
    width, so the faces end and the means begin in one line down a column. */
 .fondness-group-faces { display: inline-flex; flex: none; align-items: center; justify-content: flex-end; width: 3.75rem; margin-right: 2px; }
-.fondness-group-faces .mini-avatar { width: 18px; height: 18px; margin-left: -3px; box-shadow: 0 0 0 1.5px var(--card); font-size: 9px; }
+.fondness-group-faces .mini-avatar { width: 20px; height: 20px; margin-left: -4px; box-shadow: 0 0 0 1.5px var(--card); font-size: var(--fs-2xs); }
 .fondness-group-more { margin-right: 8px; color: var(--ink-faint); font: 400 var(--fs-2xs) var(--font-ui); }
 .project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--paper); }
 @media (max-width: 760px) { .fondness-group-faces { width: auto; } }
