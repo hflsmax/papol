@@ -5748,7 +5748,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
 .project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.75rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
 .project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
@@ -6518,7 +6518,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* The table a project's papers and boards are rows of: the nook's card
    and its head (.desk-table). */
 .project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.75rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-table-head span:nth-child(n+2) { text-align: right; }
 /* Digs and fondness stand in the middle of their columns, under their
