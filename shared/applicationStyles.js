@@ -6739,6 +6739,21 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .room-digs .room-row-open { padding: 6px var(--space-3); }
 .room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
+/* A dig opened in a project's lounge is read at the size a thread is
+   (.thread-jacket-said): its words, its names and dates, the faces, the
+   step its posts hang in by, and the boxes that edit and answer. */
+.room-row-open .project-talk-panel { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
+.room-row-open .project-talk-panel .talk-post-head { font-size: var(--fs-sm); }
+.room-row-open .project-talk-panel .talk-post-head b { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post-body { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
+.room-row-open .project-talk-panel .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr) auto; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
