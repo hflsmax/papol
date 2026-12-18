@@ -60,7 +60,7 @@ export default function ProjectAddPapers({ project, currentUser, onAdd, onFiles,
 
   if (!open) {
     return (
-      <button type="button" className="project-board-add project-paper-add" aria-expanded="false" onClick={() => setOpen(true)}>
+      <button type="button" className="primary project-paper-add" aria-expanded="false" onClick={() => setOpen(true)}>
         <ActionGlyph name="plus" />Add papers
       </button>
     );

@@ -19,12 +19,12 @@ test('textual chip families share one vertical-centering rule', () => {
   assert.match(rule, /align-items: center !important/);
 });
 
-test("a project's board jacket starts beside its rail instead of below an empty filters row", () => {
-  assert.match(applicationStyles, /\.project-boards-view\.is-wide \{ grid-template-areas: 'list panel'; \}/);
-  assert.match(applicationStyles, /\.project-boards-view\.is-wide > \.project-boards \{ grid-area: list; \}/);
-  // Beside each other, the list and what is open each scroll on their own.
-  assert.match(applicationStyles, /\.project-papers-view\.is-wide > :is\(\.project-papers-list, \.project-boards, \.project-papers-panel\) \{[^}]*max-height: var\(--project-panes-height, none\); overflow-y: auto; overscroll-behavior: contain;/);
-  assert.doesNotMatch(applicationStyles, /\.project-papers-panel \{[^}]*position: sticky/);
+test("a project's papers and boards are one squared table whose rows unfold in place", () => {
+  assert.match(applicationStyles, /\.project-table \{ border: 1px solid var\(--line\); border-radius: var\(--radius\); background: var\(--card\); \}/);
+  assert.doesNotMatch(applicationStyles, /\.project-papers-panel|--project-panes-height/);
+  // Nothing in a project is a pill or a soft card.
+  const project = applicationStyles.split('\n').filter((line) => /^\.project-(tab|row|manage|paper|board|table)/.test(line) && !line.startsWith('.project-tab-new')).join('\n');
+  assert.doesNotMatch(project, /radius-lg|999px/);
 });
 
 test('board jackets do not reserve a canvas preview', () => {

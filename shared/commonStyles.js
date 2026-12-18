@@ -592,12 +592,16 @@ button:disabled {
   color: var(--ink-inverse);
 }
 
-/* The initial sits on the circle's centre: its box is trimmed to the
-   capital's height, so the letter, not its line, is what is centred. */
+/* The initial sits on the circle's centre: the middle of the letter's
+   width at the middle of the disc, and its capital's height about the
+   middle too (a capital stands some .72em tall). */
 .avatar-letter {
   display: block;
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
 }
 
 /* A user without a picture shows their initial on a colour of their

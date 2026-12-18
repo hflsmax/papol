@@ -150,8 +150,10 @@ export function FondnessSaid({ fondness, className = '' }) {
 // it is ("Average of 3 members") and names who said what, fondest first.
 // `of` is what the people are called, one and several (a project's
 // members, the reader's friends, nooks). Nothing where nobody said
-// anything.
-export function FondnessGroup({ entries = [], of = ['person', 'people'], you = null, className = '' }) {
+// anything. With `faces`, the faces of those who said it stand in the
+// heart's place, the fondest first, and past three a count of the rest.
+const FACES_MOST = 3;
+export function FondnessGroup({ entries = [], of = ['person', 'people'], you = null, faces = false, className = '' }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef(null);
   useDismiss(open, anchor, () => setOpen(false));
@@ -166,8 +168,14 @@ export function FondnessGroup({ entries = [], of = ['person', 'people'], you = n
         aria-label={`Fondness ${group.mean.toFixed(1)} of ${FONDNESS_MAX}. ${whose}. Who said what`}
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((was) => !was); }}
       >
+        {faces && (
+          <span className="fondness-group-faces" aria-hidden="true">
+            {group.said.length > FACES_MOST && <span className="fondness-group-more">+{group.said.length - FACES_MOST}</span>}
+            {group.said.slice(0, FACES_MOST).map(({ user }) => <Avatar key={user.uuid} user={user} className="mini-avatar" />)}
+          </span>
+        )}
         {/* One heart whatever the mean: the number says how much. */}
-        <FondnessGlyph level={4} size={16} />
+        {!faces && <FondnessGlyph level={4} size={16} />}
         <span className="fondness-group-mean">{group.mean.toFixed(1)}</span>
       </button>
       <span className="fondness-group-pop" role="group" aria-label="Who said what" onClick={(event) => event.stopPropagation()}>

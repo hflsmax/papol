@@ -52,7 +52,7 @@ test('a keeper answers an ask to join in Manage and in the Inbox', () => {
   const inbox = readFileSync(new URL('./components/InboxPage.jsx', import.meta.url), 'utf8');
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
   const asks = page.slice(page.indexOf('function Asks'), page.indexOf('// The keeper of a project others are in'));
-  assert.match(manage, /\{keeper && project\.asks\?\.length > 0 && <Asks project=\{project\} act=\{act\} \/>\}/);
+  assert.match(manage, /\{keeper && project\.asks\?\.length > 0 && !asksInRail && <Asks project=\{project\} act=\{act\} \/>\}/);
   assert.match(asks, /answer\(user, acceptAsk\)\}>Accept<\/button>/);
   // Accept is the tab's one filled button; Not now is quiet like a row's other choices.
   assert.match(asks, /className="primary" disabled=\{answering === user\.uuid\} onClick=\{\(\) => answer\(user, acceptAsk\)\}/);

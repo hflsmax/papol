@@ -36,6 +36,11 @@ const gathered = (digs) => digs.map(digRow).sort((a, b) => b.at.localeCompare(a.
 // news under the paper's row.
 export const digsInBrief = (project, sha256) => (project.digs ?? []).filter((dig) => dig.subject?.paper_sha256 === sha256);
 
+// When a paper was last active in a project: when it was added, or the last
+// thing written in a dig on it or inside it, as its row in the lounge is dated.
+export const paperLastActive = (project, paper) => digsInBrief(project, paper.sha256)
+  .map(digRow).reduce((at, row) => (row.at > at ? row.at : at), paper.added_at);
+
 export function loungeRows(project) {
   const digs = project.digs ?? [];
   const papers = new Set((project.papers ?? []).map((paper) => paper.sha256));
