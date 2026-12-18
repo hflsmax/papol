@@ -6661,13 +6661,23 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
-/* The whole row is pressed, not only its title: the title's link is
-   spread over the row (its head fills the row inside the padding, so the
-   link reaches out over that). What else a row holds to press comes after
-   the title and stands over it: the paper a dig is on, the project a row
-   is from, the glyphs, the heart and the faces. */
+/* A row is pressed on its mark and anywhere in its title's column, not
+   only on the title: the title's link is spread over that column, from
+   the row's left edge to where the column ends and over the row's whole
+   height. The faces and the date are not part of it. What else the column
+   holds to press comes after the title and stands over the link: the
+   paper a dig is on, the project a row is from. On a phone the column is
+   the row's width and the rest wraps under it, so the link is the whole
+   row there (it is placed in the head), with the glyphs and the faces
+   over it. */
 .room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
 .room-row :is(.room-dig-on, .room-in-project, .paper-quick, .room-ways, .room-who-face) { position: relative; }
+/* The mark keeps its place: the column is at the middle of the head, as
+   the mark is, and starts at the head's left edge. */
+@media (min-width: 641px) {
+  .room-row-text { position: relative; }
+  .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
+}
 /* In a project's lounge a thread or a dig opens under its own row: the row
    stays as its heading, and the two read as one tinted band of the card. */
 .room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
