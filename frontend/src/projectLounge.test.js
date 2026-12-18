@@ -106,3 +106,13 @@ test("a paper's brief shows the digs on it and inside it, whose news its row in 
   const shown = new Set(digsInBrief(held, paper).map((dig) => dig.uuid));
   assert.equal(row({ ...held, digs: held.digs.map((dig) => (shown.has(dig.uuid) ? { ...dig, is_new: false } : dig)) }).is_new, false);
 });
+
+test('a paper was last active when it was added or when a dig on it was last written in', async () => {
+  const { paperLastActive } = await import('./projectLounge.js');
+  const paper = { sha256: 'aa', added_at: '2026-01-02T00:00:00Z' };
+  const on = (extra) => ({ uuid: 'd1', subject: { paper_sha256: 'aa' }, created_at: '2026-01-03T00:00:00Z', ...extra });
+  assert.equal(paperLastActive({ digs: [] }, paper), paper.added_at);
+  assert.equal(paperLastActive({ digs: [on({})] }, paper), '2026-01-03T00:00:00Z');
+  assert.equal(paperLastActive({ digs: [on({ last_post: { created_at: '2026-01-05T00:00:00Z' } })] }, paper), '2026-01-05T00:00:00Z');
+  assert.equal(paperLastActive({ digs: [{ ...on({}), subject: { paper_sha256: 'bb' } }] }, paper), paper.added_at);
+});

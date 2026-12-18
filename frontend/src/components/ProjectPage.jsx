@@ -32,7 +32,7 @@ import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
-import { digsInBrief, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -1272,7 +1272,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
         {adder}
         <div className="project-table">
         <div className="project-table-head" aria-hidden="true">
-          <span>Title</span><span>Digs</span><span>Fondness</span><span>Added</span>
+          <span>Title</span><span>Digs</span><span>Fondness</span><span>Added</span><span>Last active</span>
         </div>
         <ul className="project-papers project-rows">
         {papers.map((paper) => {
@@ -1280,6 +1280,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
           const selected = chosen?.sha256 === paper.sha256;
           const choose = () => onPick(selected ? null : paper.sha256);
           const digs = digsInBrief(project, paper.sha256).length;
+          const active = paperLastActive(project, paper);
           return (
             <React.Fragment key={paper.sha256}>
               <li
@@ -1322,6 +1323,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   {paper.added_by && <Face user={paper.added_by} />}
                   <time dateTime={paper.added_at} title={when(paper.added_at, { time: true })}>{when(paper.added_at)}</time>
                 </span>
+                <time className="project-row-active" dateTime={active} title={when(active, { time: true })}>{when(active)}</time>
               </li>
               {selected && (
                 <li className="project-paper-open">
