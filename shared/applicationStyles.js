@@ -5864,7 +5864,9 @@ ${talkStyles}
 /* The list reads its own width, so its rows fold as they do on a phone. */
 .project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
-.project-row.is-selected, .project-row.is-selected:hover { border-bottom-color: transparent; background: var(--paper); }
+/* The open row is tinted and what it opens is not, so the row to press
+   to fold it again is told from what is under it. */
+.project-row.is-selected, .project-row.is-selected:hover { background: var(--accent-soft); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
 /* Two scrollers, and the page still: the list and what is open beside it
    are each held to the room the window has under the tabs (usePanes) and
@@ -6419,7 +6421,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .fondness-group-faces { display: inline-flex; flex: none; align-items: center; justify-content: flex-end; width: 3.75rem; margin-right: 2px; }
 .fondness-group-faces .mini-avatar { width: 20px; height: 20px; margin-left: -4px; box-shadow: 0 0 0 1.5px var(--card); font-size: var(--fs-2xs); }
 .fondness-group-more { margin-right: 8px; color: var(--ink-faint); font: 400 var(--fs-2xs) var(--font-ui); }
-.project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--paper); }
+.project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--accent-soft); }
 @media (max-width: 760px) { .fondness-group-faces { width: auto; } }
 /* The digits stand on the heart's middle: their box is cut to the digits themselves, so the row centres ink on ink whatever the face. */
 @supports (text-box: trim-both cap alphabetic) {
