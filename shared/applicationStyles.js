@@ -6656,11 +6656,18 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    authors line (.desk-title, .desk-meta), the same rule and resting tint.
    What is the Lounge's own sits at the right: faces, and what to press. */
 .room-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
-.room-row { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
+.room-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
 .room-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+/* The whole row is pressed, not only its title: the title's link is
+   spread over the row (its head fills the row inside the padding, so the
+   link reaches out over that). What else a row holds to press comes after
+   the title and stands over it: the paper a dig is on, the project a row
+   is from, the glyphs, the heart and the faces. */
+.room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
+.room-row :is(.room-dig-on, .room-in-project, .paper-quick, .room-ways, .room-who-face) { position: relative; }
 /* In a project's lounge a thread or a dig opens under its own row: the row
    stays as its heading, and the two read as one tinted band of the card. */
 .room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }

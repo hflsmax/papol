@@ -27,8 +27,9 @@ import ThreadJacket from './ThreadJacket';
  * desk has. So that a paper much dug on stays one row, its digs are
  * gathered under it, and a card's under its board: the row says how many,
  * and is the dig's own row while a dig is its latest news (Room.jsx, DigLed).
- * A paper's title or a board's is the one thing to press on its row: it
- * unfolds the row where it is, and pressed again folds it. A board's
+ * A paper's row or a board's is pressed anywhere, as its title is (the
+ * title's link is spread over the row): it unfolds the row where it is,
+ * and pressed again folds it. A board's
  * jacket comes first under its row (`renderBoard`). A paper's is only its
  * ways in, and the row has room for them: they stand on the row itself,
  * straight after its words (`renderPaperWays`), and nothing of the
