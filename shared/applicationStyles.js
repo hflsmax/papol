@@ -5902,6 +5902,7 @@ ${talkStyles}
 .paper-brief-actions .paper-brief-take-out::before { content: ''; position: absolute; inset: -1px; background: currentColor; -webkit-mask: var(--bin) center / 18px 18px no-repeat; mask: var(--bin) center / 18px 18px no-repeat; --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3Cpath d='M10.5 11v5M13.5 11v5'/%3E%3C/svg%3E"); }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
+.paper-brief-actions .hint-anchor { display: inline-flex; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
    the posts a step in from the dig. */
 .paper-brief-digs { display: grid; gap: var(--space-3); }
@@ -6310,6 +6311,14 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { flex: 1; min-width: 0; }
 .project-paper .paper-quick { margin-right: -1px; }
+/* An unfolded paper's ways in stand on its own row, straight after its
+   words, without adding to its height; on a phone they go under them. */
+.project-row-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
+.project-row-words:has(+ .project-row-ways) { flex: 0 1 auto; }
+@media (max-width: 760px) {
+  .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
+  .project-row-ways { margin: var(--space-1) 0 0; }
+}
 /* Hidden, they take no room: only the row under the pointer gives its
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
@@ -6488,7 +6497,7 @@ button.project-rail-heading { min-height: 0; padding: 0; border: 0; background: 
 button.project-rail-heading:hover:not(:disabled), button.project-rail-heading.is-on { border: 0; background: none; color: var(--ink); }
 .project-rail-member .desk-face { flex: none; margin-left: 0; border: 0; }
 .project-rail-member .desk-count { font-size: var(--fs-2xs); }
-/* The switch between a project's lounge and its library: two halves of one
+/* The switch between a project's library and its lounge: two halves of one
    squared control over the page, the one that is on filled. */
 .project-main { position: relative; }
 .project-switch-row { display: flex; align-items: center; gap: var(--space-3); min-height: 34px; margin-bottom: var(--space-3); }
@@ -6499,7 +6508,6 @@ button.project-switch-half { display: inline-flex; align-items: center; gap: 6px
 button.project-switch-half + .project-switch-half { border-left: 1px solid var(--line-strong); }
 button.project-switch-half:hover:not(:disabled) { border-color: var(--line-strong); background: var(--paper-sunken); color: var(--ink); }
 button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:disabled) { background: var(--accent); color: var(--ink-inverse); }
-.project-switch-count { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: .8; }
 .project-page.has-rail .project-paper-add { position: absolute; top: 0; right: 0; min-height: 34px; margin: 0; }
 /* Inside a project the bar has no Lounge button: the project has a
    lounge of its own on the switch under the bar, and two things named

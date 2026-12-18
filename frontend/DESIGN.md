@@ -289,7 +289,7 @@ sidebar, toolbar and document windows.
   rail (`ProjectRail`, the `.desk-rail` classes): its boards by name, its
   members, with whoever asks to join on the gold card an invitation is in
   the nook, and Manage. Over the page stands one switch of two joined
-  halves, **Lounge** and **Library** (`.project-switch`), the one that is on
+  halves, **Library** and **Lounge** (`.project-switch`), the one that is on
   filled. The Library and the Boards are the nook's table
   (`.project-table`): a hairline card, a small-caps head, rows ruled
   apart, a row unfolding in place. Nothing in a project is a pill, a

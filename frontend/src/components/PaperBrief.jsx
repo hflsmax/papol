@@ -26,8 +26,10 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // it in my nook or go to my copy, take it out, and who added it. A brief
 // draws them under its heading; in the project's lounge they stand on the
 // paper's own row once it is unfolded (`inLounge`, ProjectLounge.jsx),
+// as they do in the project's Library, whose Added column already says who
+// added it (`added` false),
 // where what went wrong is said in a note hung from them.
-export function PaperWays({ project, paper, currentUser, inLounge = false, className = '', onChanged, onRead, onNotice }) {
+export function PaperWays({ project, paper, currentUser, inLounge = false, added = true, className = '', onChanged, onRead, onNotice }) {
   const [refused, setRefused] = useState(null);
   const say = onNotice ?? setRefused;
   const act = async (work) => {
@@ -65,8 +67,13 @@ export function PaperWays({ project, paper, currentUser, inLounge = false, class
           {!onNotice && refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
         </span>
       )}
-      {canTakeOut && <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}></button>}
-      {paper.added_by && (
+      {canTakeOut && (
+        <span className="hint-anchor">
+          <button type="button" className="paper-brief-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}></button>
+          {!onNotice && refused && paper.in_my_nook && <HintPop text={refused} onClose={() => setRefused(null)} />}
+        </span>
+      )}
+      {added && paper.added_by && (
         <span className="project-paper-added">Added by {isMe(paper.added_by) ? 'you' : paper.added_by.display_name} · {day(paper.added_at)}</span>
       )}
     </div>
@@ -86,7 +93,6 @@ const opens = (onRead, href) => (e) => {
 // makes of it: its digs, one per member who wrote about it, each on its
 // own, with yours, or the line to write it, first.
 export default function PaperBrief({ project, paper, currentUser, unread = {}, onChanged, onRead }) {
-  const [notice, setNotice] = useState(null);
   const subject = `paper:${paper.sha256}`;
   // Every dig shown here, whole, read in one go for all its cards: null
   // while on its way, and false where it could not be read, when each card
@@ -138,10 +144,6 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, o
   const mine = digs.find((d) => d.is_mine);
   return (
     <article className="paper-brief" aria-label="Brief">
-      <header className="paper-brief-head">
-        <PaperWays project={project} paper={paper} currentUser={currentUser} onChanged={onChanged} onRead={onRead} onNotice={setNotice} />
-      </header>
-      {notice && <div className="error" role="alert">{notice}</div>}
 
       {read !== null && (
         <section className="paper-brief-digs" aria-label="Digs">

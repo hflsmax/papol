@@ -340,7 +340,8 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     <ProjectDescription project={project} onDescribe={(text) => act(() => describeProject(project.uuid, text))} />
   );
   const anyNews = newPapers || boards.some((b) => b.is_new) || newTalk || newThreads;
-  const counts = { papers: project.papers.length, boards: boards.length };
+  // The Library says no number: its rows are there to be seen.
+  const counts = { boards: boards.length };
   // The Mac's window has a sidebar of its own, and a phone has no room
   // beside the page: there the views are a strip over it.
   const tabs = project.is_member && !railed && (
@@ -1161,13 +1162,13 @@ function ProjectRail({ project, currentUser, views, view, board, counts, fresh, 
   );
 }
 
-// The switch between a project's lounge and its library, over the page
-// beside a rail: two halves of one control, the one that is on filled,
-// each with the news dot when something in it is new, and the library with
-// how many papers it holds. The Mac's own switch between My nook and
+// The switch between a project's library and its lounge, over the page
+// beside a rail: two halves of one control, the Library first as it is
+// what a project opens on, the one that is on filled, each with the news
+// dot when something in it is new. The Mac's own switch between My nook and
 // Lounge is the same control (DesktopChrome.jsx).
 function DeskSwitch({ views, view, onView, counts, fresh }) {
-  const halves = [['lounge', 'Lounge'], ['papers', 'Library']].filter(([v]) => views.some(([name]) => name === v));
+  const halves = [['papers', 'Library'], ['lounge', 'Lounge']].filter(([v]) => views.some(([name]) => name === v));
   if (halves.length < 2) return <span className="project-switch" />;
   return (
     <div className="project-switch" role="group" aria-label="Project">
@@ -1175,11 +1176,10 @@ function DeskSwitch({ views, view, onView, counts, fresh }) {
         <button
           key={v} type="button" id={`project-tab-${v}`} className={`project-switch-half${view === v ? ' is-on' : ''}`}
           aria-pressed={view === v} aria-controls="project-view"
-          aria-label={v in counts ? `${label}, ${fresh[v] ? 'new activity, ' : ''}${counts[v]} total` : fresh[v] ? `${label}, new activity` : label}
+          aria-label={fresh[v] ? `${label}, new activity` : label}
           onClick={() => onView(v)}
         >
           {label}
-          {counts[v] > 0 && <span className="project-switch-count" aria-hidden="true">{counts[v]}</span>}
           {fresh[v] && <NewsDot />}
         </button>
       ))}
@@ -1300,11 +1300,19 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                     </h4>
                     <p className="project-card-authors">{where}</p>
                   </div>
-                  {/* Read it, and add it to my nook, from the row. */}
-                  <PaperQuick
-                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
-                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
-                  />
+                  {/* Read it, and add it to my nook, from the row; unfolded,
+                      the row holds every way into the paper. */}
+                  {selected ? (
+                    <PaperWays
+                      project={project} paper={paper} currentUser={currentUser} added={false}
+                      className="project-row-ways" onChanged={onChanged} onRead={onRead}
+                    />
+                  ) : (
+                    <PaperQuick
+                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                      read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                    />
+                  )}
                 </div>
                 <span className="project-row-digs" aria-label={digs ? plural(digs, 'dig', 'digs') : undefined}>{digs || ''}</span>
                 <span className="project-row-end">
