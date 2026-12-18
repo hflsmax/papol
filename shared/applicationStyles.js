@@ -6528,7 +6528,9 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .project-rows > li:last-child { border-bottom: 0; }
 .project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
 .project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
-.project-row-added { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The faces stand in one line down the column and the dates start in
+   another, whatever a date's length. */
+.project-row-added { display: flex; align-items: center; justify-content: flex-start; padding-left: var(--space-4); gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* The date column's heading is its chooser: the heading's own small caps,
    with the nook's chevron after it. */
 .project-table-date { field-sizing: content; justify-self: center; max-width: 100%; padding: 2px 16px 2px 16px; border: 0; border-radius: var(--radius); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 4px center no-repeat; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: center; text-align-last: center; cursor: pointer; appearance: none; -webkit-appearance: none; }
