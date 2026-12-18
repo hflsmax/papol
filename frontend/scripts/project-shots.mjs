@@ -716,6 +716,9 @@ const SHOTS = {
   // the default one is open: the form opens with it chosen. On the web and in the Mac shell.
   'shelf-drop-over': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'shelf-drop-form': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
+  // A PDF let go over the jacket of a paper kept on Drafts: the form
+  // starts on Drafts, the paper's shelf, with no shelf open.
+  'jacket-drop-form': { shelved: [[P_ERROR, DRAFTS]], path: `/paper/${paper}?shell=web`, ready: `document.querySelector('.paper-jacket[data-shelf="${DRAFTS}"] .paper-actions') && document.querySelector('.paper-way-head h2')`, then: `${NO_LESSON} ${DROP.replace('document.body', "document.querySelector('.paper-jacket .paper-actions')")}`, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'mac-shelf-drop-form': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DROP, settled: "document.querySelector('#upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // Who may have reading aids prepared, on the admin page (run with
@@ -773,6 +776,7 @@ try {
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
     shelvedNow.clear();
+    for (const [sha256, shelf] of shot.shelved ?? []) shelvedNow.set(sha256, shelf);
     holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);

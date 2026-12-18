@@ -13,6 +13,14 @@ export function openShelf() {
   return open;
 }
 
+// The shelf a PDF dropped on the window starts on: let go over the jacket
+// of a paper the member keeps (PaperJacket.jsx, `data-shelf`), that
+// paper's shelf; anywhere else, the shelf that is open.
+export function shelfDroppedOn(target) {
+  const uuid = target?.closest?.('[data-shelf]')?.dataset.shelf;
+  return uuid ? { uuid } : open;
+}
+
 // The shelf a new paper starts on, among the member's shelves: the one
 // that was open if the nook still has it, else their default shelf, else
 // their first.

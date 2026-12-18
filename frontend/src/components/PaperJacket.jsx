@@ -907,7 +907,8 @@ export default function PaperJacket({
     </div>
   );
   return (
-    <div className="paper-jacket">
+    // A PDF dropped on the jacket starts on this paper's shelf (openShelf.js).
+    <div className="paper-jacket" data-shelf={hasEntry ? paper.shelf_uuid || undefined : undefined}>
       {/* Editing the details takes over the page, and its Cancel is the
           way out: a Back beside it would leave with the edit half made. */}
       {!hideBack && editMode !== 'metadata' && (
