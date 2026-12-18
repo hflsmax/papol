@@ -99,9 +99,17 @@ ${commonStyles}
    the trail back), then the Lounge and the member. One row with no rule
    under it. */
 
+/* A long page's scrollbar does not push the bar aside: its room is kept
+   on the short pages too. */
+html:has(.app.has-way):not(:has(body.board-workspace-open)) { scrollbar-gutter: stable; }
+/* Papol's mark keeps one place on every page: the bar's first line is as
+   tall as the mark, and everything on it shares that line's middle. A
+   title that runs taller (a project's name over what it is about, a
+   paper's over its authors) grows down from the line, and moves nothing. */
 .way-bar {
+  --way-line: 3rem;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   min-height: 32px;
   margin: 0 0 var(--space-5);
@@ -129,7 +137,7 @@ ${commonStyles}
 
 /* Papol's mark stands as tall as the bar's line: a title, a paper's title
    over its authors, a project's people. */
-.way a.way-mark { display: inline-flex; align-self: center; }
+.way a.way-mark { display: inline-flex; align-self: flex-start; }
 .way-mark img { display: block; width: 3rem; height: 3rem; border-radius: 12px; }
 
 /* Beside the trail home: the Lounge, with the gold dot when a friend
@@ -138,6 +146,7 @@ ${commonStyles}
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-height: var(--way-line);
 }
 .way-aside a { display: inline-flex; align-items: center; color: var(--ink-faint); }
 .way-aside a[aria-current] { color: var(--ink); }
@@ -162,11 +171,11 @@ ${commonStyles}
    people, a shelf, the trash) at the line's end; the page starts under it.
    In the nook "Papol" takes the rail's width, so the title starts where the
    page does. */
-#way-slot { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); color: var(--ink); }
+#way-slot { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: var(--way-line); color: var(--ink); }
 #way-slot:empty { display: none; }
 /* Everything on the bar's line shares its middle: the mark, the title and
    its controls, the way to the other place and the member. */
-.way > #way-slot { align-self: center; }
+.way > #way-slot { align-self: flex-start; }
 #way-slot > h2,
 #way-slot .project-title,
 #way-slot .detail-title-row h2 { margin: 0; font: 600 var(--fs-hero)/1.15 var(--font-serif); color: var(--ink); }
@@ -255,8 +264,10 @@ ${commonStyles}
    stands beside Papol's mark, over the rail, so the title keeps its place. */
 .way a.way-from {
   display: inline-flex;
-  align-self: center;
+  align-self: flex-start;
   align-items: center;
+  box-sizing: border-box;
+  min-height: var(--way-line);
   gap: var(--space-1);
   margin-left: var(--space-3);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
@@ -269,9 +280,10 @@ ${commonStyles}
 .app:has(.nook-desk) .way:has(.way-from) .way-mark { width: auto; }
 .app:has(.nook-desk) .way a.way-from { flex: none; width: calc(15rem + var(--space-6) - 3rem - var(--space-2)); margin-left: 0; padding-left: var(--space-4); }
 .app:has(.nook-desk) .way a.way-from > * { flex: none; }
-/* Over the open rail the mark starts where the rail's words do. */
+/* Over the open rail the mark starts where the rail's words do, and it
+   keeps that place in a project, which has no rail. */
 @media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .way-mark { padding-left: var(--space-2); }
+  .app:has(.nook-desk) .way-mark { padding-left: var(--space-2); }
 }
 
 .way-count {
@@ -286,7 +298,7 @@ ${commonStyles}
   text-align: center;
 }
 
-.way-self { position: relative; display: inline-flex; border-radius: 50%; }
+.way-self { position: relative; display: inline-flex; margin-block: calc((var(--way-line) - 26px) / 2); border-radius: 50%; }
 .way-self-count { position: absolute; top: -5px; right: -9px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
 
 /* A member's own page: who they are, then Inbox, Activity or Account,
@@ -302,7 +314,7 @@ ${commonStyles}
 .way-self[aria-current] .nav-avatar { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink-soft); }
 
 @media (max-width: 640px) {
-  .way-bar { gap: var(--space-3); }
+  .way-bar { --way-line: 2.5rem; gap: var(--space-3); }
   .way-mark img { width: 2.5rem; height: 2.5rem; border-radius: 10px; }
   .way-aside { gap: var(--space-3); }
 }
@@ -314,7 +326,7 @@ ${commonStyles}
   .app:has(.nook-desk) .way-mark { flex: 1; width: auto; }
   .app:has(.nook-desk) .way:has(.way-from) .way-mark { flex: none; }
   .app:has(.nook-desk) .way a.way-from { flex: 1; width: auto; padding-left: var(--space-3); }
-  .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
+  .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; min-height: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
   /* The first face stands on the title's left edge: a seat is 44px wide
      round a 28px face. */
@@ -1907,7 +1919,7 @@ ${inDark([[
 .learn-papol.way-tip { left: 0; transform: none; width: max-content; max-width: calc(100vw - 24px); }
 .learn-papol.way-tip::before { left: calc(1.5rem - 6px); }
 @media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .learn-papol.way-tip::before { left: calc(1.5rem + var(--space-2) - 6px); }
+  .app:has(.nook-desk) .learn-papol.way-tip::before { left: calc(1.5rem + var(--space-2) - 6px); }
 }
 /* Where the title takes a line of its own under the mark, the card takes
    one too, between them: it still hangs from the mark, and the title it
