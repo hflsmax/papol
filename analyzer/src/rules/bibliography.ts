@@ -5,7 +5,7 @@ import { extractArxivId } from "../../../cloudflare/src/papers/identifiers";
 import { flowOf, scannedPage, type Layout, type Line } from "./layout";
 import {
   BIB_BIOS, BIB_CHAPTER_HEAD, BIB_EDITORIAL, BIB_FINDERS, BIB_HEADING, BIB_PRINT_PAGE, BIB_QUALITY, BIB_STOP, BIB_TRAILING_LIST, BIB_WEB_HEAD, ENTRY_BRACKET, ENTRY_GAP, ENTRY_HANGING, ENTRY_LABEL, ENTRY_NUMBER, ENTRY_NUMBER_BARE, ENTRY_SCANNED,
-  FIELD_AUTHORS_INVERTED, FIELD_AUTHORS_YEAR_FIRST, FIELD_DOI, FIELD_TITLE_QUOTED, FIELD_YEAR_AFTER_AUTHORS,
+  FIELD_AUTHORS_INVERTED, FIELD_AUTHORS_YEAR_FIRST, FIELD_DOI, FIELD_TITLE_NOT_ONE, FIELD_TITLE_QUOTED, FIELD_YEAR_AFTER_AUTHORS,
   FIELD_NUMBER_NOT_YEAR, FIELD_YEAR_ANY, FIELD_YEAR_MONTH, FIELD_YEAR_PAREN, type Rule,
 } from "./registry";
 import { Trace } from "./trace";
@@ -434,8 +434,13 @@ const cleanTitle = (title: string | null) => {
 // Reversibility of Computation", IBM …), else the first sentence. A year
 // the names were not read up to (the "(1973)." of "Bennett, C. H.
 // (1973).") comes first and is no title.
-function leadingTitle(rest: string): string | null {
-  const after = rest.replace(/^(?:\((?:1[5-9]\d\d|20\d\d)[a-z]?\)[.,:]?|(?:1[5-9]\d\d|20\d\d)[a-z]?[.,])\s+/, "");
+// The entry's own year with no stop after it is no part of the title
+// either (the Journal of Fluid Mechanics' "Mitchell, N.P. 2018 Geometric
+// control of fracture …"); another year is ("(1997). 1996 Volcanic
+// Activity in Alaska").
+function leadingTitle(rest: string, year: number | null = null): string | null {
+  let after = rest.replace(/^(?:\((?:1[5-9]\d\d|20\d\d)[a-z]?\)[.,:]?|(?:1[5-9]\d\d|20\d\d)[a-z]?[.,])\s+/, "");
+  if (after === rest && year !== null && new RegExp(String.raw`^${year}[a-z]?\s+(?=[“"]?\p{Lu})`, "u").test(rest)) after = rest.replace(/^\d{4}[a-z]?\s+/, "");
   const quoted = /^[“"]([^”"]{4,300}?)(?:[,.][”"]|[”"][,.])/.exec(after);
   return cleanTitle(quoted ? quoted[1] : after.slice(0, sentenceEnd(after)));
 }
@@ -460,8 +465,11 @@ function moreThanNames(text: string): boolean {
 // eight authors of a short title ("Danel Ahman, … and Nikhil Swamy. 2017.
 // Dijkstra monads for free. ACM SIGPLAN Notices 52, 1 (January 2017),
 // 515–529.") are more than half of it, and the entry was titled "2017".
+// What stands before it must read as names: no quotes, colon, digit or
+// bracket ("W. Shen, … and W. Jia, “Image Quality Assessment: …,”
+// arXiv:2412.16939 [cs.CV], Dec. 2024. doi: …" is dated late).
 function yearEndsNames(raw: string, names: number): boolean {
-  return /^\.\s(?:1[5-9]\d\d|20\d\d)[a-z]?\.\s/.test(raw.slice(names));
+  return /^\.\s(?:1[5-9]\d\d|20\d\d)[a-z]?\.\s/.test(raw.slice(names)) && !/[\d“”"‘:;\[\]()]/.test(raw.slice(0, names));
 }
 
 // Names surname first with given names in full, as some author–year lists
@@ -604,7 +612,7 @@ export function parseEntry(printed: string): Pick<Entry, "title" | "authors" | "
   } else if (inverted?.groups && inverted.groups.rest) {
     rules.push(FIELD_AUTHORS_INVERTED.id);
     authors = [...inverted.groups.authors.matchAll(/([\p{Lu}][\p{L}'’-]+(?:\s[\p{Lu}][\p{L}'’-]+)?),\s((?:[\p{Lu}]\.\s?-?)+)/gu)].map((m) => `${m[2].trim()} ${m[1]}`);
-    title = leadingTitle(inverted.groups.rest);
+    title = leadingTitle(inverted.groups.rest, year);
   } else if (yearFirst?.groups && yearFirst.groups.authors.length < 400 && (yearFirst.groups.authors.length < 0.6 * raw.length || yearEndsNames(raw, yearFirst.groups.authors.length)) && !moreThanNames(yearFirst.groups.authors)) {
     rules.push(FIELD_AUTHORS_YEAR_FIRST.id);
     authors = invertedGivenNames(yearFirst.groups.authors.trim())
@@ -623,6 +631,8 @@ export function parseEntry(printed: string): Pick<Entry, "title" | "authors" | "
     const rest = raw.slice(first + 1).trim();
     title = cleanTitle(rest.slice(0, sentenceEnd(rest)));
   }
+  // A year, pages or an address is no title, whatever style left it there.
+  if (title !== null && FIELD_TITLE_NOT_ONE.pattern!.test(title)) { title = null; rules.push(FIELD_TITLE_NOT_ONE.id); }
   // An inverted name ("Smith, J.") that the plain splitter cut in two.
   if (authors.length >= 2 && authors.every((a, i) => i % 2 === 0 || /^(?:[\p{Lu}]\.\s?-?)+$/u.test(a))) {
     const joined: string[] = [];
