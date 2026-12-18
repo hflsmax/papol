@@ -5613,10 +5613,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 
 /* Manage: the project's own settings, one column of plain sections, each a
    serif heading over its rows; the last one holds what cannot be undone. */
-.project-manage { max-width: 40rem; padding-bottom: var(--space-7); font: var(--fs-sm) var(--font-ui); }
-.project-manage-section { padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
-.project-manage-section + .project-manage-section { margin-top: var(--space-4); }
-.project-manage-section h3 { margin: 0 0 var(--space-3); color: var(--ink); font: 600 var(--fs-md) var(--font-serif); }
+.project-manage { max-width: 46rem; margin-bottom: var(--space-7); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font: var(--fs-sm) var(--font-ui); }
+.project-manage-section { padding: var(--space-4) var(--space-5); }
+.project-manage-section + .project-manage-section { border-top: 1px solid var(--line); }
+.project-manage-section h3 { margin: 0 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
 .project-manage-section h4 { margin: var(--space-4) 0 var(--space-2); color: var(--ink-soft); font: 500 var(--fs-xs) var(--font-ui); }
 .project-manage-count { margin-left: 4px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .project-manage-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--space-2); min-height: 36px; }
@@ -5692,8 +5692,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Mark all as seen ends the tabs' line at the right, apart from the tabs:
    a quiet check and its words, the words dropped on a phone. */
 .project-head > .project-tabs-row { flex-basis: 100%; }
-.project-tabs-row { flex-wrap: nowrap; }
-.project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: 999px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
+.project-tabs-row { flex-wrap: nowrap; margin-bottom: var(--space-3); }
+.project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: var(--radius); color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
 /* Mark all as seen's dot, at the middle of its words' capitals: a line
    of its own beside the words, the dot drawn in it (.desk-fold, .news-dot). */
 .project-mark-all > .news-dot { width: auto; height: auto; margin: 0; border-radius: 0; background: none; }
@@ -5731,9 +5731,9 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    line box, which differs from one system font to the next: where the
    browser can trim a line to its capitals the pill has a height and the
    trimmed label sits in its middle; elsewhere the padding is even. */
-.project-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--space-3); border: 1px solid transparent; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
+.project-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--space-3); border: 1px solid transparent; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
 .project-tab:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
-.project-tab.is-on, .project-tab.is-on:hover:not(:disabled) { border-color: var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.project-tab.is-on, .project-tab.is-on:hover:not(:disabled) { border-color: transparent; background: var(--accent-soft); color: var(--ink); font-weight: 600; box-shadow: none; }
 .project-tab-label { display: block; }
 @supports (text-box: trim-both cap alphabetic) {
   .project-tab, .project-tabs .project-tab { min-height: 28px; padding-top: 0; padding-bottom: 0; }
@@ -5747,36 +5747,20 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Papers as rows: a bibliography with the project's facts beside each entry.
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
-.project-rows { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 170px 96px; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-lg); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
-.project-paper { grid-template-columns: minmax(0, 1fr) 190px 96px; }
-.project-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .project-row-text { min-width: 0; }
-.project-row .project-card-title { display: block; font-size: var(--fs-base); -webkit-line-clamp: unset; }
+.project-row .project-card-title { display: block; font: 400 var(--fs-md)/1.3 var(--font-serif); -webkit-line-clamp: unset; }
 .project-row:hover .project-card-title, .project-row:focus-within .project-card-title { color: var(--accent); }
-.project-row .project-card-authors { margin-top: 1px; font-size: var(--fs-sm); }
+.project-row .project-card-authors { margin-top: 2px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
 .project-row-cite { display: -webkit-box; overflow: hidden; color: var(--ink-soft); font: var(--fs-sm)/1.3 var(--font-ui); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .project-row-facts { display: contents; }
 .project-row .project-card-added { margin: 0; padding: 0; white-space: nowrap; }
 .project-row-end { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .project-papers-none { margin: var(--space-5) var(--space-3); color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); }
-@container (max-width: 1099px) {
-  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: var(--space-1); column-gap: var(--space-3); }
-  /* The facts share one line and one left edge whatever a row lacks. */
-  .project-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); grid-area: facts; font-size: var(--fs-xs); }
-  .project-row-text { grid-area: text; }
-  .project-row-end { grid-area: end; }
-  .project-row-cite { display: block; font-size: var(--fs-xs); white-space: nowrap; }
-  .project-row-cite:empty { display: none; }
-}
-@container (max-width: 559px) {
-  .project-row-cite { display: none; }
-  /* Its only fact hidden, a paper's row keeps no line for facts. */
-  .project-paper { row-gap: 0; }
-  .project-paper .project-row-facts { display: none; }
-}
 .project-paper { cursor: pointer; }
 .project-card-kind { display: inline-flex; align-items: center; color: var(--ink-faint); font: 650 var(--fs-2xs) var(--font-ui); letter-spacing: .045em; text-transform: uppercase; }
 .project-card-title { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
@@ -5787,10 +5771,10 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Boards as rows, read like the papers: the name and its description. The
    news dot keeps the far edge. The last row makes one more, quiet until
    pressed, when it takes the name in place. */
-.project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
+.project-row.project-board { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-row.project-board-new { display: block; padding: 0; cursor: default; }
 .project-row.project-board-new:hover { background: none; }
-.project-board-add { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 0; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); text-align: left; }
+.project-board-add { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 0; padding: var(--space-3); border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); text-align: left; }
 .project-board-add:hover:not(:disabled), .project-board-add:focus-visible { border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--accent); }
 .project-board-new-form { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--ink-soft); }
 .project-board-new-form .action-glyph { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
@@ -5799,8 +5783,9 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Add papers, the first row of the Papers tab: quiet until pressed, when
    it opens in place on a search of the member's nook. Each paper there is
    one press; PDFs from disk come in under it, one line each. */
-.project-paper-add { margin-bottom: var(--space-1); }
-.project-paper-adder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--card); }
+.project-paper-add { display: flex; align-items: center; gap: var(--space-2); width: max-content; min-height: 0; margin: 0 0 var(--space-3) auto; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
+.project-paper-add .action-glyph { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.project-paper-adder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .project-paper-adder-head { display: flex; align-items: center; gap: var(--space-2); }
 .project-paper-search { font: var(--fs-base) var(--font-ui); }
 .project-paper-adder-note, .project-paper-adder-foot { margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
@@ -5834,7 +5819,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled) { background: var(--card); }
 .project-talk .project-talk-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The open thing sits on white, the list on the page: tone, not a rule, parts them. */
-.project-talk-panel { position: sticky; top: var(--space-4); padding: var(--space-2) var(--space-5) 0; border-radius: var(--radius-lg); background: var(--card); }
+.project-talk-panel { position: sticky; top: var(--space-4); padding: var(--space-2) var(--space-5) 0; border-radius: var(--radius); background: var(--card); }
 /* One scroller: the page. The pane stays put beside a long list and
    scrolls with the page when it is the longer one. */
 .project-talk:not(.is-wide) .project-talk-panel { position: relative; top: auto; margin: 0 0 var(--space-3); padding-inline: var(--space-3); border-top-left-radius: 0; border-top-right-radius: 0; }
@@ -5845,7 +5830,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk-subject-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .project-talk-subject-open:hover:not(:disabled) { border: 0; background: none; color: var(--accent); }
 .project-talk-list > li { display: grid; }
-.project-talk-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-talk-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transition: background-color var(--motion-fast) var(--ease-out); }
 .project-talk-subject { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; grid-column: 1; }
 .project-talk-subject > .project-card-kind { flex: none; white-space: nowrap; }
 .project-talk-meta { grid-column: 1; }
@@ -5868,17 +5853,12 @@ ${talkStyles}
 
 /* The Papers tab: the list, and the picked paper's brief beside it on a
    wide window, laid out as the Digs tab lays out a dig. */
-.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'list panel'; column-gap: var(--space-6); align-items: start; }
-.project-papers-view.is-wide > .project-papers-list { grid-area: list; }
-.project-papers-view.is-wide > .project-papers-panel { grid-area: panel; }
 .project-papers-list { min-width: 0; }
 /* The list reads its own width, so its rows fold as they do on a phone. */
-.project-papers-view.is-wide .project-papers { container-type: inline-size; }
 .project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
-.project-row.is-selected, .project-row.is-selected:hover { background: var(--card); }
+.project-row.is-selected, .project-row.is-selected:hover { border-bottom-color: transparent; background: var(--paper); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
-.project-papers-panel { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
 /* Two scrollers, and the page still: the list and what is open beside it
    are each held to the room the window has under the tabs (usePanes) and
    scroll on their own, so neither moves the other and a brief longer than
@@ -5886,35 +5866,28 @@ ${talkStyles}
    there. The list keeps a little room around its rows for the open row's
    shadow, which a scroller would cut. Under a row, on a narrow window,
    the page is the one scroller. */
-.project-papers-view.is-wide > :is(.project-papers-list, .project-boards, .project-papers-panel) { box-sizing: border-box; max-height: var(--project-panes-height, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.project-papers-view.is-wide > :is(.project-papers-list, .project-boards) { margin: calc(-1 * var(--space-2)); padding: var(--space-2); }
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }
-.project-board-open { margin: -2px 0 var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
-.project-boards-view.is-wide { grid-template-areas: 'list panel'; }
-.project-boards-view.is-wide > .project-boards { grid-area: list; }
+.project-board-open { padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
+.project-paper-open { padding: 0 var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); background: var(--paper); }
 
 /* The open row and what it opens are the only raised white surfaces on
    the page, alike in tone, corners and shadow, so the eye pairs them, and
    that pairing is the whole mark that the row is the open one. Under a row on a
    narrow window the two are one card. */
-.project-row.is-selected, .project-talk .project-talk-item.is-selected, .project-papers-panel, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
-.project-row.is-selected, .project-row.is-selected:hover, .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-papers-view.is-wide > .project-papers-panel, .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
+.project-talk .project-talk-item.is-selected, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
+.project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
 .project-row.is-selected, .project-talk-item.is-selected { position: relative; }
-.project-papers-view:not(.is-wide) .project-row.is-selected, .project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
+.project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
 
 
 /* A paper's brief: the paper, the ways to act on it, the members' takes,
    then its dig, in one reading column. */
 .paper-brief { display: grid; gap: var(--space-3); max-width: 44rem; }
 .paper-brief-head { display: grid; gap: var(--space-1); }
-.paper-brief-title { margin: 0; font: 600 var(--fs-xl)/1.3 var(--font-serif); text-wrap: balance; }
-.paper-brief-cite { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
-.paper-brief-authors { font: italic var(--fs-md) var(--font-serif); }
 .paper-brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 /* Every action is a button of one size; Read alone is filled. */
 .paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
@@ -6494,6 +6467,58 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-dig-where > span:nth-child(2) { color: var(--ink-soft); }
 .desk-dig-when { display: none; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
+/* A project on the web is laid out as the nook is (.nook-desk): its rail
+   beside whichever of its things is open, in the nook's own columns, so
+   stepping from one to the other moves nothing. Square as the nook is:
+   one hairline card, rows ruled apart, no pills and no shadows. */
+.project-page.has-rail { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.project-main { min-width: 0; }
+.project-page.has-rail .project-desk { margin-top: 0; }
+.project-page.has-rail .project-head { display: none; }
+.app:has(.project-page.has-rail) .way-mark { width: calc(15rem + var(--space-6)); padding-right: 0; }
+.project-rail .project-tabs { display: grid; align-items: initial; gap: var(--space-5); margin: 0; }
+.project-rail button.project-tab { padding: 0 var(--space-2); border: 0; border-radius: var(--radius); font: 400 var(--fs-sm) var(--font-ui); color: var(--ink); }
+.project-rail button.project-tab.is-on { font-weight: 600; }
+.project-rail button.desk-row { min-height: 32px; cursor: pointer; }
+.project-rail button.desk-row:hover:not(:disabled) { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.project-rail button.desk-row.is-on, .project-rail button.desk-row.is-on:hover:not(:disabled) { background: var(--accent-soft); font-weight: 600; }
+.project-rail .desk-row-name > .news-dot { margin-left: var(--space-2); }
+.project-rail-mark { stroke-width: 1.9; }
+button.project-rail-heading { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+button.project-rail-heading:hover:not(:disabled), button.project-rail-heading.is-on { border: 0; background: none; color: var(--ink); }
+.project-rail-member .desk-face { flex: none; margin-left: 0; border: 0; }
+.project-rail-member .desk-count { font-size: var(--fs-2xs); }
+/* The switch between a project's lounge and its shelf: two halves of one
+   squared control over the page, the one that is on filled. */
+.project-main { position: relative; }
+.project-switch-row { display: flex; align-items: center; gap: var(--space-3); min-height: 34px; margin-bottom: var(--space-3); }
+.project-switch-row.has-add { padding-right: 9.5rem; }
+.project-switch-row .project-mark-all { margin: 0 0 0 auto; padding: 0; }
+.project-switch { display: inline-flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); overflow: hidden; }
+button.project-switch-half { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
+button.project-switch-half + .project-switch-half { border-left: 1px solid var(--line-strong); }
+button.project-switch-half:hover:not(:disabled) { border-color: var(--line-strong); background: var(--paper-sunken); color: var(--ink); }
+button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:disabled) { background: var(--accent); color: var(--ink-inverse); }
+.project-switch-count { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: .8; }
+.project-page.has-rail .project-paper-add { position: absolute; top: 0; right: 0; min-height: 34px; margin: 0; }
+/* The table a project's papers and boards are rows of: the nook's card
+   and its head (.desk-table). */
+.project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
+.project-table-head span:nth-child(n+2) { text-align: right; }
+.project-rows > li:last-child { border-bottom: 0; }
+.project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
+.project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; }
+.project-row-added { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.project-lounge .thread-composer { border-radius: var(--radius); box-shadow: none; }
+@media (max-width: 760px) {
+  .project-table-head { display: none; }
+  .project-row, .project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
+  .project-row-digs, .project-row-added { display: none; }
+}
 /* Inside a project there is no rail: the project takes the width. */
 .nook-desk.is-project { grid-template-columns: minmax(0, 1fr); }
 .nook-desk.is-reviewing { grid-template-columns: minmax(0, 1fr); }

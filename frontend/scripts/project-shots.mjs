@@ -187,8 +187,8 @@ const SHOTS = {
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
   // The Boards tab: a row per board, the latest's jacket beside them.
-  'desk-boards': { ...desk('boards', '.project-boards-panel .board-jacket-heading'), size: wide },
-  'mac-desk-boards': { ...desk('boards', '.project-boards-panel .board-jacket-heading', null, '?shell=desktop'), size: wide },
+  'desk-boards': { ...desk('boards', '.project-board-open .board-jacket-heading', "const go = () => { const b = document.querySelector('.project-boards [data-board]'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
+  'mac-desk-boards': { ...desk('boards', '.project-board-open .board-jacket-heading', "const go = () => { const b = document.querySelector('.project-boards [data-board]'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=desktop'), size: wide },
   'phone-desk-boards': { ...desk('boards', '.project-board', null, '?shell=web'), size: phone },
   // The last row pressed: it takes the new board's name in place.
   'desk-board-new': { ...desk('boards', '.project-board-name:focus', "const go = () => { const b = document.querySelector('.project-board-add'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), size: wide },
@@ -252,28 +252,28 @@ const SHOTS = {
   // A face on the tabs row, and where it leads: that member's nook.
   'seat-nook': { ...desk('papers', '.project-paper', "document.querySelector('.project-seat[href$=\"0002\"]').click(); return true;"), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
   // A paper picked in the Papers tab: its brief beside the list.
-  'desk-paper': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
+  'desk-paper': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
   // The whole of a brief on a tall window: your dig to write, then the others'.
-  'desk-paper-tall': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 1500 } },
+  'desk-paper-tall': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 1500 } },
   // Your dig's line in a brief, pressed: it opens downward to write in.
-  'desk-paper-writing': { ...desk('papers', '.project-papers-panel .is-yours .md-field:focus', `document.querySelector('[data-paper^="${paper}"]').click(); const go = (n = 0) => { const b = document.querySelector('.project-papers-panel .is-yours .md-field'); if (b && document.activeElement !== b) b.focus(); if (n < 30) setTimeout(() => go(n + 1), 100); }; go(); return true;`), size: wide },
+  'desk-paper-writing': { ...desk('papers', '.project-paper-open .is-yours .md-field:focus', `document.querySelector('[data-paper^="${paper}"]').click(); const go = (n = 0) => { const b = document.querySelector('.project-paper-open .is-yours .md-field'); if (b && document.activeElement !== b) b.focus(); if (n < 30) setTimeout(() => go(n + 1), 100); }; go(); return true;`), size: wide },
   // The digs made inside a paper, in its brief: each led by its place.
-  'desk-paper-inside': { ...desk('papers', '.project-papers-panel .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'center' }); else setTimeout(go, 100); }; go(); return true;`), size: wide },
+  'desk-paper-inside': { ...desk('papers', '.project-paper-open .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-paper-open .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'center' }); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   'phone-paper-inside': { ...desk('papers', '.project-paper-open .paper-brief-inside .paper-brief-dig:last-child .dig-shown canvas', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-paper-open .paper-brief-inside'); if (f) f.scrollIntoView({ block: 'start' }); else setTimeout(go, 100); }; go(); return true;`, '?shell=web'), size: phone },
   // A brief's dig with its folded post box opened.
-  'desk-paper-post': { ...desk('papers', '.project-papers-panel .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .talk-post-reply'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
+  'desk-paper-post': { ...desk('papers', '.project-paper-open .talk-reply-box .md-field', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-paper-open .talk-post-reply'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;`), size: wide },
   // A press on blank desk beside a brief's dig, then on its post box: only
   // the box itself opens.
-  'desk-paper-blank-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', { x: 600, y: 797 }]] },
-  'desk-paper-box-press': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-papers-panel .is-yours .md-field']] },
+  'desk-paper-blank-press': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', { x: 600, y: 797 }]] },
+  'desk-paper-box-press': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide, pointer: [['click', '.project-paper-open .is-yours .md-field']] },
   // Your own post in a brief's dig, its options shown.
-  'desk-post-actions': { ...desk('papers', '.project-papers-panel .talk-post.is-mine .talk-post-actions button', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
+  'desk-post-actions': { ...desk('papers', '.project-paper-open .talk-post.is-mine .talk-post-actions button', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
   // A member's face in a paper's dig, and where it leads: their nook.
-  'face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
-  'mac-face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-papers-panel .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`, '?shell=desktop'), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
+  'face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-paper-open .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
+  'mac-face-nook': { ...desk('papers', '.project-paper', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const f = document.querySelector('.project-paper-open .talk-post .face-link[href$="0002"]'); if (f) f.click(); else setTimeout(go, 100); }; go(); return true;`, '?shell=desktop'), settled: "document.body.innerText.includes('Ana Reyes') && !document.querySelector('.project-page')", size: wide },
   'mac-desk-papers': { ...desk('papers', '.project-paper', null, '?shell=desktop'), size: wide },
   'mac-desk-digs': { ...dig('.project-talk-panel .talk-post', null, '?shell=desktop'), size: wide },
-  'mac-desk-paper': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`, '?shell=desktop'), size: wide },
+  'mac-desk-paper': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`, '?shell=desktop'), size: wide },
   'phone-desk': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
   // The Digs tab on a phone, its first dig opened under its row.
   'phone-desk-digs': { ...dig('.project-talk-panel .talk-post', null, '?shell=web'), size: phone },
@@ -439,8 +439,8 @@ const SHOTS = {
   'room-fondness-who': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", pointer: [['move', '.room-row .fondness-group-mark']], size: { width: 1440, height: 1080 } },
   'phone-room-fondness': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .fondness-group')", then: "document.querySelector('.room-row .fondness-group').scrollIntoView({ block: 'center' }); return true;", size: phone },
   'jacket-fondness': { path: `/paper/${P_SURVEY.slice(0, 32)}?shell=web`, fond: [[P_SURVEY, 5]], ready: "document.querySelector('.nooks-row .fondness-group')", then: "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;", pointer: [['move', '.nooks-row .fondness-group-mark']], size: { width: 1440, height: 640 } },
-  'desk-paper-fondness': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 760 } },
-  'desk-paper-fondness-who': { ...desk('papers', '.project-papers-panel .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.project-paper.is-selected .fondness-group-mark']], size: { width: 1440, height: 760 } },
+  'desk-paper-fondness': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: { width: 1440, height: 760 } },
+  'desk-paper-fondness-who': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['move', '.project-paper.is-selected .fondness-group-mark']], size: { width: 1440, height: 760 } },
   'phone-desk-fondness': { ...desk('papers', '.project-paper', null, '?shell=web'), size: phone },
   'nook-fondness-said': { path: '/?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .fondness.is-said')", pointer: [['click', '.desk-table tbody tr:nth-child(4) .fondness-mark'], ['click', '.desk-table tbody tr:nth-child(4) .fondness-step:nth-child(4)'], ['move', '.desk-table tbody tr:nth-child(4) .desk-meta']], size: wide },
   // The pointer on a row's glyph, not pressed: the five open under it, and
@@ -756,8 +756,8 @@ const SHOTS = {
   // then the same card is the dig, in the same place (the mark set on the
   // line is still on it). Last, as it adds a dig
   // to the pretend project.
-  'desk-paper-typed': { ...desk('papers', '.project-papers-panel .is-yours .md-field:not([data-empty])', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.focus(); document.execCommand('insertText', false, TYPED); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
-  'desk-paper-sent': { ...desk('papers', '.project-papers-panel .paper-brief-dig[data-kept]:first-child:not(.is-yours) .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-papers-panel .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.closest('.paper-brief-dig').dataset.kept = ''; b.focus(); document.execCommand('insertText', false, TYPED); setTimeout(() => { document.querySelector('.project-papers-panel .is-yours .talk-send').click(); document.activeElement?.blur(); }, 200); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
+  'desk-paper-typed': { ...desk('papers', '.project-paper-open .is-yours .md-field:not([data-empty])', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-paper-open .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.focus(); document.execCommand('insertText', false, TYPED); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
+  'desk-paper-sent': { ...desk('papers', '.project-paper-open .paper-brief-dig[data-kept]:first-child:not(.is-yours) .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-paper-open .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.closest('.paper-brief-dig').dataset.kept = ''; b.focus(); document.execCommand('insertText', false, TYPED); setTimeout(() => { document.querySelector('.project-paper-open .is-yours .talk-send').click(); document.activeElement?.blur(); }, 200); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
 };
 
 const [outDir, ...asked] = process.argv.slice(2);

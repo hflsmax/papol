@@ -282,10 +282,21 @@ sidebar, toolbar and document windows.
   Back brings the member to the place they left.
 - **Sign-in returns to the path asked for,** whichever of the above it is.
 - **Full pages that stay full pages:** the Lounge and the member's own page.
-  Neither a paper's brief nor a dig is a page: a brief opens beside the
-  list in the project's Papers tab, a dig in its Lounge tab, under its own
+  Neither a paper's brief nor a dig is a page: a brief opens under the
+  paper's row on the project's Shelf, a dig in its Lounge, under its own
   row.
-- **A project's settings are its Manage tab,** last after Papers, Boards
+- **A project is laid out as the nook is.** On the web it has the nook's
+  rail (`ProjectRail`, the `.desk-rail` classes): its boards by name, its
+  members, with whoever asks to join on the gold card an invitation is in
+  the nook, and Manage. Over the page stands one switch of two joined
+  halves, **Lounge** and **Shelf** (`.project-switch`), the one that is on
+  filled. The Shelf and the Boards are the nook's table
+  (`.project-table`): a hairline card, a small-caps head, rows ruled
+  apart, a row unfolding in place. Nothing in a project is a pill, a
+  floating card or a shadow. In the Mac app, whose window has a sidebar
+  of its own, and on a phone, the views are a squared strip of tabs over
+  the page instead of the rail.
+- **A project's settings are its Manage view,** last after the Shelf, Boards
   and the Lounge: name and description, members and the invitation, leaving, and
   (a keeper only) Delete project, asked first. Deleting takes the project's
   boards and digs; its papers are each member's own and stay in their nooks.
