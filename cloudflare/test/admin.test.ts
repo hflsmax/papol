@@ -195,7 +195,7 @@ describe("the admin pages", () => {
       ["daily@example.test", "friend_request", "daily"], ["weekly@example.test", "friend_request", "weekly"],
     ]);
     expect(emails[0]).toMatchObject({ name: "Daily", subject: "Ada wants to be friends on Papol", at: "2026-11-24T14:00:00.000Z" });
-    expect(emails[0].body).toContain("Ada sent you a friend request on Papol.");
+    expect(emails[0].body).toContain("Ada wants to be friends on Papol.");
     expect(emails[1].at).toBe("2026-11-29T23:00:00.000Z");
 
     // With no email API configured, what waits is still listed.

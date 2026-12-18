@@ -157,7 +157,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
   const base = site.replace(/\/$/, "");
   const shown = items.slice(0, THINGS);
   const left = items.length - shown.length;
-  const intro = "Here’s what your friends have been up to in the Lounge:";
+  const intro = "New from your friends:";
   const rest = left > 0 ? `And ${left} more in the Lounge.` : "";
   // The HTML makes "profile" the link; plain text has only the address to give.
   const change = "Change your email preference in your";
@@ -187,7 +187,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
       `  ${base}${item.path}`, "",
     ]),
     ...(rest ? [rest, ""] : []),
-    `Catch up in the Lounge: ${base}/lounge`, "", "— Papol", "",
+    `See more in the Lounge: ${base}/lounge`, "", "— Papol", "",
     `${change} profile: ${base}/profile`,
   ].join("\n");
 
@@ -206,7 +206,7 @@ export function loungeMail(to: { email: string; display_name: string }, items: I
       + item.lines.map((line) => `<br>${escape(`${line.who} ${line.did}`)}${line.words ? `: <span style="${quiet}">“${linked(escape(line.words), site)}”</span>` : ""}`).join("")
       + (more(item) ? `<br><span style="${quiet}">${more(item)}</span>` : ""))).join("")
     + (rest ? p(escape(rest)) : "")
-    + p(`Catch up in the ${link(`${base}/lounge`, "Lounge")}.`)
+    + p(`See more in the ${link(`${base}/lounge`, "Lounge")}.`)
     + p("— Papol")
     + `<hr style="${STYLE.hr}">`
     + p(`${escape(change)} ${link(`${base}/profile`, "profile")}.`, small)
