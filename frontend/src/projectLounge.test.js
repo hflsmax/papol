@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inLounge, loungeRows, withStarted } from './projectLounge.js';
+import { digsInBrief, inLounge, loungeRows, withStarted } from './projectLounge.js';
 
 const dana = { uuid: 'u-dana', display_name: 'Dana Okafor' };
 const ana = { uuid: 'u-ana', display_name: 'Ana Reyes' };
@@ -92,4 +92,17 @@ test("a project listed in the member's Lounge gives its papers, boards and threa
   assert.ok(rows.every((row) => row.at >= day(2) && row.key.startsWith('in:p:')));
   assert.deepEqual(rows[0].project, { uuid: 'p', name: 'Error dynamics', color: null });
   assert.equal(inLounge(project, day(9)).length, 0);
+});
+
+test("a paper's brief shows the digs on it and inside it, whose news its row in the lounge says", () => {
+  const paper = 'a'.repeat(64);
+  const on = { uuid: 'd3', owner: ben, created_at: day(6), is_new: true, news_through: day(6), voices: [ben], subject: { kind: 'paper', key: `paper:${paper}`, paper_sha256: paper } };
+  const held = { ...project, digs: [...project.digs, on] };
+  assert.deepEqual(digsInBrief(held, paper).map((dig) => dig.uuid), ['d1', 'd3']);
+  assert.deepEqual(digsInBrief(held, 'b'.repeat(64)), []);
+  // Read, as the page marks them once the brief is open, the row is news no longer.
+  const row = (from) => loungeRows(from).find((each) => each.key === paper);
+  assert.equal(row(held).is_new, true);
+  const shown = new Set(digsInBrief(held, paper).map((dig) => dig.uuid));
+  assert.equal(row({ ...held, digs: held.digs.map((dig) => (shown.has(dig.uuid) ? { ...dig, is_new: false } : dig)) }).is_new, false);
 });

@@ -32,7 +32,7 @@ import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
-import { withStarted } from '../projectLounge.js';
+import { digsInBrief, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -434,6 +434,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             }}
             onChanged={reload}
             onRead={onRead}
+            onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}
             adder={(
               <>
                 <ProjectAddPapers
@@ -1052,11 +1053,19 @@ function DeskTabs({ views, view, onView, counts, fresh }) {
 // what is unread about it. Picking a row shows the paper's brief: beside
 // the list on a wide window, and under the
 // row on a narrow one.
-function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
+function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, onReadDig, adder }) {
   const isMe = (user) => user.uuid === currentUser?.uuid;
   const wide = useWide();
   const panes = usePanes(wide);
   const papers = project.papers;
+  // A picked paper's brief shows its digs, so they are read, as they are
+  // unfolded under its row in the lounge, and read again as more is
+  // written in them while the brief is open.
+  const briefed = papers.some((p) => p.sha256 === picked) ? digsInBrief(project, picked).filter((d) => d.is_new) : [];
+  const unreadBriefed = briefed.map((d) => `${d.uuid}:${d.news_through}`).join(' ');
+  useEffect(() => {
+    for (const d of briefed) onReadDig?.(d);
+  }, [unreadBriefed]);
   // Beside the list there is always a brief: the one picked, else the first
   // new paper, else the top one. Under a row it is only the one picked.
   const chosen = papers.find((p) => p.sha256 === picked)

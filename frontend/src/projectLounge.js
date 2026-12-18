@@ -31,6 +31,11 @@ const said = (dig) => dig.last_post?.excerpt ?? dig.excerpt ?? dig.text ?? null;
 // The digs gathered under a row, the latest written in first.
 const gathered = (digs) => digs.map(digRow).sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
 
+// The digs a paper's brief shows (PaperBrief.jsx): those on the paper and
+// those inside it, on its anchors, ink and clips. The lounge says their
+// news under the paper's row.
+export const digsInBrief = (project, sha256) => (project.digs ?? []).filter((dig) => dig.subject?.paper_sha256 === sha256);
+
 export function loungeRows(project) {
   const digs = project.digs ?? [];
   const papers = new Set((project.papers ?? []).map((paper) => paper.sha256));
