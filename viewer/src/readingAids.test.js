@@ -61,6 +61,21 @@ test('the words around a phrase say which of its uses is meant', () => {
   assert.equal(findPhrase(fold, 'stags', [], 'the lonely stags').index, 4);
 });
 
+test('a phrase is found as a word of its own, not inside another', () => {
+  const text = 'She poured the coffee, then sprayed her ankles with Off! and sat by the stag-line, terrify- ing.';
+  const fold = foldAidText(text);
+  const off = findPhrase(fold, 'Off');
+  assert.equal(text.slice(off.index, off.index + off.length), 'Off');
+  assert.equal(off.index, text.indexOf('Off!'));
+  assert.equal(findPhrase(fold, 'Off', [], 'the coffee, then').index, text.indexOf('Off!'));
+  assert.equal(findPhrase(fold, 'fee'), null);
+  // A hyphen inside a line parts two words; one at a line's end does not.
+  assert.equal(findPhrase(fold, 'stag').index, text.indexOf('stag'));
+  assert.equal(findPhrase(fold, 'line').index, text.indexOf('line'));
+  assert.equal(findPhrase(fold, 'ing'), null);
+  assert.equal(findPhrase(fold, 'terrify'), null);
+});
+
 test('a paragraph ends before an indented line, a wider gap, or after a short line', () => {
   const line = (y, x = 0.1, w = 0.8) => ({ x, y, w, h: 0.02 });
   // Two paragraphs, the second begun with an indent.

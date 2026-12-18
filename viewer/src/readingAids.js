@@ -156,7 +156,8 @@ export function foldAidText(text) {
 export const plainAidText = (text) => foldAidText(text).folded.trim();
 
 /**
- * Where a phrase is first printed in folded text: { index, length } into
+ * Where a phrase is first printed in folded text, as a word or words of
+ * its own ("Off", not the middle of "coffee"): { index, length } into
  * the text it was folded from, or null. `within`, the words around the
  * use that is meant, says which when the text prints the phrase more than
  * once; where those words are not found, the first use is taken.
@@ -164,7 +165,12 @@ export const plainAidText = (text) => foldAidText(text).folded.trim();
 export function findPhrase(fold, phrase, taken = [], within = '') {
   const wanted = plainAidText(phrase);
   if (!wanted) return null;
+  // Two folded characters side by side are one word's, unless a hyphen
+  // inside a line stood between them on the page ("stag-line").
+  const joined = (left, right) => WORD.test(fold.folded[left] ?? ' ') && WORD.test(fold.folded[right] ?? ' ')
+    && !/^\S+$/u.test(fold.text.slice(fold.ends[left], fold.starts[right]));
   const free = (at) => {
+    if (joined(at - 1, at) || joined(at + wanted.length - 1, at + wanted.length)) return null;
     const index = fold.starts[at];
     const length = fold.ends[at + wanted.length - 1] - index;
     return taken.some((other) => index < other.index + other.length && other.index < index + length) ? null : { index, length };
