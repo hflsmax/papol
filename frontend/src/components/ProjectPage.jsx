@@ -32,6 +32,7 @@ import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
+import DiscText from './DiscText.jsx';
 import { digsInBrief, paperLastActive, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
@@ -401,7 +402,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
         ))}
         {people.length > 5 && (
           <button type="button" className="project-seat-more" aria-label={`All ${count}, in Manage`} onClick={() => setView('manage')}>
-            +{people.length - 5}
+            <DiscText>{`+${people.length - 5}`}</DiscText>
           </button>
         )}
       </div>

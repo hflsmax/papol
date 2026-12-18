@@ -1,3 +1,4 @@
+import DiscText from './DiscText.jsx';
 import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { appPath } from '../base';
@@ -91,7 +92,7 @@ export function WayBar({ user, route, trail = [], from = null, inLounge = route.
         title={user.display_name}
       >
         <Avatar user={user} className="nav-avatar" />
-        {unreadCount > 0 && <span className="way-count way-self-count" aria-hidden="true">{unreadCount}</span>}
+        {unreadCount > 0 && <span className="way-count way-self-count" aria-hidden="true"><DiscText>{unreadCount}</DiscText></span>}
       </a>}
       {!user && <span className="way-self is-unknown" aria-hidden="true"><span className="nav-avatar" /></span>}
     </header>

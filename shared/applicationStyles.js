@@ -298,6 +298,13 @@ html:has(.app.has-way):not(:has(body.board-workspace-open)) { scrollbar-gutter: 
   text-align: center;
 }
 
+/* A figure at the middle of its disc (DiscText.jsx): the line keeps the
+   room, unseen, and the figure is drawn over it. */
+.disc-text-room { visibility: hidden; }
+.disc-text { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: currentColor; pointer-events: none; }
+.way-count { position: relative; }
+.project-seat-more { position: relative; }
+
 .way-self { position: relative; display: inline-flex; margin-block: calc((var(--way-line) - 26px) / 2); border-radius: 50%; }
 .way-self-count { position: absolute; top: -5px; right: -9px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
 
