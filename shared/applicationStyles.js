@@ -6521,9 +6521,13 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 5.5rem 6.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-table-head span:nth-child(n+2) { text-align: right; }
+/* Digs and fondness stand in the middle of their columns, under their
+   headings; who added a paper stays at the right edge. */
+.project-table-head:not(.is-boards) span:is(:nth-child(2), :nth-child(3)) { text-align: center; }
+.project-paper .project-row-end { justify-content: center; }
 .project-rows > li:last-child { border-bottom: 0; }
 .project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
-.project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; }
+.project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
 .project-row-added { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
 .project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
