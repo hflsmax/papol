@@ -6488,7 +6488,7 @@ button.project-rail-heading { min-height: 0; padding: 0; border: 0; background: 
 button.project-rail-heading:hover:not(:disabled), button.project-rail-heading.is-on { border: 0; background: none; color: var(--ink); }
 .project-rail-member .desk-face { flex: none; margin-left: 0; border: 0; }
 .project-rail-member .desk-count { font-size: var(--fs-2xs); }
-/* The switch between a project's lounge and its shelf: two halves of one
+/* The switch between a project's lounge and its library: two halves of one
    squared control over the page, the one that is on filled. */
 .project-main { position: relative; }
 .project-switch-row { display: flex; align-items: center; gap: var(--space-3); min-height: 34px; margin-bottom: var(--space-3); }
@@ -6501,6 +6501,12 @@ button.project-switch-half:hover:not(:disabled) { border-color: var(--line-stron
 button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:disabled) { background: var(--accent); color: var(--ink-inverse); }
 .project-switch-count { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; opacity: .8; }
 .project-page.has-rail .project-paper-add { position: absolute; top: 0; right: 0; min-height: 34px; margin: 0; }
+/* Inside a project the bar has no Lounge button: the project has a
+   lounge of its own on the switch under the bar, and two things named
+   Lounge would be one too many. Papol's mark still leads to the nook, and
+   the Lounge is a step from there. At a project's door, for someone not
+   in it, the button stays. */
+.app:has(.project-page.is-desk) .way-room-anchor { display: none; }
 /* The table a project's papers and boards are rows of: the nook's card
    and its head (.desk-table). */
 .project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }

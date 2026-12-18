@@ -1003,9 +1003,9 @@ function ManageField({ label, value, editable, required = false, long = false, m
   );
 }
 
-// The papers a project holds are its shelf, as a nook's are on its
-// shelves: the view is named for it. (Its key stays `papers`.)
-const VIEWS = [['papers', 'Shelf'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
+// The papers a project holds are its library: the view is named for it.
+// (Its key stays `papers`.)
+const VIEWS = [['papers', 'Library'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
 // The project's digs had a tab of their own before its lounge listed
 // them: an address or a visit that still names it opens the lounge.
 const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
@@ -1053,7 +1053,7 @@ function usePicked(projectUuid) {
 // A project's rail on the web, the nook's own (NookDesk.jsx): its boards
 // by name, as a nook lists its own; its people, with whoever asks to join
 // on the card an invitation is in the nook, answered where it is read;
-// and Manage last. Its lounge and its shelf are not here: they are the
+// and Manage last. Its lounge and its library are not here: they are the
 // two halves of the switch over the page (DeskSwitch). What chooses a
 // view keeps the id its tab has where there is no rail (DeskTabs).
 const RAIL_MARKS = {
@@ -1161,13 +1161,13 @@ function ProjectRail({ project, currentUser, views, view, board, counts, fresh, 
   );
 }
 
-// The switch between a project's lounge and its shelf, over the page
+// The switch between a project's lounge and its library, over the page
 // beside a rail: two halves of one control, the one that is on filled,
-// each with the news dot when something in it is new, and the shelf with
+// each with the news dot when something in it is new, and the library with
 // how many papers it holds. The Mac's own switch between My nook and
 // Lounge is the same control (DesktopChrome.jsx).
 function DeskSwitch({ views, view, onView, counts, fresh }) {
-  const halves = [['lounge', 'Lounge'], ['papers', 'Shelf']].filter(([v]) => views.some(([name]) => name === v));
+  const halves = [['lounge', 'Lounge'], ['papers', 'Library']].filter(([v]) => views.some(([name]) => name === v));
   if (halves.length < 2) return <span className="project-switch" />;
   return (
     <div className="project-switch" role="group" aria-label="Project">
