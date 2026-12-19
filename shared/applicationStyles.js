@@ -6364,6 +6364,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 @media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
+/* The row opens its paper wherever it is pressed (rowOpen.js), and its
+   title says so while the pointer is where a press would: not on the
+   bar, the tools, a tag or the time, which answer for themselves. */
+.desk-table tr.opens { cursor: pointer; }
+.desk-table tr.opens :is(.effort-pop, .fondness-pop, .hint-pop) { cursor: auto; }
+.desk-table tr.opens:hover:not(:has(:is(a:not(.desk-title), button, .desk-grip, .desk-tools, .effort-pop, .hint-pop):hover)) .desk-title { color: var(--accent); text-decoration: underline; }
 .desk-meta { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .desk-meta i { font-family: var(--font-serif); }
 .desk-row-tags { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); margin-top: 3px; }

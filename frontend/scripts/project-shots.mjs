@@ -335,6 +335,11 @@ const SHOTS = {
   // the shelf it was already on, on a project, and on a project that
   // already holds it. The same in the Mac
   // app, where the whole row is the handle.
+  // The pointer on a row of the nook, away from its title, and that row
+  // pressed there: its paper opens.
+  'nook-row-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  'nook-row-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['click', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  'nook-row-date-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-col-date']], size: wide },
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
   // Papers picked by their bars (the second with the key that adds), and
   // the three of them dropped on a shelf together.
