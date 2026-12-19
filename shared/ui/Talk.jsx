@@ -687,7 +687,7 @@ export function TalkCard({
               className={discussion?.uuid === d.uuid ? 'is-on' : ''}
               onClick={() => (onPick ? onPick(d.uuid) : setTopic({ ...topic, dig: d.uuid }))}
             >
-              {d.owner && <Face user={d.owner} />}{d.is_mine ? 'You' : d.owner?.display_name}
+              {d.owner && <Face user={d.owner} />}<span className="cap-text">{d.is_mine ? 'You' : d.owner?.display_name}</span>
             </button>
           ))}
           {/* Yours, not yet written: the same chip as the others', marked
@@ -697,7 +697,7 @@ export function TalkCard({
               type="button" className={`talk-card-yours${!discussion ? ' is-on' : ''}`} aria-pressed={!discussion}
               onClick={() => (onPick ? onPick('mine') : setTopic({ ...topic, dig: 'mine' }))}
             >
-              <Face user={currentUser} />You
+              <Face user={currentUser} /><span className="cap-text">You</span>
             </button>
           )}
         </nav>

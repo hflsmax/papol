@@ -53,6 +53,14 @@ export const talkStyles = `
 /* With no line at its head at all, the card keeps as much room over the
    dig's first row as under its last. */
 .talk-card > .talk-card-body:first-child { padding-top: var(--space-1); }
+/* Whose dig it is, at the head of such a card, stands as far under the
+   card's edge as a first row would; and the box a dig is written in comes
+   as far under the chips, with as much room under it again. */
+.talk-card > .talk-card-owners:first-child { padding-top: var(--space-3); }
+.talk-card:not(.is-inline) > .talk-card-owners:first-child { padding-bottom: var(--space-3); }
+.talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body { padding-top: 0; }
+.talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body > .talk-dig-new { padding-top: 0; }
+.talk-card:not(.is-inline) > .talk-card-body > .talk-dig-new { padding-bottom: var(--space-3); }
 .talk-card-top .talk-card-close { margin-top: -5px; margin-right: -2px; }
 .talk-card-subject { flex: none; margin: 0; padding: var(--space-3) var(--space-4) var(--space-2); overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
@@ -129,7 +137,7 @@ export const talkStyles = `
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
    the hand, and nothing shrinks from under a press on Dig. */
-.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
+.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: none; outline: none; }
 /* Dig stands beside the box, level with its first line. */
 .talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
 /* The button that attaches stands before Dig; what is attached is
