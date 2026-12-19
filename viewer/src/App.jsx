@@ -5975,8 +5975,7 @@ export default function App() {
                 </button>
                 <strong id="sign-in-offer-title">Sign in to Papol</strong>
                 <p>
-                  You can read the paper without an account. Sign in to enjoy the full functionality of Papol,
-                  including annotating the paper and keeping your annotations in your account.
+                  Sign in to enjoy the full functionality of Papol.
                 </p>
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>

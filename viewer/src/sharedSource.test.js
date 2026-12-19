@@ -296,6 +296,30 @@ test('a paper’s own address asks a visitor to sign in: only a share link reads
   });
 });
 
+test('a link to the paper alone reads by its code for a visitor, and at the paper’s own address for a user', async () => {
+  const { fileHeaders, readingByShare } = await import('../../shared/api/papers.js');
+  await at(`http://127.0.0.1/viewer/?pdf=${HASH}&share=${SHARE}`, async () => {
+    try {
+      asked.length = 0;
+      const visitor = resolveSource();
+      assert.equal(visitor.requiresSignIn, false);
+      await visitor.load();
+      assert.deepEqual(pathsAsked(), [`/api/shared/${SHARE}`]);
+      // The code is what the paper's file is asked for by.
+      assert.deepEqual(fileHeaders(), { 'X-Papol-Share': SHARE });
+
+      readingByShare(null);
+      await signedInAs('a-session-token');
+      const user = resolveSource();
+      assert.equal(user.requiresSignIn, true);
+      assert.equal(typeof user.annotations.create, 'function');
+    } finally {
+      readingByShare(null);
+      await signedOut();
+    }
+  });
+});
+
 test('a paper’s own address asks a signed-in user’s nook first, and falls back to the paper alone', async () => {
   await signedInAs('a-session-token');
   try {
