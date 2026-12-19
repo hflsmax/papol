@@ -116,3 +116,16 @@ test('a paper was last active when it was added or when a dig on it was last wri
   assert.equal(paperLastActive({ digs: [on({ last_post: { created_at: '2026-01-05T00:00:00Z' } })] }, paper), '2026-01-05T00:00:00Z');
   assert.equal(paperLastActive({ digs: [{ ...on({}), subject: { paper_sha256: 'bb' } }] }, paper), paper.added_at);
 });
+
+test('papers are listed by last active, the latest first, when that is the date shown', async () => {
+  const { papersBy } = await import('./projectLounge.js');
+  const papers = [
+    { sha256: 'cc', added_at: '2026-01-04T00:00:00Z' },
+    { sha256: 'bb', added_at: '2026-01-03T00:00:00Z' },
+    { sha256: 'aa', added_at: '2026-01-02T00:00:00Z' },
+  ];
+  const project = { papers, digs: [{ uuid: 'd1', subject: { paper_sha256: 'aa' }, created_at: '2026-01-02T12:00:00Z', last_post: { created_at: '2026-01-06T00:00:00Z' } }] };
+  assert.deepEqual(papersBy(project, 'active').map((paper) => paper.sha256), ['aa', 'cc', 'bb']);
+  assert.deepEqual(papersBy(project, 'added').map((paper) => paper.sha256), ['cc', 'bb', 'aa']);
+  assert.deepEqual(papers.map((paper) => paper.sha256), ['cc', 'bb', 'aa']);
+});
