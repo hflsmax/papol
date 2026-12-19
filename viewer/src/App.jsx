@@ -22,8 +22,8 @@ import { NAV_SHOWN } from './navMarks';
 import { identifierWithin } from '../../shared/identifiers.js';
 import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
-import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, whoMarked, withProject } from './project.js';
-import { listProjects } from '../../shared/api/projects.js';
+import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, visitingAnchors, visitingInk, whoMarked, withProject } from './project.js';
+import { getDig, listProjects } from '../../shared/api/projects.js';
 import { listShelves, mayDownloadPdf, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import { Select } from '../../shared/ui/Select.jsx';
@@ -635,6 +635,21 @@ export default function App() {
   const wantedAnnotationUuid = new URLSearchParams(window.location.search).get('annotation');
   const wantedDigUuid = new URLSearchParams(window.location.search).get('dig');
   const [landing, setLanding] = useState(null);
+  // A friend's dig on their ink or their anchor, opened from the paper's
+  // jacket (?page=&y=&dig=<uuid>, no annotation: the mark is not the
+  // reader's): that ink, or a pin at that anchor, is drawn on its page for
+  // this visit, and is on none of the reader's lists (visitingInk,
+  // visitingAnchors).
+  const [visitInk, setVisitInk] = useState(EMPTY_INK);
+  const [visitAnchors, setVisitAnchors] = useState(EMPTY_INK);
+  useEffect(() => {
+    if (!wantedDigUuid || wantedAnnotationUuid) return undefined;
+    let gone = false;
+    getDig(wantedDigUuid)
+      .then((dig) => { if (!gone) { setVisitInk(visitingInk(dig)); setVisitAnchors(visitingAnchors(dig)); } })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, [wantedDigUuid, wantedAnnotationUuid]);
   // Whether the dig margin takes room beside the sheets, which the fitted
   // zoom has to leave for it.
   // The margin's open line: { key, dig, writing } (DigMargin.jsx).
@@ -2801,8 +2816,17 @@ export default function App() {
     [shownAnchors]
   );
 
-  const anchorsByPage = usePageGroups(numbered, hasAnchor);
-  const inkByPage = usePageGroups(shownInk);
+  const drawnAnchors = useMemo(() => {
+    const visiting = visitAnchors.filter((pin) => !numbered.some((n) => `visiting:${n.uuid}` === pin.uuid));
+    return visiting.length ? [...numbered, ...visiting] : numbered;
+  }, [numbered, visitAnchors]);
+  const anchorsByPage = usePageGroups(drawnAnchors, hasAnchor);
+  // With a project on that shares the friend's ink, it is on the page already.
+  const drawnInk = useMemo(() => {
+    const visiting = visitInk.filter((stroke) => !shownInk.some((s) => `visiting:${s.uuid}` === stroke.group_uuid));
+    return visiting.length ? [...shownInk, ...visiting] : shownInk;
+  }, [shownInk, visitInk]);
+  const inkByPage = usePageGroups(drawnInk);
   const clipsByPage = usePageGroups(shownClips);
   // The clips that can move the pages across (contentAcross.js): a floating
   // one, and a locked one over its page's edge.

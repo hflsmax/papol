@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, sortAnnotations, whoMarked, withProject,
+  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, sortAnnotations, visitingAnchors, visitingInk, whoMarked, withProject,
 } from './project.js';
 import { annotationViewerPath } from '../../shared/api/projects.js';
 
@@ -94,5 +94,42 @@ describe('the dig margin', () => {
   it('gives a thing nobody has dug a line while the reader starts a dig on it', () => {
     const lines = marginLinesOf({ paper: { sha256: 'f1' }, paperDigs: null, digs: {}, anchors: [{ uuid: 'n', page: 2, anchor: { x: 0, y: 0.75 } }], writing: 'n' });
     assert.deepEqual(lines.map((l) => [l.key, l.page, l.down, l.pin]), [['n', 2, 0.25, {}]]);
+  });
+});
+
+describe("a friend's ink drawn for a visit", () => {
+  const dig = (more = {}) => ({
+    is_mine: false,
+    subject: { annotation_uuid: 'm1', shows: { page: 4, x: 0.2, y: 0.35, w: 0.1, h: 0.02, ink: [{ points: [[0.2, 0.36], [0.3, 0.36]], color: '#d92b1f', width: 0.019, opacity: 0.25, shape: 'flat' }] } },
+    ...more,
+  });
+
+  it("is the dig's strokes on their page, counted from the foot, and nobody's to change", () => {
+    assert.deepEqual(visitingInk(dig()), [{
+      uuid: 'visiting:m1:0', kind: 'ink', page: 4, group_uuid: 'visiting:m1',
+      points: [{ x: 0.2, y: 0.64 }, { x: 0.3, y: 0.64 }],
+      color: '#d92b1f', width: 0.019, opacity: 0.25, shape: 'flat', theirs: true, visiting: true,
+    }]);
+  });
+
+  it('is nothing for my own dig, whose ink is on my pages, or a dig on no ink', () => {
+    assert.deepEqual(visitingInk(dig({ is_mine: true })), []);
+    assert.deepEqual(visitingInk({ is_mine: false, subject: { annotation_uuid: 'm1', shows: null } }), []);
+    assert.deepEqual(visitingInk({ is_mine: false, subject: { kind: 'paper' } }), []);
+    assert.deepEqual(visitingInk(null), []);
+  });
+});
+
+describe("a friend's anchor stood for a visit", () => {
+  const dig = (more = {}) => ({ is_mine: false, subject: { annotation_uuid: 'm2', page: 3, point: { x: 0.25, y: 0.3 }, shows: null }, ...more });
+
+  it("is a pin at the dig's point, counted from the foot, and nobody's to change", () => {
+    assert.deepEqual(visitingAnchors(dig()), [{ uuid: 'visiting:m2', kind: 'anchor', page: 3, anchor: { type: 'point', x: 0.25, y: 0.7 }, theirs: true, visiting: true }]);
+  });
+
+  it('is nothing for my own dig, or a dig at no anchor', () => {
+    assert.deepEqual(visitingAnchors(dig({ is_mine: true })), []);
+    assert.deepEqual(visitingAnchors({ is_mine: false, subject: { annotation_uuid: 'm1', page: 3, point: null } }), []);
+    assert.deepEqual(visitingAnchors(null), []);
   });
 });

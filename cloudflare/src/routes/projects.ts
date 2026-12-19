@@ -601,7 +601,7 @@ export function subjectOut(d: Row) {
   if (base.kind === "annotation") {
     return {
       ...base, annotation_uuid: d.annotation_uuid, paper_sha256: d.paper_sha256, paper_title: d.paper_title,
-      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
+      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), point: annotationPoint(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
       label: annotationLabel(d),
     };
   }
@@ -626,14 +626,28 @@ export function annotationDown(d: Row): number | null {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
+// Where an anchor stands on its page, across and down as fractions (y
+// down, as `shows` is measured), for the viewer to stand a pin there when
+// the paper is opened from a dig on it. Nothing for ink or a clip.
+export function annotationPoint(d: Row): { x: number; y: number } | null {
+  if (d.annotation_kind !== "anchor") return null;
+  let body: { anchor?: { x?: number; y?: number } };
+  try { body = JSON.parse(String(d.annotation_body ?? "{}")); } catch { return null; }
+  const { x, y } = body.anchor ?? {};
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const within = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 10000) / 10000;
+  return { x: within(x), y: within(1 - y) };
+}
+
 // The piece of its page a clip or ink covers, for the page to be shown
 // beside what was written on it: a box in screen-space fractions (y down),
 // on the page it is cut from. Ink brings its strokes too, every one painted
-// with it in one sweep (its group), unless they are too many points to send
+// with it in one sweep (its group), each with its nib, so the viewer can
+// lay it on the page as it was painted, unless they are too many points to send
 // with a list of digs. An anchor is a point, and covers nothing.
 const SHOWN_INK_POINTS = 600;
-export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number }[] } | null {
-  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
+export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number; shape: string }[] } | null {
+  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; shape?: string; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
   const read = (text: unknown): unknown => { try { return JSON.parse(String(text ?? "null")); } catch { return null; } };
   const body = (read(d.annotation_body) ?? {}) as Body;
   const page = Number(body.source?.page ?? d.annotation_page);
@@ -651,6 +665,7 @@ export function annotationShows(d: Row): { page: number; x: number; y: number; w
     color: typeof stroke?.color === "string" ? stroke.color : "#b3923d",
     width: typeof stroke?.width === "number" ? stroke.width : 0.004,
     opacity: typeof stroke?.opacity === "number" ? stroke.opacity : 1,
+    shape: stroke?.shape === "round" ? "round" : "flat",
   })).filter((stroke) => stroke.points.length);
   if (!strokes.length) return null;
   const half = Math.max(...strokes.map((stroke) => stroke.width)) / 2;
