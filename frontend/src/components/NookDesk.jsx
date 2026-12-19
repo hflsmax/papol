@@ -31,6 +31,7 @@ import { carryPapers } from '../paperDrag.js';
 import { NOTHING_PICKED, papersTaken, pickPaper, togglesPick } from '../paperSelection.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
 import { barLabel, barMarks, nookRows, projectsOf } from '../projectBar.js';
+import { openRow } from '../rowOpen.js';
 
 // The key that picks one more paper: Cmd on a Mac, Ctrl elsewhere.
 const MORE_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl';
@@ -527,7 +528,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               </thead>
               <tbody>
                 {markedPapers.map((p) => (
-                  <tr key={p.sha256}>
+                  <tr key={p.sha256} className="opens" onClick={openRow}>
                     <td className="desk-col-title">
                       {/* Read it again, and keep it after all. */}
                       <span className="desk-tools">
@@ -603,8 +604,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 return (
                 <tr
                   key={paper.sha256}
-                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ') || undefined}
+                  className={['opens', readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ')}
                   title={readAgeLabel(paper.effort)}
+                  onClick={openRow}
                 >
                   <td className="desk-col-title">
                     {/* The row's bar is its handle: taken there, a paper

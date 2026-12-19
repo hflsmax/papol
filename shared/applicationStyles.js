@@ -6364,6 +6364,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 @media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
+/* The row opens its paper wherever it is pressed (rowOpen.js), and its
+   title says so while the pointer is where a press would: not on the
+   bar, the tools, a tag or the time, which answer for themselves. */
+.desk-table tr.opens { cursor: pointer; }
+.desk-table tr.opens :is(.effort-pop, .fondness-pop, .hint-pop) { cursor: auto; }
+.desk-table tr.opens:hover:not(:has(:is(a:not(.desk-title), button, .desk-grip, .desk-tools, .effort-pop, .hint-pop):hover)) .desk-title { color: var(--accent); text-decoration: underline; }
 .desk-meta { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .desk-meta i { font-family: var(--font-serif); }
 .desk-row-tags { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); margin-top: 3px; }
@@ -6752,7 +6758,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* A row is pressed on its mark and anywhere in its title's column, not
    only on the title: the title's link is spread over that column, from
    the row's left edge to where the column ends and over the row's whole
-   height. The faces and the date are not part of it. An open row folds
+   height. The rest of the row is pressed too, by rowOpen.js. An open row folds
    from the same place it unfolds from: a paper's ways in stand in that
    column once it is unfolded (.room-row-lead holds its words and them),
    and the link is spread over all of it. What else the column holds to
@@ -6812,6 +6818,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }
 .room-row.is-paper .room-title, .room-row.is-board .room-title { cursor: pointer; }
 .room-row.is-paper .room-title:hover, .room-row.is-board .room-title:hover { color: var(--accent); text-decoration: underline; }
+/* The whole row is pressed, past the title's column too (rowOpen.js): its
+   title is underlined wherever a press opens it, which is anywhere but on
+   what answers for itself (a glyph, the hearts, a face, a project's name). */
+.room-row:has(a.room-title, a.room-thread-open) { cursor: pointer; }
+.room-row :is(.hint-pop, .fondness-group-pop) { cursor: auto; }
+.room-row:hover:not(:has(:is(a:not(.room-title, .room-thread-open), button, .hint-pop, .fondness-group-pop):hover)) .room-title { color: var(--accent); text-decoration: underline; }
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
 .room-row-open .project-talk-panel.is-folding { position: relative; top: auto; }

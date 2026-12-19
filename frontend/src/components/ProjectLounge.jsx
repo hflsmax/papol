@@ -11,6 +11,7 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
 import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
+import { openRow } from '../rowOpen.js';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -81,7 +82,7 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   // readers of the page aloud, and the dig folds when its own ground is
   // pressed (foldOn).
   return (
-    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`}>
+    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           <RowMark kind="dig" />
