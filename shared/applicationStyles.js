@@ -6837,7 +6837,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-row-open.of-paper .project-talk-subject-line { display: none; }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
-.room-digs .room-row-open { padding: 6px var(--space-3); }
+/* A dig's section is the card's white, as in a Library brief. */
+.room-digs .room-row-open { padding: 6px var(--space-3); background: none; }
 .room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
 /* A dig opened in a project's lounge is read at the size a thread is
    (.thread-jacket-said): its words, its names and dates, the faces, the
