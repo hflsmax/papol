@@ -382,6 +382,9 @@ const clampScale = (v) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, v));
 // A picked stroke's bar stands this far clear of the pointer that picked
 // it, and is at most twice this wide.
 const INK_BAR_REACH = 10;
+// With the bar put away, a mouse this close to the top of the window, in
+// px, brings it back down.
+const BAR_REACH = 28;
 const INK_BAR_HALF = 84;
 
 // A page should not rerender merely because App produced a fresh closure.
@@ -650,14 +653,33 @@ export default function App() {
   const [paper, setPaper] = useState(null);
   const [doc, setDoc] = useState(null);
   // The bar put away under its gear (barHidden.js), a notch left in its
-  // place. A pointer brings the bar back by resting on the notch, which the
-  // styles see to alone; `barPeek` is for a finger or a key, which press the
-  // notch and have the bar stay until something outside it is pressed.
+  // place. A pointer brings the bar back by coming near the window's top
+  // edge anywhere along it (`barNear`), and keeps it by resting on it, which
+  // the styles see to alone; `barPeek` is for a finger or a key, which press
+  // the notch and have the bar stay until something outside it is pressed.
   const barAway = useSyncExternalStore(subscribeBarHidden, barHidden, () => false);
   const [barPeek, setBarPeek] = useState(false);
+  const [barNear, setBarNear] = useState(false);
   const barDockRef = useRef(null);
   useEffect(() => {
     if (!barAway) setBarPeek(false);
+  }, [barAway]);
+  useEffect(() => {
+    if (!barAway) return undefined;
+    // A mouse only: a finger put down near the top is reading, not asking.
+    const moved = (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const top = barDockRef.current?.getBoundingClientRect().top ?? 0;
+      setBarNear(event.clientY - top <= BAR_REACH);
+    };
+    const left = () => setBarNear(false);
+    window.addEventListener('pointermove', moved, { passive: true });
+    document.documentElement.addEventListener('pointerleave', left);
+    return () => {
+      window.removeEventListener('pointermove', moved);
+      document.documentElement.removeEventListener('pointerleave', left);
+      setBarNear(false);
+    };
   }, [barAway]);
   useEffect(() => {
     if (!barPeek) return undefined;
@@ -5340,7 +5362,7 @@ export default function App() {
           pages. */}
       <div
         ref={barDockRef}
-        className={`bar-dock${barAway ? ' away' : ''}${barAway && barPeek ? ' peek' : ''}`}
+        className={`bar-dock${barAway ? ' away' : ''}${barAway && (barPeek || barNear) ? ' peek' : ''}`}
       >
       {barAway && (
         <button
