@@ -1,7 +1,7 @@
 // The piece of its page a clip or ink covers, as a dig's subject says it.
 import { describe, expect, it } from "vitest";
 
-import { annotationShows } from "../src/routes/projects";
+import { annotationPoint, annotationShows } from "../src/routes/projects";
 
 describe("what a dig on a clip or on ink shows", () => {
   it("is the clip's own rectangle, on the page it was cut from", () => {
@@ -35,5 +35,17 @@ describe("what a dig on a clip or on ink shows", () => {
 
   it("is nothing for an anchor, which is a point", () => {
     expect(annotationShows({ annotation_kind: "anchor", annotation_page: 3, annotation_body: JSON.stringify({ anchor: { type: "point", x: 0.5, y: 0.5 } }) })).toBeNull();
+  });
+});
+
+describe("where an anchor stands on its page", () => {
+  it("is its point, across and down from the top", () => {
+    expect(annotationPoint({ annotation_kind: "anchor", annotation_page: 3, annotation_body: JSON.stringify({ anchor: { type: "point", x: 0.25, y: 0.7 } }) })).toEqual({ x: 0.25, y: 0.3 });
+  });
+
+  it("is nothing for ink, a clip, or an anchor with no point", () => {
+    expect(annotationPoint({ annotation_kind: "ink", annotation_page: 3, annotation_body: JSON.stringify({ points: [{ x: 0.2, y: 0.7 }] }) })).toBeNull();
+    expect(annotationPoint({ annotation_kind: "anchor", annotation_page: 3, annotation_body: "{}" })).toBeNull();
+    expect(annotationPoint({ annotation_kind: "anchor", annotation_page: 3, annotation_body: "not json" })).toBeNull();
   });
 });

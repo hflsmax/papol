@@ -1,11 +1,13 @@
 import { writeFile } from 'node:fs/promises';
 import { Browser, checker } from '../../scripts/share-e2e/cdp.mjs';
-import { FRIEND_DIG, FRIEND_INK, PAPER, viewerServer } from './fixtures/projectViewer.mjs';
+import { FRIEND_ANCHOR, FRIEND_ANCHOR_DIG, FRIEND_DIG, FRIEND_INK, PAPER, viewerServer } from './fixtures/projectViewer.mjs';
 
 // A friend's dig on their ink, opened from the paper's jacket: the paper
 // opens where the ink is, with the ink drawn on the page for the visit. It
 // is not the reader's, so the arrow has nothing of it to take hold of, and
-// the paper opened any other way carries none of it.
+// the paper opened any other way carries none of it. Their dig at an anchor
+// opens the paper with a pin where the anchor stands, which a press goes
+// through.
 //
 //   node scripts/friend-ink-smoke.mjs
 //   PAPOL_SHOTS=dir node scripts/friend-ink-smoke.mjs   (keeps screenshots)
@@ -58,6 +60,26 @@ try {
   // The link as the jacket gave it before: no dig, and the height counted
   // from the top, which the viewer read from the foot.
   if (shots) { await open(`&page=${FRIEND_INK.page}&y=${FRIEND_INK.down}`); await shoot('before'); }
+
+  // A friend's dig at an anchor: a pin stands where their anchor does.
+  const pins = () => browser.evaluate(`return [...document.querySelectorAll('.pin')].map((pin) => {
+    const box = pin.getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+    return { visiting: pin.classList.contains('visiting'), page: Number(pin.closest('.pdf-page').dataset.page), x, y, tall: window.innerHeight, pressed: document.elementFromPoint(x, y)?.closest('.pin') === pin };
+  });`);
+  await open(`&page=${FRIEND_ANCHOR.page}&y=${1 - FRIEND_ANCHOR.down}`);
+  const without = (await pins()).length;
+  // As the jacket's link was before: no dig, the height from the top.
+  if (shots) { await open(`&page=${FRIEND_ANCHOR.page}&y=${FRIEND_ANCHOR.down}`); await shoot('anchor-before'); }
+  await open(`&page=${FRIEND_ANCHOR.page}&y=${1 - FRIEND_ANCHOR.down}&dig=${FRIEND_ANCHOR_DIG}`);
+  await browser.waitFor("document.querySelector('.pin.visiting')", { timeout: 20_000, what: "the friend's anchor" });
+  const stood = (await pins()).filter((pin) => pin.visiting);
+  check("the friend's anchor stands as a pin on its page", stood.length === 1 && stood[0].page === FRIEND_ANCHOR.page, JSON.stringify(stood));
+  check('and the paper opens with it in view', Boolean(stood[0]) && stood[0].y > 0 && stood[0].y < stood[0].tall, JSON.stringify(stood));
+  check('a press goes through it to the page', Boolean(stood[0]) && !stood[0].pressed);
+  check('it is one pin more than the paper has without the dig', (await pins()).length === without + 1);
+  check('and no ink comes with it', (await visiting()).length === 0);
+  await shoot('anchor-after');
   await checks.settle();
 } finally {
   await browser.stop();

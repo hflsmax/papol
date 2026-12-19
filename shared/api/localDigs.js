@@ -42,6 +42,14 @@ function markDown(mark) {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
+// Where an anchor stands on its page, as the service says it
+// (annotationPoint): across and down as fractions, y down.
+function markPoint(mark) {
+  const { x, y } = mark?.body?.anchor ?? {};
+  if (mark?.kind !== 'anchor' || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, 1 - y)) };
+}
+
 // The piece of its page a clip or ink covers, as the service says it
 // (annotationShows): a box in screen-space fractions, ink with its stroke.
 function markShows(mark) {
@@ -72,7 +80,7 @@ function subjectOf({ paper_sha256: paper, paper_title: title = null, annotation_
   if (!markUuid) return { key: `paper:${paper}`, kind: 'paper', paper_sha256: paper, label: title ?? 'A paper' };
   return {
     key: `annotation:${markUuid}`, kind: 'annotation', annotation_uuid: markUuid, paper_sha256: paper, paper_title: title,
-    annotation_kind: mark?.kind ?? null, page: mark?.page ?? null, down: markDown(mark), shows: markShows(mark),
+    annotation_kind: mark?.kind ?? null, page: mark?.page ?? null, down: markDown(mark), point: markPoint(mark), shows: markShows(mark),
     user_uuid: mark?.user_uuid ?? null, by: mark ? owner?.display_name ?? null : null, label: markLabel(mark),
   };
 }

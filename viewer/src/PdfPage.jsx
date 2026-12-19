@@ -2852,7 +2852,7 @@ function PdfPage({
                 pin.uuid === activeAnchorUuid ? ' active' : ''
               }${
                 drag?.uuid === pin.uuid && drag.moved ? ' dragging' : ''
-              }${pin.theirs ? ' theirs' : ''}${wearer(pin) ? ' worn' : ''}`}
+              }${pin.theirs ? ' theirs' : ''}${pin.visiting ? ' visiting' : ''}${wearer(pin) ? ' worn' : ''}`}
               style={drag?.uuid === pin.uuid && drag.moved ? {
                 position: 'fixed',
                 left: drag.screen.x,
@@ -2869,10 +2869,12 @@ function PdfPage({
               }}
               aria-label={`An anchor on page ${pin.page}`}
               data-annotation={pin.uuid}
-              onPointerDown={(e) => startDrag(e, pin)}
-              onPointerMove={onDragMove}
-              onPointerUp={(e) => endDrag(e, pin)}
-              onClick={(e) => pointAt(e, pin)}
+              // A pin stood for a visit to a friend's dig is only looked at.
+              onPointerDown={pin.visiting ? undefined : (e) => startDrag(e, pin)}
+              onPointerMove={pin.visiting ? undefined : onDragMove}
+              onPointerUp={pin.visiting ? undefined : (e) => endDrag(e, pin)}
+              onClick={pin.visiting ? undefined : (e) => pointAt(e, pin)}
+              tabIndex={pin.visiting ? -1 : undefined}
             >
               <AnchorGlyph />
             </button>

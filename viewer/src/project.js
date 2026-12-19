@@ -113,3 +113,12 @@ export function visitingInk(dig) {
     theirs: true, visiting: true,
   }));
 }
+
+// The anchor a friend's dig is written at, as a pin the page can stand at
+// its point (`subject.point`, measured from the top) for the same visit:
+// looked at, and not picked, moved, dug or rubbed out.
+export function visitingAnchors(dig) {
+  const { point, page, annotation_uuid: mark } = dig?.subject ?? {};
+  if (!mark || dig.is_mine || !point || !page) return [];
+  return [{ uuid: `visiting:${mark}`, kind: 'anchor', page, anchor: { type: 'point', x: point.x, y: 1 - point.y }, theirs: true, visiting: true }];
+}

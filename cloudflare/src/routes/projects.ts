@@ -601,7 +601,7 @@ export function subjectOut(d: Row) {
   if (base.kind === "annotation") {
     return {
       ...base, annotation_uuid: d.annotation_uuid, paper_sha256: d.paper_sha256, paper_title: d.paper_title,
-      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
+      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), point: annotationPoint(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
       label: annotationLabel(d),
     };
   }
@@ -624,6 +624,19 @@ export function annotationDown(d: Row): number | null {
     : typeof body.frame?.y === "number" ? body.frame.y
     : null;
   return down == null ? null : Math.min(1, Math.max(0, down));
+}
+
+// Where an anchor stands on its page, across and down as fractions (y
+// down, as `shows` is measured), for the viewer to stand a pin there when
+// the paper is opened from a dig on it. Nothing for ink or a clip.
+export function annotationPoint(d: Row): { x: number; y: number } | null {
+  if (d.annotation_kind !== "anchor") return null;
+  let body: { anchor?: { x?: number; y?: number } };
+  try { body = JSON.parse(String(d.annotation_body ?? "{}")); } catch { return null; }
+  const { x, y } = body.anchor ?? {};
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const within = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 10000) / 10000;
+  return { x: within(x), y: within(1 - y) };
 }
 
 // The piece of its page a clip or ink covers, for the page to be shown

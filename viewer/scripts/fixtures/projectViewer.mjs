@@ -142,10 +142,23 @@ const friendDig = {
   },
   owner: ana, is_mine: false, text: 'typo?', can_moderate: false, posts: [],
 };
+// And their dig at an anchor of theirs, beside the same line: it says
+// where the anchor stands (`point`, from the top), and covers nothing.
+export const FRIEND_ANCHOR_DIG = 'e1b2c3d4-0000-4000-8000-000000000055';
+export const FRIEND_ANCHOR = { page: 2, x: 0.853, down: 0.288 };
+const friendAnchorDig = {
+  uuid: FRIEND_ANCHOR_DIG, created_at: hoursAgo(8), updated_at: hoursAgo(8), project: null,
+  subject: {
+    key: `annotation:${id(21)}`, kind: 'annotation', annotation_uuid: id(21), paper_sha256: PAPER, paper_title: paper.title,
+    annotation_kind: 'anchor', page: FRIEND_ANCHOR.page, down: FRIEND_ANCHOR.down, point: { x: FRIEND_ANCHOR.x, y: FRIEND_ANCHOR.down }, shows: null,
+    user_uuid: ANA, by: 'Ana Reyes', label: `On page ${FRIEND_ANCHOR.page}`,
+  },
+  owner: ana, is_mine: false, text: 'Which latter?', can_moderate: false, posts: [],
+};
 const each = (d, isNew = false) => ({ uuid: d.uuid, owner: d.owner, created_at: d.created_at, is_new: isNew });
 const personalPin = (d) => ({ uuid: d.uuid, mine: d.uuid, dig_count: 1, post_count: 0, unread: 0, is_new: false, voices: [me], lead: { owner: me, excerpt: d.text }, digs: [each(d)] });
 
-const allDigs = [dig, inkDig, paperDig, paperDigBen, friendDig, ...personalDigs];
+const allDigs = [dig, inkDig, paperDig, paperDigBen, friendDig, friendAnchorDig, ...personalDigs];
 // The digs the reader has read in the project, as Papol keeps them a
 // member (`POST /projects/<uuid>/reads`): one read is news no longer,
 // here or anywhere. `/dig-reads` says which.
