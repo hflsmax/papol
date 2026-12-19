@@ -83,8 +83,19 @@ try {
   await pause(150);
   await browser.evaluate('document.activeElement.blur(); return true;');
   await browser.waitFor(`${boxesOpen} === ${before - 1}`, { what: 'the box left empty to fold away' });
+
+  // A post sent takes its box with it: Reply is on what was just said.
+  const dig = "[...document.querySelectorAll('.project-paper-open .talk-card')].find((c) => c.textContent.includes('Section 3'))";
+  await browser.evaluate(`${dig}.querySelector('.talk-post-reply').click(); return true;`);
+  await browser.waitFor("document.activeElement.closest('.project-paper-open .talk-reply-box')", { what: 'the box that posts, again' });
+  await browser.send('Input.insertText', { text: 'a post sent' });
+  await pause(150);
+  const sendAt = await browser.evaluate("const b = document.querySelector('.project-paper-open .talk-reply-box .talk-send').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 };");
+  await press(sendAt.x, sendAt.y);
+  await browser.waitFor(`${dig}.querySelector('.talk-post-reply')?.closest('.talk-post').textContent.includes('a post sent')`, { what: 'Reply on the post just sent' });
+  assert.equal(await browser.evaluate(`return ${boxesOpen};`), before - 1, 'a post sent takes its box with it');
 } finally {
   await browser.stop();
   await server.close();
 }
-console.log('post box: a press on blank page beside a brief opens no box; a press on the box, or focus from code, takes typing; Reply brings the box that posts');
+console.log('post box: a press on blank page beside a brief opens no box; a press on the box, or focus from code, takes typing; Reply brings the box that posts, and a post sent takes it away');
