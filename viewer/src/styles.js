@@ -109,6 +109,8 @@ ${fileDropStyles}
 .pin.theirs { cursor: pointer; }
 /* Stood for a visit to a friend's dig: looked at, and nothing to press. */
 .pin.visiting { pointer-events: none; }
+/* Where a friend's dig stands open for the visit: a place, with nothing drawn. */
+.visiting-dig-at { position: absolute; width: 0; height: 0; pointer-events: none; }
 /* The bar every picked thing wears — an anchor, ink, a clip: whose it is
    (another member's, with a project on), its dig as the spade, then the
    rest of what can be done to it, all in one pill. The actions come from

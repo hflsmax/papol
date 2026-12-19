@@ -24,7 +24,7 @@ import { doubleClickMarksPlace, nearText, onBareGround } from './blankDoubleClic
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import { memberInk } from './project.js';
 import { darkShown, subscribeTheme } from '../../shared/theme.js';
-import ThingBar from './ThingBar.jsx';
+import ThingBar, { VisitingDig } from './ThingBar.jsx';
 import DebugLayer from './DebugLayer.jsx';
 import { telescopeHolds } from './telescope.js';
 import { AidLayer, ContextCard } from './ReadingAids.jsx';
@@ -731,6 +731,9 @@ function PdfPage({
   onMoveAnchor,
   readOnly = false,
   project = null,
+  // A friend's dig open on this page for a visit: { dig, x, y, me }.
+  visitingDig = null,
+  onCloseVisitingDig,
   tool,
   ink,
   provenanceHighlights = [],
@@ -2879,6 +2882,18 @@ function PdfPage({
               <AnchorGlyph />
             </button>
           ))}
+          {visitingDig && (
+            <VisitingDig
+              dig={visitingDig.dig} currentUser={visitingDig.me} onClose={onCloseVisitingDig}
+              // Under the mark: half a nib below ink's line, the pin's own
+              // half below an anchor's point; a card stands a little left of
+              // what it is beside, so ink's is set in to start where the ink does.
+              style={{
+                left: `calc(${visitingDig.x * 100}% + ${visitingDig.pin ? 0 : 28}px)`,
+                top: `calc(${visitingDig.y * 100}% + ${Math.round(visitingDig.under * size.width) + (visitingDig.pin ? 12 : 0)}px)`,
+              }}
+            />
+          )}
           {/* The anchor in hand wears the bar every picked thing wears:
               whose it is with a project on, its dig, and — the reader's
               own — the way to remove it. An anchor is the place of its

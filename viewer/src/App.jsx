@@ -22,7 +22,7 @@ import { NAV_SHOWN } from './navMarks';
 import { identifierWithin } from '../../shared/identifiers.js';
 import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
-import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, visitingAnchors, visitingInk, whoMarked, withProject } from './project.js';
+import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject } from './project.js';
 import { getDig, listProjects } from '../../shared/api/projects.js';
 import { listShelves, mayDownloadPdf, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
@@ -639,14 +639,23 @@ export default function App() {
   // jacket (?page=&y=&dig=<uuid>, no annotation: the mark is not the
   // reader's): that ink, or a pin at that anchor, is drawn on its page for
   // this visit, and is on none of the reader's lists (visitingInk,
-  // visitingAnchors).
+  // visitingAnchors). The dig stands open beside it, until a press
+  // elsewhere puts it away (visitingDigAt).
   const [visitInk, setVisitInk] = useState(EMPTY_INK);
   const [visitAnchors, setVisitAnchors] = useState(EMPTY_INK);
+  const [visitDig, setVisitDig] = useState(null);
+  const closeVisitDig = useCallback(() => setVisitDig(null), []);
   useEffect(() => {
     if (!wantedDigUuid || wantedAnnotationUuid) return undefined;
     let gone = false;
     getDig(wantedDigUuid)
-      .then((dig) => { if (!gone) { setVisitInk(visitingInk(dig)); setVisitAnchors(visitingAnchors(dig)); } })
+      .then((dig) => {
+        if (gone) return;
+        setVisitInk(visitingInk(dig));
+        setVisitAnchors(visitingAnchors(dig));
+        const at = visitingDigAt(dig);
+        setVisitDig(at ? { ...at, dig } : null);
+      })
       .catch(() => {});
     return () => { gone = true; };
   }, [wantedDigUuid, wantedAnnotationUuid]);
@@ -2816,6 +2825,7 @@ export default function App() {
     [shownAnchors]
   );
 
+  const pageVisitDig = useMemo(() => (visitDig ? { ...visitDig, me: digView?.me ?? null } : null), [visitDig, digView?.me]);
   const drawnAnchors = useMemo(() => {
     const visiting = visitAnchors.filter((pin) => !numbered.some((n) => `visiting:${n.uuid}` === pin.uuid));
     return visiting.length ? [...numbered, ...visiting] : numbered;
@@ -6269,6 +6279,8 @@ export default function App() {
               onMarkPlace={pageMarkPlace}
               clips={clipsByPage.get(n) || EMPTY_INK}
               project={pageProject}
+              visitingDig={visitDig?.page === n ? pageVisitDig : null}
+              onCloseVisitingDig={closeVisitDig}
               onCreateClip={pageCreateClip}
               onUpdateClip={pageUpdateClip}
               onCommitClip={pageCommitClip}
