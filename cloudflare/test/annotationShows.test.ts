@@ -15,7 +15,7 @@ describe("what a dig on a clip or on ink shows", () => {
     const body = JSON.stringify({ points: [{ x: 0.2, y: 0.7 }, { x: 0.8, y: 0.7 }], color: "#e0b84a", width: 0.02, opacity: 0.4 });
     expect(annotationShows({ annotation_kind: "ink", annotation_page: 2, annotation_body: body })).toEqual({
       page: 2, x: 0.19, y: 0.29, w: 0.62, h: 0.02,
-      ink: [{ points: [[0.2, 0.3], [0.8, 0.3]], color: "#e0b84a", width: 0.02, opacity: 0.4 }],
+      ink: [{ points: [[0.2, 0.3], [0.8, 0.3]], color: "#e0b84a", width: 0.02, opacity: 0.4, shape: "flat" }],
     });
   });
 

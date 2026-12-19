@@ -124,10 +124,28 @@ const personalDigs = [
   personal(61, annotationSubject(mine[0], 'On page 1'), 'Check this against the timing we measured on the bench.', daysAgo(2)),
   personal(62, paperSubject, 'Read for the loop redesign. Section 3.2 is the part that matters.', daysAgo(3)),
 ];
+// A friend's dig on their own paint, outside any project, as the paper's
+// jacket lists it: the reader's pages carry none of that paint, and the dig
+// says what it is on (`shows`, measured from the top of the page), which the
+// viewer draws when the paper is opened from the dig (friend-ink-smoke.mjs).
+export const FRIEND_DIG = 'e1b2c3d4-0000-4000-8000-000000000054';
+export const FRIEND_INK = { page: 2, down: 0.288, from: 0.176, to: 0.824 };
+const friendDig = {
+  uuid: FRIEND_DIG, created_at: hoursAgo(9), updated_at: hoursAgo(9), project: null,
+  subject: {
+    key: `annotation:${id(20)}`, kind: 'annotation', annotation_uuid: id(20), paper_sha256: PAPER, paper_title: paper.title,
+    annotation_kind: 'ink', page: FRIEND_INK.page, down: FRIEND_INK.down, user_uuid: ANA, by: 'Ana Reyes', label: `On page ${FRIEND_INK.page}`,
+    shows: {
+      page: FRIEND_INK.page, x: FRIEND_INK.from, y: FRIEND_INK.down - 0.008, w: FRIEND_INK.to - FRIEND_INK.from, h: 0.016,
+      ink: [{ points: [[FRIEND_INK.from, FRIEND_INK.down], [FRIEND_INK.to, FRIEND_INK.down]], color: '#d92b1f', width: 0.016, opacity: 0.25, shape: 'flat' }],
+    },
+  },
+  owner: ana, is_mine: false, text: 'typo?', can_moderate: false, posts: [],
+};
 const each = (d, isNew = false) => ({ uuid: d.uuid, owner: d.owner, created_at: d.created_at, is_new: isNew });
 const personalPin = (d) => ({ uuid: d.uuid, mine: d.uuid, dig_count: 1, post_count: 0, unread: 0, is_new: false, voices: [me], lead: { owner: me, excerpt: d.text }, digs: [each(d)] });
 
-const allDigs = [dig, inkDig, paperDig, paperDigBen, ...personalDigs];
+const allDigs = [dig, inkDig, paperDig, paperDigBen, friendDig, ...personalDigs];
 // The digs the reader has read in the project, as Papol keeps them a
 // member (`POST /projects/<uuid>/reads`): one read is news no longer,
 // here or anywhere. `/dig-reads` says which.

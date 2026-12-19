@@ -63,8 +63,8 @@ function usePhone(query = '(max-width: 560px)') {
 
 // What a dig is about, said on its own first line after who and when: the
 // whole paper, or a place in it. A place opens the paper on its page, as
-// far down as the mark sits; the mark itself is its writer's and is not
-// drawn for anyone else.
+// far down as the mark sits; the mark itself is its writer's, and of a
+// friend's only ink is drawn, for that visit (digPlace).
 function FriendDigFocus({ dig, paper }) {
   const { kind, page } = dig.subject;
   if (kind !== 'annotation' || !page) return WHOLE_PAPER;
@@ -78,9 +78,12 @@ function FriendDigFocus({ dig, paper }) {
 function digPlace(dig, paper) {
   const { page, down, annotation_uuid: markUuid } = dig.subject;
   // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
-  return appPath(dig.is_mine
-    ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
-    : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
+  if (dig.is_mine) return appPath(`/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`);
+  // A friend's is not on my pages. The page is brought to where it sits (the
+  // viewer counts a height from the foot of the page), and the dig is named
+  // so that its ink is drawn there for this visit.
+  const at = down == null ? '' : `&y=${Math.round((1 - down) * 1000) / 1000}`;
+  return appPath(`/viewer/?pdf=${paper.sha256}&page=${page}${at}${dig.subject.shows?.ink ? `&dig=${dig.uuid}` : ''}`);
 }
 // What a dig on a clip or on ink is written about, drawn under its first
 // line as in a paper's brief: that piece of the page, ink with its paint,

@@ -59,7 +59,7 @@ function markShows(mark) {
   const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
   const left = Math.max(0, Math.min(...xs) - width / 2), top = Math.max(0, Math.min(...ys) - width / 2);
   const right = Math.min(1, Math.max(...xs) + width / 2), bottom = Math.min(1, Math.max(...ys) + width / 2);
-  return { page, x: left, y: top, w: right - left, h: bottom - top, ink: [{ points, color: body.color ?? '#b3923d', width, opacity: body.opacity ?? 1 }] };
+  return { page, x: left, y: top, w: right - left, h: bottom - top, ink: [{ points, color: body.color ?? '#b3923d', width, opacity: body.opacity ?? 1, shape: body.shape === 'round' ? 'round' : 'flat' }] };
 }
 
 function markLabel(mark) {

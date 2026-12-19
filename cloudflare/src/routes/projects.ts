@@ -629,11 +629,12 @@ export function annotationDown(d: Row): number | null {
 // The piece of its page a clip or ink covers, for the page to be shown
 // beside what was written on it: a box in screen-space fractions (y down),
 // on the page it is cut from. Ink brings its strokes too, every one painted
-// with it in one sweep (its group), unless they are too many points to send
+// with it in one sweep (its group), each with its nib, so the viewer can
+// lay it on the page as it was painted, unless they are too many points to send
 // with a list of digs. An anchor is a point, and covers nothing.
 const SHOWN_INK_POINTS = 600;
-export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number }[] } | null {
-  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
+export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number; shape: string }[] } | null {
+  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; shape?: string; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
   const read = (text: unknown): unknown => { try { return JSON.parse(String(text ?? "null")); } catch { return null; } };
   const body = (read(d.annotation_body) ?? {}) as Body;
   const page = Number(body.source?.page ?? d.annotation_page);
@@ -651,6 +652,7 @@ export function annotationShows(d: Row): { page: number; x: number; y: number; w
     color: typeof stroke?.color === "string" ? stroke.color : "#b3923d",
     width: typeof stroke?.width === "number" ? stroke.width : 0.004,
     opacity: typeof stroke?.opacity === "number" ? stroke.opacity : 1,
+    shape: stroke?.shape === "round" ? "round" : "flat",
   })).filter((stroke) => stroke.points.length);
   if (!strokes.length) return null;
   const half = Math.max(...strokes.map((stroke) => stroke.width)) / 2;

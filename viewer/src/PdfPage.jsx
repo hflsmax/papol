@@ -2602,8 +2602,9 @@ function PdfPage({
                       wide and a hand is not that accurate, so the thing that
                       listens is a fat transparent copy of it. Only with the
                       arrow: the brush and the eraser have their own business
-                      with a stroke. */}
-                  {tool === 'arrow' && !readOnly && (
+                      with a stroke. Ink drawn for a visit to a friend's dig
+                      is only looked at. */}
+                  {tool === 'arrow' && !readOnly && !stroke.visiting && (
                     <path
                       className="ink-grab"
                       d={pathFor(points)}
