@@ -1409,6 +1409,7 @@ ${fileDropStyles}
 /* The offer a link opens with can be closed from its corner as well as
    declined, so its title keeps clear of the ×. */
 .sign-in-offer strong { padding-right: 22px; }
+.sign-in-offer p { margin: 0; }
 .tip-opt-out { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-sm); cursor: pointer; }
 .tip-opt-out input { margin: 0; }
 /* The wait under the button while the paper is added (docs/waiting.md). */
