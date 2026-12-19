@@ -318,7 +318,7 @@ export function TalkCard({
   const [error, setError] = useState(null);
   const [body, setBody] = useState('');
   // The box that posts is not there until Reply is pressed, under the
-  // last thing said in the dig; it folds away again when left empty. A dig shows as what was said, not as a
+  // last thing said in the dig; it folds away again once it has posted, or when left empty. A dig shows as what was said, not as a
   // box to fill, and a page of many digs is not a page of many boxes.
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -537,6 +537,8 @@ export function TalkCard({
     setError(null);
     const next = await postInDig(discussion.uuid, words ?? '', files, mentions);
     setDiscussion(next);
+    // The box goes with what it posted: the next post starts at Reply again.
+    setReplying(false);
     toEnd();
     if (onHome) onChanged?.(next, tally(next, digs));
   };
@@ -761,7 +763,7 @@ export function TalkCard({
       {error && <p className="talk-card-error" role="alert">{error}</p>}
       {/* The box a reply in a thread is written in. It comes when Reply
           is pressed, under the last thing said (Said.jsx), and goes
-          when it is left empty. */}
+          when it has posted or is left empty. */}
       {discussion && (!personal || discussion.can_post) && replying && (
         <ThreadComposer
           key={discussion.uuid} className={`talk-reply-box is-reply${tucked ? ' is-tucked' : ''}`} currentUser={currentUser} people={people} onSend={reply}
