@@ -109,13 +109,13 @@ describe("a link's address", () => {
     await expect(exec("INSERT INTO sharables (uuid, kind, user_uuid, paper_sha256, created_at) VALUES (?, 'lean', NULL, ?, ?)", rich.uuid, OTHER, new Date().toISOString())).rejects.toThrow(/UNIQUE/);
   });
 
-  it("sends a reading to the viewer on its code, and the paper alone to the paper's own address", async () => {
+  it("sends a reading to the viewer on its code, and the paper alone to the paper's own address with its code", async () => {
     const rich = await share(ada), lean = await share(ada, false);
     expect(await followed(rich.uuid)).toEqual({ status: 302, location: `https://papol.test/viewer/?share=${rich.uuid}` });
-    expect(await followed(lean.uuid)).toEqual({ status: 302, location: `https://papol.test/viewer/?pdf=${SHARED}` });
+    expect(await followed(lean.uuid)).toEqual({ status: 302, location: `https://papol.test/viewer/?pdf=${SHARED}&share=${lean.uuid}` });
     // A reading that lost its annotations is the paper alone, and goes where the paper goes.
     await ok("POST", `/api/sharables/${rich.uuid}/lean`, { headers: ada.headers });
-    expect((await followed(rich.uuid)).location).toBe(`https://papol.test/viewer/?pdf=${SHARED}`);
+    expect((await followed(rich.uuid)).location).toBe(`https://papol.test/viewer/?pdf=${SHARED}&share=${rich.uuid}`);
   });
 
   it("still leads somewhere once taken back, so the viewer can say so, and nowhere for what was never a code", async () => {

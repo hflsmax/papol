@@ -39,11 +39,15 @@ export function resolveSource() {
   const params = new URLSearchParams(window.location.search);
   // A code's case is part of it, so it is read exactly as written.
   const share = params.get('share') || '';
-  // A link is the whole permission, so it is answered before anything else
-  // and without a hash: the sharable says which PDF it opens.
-  if (/^[0-9A-Za-z]{10}$/.test(share)) return sharedSource(share);
+  const linked = /^[0-9A-Za-z]{10}$/.test(share);
   const pdf = (params.get('pdf') || '').toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(pdf)) return null;
+  const named = /^[0-9a-f]{64}$/.test(pdf);
+  // A link is the whole permission, so it is answered before anything else
+  // and without a hash: the sharable says which PDF it opens. A link to
+  // the paper alone names the PDF as well (sharableTarget): a user reads
+  // it at the paper's own address, as theirs, and a visitor by the link.
+  if (linked && !(named && signedIn())) return sharedSource(share);
+  if (!named) return null;
   if (IS_DESKTOP && params.get('file') === '1') return openedFileSource(pdf, params.get('name'));
   // A user who does not keep this PDF reads the paper alone, as a lean
   // link opens it. A visitor reads nothing by the digest: a paper's file
