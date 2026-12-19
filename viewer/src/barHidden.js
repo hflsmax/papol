@@ -1,7 +1,7 @@
 /**
  * The bar put away: under the bar's gear a reader can hide the bar, to give
  * the pages the whole window. A notch is left at the top centre, and the bar
- * comes back while the pointer is on the notch or on the bar (styles.js,
+ * comes back while a mouse is near the top of the window or on the bar (styles.js,
  * "The bar put away"); a tap on the notch brings it back on a touch screen.
  * Kept on this device, as dark mode and debug mode are, and followed from
  * another tab.

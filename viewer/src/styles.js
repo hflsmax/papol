@@ -205,10 +205,11 @@ ${fileDropStyles}
    under its gear (barHidden.js) the dock keeps the bar's place and none of
    its height, so the pages have the whole window, and the bar hangs from it
    over them, drawn up out of sight. A notch is left at the top centre. The
-   bar comes back down while the pointer is on the notch, and then on the
-   bar or on anything hanging from it; while a tool's sheet, a menu or the
-   search box is open; while the keyboard is in it; and after a press on the
-   notch, which is how a finger asks (.peek). It leaves a moment after the
+   bar comes back down while a mouse is near the window's top edge, anywhere
+   along it (.peek, App.jsx), and then on the bar or on anything hanging
+   from it; while a tool's sheet, a menu or the search box is open; while
+   the keyboard is in it; and after a press on the notch, which is how a
+   finger asks (.peek again). It leaves a moment after the
    pointer does, so a pointer that strays over the edge does not lose it.
    A phone's bar has no gear to bring it back with, so there it stays. */
 .bar-dock { display: contents; }
