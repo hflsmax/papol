@@ -25,6 +25,7 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
 import { inLounge } from '../projectLounge.js';
+import { openRow } from '../rowOpen.js';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 
@@ -223,7 +224,7 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
     </div>
   );
   return (
-    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         {/* Unfolded, the ways in are part of the title's column: the row folds
             from the room beside them as it unfolds from there. */}
@@ -254,7 +255,7 @@ export function BoardRow({ row, tail = null, open = false }) {
   const uuids = (row.digs ?? []).map((each) => each.dig.uuid);
   const led = !open && row.dig_line;
   return (
-    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           {led ? (
@@ -292,7 +293,7 @@ export function BoardRow({ row, tail = null, open = false }) {
 // where asking to join is.
 function ProjectRow({ row }) {
   return (
-    <li className={`room-row is-project${row.is_new ? ' is-new' : ''}`}>
+    <li className={`room-row is-project${row.is_new ? ' is-new' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           <RowMark kind="project" />
@@ -332,7 +333,7 @@ export function ThreadRow({ row, open = false, tail = null }) {
   const carried = attached.length === 0 ? '' : attached.length === 1 ? attached[0].name
     : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : `${attached.length} files`;
   return (
-    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`}>
+    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           <RowMark kind="thread" />

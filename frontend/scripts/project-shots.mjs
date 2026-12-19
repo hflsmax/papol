@@ -335,6 +335,18 @@ const SHOTS = {
   // the shelf it was already on, on a project, and on a project that
   // already holds it. The same in the Mac
   // app, where the whole row is the handle.
+  // The pointer on a Lounge row's line under its title: the title is
+  // underlined wherever a press opens the row, whatever leads it.
+  'room-row-meta-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-paper:not(.is-dig-led) .room-meta']], size: wide },
+  'room-row-dig-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-dig-led .room-meta']], size: wide },
+  'room-row-thread-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-thread .room-meta']], size: wide },
+  'room-row-date-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-paper:not(.is-dig-led) .room-when']], size: wide },
+  'room-row-date-pressed': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['click', '.room-row.is-paper:not(.is-dig-led) .room-when']], size: wide },
+  // The pointer on a row of the nook, away from its title, and that row
+  // pressed there: its paper opens.
+  'nook-row-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  'nook-row-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['click', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  'nook-row-date-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-col-date']], size: wide },
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
   // Papers picked by their bars (the second with the key that adds), and
   // the three of them dropped on a shelf together.
