@@ -360,7 +360,7 @@ function theirNook(owner) {
   ] : [];
   return {
     user: owner, shelves, tags: [], stats: { papers: all.length, displayed: all.length, notes: 0 },
-    papers: all, boards, projects: owner.uuid === ANA ? [summary] : [],
+    papers: all, boards, projects: owner.uuid === ANA ? [summary, closed] : [],
   };
 }
 

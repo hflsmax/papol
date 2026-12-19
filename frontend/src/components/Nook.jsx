@@ -230,8 +230,8 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     );
   }
 
-  // Someone else's nook on the web: who they are, then a plain list of
-  // what they keep, newest first.
+  // Someone else's nook on the web: who they are, the projects they are
+  // in, then a plain list of what they keep, newest first.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
     return (
@@ -246,6 +246,29 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
           </div>
           <FriendButton user={owner} currentUser={currentUser} className="their-friend" />
         </header>
+        {/* The projects they are in, each leading to it and showing who else is. */}
+        {nook.projects?.length > 0 && (
+          <ul className="their-list their-projects" aria-label="Projects">
+            {nook.projects.map((project) => {
+              const members = project.members ?? [];
+              const others = members.filter((m) => m.user.uuid !== owner.uuid);
+              return (
+                <li key={project.uuid}>
+                  <a className="desk-title their-title" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+                  <span className="desk-meta their-meta">Project · {members.length} {members.length === 1 ? 'member' : 'members'}</span>
+                  {others.length > 0 && (
+                    <span className="their-end nook-projects-faces" aria-label={`with ${others.length} more`}>
+                      {others.slice(0, 5).map((m) => (
+                        <Avatar key={m.user.uuid} user={m.user} className="nook-projects-avatar" />
+                      ))}
+                      {others.length > 5 && <span className="nook-projects-more">+{others.length - 5}</span>}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {nook.papers.length > 0 && (
           <ul className="their-list" aria-label="Papers">
             {[...nook.papers].sort(newestFirst).map((paper) => (

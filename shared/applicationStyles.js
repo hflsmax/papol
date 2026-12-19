@@ -6113,6 +6113,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .their-list li:last-child { border-bottom: 0; }
 .their-boards { margin-top: var(--space-6); }
+/* The projects they are in come first, with the faces of who else is. */
+.their-projects { margin-bottom: var(--space-6); }
+.their-projects .their-end { gap: 0; margin-right: 0; }
+.their-projects .nook-projects-avatar { width: 24px; height: 24px; }
 .their-title { display: block; }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .desk-rail { position: sticky; top: var(--space-4); }
