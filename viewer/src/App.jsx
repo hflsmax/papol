@@ -195,9 +195,14 @@ function holdAcross(scroller, widest, content = widest) {
     // The middle is the page's, reckoned from the padding it starts after
     // when the margin's room does not fit. The scroller's own width is no
     // guide: a clip hanging over the paper's edge adds to it.
-    scroller.scrollLeft = scroller.scrollWidth > scroller.clientWidth
+    const middle = scroller.scrollWidth > scroller.clientWidth
       ? Math.max(0, (parseFloat(getComputedStyle(scroller).paddingLeft) || 0) - (scroller.clientWidth - widest) / 2)
       : 0;
+    // Only when they have left it. Safari stops a glide the moment the
+    // scroll is set, even to where it already is, and this is asked while
+    // the reader scrolls: for every page made on the way, and frame by
+    // frame beside a clip.
+    if (Math.abs(scroller.scrollLeft - middle) >= 1) scroller.scrollLeft = middle;
   } else delete scroller.dataset.fitsAcross;
 }
 // Five colours, not a colour wheel. Ink goes over a printed page, so each
@@ -4439,7 +4444,11 @@ export default function App() {
       // or Ctrl+Tab is, leaves it gliding: only a run of the wheel that
       // began as a zoom is one (shared/wheelZoom.js).
       if (!wheelZoom().zooms(e)) {
-        el.scrollBy({ ...wheelScroll(e, el), behavior: 'instant' });
+        // Scrolled here only where the browser was kept from it. Safari
+        // lets no wheel event but a gesture's first be prevented: it goes
+        // on scrolling for the rest, and scrolled here as well the paper
+        // went twice as far and its glide was stopped.
+        if (e.defaultPrevented) el.scrollBy({ ...wheelScroll(e, el), behavior: 'instant' });
         return;
       }
       scheduler.update(Math.exp(-e.deltaY / 100), { x: e.clientX, y: e.clientY });
