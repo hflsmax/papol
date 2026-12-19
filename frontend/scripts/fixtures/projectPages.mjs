@@ -220,9 +220,10 @@ const joined = { asks: false };
 // And whether a picture opens the project on someone let in without a card.
 export const joinedAsks = { yes: false };
 
+const PROJECT_NAME = 'Adaptive optics control';
 const project = {
   get asks_preferences() { return joined.asks; },
-  uuid: PROJECT, name: 'Adaptive optics control', created_at: daysAgo(20),
+  uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20),
   description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
   get shows_fondness() { return projectChoice.fondness; },
   members: [
@@ -242,9 +243,17 @@ const project = {
 };
 
 // The project's lounge: its threads as rows, the first of them news.
-Object.defineProperty(project, 'threads', { enumerable: true, get: () => projectThreadsNow.map((thread, at) => ({ ...threadRow(thread, at === 0 && !thread.is_mine), news_through: thread.replies.at(-1)?.created_at ?? thread.created_at })) });
+Object.defineProperty(project, 'threads', { enumerable: true, get: () => projectThreadsNow.map((thread, at) => ({ ...threadRow(thread, at === 0 && !thread.is_mine && !threadsSeen.has(thread.uuid)), news_through: thread.replies.at(-1)?.created_at ?? thread.created_at })) });
 
-const summary = { uuid: PROJECT, name: project.name, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, new_count: 3, color: '#c0623f' };
+// The project's threads whose news the member has read.
+const threadsSeen = new Set();
+// As the member's lists show it: named as it is now, and counting what is
+// still new in it, so a list read again after a rename or a read says so.
+const summary = {
+  uuid: PROJECT, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, color: '#c0623f',
+  get name() { return project.name; },
+  get new_count() { return [...papers, ...boards, ...digs, ...project.threads].filter((x) => x.is_new).length; },
+};
 const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
 // A project the member is not in, as the Projects page lists it.
 // One I am not in: its name and who is in it are on show, and its keeper
@@ -602,7 +611,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); threadsSeen.clear(); project.name = PROJECT_NAME; digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -882,6 +891,8 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${PROJECT}` && method === 'GET' && holdsDropped.yes) {
     return { ...project, papers: [...papers, { ...papers[0], ...DROPPED, sha256: DROPPED_BYTES_SHA, added_by: me, added_at: daysAgo(2), is_new: false, in_my_nook: false, board_uuids: [] }] };
   }
+  // Renamed by its keeper.
+  if (path === `/projects/${PROJECT}` && method === 'PUT' && typeof sent.name === 'string') project.name = sent.name;
   if (path === `/projects/${PROJECT}`) return project;
   // A paper added from the nook or dropped on the page: the project with it
   // first, as the server answers. Nothing is kept, so each picture starts
@@ -903,6 +914,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${PROJECT}/reads` && method === 'POST') {
     const read = sent.kind === 'paper' ? papers.find((p) => p.sha256 === sent.item) : sent.kind === 'board' ? boards.find((b) => b.uuid === sent.item) : sent.kind === 'dig' ? digs.find((d) => d.uuid === sent.item) : null;
     if (read) Object.assign(read, { is_new: false }, sent.kind === 'dig' ? { unread: 0 } : {});
+    if (sent.kind === 'thread') threadsSeen.add(sent.item);
     return { kind: sent.kind, item: sent.item, seen_at: sent.through };
   }
   if (path === `/projects/${PROJECT}/people`) {

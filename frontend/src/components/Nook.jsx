@@ -64,24 +64,43 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     else setSection(storedSection(userUuid));
   }, [userUuid, initialSection]);
 
-  const loadNook = useCallback(() => {
-    let active = true;
-    setError(null);
+  // Asked for again from many places, and the answers can come back out
+  // of order: only the last one asked for is shown.
+  const asked = useRef(0);
+  const loadNook = useCallback((how) => {
+    // Handed about as a callback, so what it is given may be anything.
+    const quiet = how?.quiet === true;
+    const turn = ++asked.current;
+    const latest = () => asked.current === turn;
+    if (!quiet) setError(null);
     getNook(userUuid)
       .then((data) => {
-        if (active) setNook(data);
+        if (latest()) setNook(data);
         // The papers a shelf of theirs asked reading aids for: their text
         // is read and sent from here, behind the page.
         sendWantedAids(data);
       })
-      .catch((err) => { if (active) setError(err.message); });
-    return () => { active = false; };
+      .catch((err) => { if (latest() && !quiet) setError(err.message); });
+    return () => { if (latest()) asked.current += 1; };
   }, [userUuid]);
 
   useEffect(() => {
     setNook(lastSeen(userUuid));
     return loadNook();
   }, [loadNook]);
+
+  // The nook stays mounted under whatever is opened in it (a project, a
+  // paper, a board), and what is done there changes what it lists: a
+  // project's news read, a paper filed or removed. Moving from one to
+  // another, or back to the list, brings it up to date. One that cannot
+  // be read just now stays as it was.
+  const place = `${project ?? ''}|${paper ?? ''}|${board ?? ''}`;
+  const lastPlace = useRef(place);
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    if (isOwn) loadNook({ quiet: true });
+  }, [place, isOwn, loadNook]);
 
   // A paper can be added from a viewer in another tab or window while this
   // nook remains mounted. Bring its list up to date when the user returns;
