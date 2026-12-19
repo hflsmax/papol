@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, sortAnnotations, visitingAnchors, visitingInk, whoMarked, withProject,
+  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject,
 } from './project.js';
 import { annotationViewerPath } from '../../shared/api/projects.js';
 
@@ -131,5 +131,23 @@ describe("a friend's anchor stood for a visit", () => {
     assert.deepEqual(visitingAnchors(dig({ is_mine: true })), []);
     assert.deepEqual(visitingAnchors({ is_mine: false, subject: { annotation_uuid: 'm1', page: 3, point: null } }), []);
     assert.deepEqual(visitingAnchors(null), []);
+  });
+});
+
+describe("where a friend's dig stands open for a visit", () => {
+  it('is at their anchor', () => {
+    assert.deepEqual(visitingDigAt({ is_mine: false, subject: { annotation_uuid: 'm2', page: 3, point: { x: 0.25, y: 0.3 }, shows: null } }), { page: 3, x: 0.25, y: 0.3, under: 0, pin: true });
+  });
+
+  it('is under the left end of the lowest stroke of their ink', () => {
+    const stroke = (y, from) => ({ points: [[from, y], [0.8, y]], width: 0.02 });
+    const at = visitingDigAt({ is_mine: false, subject: { annotation_uuid: 'm1', page: 4, shows: { page: 4, ink: [stroke(0.3, 0.1), stroke(0.32, 0.2)] } } });
+    assert.deepEqual(at, { page: 4, x: 0.2, y: 0.32, under: 0.01, pin: false });
+  });
+
+  it('is nowhere for my own dig, or a dig on neither', () => {
+    assert.equal(visitingDigAt({ is_mine: true, subject: { annotation_uuid: 'm2', page: 3, point: { x: 0.25, y: 0.3 } } }), null);
+    assert.equal(visitingDigAt({ is_mine: false, subject: { annotation_uuid: 'm3', page: 3, point: null, shows: { page: 3, x: 0, y: 0, w: 1, h: 1 } } }), null);
+    assert.equal(visitingDigAt(null), null);
   });
 });

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
@@ -97,6 +97,29 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
           onRead={read}
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); face.current?.focus({ preventScroll: true }); }}
+        />,
+        host,
+      )}
+    </>
+  );
+}
+
+// A friend's dig, open beside their ink or their anchor drawn for a visit
+// (the paper opened from that dig on its jacket): the dig as the jacket
+// shows it, read and posted in, standing where the mark is. The mark is
+// not the reader's to pick, so the card stands by a place of its own, and
+// a press anywhere else puts it away.
+export function VisitingDig({ dig, currentUser, style, onClose }) {
+  const at = useRef(null);
+  const host = useTalkHost(at, true);
+  const given = useMemo(() => ({ digs: [], discussion: dig }), [dig]);
+  return (
+    <>
+      <span ref={at} className="visiting-dig-at" style={style} aria-hidden="true" />
+      {host && createPortal(
+        <TalkCard
+          anchor={at} projectUuid={null} subject={`dig:${dig.uuid}`} label={dig.subject?.label ?? ''} dig={dig.uuid}
+          currentUser={currentUser} single tucked only unnamed given={given} onClose={onClose}
         />,
         host,
       )}
