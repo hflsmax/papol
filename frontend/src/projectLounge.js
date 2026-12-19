@@ -41,6 +41,12 @@ export const digsInBrief = (project, sha256) => (project.digs ?? []).filter((dig
 export const paperLastActive = (project, paper) => digsInBrief(project, paper.sha256)
   .map(digRow).reduce((at, row) => (row.at > at ? row.at : at), paper.added_at);
 
+// The project's papers in the order of the date its Library shows: as they
+// came, the latest added first, or the latest active first.
+export const papersBy = (project, dateBy) => (dateBy !== 'active' ? project.papers
+  : project.papers.map((paper) => [paperLastActive(project, paper), paper])
+    .sort(([a], [b]) => b.localeCompare(a)).map(([, paper]) => paper));
+
 export function loungeRows(project) {
   const digs = project.digs ?? [];
   const papers = new Set((project.papers ?? []).map((paper) => paper.sha256));

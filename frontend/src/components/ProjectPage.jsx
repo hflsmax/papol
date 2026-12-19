@@ -33,7 +33,7 @@ import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
-import { digsInBrief, paperLastActive, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, papersBy, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -1292,7 +1292,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
           </select>
         </div>
         <ul className="project-papers project-rows">
-        {papers.map((paper) => {
+        {papersBy(project, dateBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
           const choose = () => onPick(selected ? null : paper.sha256);
