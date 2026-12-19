@@ -55,8 +55,9 @@ export const talkStyles = `
 .talk-card > .talk-card-body:first-child { padding-top: var(--space-1); }
 /* Whose dig it is, at the head of such a card, stands as far under the
    card's edge as a first row would; and the box a dig is written in comes
-   one step under the chips, with as much room under it as over them. */
+   as far under the chips, with as much room under it again. */
 .talk-card > .talk-card-owners:first-child { padding-top: var(--space-3); }
+.talk-card:not(.is-inline) > .talk-card-owners:first-child { padding-bottom: var(--space-3); }
 .talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body { padding-top: 0; }
 .talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body > .talk-dig-new { padding-top: 0; }
 .talk-card:not(.is-inline) > .talk-card-body > .talk-dig-new { padding-bottom: var(--space-3); }
@@ -136,7 +137,7 @@ export const talkStyles = `
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
    the hand, and nothing shrinks from under a press on Dig. */
-.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
+.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: none; outline: none; }
 /* Dig stands beside the box, level with its first line. */
 .talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
 /* The button that attaches stands before Dig; what is attached is
