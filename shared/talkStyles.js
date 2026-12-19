@@ -21,7 +21,7 @@ export const talkStyles = `
 .talk-lg .talk-pin .talk-glyph { width: 28px; height: 28px; }
 .talk-pin:hover:not(:disabled), .talk-pin:focus-visible { border: 0; background: none; color: var(--accent); }
 .talk-pin:focus-visible { outline: none; }
-.talk-pin:focus-visible::before, .talk-pin.is-open::before { content: ''; position: absolute; inset: -3px; z-index: -1; border: 2px solid var(--accent); border-radius: 999px; background: var(--accent-soft); box-shadow: 0 0 0 2px var(--focus-soft); }
+.talk-pin:focus-visible::before, .talk-pin.is-open::before { content: ''; position: absolute; inset: -3px; z-index: -1; border: 2px solid var(--accent); border-radius: 999px; background: var(--accent-soft); }
 .talk-count { color: var(--accent-strong); font: 650 var(--fs-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums; pointer-events: none; }
 .talk-sm .talk-count { font-size: var(--fs-2xs); }
 .talk-lg .talk-count { font-size: var(--fs-sm); }
@@ -123,7 +123,7 @@ export const talkStyles = `
 @media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
-.talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
+.talk-post-edit :is(textarea, .md-field):focus { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* A dig's own words reworded: what they carry is listed under the box,
    and the button that attaches stands at the start of its foot. */
@@ -183,7 +183,7 @@ export const talkStyles = `
 .thread-composer-cue { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); cursor: pointer; }
 .thread-composer-cue svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .thread-composer.is-open .md-field { min-height: 3.2em; }
-.thread-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); }
+.thread-composer:focus-within { border-color: var(--accent); }
 .thread-composer.is-over { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .thread-composer-write { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
 .thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; font-size: 11px; }

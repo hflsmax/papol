@@ -5476,7 +5476,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   border-radius: var(--radius);
   background: var(--card);
 }
-.projects-create input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); }
+.projects-create input:focus { outline: 0; border-color: var(--accent); }
 .projects-empty { margin: 0; padding: var(--space-5) 0; color: var(--ink-faint); font-size: var(--fs-md); font-style: italic; }
 
 @media (max-width: 640px) {
@@ -5506,7 +5506,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
 .project-title { margin: 0; font-size: var(--fs-2xl); line-height: 1.2; }
 .project-title-input { width: 100%; margin-left: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-title-input:hover { border-color: var(--line); background: var(--card); }
-.project-title-input:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 2px var(--focus-soft); outline: 0; }
+.project-title-input:focus { border-color: var(--accent); background: var(--card); outline: 0; }
 
 /* A face that leads to its person's nook. */
 .face-link { display: inline-flex; flex: none; border-radius: 50%; text-decoration: none; }
@@ -5594,7 +5594,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-description-input { transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-description-input::placeholder { color: var(--ink-faint); }
 .project-description-input:hover { border-color: var(--line); background: var(--card); }
-.project-description-input:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 2px var(--focus-soft); outline: 0; }
+.project-description-input:focus { border-color: var(--accent); background: var(--card); outline: 0; }
 .project-tally { margin: var(--space-2) 0 0; color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); }
 
 .project-seats { position: relative; display: flex; align-items: flex-start; gap: var(--space-2); }
@@ -5786,7 +5786,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-board-new-form { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--ink-soft); }
 .project-board-new-form .action-glyph { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .project-board-name { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: var(--space-1) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); font: 600 var(--fs-base) var(--font-serif); transition: border-color var(--motion-fast) var(--ease-out); }
-.project-board-name:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); outline: 0; }
+.project-board-name:focus { border-color: var(--accent); outline: 0; }
 /* Add papers, the first row of the Papers tab: quiet until pressed, when
    it opens in place on a search of the member's nook. Each paper there is
    one press; PDFs from disk come in under it, one line each. */

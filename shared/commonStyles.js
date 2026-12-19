@@ -118,7 +118,7 @@ select {
 }
 .papol-select > button.papol-select-field:hover:not(:disabled) { border-color: var(--line-strong); background: var(--paper); color: var(--ink); }
 .papol-select > button.papol-select-field:focus-visible,
-.papol-select.is-open > button.papol-select-field { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.papol-select.is-open > button.papol-select-field { outline: 0; border-color: var(--accent); }
 .papol-select > button.papol-select-field:disabled { cursor: default; opacity: .65; }
 .papol-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .papol-select-chevron { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--motion-fast) var(--ease-out); }
@@ -764,7 +764,6 @@ button:disabled {
 .send-selection-field textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--focus-soft);
 }
 
 .form-group textarea,
