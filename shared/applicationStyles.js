@@ -5905,7 +5905,11 @@ ${talkStyles}
 
 /* A paper's brief: the paper, the ways to act on it, the members' takes,
    then its dig, in one reading column. */
-.paper-brief { display: grid; gap: var(--space-3); max-width: 44rem; }
+/* The brief is the card a paper's digs are listed in where the Lounge
+   unfolds them (.room-digs): one white card, a dig to a section, a rule
+   between one and the next. */
+.paper-brief { display: grid; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.paper-brief:empty { display: none; }
 .paper-brief-head { display: grid; gap: var(--space-1); }
 .paper-brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 /* Every action is a button of one size; Read alone is filled. */
@@ -5922,14 +5926,9 @@ ${talkStyles}
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 .paper-brief-actions .hint-anchor { display: inline-flex; }
-/* The paper's digs, parted by space: everything in a dig on one left edge,
-   the posts a step in from the dig. */
-.paper-brief-digs { display: grid; gap: var(--space-3); }
-/* A dig stands flat on the brief, as on the paper's jacket: its posts a
-   step in are what holds it together, and the room between digs what
-   tells one from the next. */
-.paper-brief-dig { padding: 0; }
-.paper-brief-dig .talk-post:first-child .talk-post-body { font-size: var(--fs-md); line-height: 1.45; }
+.paper-brief-digs { display: grid; }
+.paper-brief-dig { min-width: 0; padding: 6px var(--space-3); border-bottom: 1px solid var(--line); }
+.paper-brief > section:last-child > .paper-brief-dig:last-child { border-bottom: 0; }
 /* Yours, not yet written: your face and a line to write in. */
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
 /* Your face in the column of the owners' faces below, the line where
@@ -5947,7 +5946,7 @@ ${talkStyles}
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
    open beside it. */
-.paper-brief-inside { display: grid; gap: var(--space-3); }
+.paper-brief-inside { display: grid; }
 /* A dig ends at its last words: the posts keep no foot of their own, so
    the space after a dig is the one its place gives it. */
 :is(.paper-brief-dig, .project-talk-panel) .talk-card.is-conversation .talk-posts { padding-bottom: 0; }
@@ -6843,18 +6842,18 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* A dig opened in a project's lounge is read at the size a thread is
    (.thread-jacket-said): its words, its names and dates, the faces, the
    step its posts hang in by, and the boxes that edit and answer. */
-.room-row-open .project-talk-panel { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
-.room-row-open .project-talk-panel .talk-post-head { font-size: var(--fs-sm); }
-.room-row-open .project-talk-panel .talk-post-head b { font-size: var(--fs-base); }
-.room-row-open .project-talk-panel .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
-.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post-body { font-size: var(--fs-base); }
-.room-row-open .project-talk-panel .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
-.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
-.room-row-open .project-talk-panel .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
-.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
-.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
-.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr); }
-.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr) auto; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head { font-size: var(--fs-sm); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head b { font-size: var(--fs-base); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { font-size: var(--fs-base); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr) auto; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
