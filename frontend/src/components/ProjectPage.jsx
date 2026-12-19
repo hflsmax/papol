@@ -1251,7 +1251,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   const chosen = papers.find((p) => p.sha256 === picked) ?? null;
   // Which date the table's last column says, kept from one visit to the next.
   const [dateBy, setDateBy] = useState(() => {
-    try { return localStorage.getItem(DATE_BY) === 'active' ? 'active' : 'added'; } catch { return 'added'; }
+    try { return localStorage.getItem(DATE_BY) === 'added' ? 'added' : 'active'; } catch { return 'active'; }
   });
   const chooseDate = (next) => {
     setDateBy(next);
