@@ -64,8 +64,8 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["digs", statement(db, `DELETE FROM digs WHERE uuid IN (${inDigs})`, ...goneDigs)],
     ["annotations", statement(db, "DELETE FROM annotations WHERE user_uuid = ?", user.uuid)],
     ["activity", statement(db, "DELETE FROM activity WHERE user_uuid = ?", user.uuid)],
-    ["user_states", statement(db, "DELETE FROM user_states WHERE user_uuid = ?", user.uuid)],
-    ["user_hints", statement(db, "DELETE FROM user_hints WHERE user_uuid = ?", user.uuid)],
+    ["reading_places", statement(db, "DELETE FROM reading_places WHERE user_uuid = ?", user.uuid)],
+    ["user_preferences", statement(db, "DELETE FROM user_preferences WHERE user_uuid = ?", user.uuid)],
     ["defined_terms", statement(db, "DELETE FROM defined_terms WHERE user_uuid = ?", user.uuid)],
     // What they said in the Lounge: the threads they started, with every
     // reply in them, and their replies in other people's. The emoji set
@@ -89,6 +89,8 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     ["board_items", statement(db, `DELETE FROM board_items WHERE ${inBoards}`, ...boardUuids)],
     ["board_groups", statement(db, `DELETE FROM board_groups WHERE ${inBoards}`, ...boardUuids)],
     ["boards", statement(db, "DELETE FROM boards WHERE user_uuid = ?", user.uuid)],
+    ["shelf_aids", statement(db, "DELETE FROM shelf_aids WHERE user_uuid = ?", user.uuid)],
+    ["aids_wanted", statement(db, "DELETE FROM aids_wanted WHERE user_uuid = ?", user.uuid)],
     ["shelves", statement(db, "DELETE FROM shelves WHERE user_uuid = ?", user.uuid)],
     ["notifications", statement(db, "DELETE FROM notifications WHERE user_uuid = ?", user.uuid)],
     // A request of theirs still waiting in someone's inbox goes with them.
@@ -116,7 +118,9 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     `deleted-${user.uuid}@papol.invalid`, FORMER_USER, UNUSABLE_PASSWORD, now(), user.uuid);
   // Email held for them is never sent.
   const held = statement(db, "DELETE FROM email_held WHERE user_uuid = ?", user.uuid);
-  const results = await db.batch([...counted.map(([, s]) => s), ...projects, held, scrub]);
+  // The sums of their reading go with the spans they were sums of.
+  const sums = statement(db, "DELETE FROM activity_totals WHERE user_uuid = ?", user.uuid);
+  const results = await db.batch([...counted.map(([, s]) => s), sums, ...projects, held, scrub]);
 
   const removed: Record<string, number> = {};
   counted.forEach(([name], i) => { removed[name] = results[i].meta.changes ?? 0; });

@@ -15,7 +15,7 @@ import { savedFile } from '../uploadReview.js';
 import {
   MANIFEST_NAME, agentInstructions, droppedFolder, filesFromPicker, filesInFolder, folderRows, looseFiles,
   identifierFor, importSummary, parseManifest, rowAddable, rowFields, rowFieldsEditable, rowMetadata, rowStatus,
-  rowTitle,
+  rowTitle, rowWhy,
 } from '../agentFolder.js';
 import TagPicker from './TagPicker';
 import { Select } from '../../../shared/ui/Select';
@@ -197,6 +197,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
             ...savedFile(row.uploaded, row.known, useKnown),
             shelf_uuid: shelf,
             tag_uuids: selectedTags.map((tag) => tag.uuid),
+            thought: rowWhy(row).trim() || null,
             initial_comment: row.entry?.dig || null,
           });
           if (useKnown) await discardPaperImport(row.uploaded).catch(() => {});
@@ -363,6 +364,22 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                 <span className="folder-row-meta">
                   {[row.path, fields ? null : identifier].filter(Boolean).join(' · ')}
                 </span>
+                {/* The manifest's line on why the paper matters. Public once
+                    saved, so it is named, and the user's to change or clear. */}
+                {row.entry?.why && !trouble && row.state !== 'yours' && (locked || !row.file ? (
+                  rowWhy(row).trim() && <span className="folder-row-why"><span className="folder-row-why-label">Why it matters</span>{rowWhy(row)}</span>
+                ) : (
+                  <label className="folder-row-why">
+                    <span className="folder-row-why-label">Why it matters</span>
+                    <input
+                      className="folder-row-field"
+                      maxLength={appLimits.text.paper_thought}
+                      placeholder="Your public reason for keeping this paper"
+                      value={rowWhy(row)}
+                      onChange={(event) => update(row.key, { editedWhy: event.target.value })}
+                    />
+                  </label>
+                ))}
                 {row.entry?.dig && <span className="folder-row-dig">{row.entry.dig}</span>}
                 {row.known && !done && row.state !== 'added' && (
                   <label className="checkbox-row inline folder-row-known">

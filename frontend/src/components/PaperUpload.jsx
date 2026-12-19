@@ -32,10 +32,11 @@ import ForbidDownloadTip from './ForbidDownloadTip';
 export default function PaperUpload({
   onPaperCreated, onReviewChange = () => {}, compact = false,
   incomingFile = null, onIncomingFileHandled = () => {}, onReportableError, onAddFolder = null,
+  // Told what the save could not do, once the form has closed.
+  onNotice = null,
   // A button in place of the drop box, where the window itself takes drops.
   trigger = false,
 }) {
-  const localImport = nativeDataActive();
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   // The upload as storeFile reports it, while a file is going up.
@@ -278,6 +279,8 @@ export default function PaperUpload({
       // The known version was taken over a PDF the nook had stored: that
       // one has nothing standing behind it now.
       if (known && useKnown) await discardPaperImport(extractedData).catch(() => {});
+      // Added, but what the service keeps of it could not be said (the Mac only).
+      if (paper?.unsaid) onNotice?.('The paper was added, but Papol could not save why it matters or that you are an author. Add them on its page.');
       setExtractedData(null);
       setKnown(null);
       setPublished(null);
@@ -304,6 +307,11 @@ export default function PaperUpload({
     setError(null);
     onReviewChange(false);
   };
+
+  // Why it matters, and being one of its authors, are kept by the service
+  // (shared/api/papers.js, createPaper): asked on the Mac too, of a PDF
+  // that reached it. One kept offline, or not sent, is asked on its page.
+  const serverFields = !nativeDataActive() || !(extractedData?.offline || extractedData?.sendFailure);
 
   if (extractedData) {
     return (
@@ -357,7 +365,7 @@ export default function PaperUpload({
             onChange={handleInputChange}
             authorOptions={(
               <>
-                {!localImport && <label
+                {serverFields && <label
                   className="checkbox-row inline"
                   title="Marks your chip on this paper as an author"
                 >
@@ -425,7 +433,7 @@ export default function PaperUpload({
             </div>
           </div>
 
-          {!localImport && <div className="form-group upload-public-field upload-public-thought">
+          {serverFields && <div className="form-group upload-public-field upload-public-thought">
             <label htmlFor="upload-paper-thought">Why it matters</label>
             <div className="upload-public-card">
               <input
@@ -435,7 +443,7 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your public one-line reason for keeping this paper"
+                placeholder="Your public reason for keeping this paper"
               />
             </div>
           </div>}

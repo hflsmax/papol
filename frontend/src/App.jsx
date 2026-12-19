@@ -57,7 +57,7 @@ import { DESKTOP, openDesktopDocumentWindow } from '../../shared/desktopShell';
 import { confirmAction } from '../../shared/confirmAction';
 import DeskFileDropFeedback from '../../shared/ui/FileDropFeedback.jsx';
 import { dropTarget } from './dropTarget.js';
-import { openShelf } from './openShelf.js';
+import { shelfDroppedOn } from './openShelf.js';
 import { handOverDroppedPdfs, takeDroppedPdfs } from '../../shared/droppedPapers.js';
 import { carriesFiles, isPdfFile, deskFileDragState } from '../../shared/fileDrop.js';
 import { droppedFolder, severalPdfs } from './agentFolder.js';
@@ -396,9 +396,10 @@ export default function App({ startupUser = null, startupError = null }) {
         else showNotice('Sign in to add papers.');
         return;
       }
-      // Read now: the shelf open when the files were let go, not whatever
-      // the nook shows once they have been read.
-      const shelf = openShelf();
+      // Read now: the shelf of the jacket the files were let go over, or
+      // the one open then, not whatever the nook shows once they have
+      // been read.
+      const shelf = shelfDroppedOn(event.target);
       const folder = droppedFolder(event.dataTransfer);
       if (folder) {
         if (openInViewer) {
@@ -1231,7 +1232,6 @@ export default function App({ startupUser = null, startupError = null }) {
             setNook={nookState.setNook}
             onChanged={nookState.reload}
             onClose={() => setManagingNook(false)}
-            onTagDeleted={(tagUuid) => { if (desktopListing === `tag:${tagUuid}`) navigate('/'); }}
           />
         )}
         <div className={`desktop-app${loungeMode ? ' is-lounge' : ''}`} onClickCapture={routeAppLinks}>
@@ -1275,6 +1275,10 @@ export default function App({ startupUser = null, startupError = null }) {
               incomingPaperFolder={incomingPaperFolder}
               onIncomingPaperFolderHandled={() => setIncomingPaperFolder(null)}
               onReportableError={offerErrorReport}
+              onNotice={(message) => {
+                setDesktopNotice(message);
+                window.setTimeout(() => setDesktopNotice(null), 8000);
+              }}
             />
           ) : (
             <div className="desktop-pane">

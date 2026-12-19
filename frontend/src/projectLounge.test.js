@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inLounge, loungeRows, withStarted } from './projectLounge.js';
+import { digsInBrief, inLounge, loungeRows, withStarted } from './projectLounge.js';
 
 const dana = { uuid: 'u-dana', display_name: 'Dana Okafor' };
 const ana = { uuid: 'u-ana', display_name: 'Ana Reyes' };
@@ -48,6 +48,11 @@ test("a paper's digs are gathered under its row, and a card's under its board", 
   // The row is as late, and as new, as what was last written under it.
   assert.equal(paper.at, day(5));
   assert.equal(paper.is_new, true);
+  // The dig is the latest thing done with the paper, so it leads the row, in the words last written in it.
+  assert.deepEqual(paper.dig_line, { words: 'Agreed.', dig: { uuid: 'd1' } });
+  // A paper nobody dug on is its own row; so is a board whose latest is a card, not its dig.
+  assert.equal(rows.find((row) => row.key === 'b'.repeat(64)).dig_line, null);
+  assert.equal(rows.find((row) => row.key === 'board:b1').dig_line, null);
   assert.deepEqual(paper.lines.map((line) => [line.user.uuid, line.did]), [['u-ana', 'dug'], ['u-dana', 'added']]);
   assert.deepEqual(paper.lines[0].dig, { uuid: 'd1', page: 4, on: null, owner: ana, post_count: 1 });
   assert.deepEqual(rows.find((row) => row.key === 'b'.repeat(64)).digs, []);
@@ -87,4 +92,27 @@ test("a project listed in the member's Lounge gives its papers, boards and threa
   assert.ok(rows.every((row) => row.at >= day(2) && row.key.startsWith('in:p:')));
   assert.deepEqual(rows[0].project, { uuid: 'p', name: 'Error dynamics', color: null });
   assert.equal(inLounge(project, day(9)).length, 0);
+});
+
+test("a paper's brief shows the digs on it and inside it, whose news its row in the lounge says", () => {
+  const paper = 'a'.repeat(64);
+  const on = { uuid: 'd3', owner: ben, created_at: day(6), is_new: true, news_through: day(6), voices: [ben], subject: { kind: 'paper', key: `paper:${paper}`, paper_sha256: paper } };
+  const held = { ...project, digs: [...project.digs, on] };
+  assert.deepEqual(digsInBrief(held, paper).map((dig) => dig.uuid), ['d1', 'd3']);
+  assert.deepEqual(digsInBrief(held, 'b'.repeat(64)), []);
+  // Read, as the page marks them once the brief is open, the row is news no longer.
+  const row = (from) => loungeRows(from).find((each) => each.key === paper);
+  assert.equal(row(held).is_new, true);
+  const shown = new Set(digsInBrief(held, paper).map((dig) => dig.uuid));
+  assert.equal(row({ ...held, digs: held.digs.map((dig) => (shown.has(dig.uuid) ? { ...dig, is_new: false } : dig)) }).is_new, false);
+});
+
+test('a paper was last active when it was added or when a dig on it was last written in', async () => {
+  const { paperLastActive } = await import('./projectLounge.js');
+  const paper = { sha256: 'aa', added_at: '2026-01-02T00:00:00Z' };
+  const on = (extra) => ({ uuid: 'd1', subject: { paper_sha256: 'aa' }, created_at: '2026-01-03T00:00:00Z', ...extra });
+  assert.equal(paperLastActive({ digs: [] }, paper), paper.added_at);
+  assert.equal(paperLastActive({ digs: [on({})] }, paper), '2026-01-03T00:00:00Z');
+  assert.equal(paperLastActive({ digs: [on({ last_post: { created_at: '2026-01-05T00:00:00Z' } })] }, paper), '2026-01-05T00:00:00Z');
+  assert.equal(paperLastActive({ digs: [{ ...on({}), subject: { paper_sha256: 'bb' } }] }, paper), paper.added_at);
 });

@@ -43,6 +43,18 @@ describe("a nook", () => {
     expect(theirs.user).toMatchObject({ uuid: keeper.uuid, display_name: "Ada" });
   });
 
+  it("says to its reader which of its papers they keep too, and nothing of that to its owner", async () => {
+    const keeper = await register("keeper@example.test", "Ada"), reader = await register("reader@example.test", "Grace");
+    const shared = "a".repeat(64), theirs = "b".repeat(64);
+    await paperWithCopy(keeper, shared, "Kept by both", { shelfUuid: await defaultShelf(keeper) });
+    await paperWithCopy(keeper, theirs, "Kept by one", { shelfUuid: await defaultShelf(keeper) });
+    const seen = async () => Object.fromEntries((await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: reader.headers })).papers.map((p: any) => [p.sha256, p.in_my_nook]));
+    expect(await seen()).toEqual({ [shared]: false, [theirs]: false });
+    await ok("POST", `/api/papers/${shared.slice(0, 32)}/add-to-nook`, { headers: reader.headers });
+    expect(await seen()).toEqual({ [shared]: true, [theirs]: false });
+    for (const paper of (await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: keeper.headers })).papers) expect(paper).not.toHaveProperty("in_my_nook");
+  });
+
   it("is not there for a user who has left, or one who never was", async () => {
     const me = await register(), gone = await register();
     await exec("UPDATE users SET deleted_at = ? WHERE uuid = ?", new Date().toISOString(), gone.uuid);
@@ -345,4 +357,25 @@ describe("tags", () => {
     expect((await ok("GET", "/api/tags", { headers: account.headers })).map((t: any) => t.name).slice(0, 3))
       .toEqual(["chemistry", "economics", "biology"]);
   });
+});
+
+describe("a nook of more papers than D1 binds values", () => {
+  it("lists every one of them, with its readers and its tags", async () => {
+    const keeper = await register("many@example.test", "Ada");
+    const shelf = await defaultShelf(keeper);
+    const tag = await ok("POST", "/api/tags", { headers: keeper.headers, json: { name: "kept" } });
+    const digests = Array.from({ length: 205 }, (_, i) => i.toString(16).padStart(64, "0"));
+    const at = new Date().toISOString();
+    for (const digest of digests) {
+      const copy = await paperWithCopy(keeper, digest, `Paper ${digest.slice(-3)}`, { shelfUuid: shelf });
+      await exec("INSERT INTO copy_tags (uuid, copy_uuid, tag_uuid, user_uuid, created_at, updated_at, revision) VALUES (?, ?, ?, ?, ?, ?, 0)",
+        uuid(), copy, tag.uuid, keeper.uuid, at, at);
+    }
+    const own = await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: keeper.headers });
+    expect(own.papers.map((p: any) => p.sha256).sort()).toEqual(digests);
+    for (const paper of own.papers) {
+      expect(paper.users.map((u: any) => u.user.uuid)).toEqual([keeper.uuid]);
+      expect(paper.tags).toEqual([{ uuid: tag.uuid, name: "kept" }]);
+    }
+  }, 30_000);
 });

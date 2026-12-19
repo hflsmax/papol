@@ -5,7 +5,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, one, statement, type Row } from "../db";
+import { all, allIn, batch, one, statement, type Row } from "../db";
 import { DIGEST } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { holdPaper } from "../papers/detail";
@@ -52,13 +52,25 @@ export function spanOf(value: unknown, at = Date.now()): Span | null {
   return { uuid, kind: KIND, subject, started_at: new Date(started).toISOString(), ended_at: new Date(ended).toISOString(), seconds };
 }
 
-const marks = (list: string[]) => list.map(() => "?").join(",");
-
-// A user's total time on each paper, with when it last was.
+// A user's total time on each paper, with when it last was: read from the
+// sums kept a paper (activity_totals), never from the spans themselves.
 export async function effortByPaper(db: D1Database, userUuid: string): Promise<Map<string, { seconds: number; last_at: string }>> {
   const rows = await all<{ subject: string; seconds: number; last_at: string }>(db,
-    "SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_at FROM activity WHERE user_uuid = ? GROUP BY subject", userUuid);
+    "SELECT subject, seconds, last_at FROM activity_totals WHERE user_uuid = ?", userUuid);
   return new Map(rows.map((r) => [r.subject, { seconds: r.seconds, last_at: r.last_at }]));
+}
+
+// The statement that sums a user's spans on one paper again and keeps the
+// answer. It goes in the batch that writes a span, after it, so the sum
+// and the spans cannot disagree; it reads that one paper's spans and no
+// others.
+export function totalAgain(db: D1Database, userUuid: string, subject: string): D1PreparedStatement {
+  return statement(db,
+    `INSERT INTO activity_totals (user_uuid, subject, seconds, last_at, last_read_at)
+     SELECT user_uuid, subject, sum(seconds), max(ended_at), max(CASE WHEN seconds > 0 THEN ended_at END)
+     FROM activity WHERE user_uuid = ?1 AND subject = ?2 GROUP BY user_uuid, subject
+     ON CONFLICT (user_uuid, subject) DO UPDATE SET seconds = excluded.seconds, last_at = excluded.last_at, last_read_at = excluded.last_read_at`,
+    userUuid, subject);
 }
 
 export function activityRoutes(router: Router) {
@@ -74,17 +86,19 @@ export function activityRoutes(router: Router) {
     const valid = data.spans.map((s) => spanOf(s, at)).filter((s): s is Span => s != null);
     const named = [...new Set(valid.map((s) => s.subject))];
     const known = new Set(named.length
-      ? (await all<{ sha256: string }>(env.DB, `SELECT sha256 FROM papers WHERE sha256 IN (${marks(named)})`, ...named)).map((p) => p.sha256)
+      ? (await allIn<{ sha256: string }>(env.DB, named, (marks) => `SELECT sha256 FROM papers WHERE sha256 IN (${marks})`)).map((p) => p.sha256)
       : []);
     const kept = valid.filter((s) => known.has(s.subject));
     // A span only ever grows, and only for the user and paper it was first
     // sent for; a uuid someone else already holds is left alone.
-    await batch(env.DB, kept.map((s) => statement(env.DB,
+    await batch(env.DB, [...kept.map((s) => statement(env.DB,
       `INSERT INTO activity (uuid, user_uuid, kind, subject, started_at, ended_at, seconds) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (uuid) DO UPDATE SET ended_at = excluded.ended_at, seconds = excluded.seconds
        WHERE activity.user_uuid = excluded.user_uuid AND activity.subject = excluded.subject
          AND excluded.seconds >= activity.seconds`,
-      s.uuid, user.uuid, s.kind, s.subject, s.started_at, s.ended_at, s.seconds)));
+      s.uuid, user.uuid, s.kind, s.subject, s.started_at, s.ended_at, s.seconds)),
+      ...[...new Set(kept.map((s) => s.subject))].map((subject) => totalAgain(env.DB, user.uuid, subject)),
+    ]);
     // A paper read outside the nook is held for its reader: read but not kept.
     for (const subject of new Set(kept.filter((s) => s.seconds > 0).map((s) => s.subject))) await holdPaper(env.DB, user, subject);
     return json({ recorded: kept.length, skipped: data.spans.length - kept.length });
@@ -105,9 +119,9 @@ export function activityRoutes(router: Router) {
     const named = [...new Set(spans.map((s) => s.subject))];
     const papers: Record<string, { title: string; in_nook: boolean }> = {};
     if (named.length) {
-      for (const p of await all<{ sha256: string; title: string; in_nook: number }>(env.DB,
-        `SELECT p.sha256, p.title, EXISTS (SELECT 1 FROM copies c WHERE c.paper_sha256 = p.sha256 AND c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept) AS in_nook
-         FROM papers p WHERE p.sha256 IN (${marks(named)})`, user.uuid, ...named)) {
+      for (const p of await allIn<{ sha256: string; title: string; in_nook: number }>(env.DB, named,
+        (marks) => `SELECT p.sha256, p.title, EXISTS (SELECT 1 FROM copies c WHERE c.paper_sha256 = p.sha256 AND c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept) AS in_nook
+         FROM papers p WHERE p.sha256 IN (${marks})`, (part) => [user.uuid, ...part])) {
         papers[p.sha256] = { title: p.title, in_nook: Boolean(p.in_nook) };
       }
     }

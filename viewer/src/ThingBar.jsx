@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
-import { TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
+import { newDigs, pinRead, TalkCard, TalkPin, useTalkHost } from '../../shared/ui/Talk.jsx';
 import { subjectKey } from '../../shared/api/projects.js';
 import { memberInk } from './project.js';
 
@@ -12,10 +12,13 @@ import { memberInk } from './project.js';
 // pageProject): whose, the pins, and where a press should open.
 const diggable = (digs, annotation) => Boolean(digs) && typeof annotation.uuid === 'string' && !annotation.uuid.startsWith('wet-');
 
-// `beside` keeps the dig by the thing itself, as a card of the pin, even
-// where there is a margin that would hold it.
-export function DigPin({ digs, annotation, label, startOpen = false, beside = false, reopen = null }) {
+// Where the margin holds digs (a project on, and room for it), the dig
+// opens there, from the thing as from its face: one card, in one place.
+// Reading alone, or with no margin (a phone), it is a card of the pin's
+// own, beside the thing.
+export function DigPin({ digs, annotation, label, startOpen = false, reopen = null }) {
   if (!diggable(digs, annotation)) return null;
+  const inMargin = digs.inMargin?.(annotation.uuid);
   return (
     <TalkPin
       projectUuid={digs.uuid}
@@ -25,30 +28,30 @@ export function DigPin({ digs, annotation, label, startOpen = false, beside = fa
       currentUser={digs.me}
       onChanged={digs.onDigChanged}
       size="sm"
-      openOn={digs.landing?.annotation === annotation.uuid ? digs.landing.dig : null}
-      startOpen={startOpen}
+      openOn={!inMargin && digs.landing?.annotation === annotation.uuid ? digs.landing.dig : null}
+      startOpen={startOpen && !inMargin}
       reopen={reopen}
       unnamed
-      onPress={beside ? null : digs.inMargin?.(annotation.uuid)}
+      quiet
+      onPress={inMargin}
     />
   );
 }
 
 // Another member's thing is theirs, so it wears their face and nothing
 // else: pressing the face opens the digs on it, where the spade would for
-// the reader's own. A gold dot on the face says someone wrote since the
-// reader looked.
-function FaceDig({ digs, annotation, label, startOpen = false, beside = false, reopen = null }) {
+// the reader's own. The face wears no dot for news, as no face in the
+// margin does (DigMargin.jsx).
+function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) {
   const who = annotation.user;
   const uuid = annotation.uuid;
   const summary = digs?.digs[uuid];
   const openOn = digs?.landing?.annotation === uuid ? digs.landing.dig : null;
   const [open, setOpen] = useState(Boolean(openOn) || startOpen);
   const [asked, setAsked] = useState(openOn);
-  const [seen, setSeen] = useState(false);
   const face = useRef(null);
   const key = subjectKey({ annotation: uuid });
-  const inMargin = beside ? null : digs?.inMargin?.(uuid);
+  const inMargin = digs?.inMargin?.(uuid);
   const host = useTalkHost(face, open && !inMargin);
   // As the reader's own pin does: the thing reached for again brings a
   // closed card back.
@@ -58,15 +61,13 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
     reopened.current = reopen;
     if (reopen != null && !inMargin) setOpen(true);
   }, [reopen, inMargin]);
-  useEffect(() => { setSeen(false); }, [summary?.post_count, summary?.uuid]);
   const changed = useCallback((discussion, total) => {
     const next = discussion
       ? { uuid: discussion.uuid, dig_count: total?.digs ?? 1, post_count: total?.posts ?? discussion.posts.length, is_new: false, digs: total?.list }
       : { uuid: null, post_count: 0, is_new: false };
-    setSeen(true);
     digs?.onDigChanged?.(key, next, discussion);
   }, [key, digs]);
-  const fresh = !seen && Boolean(summary?.is_new);
+  const read = useCallback((dig) => { digs?.onDigChanged?.(key, pinRead(summary, dig)); }, [key, digs, summary]);
   return (
     <>
       <button
@@ -76,12 +77,11 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
         style={{ '--who': memberInk(who) }}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`${who.display_name}: the digs on ${label}${fresh ? ', new' : ''}`}
+        aria-label={`${who.display_name}: the digs on ${label}`}
         title={who.display_name}
-        onClick={() => { setSeen(true); if (inMargin) inMargin(); else setOpen(!open); }}
+        onClick={() => { if (inMargin) inMargin(); else setOpen(!open); }}
       >
         <Avatar user={who} className="mini-avatar" />
-        {fresh && <span className="news-dot" role="img" aria-label="New" />}
       </button>
       {host && createPortal(
         <TalkCard
@@ -93,6 +93,8 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
           currentUser={digs.me}
           tucked
           unnamed
+          news={newDigs(summary)}
+          onRead={read}
           onChanged={changed}
           onClose={() => { setOpen(false); setAsked(null); face.current?.focus({ preventScroll: true }); }}
         />,
@@ -106,10 +108,18 @@ function FaceDig({ digs, annotation, label, startOpen = false, beside = false, r
 // three. The reader's own: the dig first, always the spade, then what else
 // can be done to it. Another member's: only their face, which opens the
 // digs on it.
-export default function ThingBar({ digs, annotation, label, actions = [], actionsLabel, startOpen = false, beside = false, unseen = false, reopen = null, className = '', style }) {
+export default function ThingBar({ digs, annotation, label, actions = [], actionsLabel, startOpen = false, unseen = false, reopen = null, className = '', style }) {
   const can = diggable(digs, annotation);
+  // A thing that brings its dig up by itself — picked out already dug,
+  // reached for again, or just made to be dug — brings it up in the
+  // margin where the margin holds digs, unless it holds it open already.
+  const inMargin = can ? digs.inMargin?.(annotation.uuid) : null;
+  const landed = can && digs.landing?.annotation === annotation.uuid ? digs.landing.dig : null;
+  const bring = useRef(null);
+  bring.current = (startOpen || landed) && inMargin && digs.marginKey !== annotation.uuid ? inMargin : null;
+  useEffect(() => { bring.current?.(); }, [reopen, landed, Boolean(inMargin)]);
   const theirs = annotation.theirs && annotation.user;
-  const dig = can && !theirs && <DigPin digs={digs} annotation={annotation} label={label} startOpen={startOpen} beside={beside} reopen={reopen} />;
+  const dig = can && !theirs && <DigPin digs={digs} annotation={annotation} label={label} startOpen={startOpen} reopen={reopen} />;
   if (!dig && !(theirs && can) && !actions.length) return null;
   const stop = (event) => event.stopPropagation();
   return (
@@ -121,7 +131,7 @@ export default function ThingBar({ digs, annotation, label, actions = [], action
       onClick={stop}
       onDoubleClick={stop}
     >
-      {theirs && can && <FaceDig digs={digs} annotation={annotation} label={label} startOpen={startOpen} beside={beside} reopen={reopen} />}
+      {theirs && can && <FaceDig digs={digs} annotation={annotation} label={label} startOpen={startOpen} reopen={reopen} />}
       {/* `unseen`: the thing brings its dig up by itself when picked, so
           the spade is not shown; it stays in place, unseen, as what the
           dig's card stands beside. */}

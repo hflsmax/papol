@@ -621,7 +621,6 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       className="clip-bar"
       digs={project}
       annotation={clip}
-      beside
       label={`a clip on page ${clip.page}`}
       actionsLabel="Clip actions"
       actions={readOnly ? [] : [
@@ -2603,8 +2602,9 @@ function PdfPage({
                       wide and a hand is not that accurate, so the thing that
                       listens is a fat transparent copy of it. Only with the
                       arrow: the brush and the eraser have their own business
-                      with a stroke. */}
-                  {tool === 'arrow' && !readOnly && (
+                      with a stroke. Ink drawn for a visit to a friend's dig
+                      is only looked at. */}
+                  {tool === 'arrow' && !readOnly && !stroke.visiting && (
                     <path
                       className="ink-grab"
                       d={pathFor(points)}
@@ -2852,7 +2852,7 @@ function PdfPage({
                 pin.uuid === activeAnchorUuid ? ' active' : ''
               }${
                 drag?.uuid === pin.uuid && drag.moved ? ' dragging' : ''
-              }${pin.theirs ? ' theirs' : ''}${wearer(pin) ? ' worn' : ''}`}
+              }${pin.theirs ? ' theirs' : ''}${pin.visiting ? ' visiting' : ''}${wearer(pin) ? ' worn' : ''}`}
               style={drag?.uuid === pin.uuid && drag.moved ? {
                 position: 'fixed',
                 left: drag.screen.x,
@@ -2869,10 +2869,12 @@ function PdfPage({
               }}
               aria-label={`An anchor on page ${pin.page}`}
               data-annotation={pin.uuid}
-              onPointerDown={(e) => startDrag(e, pin)}
-              onPointerMove={onDragMove}
-              onPointerUp={(e) => endDrag(e, pin)}
-              onClick={(e) => pointAt(e, pin)}
+              // A pin stood for a visit to a friend's dig is only looked at.
+              onPointerDown={pin.visiting ? undefined : (e) => startDrag(e, pin)}
+              onPointerMove={pin.visiting ? undefined : onDragMove}
+              onPointerUp={pin.visiting ? undefined : (e) => endDrag(e, pin)}
+              onClick={pin.visiting ? undefined : (e) => pointAt(e, pin)}
+              tabIndex={pin.visiting ? -1 : undefined}
             >
               <AnchorGlyph />
             </button>
@@ -2880,9 +2882,9 @@ function PdfPage({
           {/* The anchor in hand wears the bar every picked thing wears:
               whose it is with a project on, its dig, and — the reader's
               own — the way to remove it. An anchor is the place of its
-              digs, so its dig card opens at once, beside the anchor,
-              margin or none: the box is where the dig was placed. Only a
-              dig the margin already holds open is left there. */}
+              digs, so its dig opens at once: with a project on, in the
+              margin, level with it; alone, or with no margin, as a card
+              beside the anchor. */}
           {anchors.filter((pin) => pin.uuid === activeAnchorUuid && !(drag?.uuid === pin.uuid && drag.moved)).map((pin) => (
             <ThingBar
               key={`bar-${pin.uuid}`}
@@ -2891,8 +2893,7 @@ function PdfPage({
               digs={project}
               annotation={pin}
               label={`an anchor on page ${pin.page}`}
-              startOpen={Boolean(project) && project.marginKey !== pin.uuid}
-              beside
+              startOpen={Boolean(project)}
               actionsLabel="Anchor actions"
               actions={readOnly || pin.theirs ? [] : [
                 { label: 'Remove anchor', title: 'Remove anchor (Delete)', icon: <ActionGlyph name="trash" />, danger: true, onSelect: () => onRemoveAnchor(pin.uuid) },

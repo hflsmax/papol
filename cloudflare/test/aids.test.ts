@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { aidsKey, kept, KIND, MODEL, pagesGiven, sourceKey, VERSION } from "../src/papers/aids";
 import type { Wakeup } from "../src/jobs/run";
-import { call, exec, ok, paperWithCopy, register, row, sha256, uuid, type Account, type Json } from "./helpers";
+import { call, defaultShelf, exec, mutation, ok, paperWithCopy, pushed, register, row, rows, sha256, uuid, type Account, type Json } from "./helpers";
 
 async function woken(id: string) {
   const batch = createMessageBatch<Wakeup>("papol-jobs", [{ id: uuid(), timestamp: new Date(), body: { job: id }, attempts: 1 }]);
@@ -315,12 +315,143 @@ describe("a paper's reading aids", () => {
     }
   });
 
-  it("are prepared for only so many papers a day by one reader", async () => {
+  it("are prepared for as many papers a day as one reader asks", async () => {
     const account = await admin();
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
-      for (let n = 0; n < 5; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });
-      expect(await (await prepare(account, await story(account), PAGES)).json()).toMatchObject({ status: "none", can_prepare: false });
+      for (let n = 0; n < 8; n += 1) expect(await (await prepare(account, await story(account), PAGES)).json()).toEqual({ status: "pending" });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+});
+
+// A shelf that asks for the aids of whatever is put on it (migration 0082).
+describe("a shelf that asks for reading aids", () => {
+  const nook = (account: Account): Promise<Json> => ok("GET", `/api/users/${account.uuid}/nook`, { headers: account.headers });
+  const asks = (account: Account, shelf: string, aids_auto = true) => call("PUT", `/api/shelves/${shelf}`, { headers: account.headers, json: { aids_auto } });
+  const waiting = async (account: Account): Promise<string[]> =>
+    (await rows<{ paper_sha256: string }>("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY paper_sha256", account.uuid)).map((w) => w.paper_sha256);
+  // A paper Papol holds, kept on display by somebody else.
+  async function held(): Promise<string> {
+    const keeper = await register();
+    const digest = await sha256(`%PDF-1.4 ${uuid()}`);
+    await paperWithCopy(keeper, digest, "A story", { shelfUuid: await defaultShelf(keeper) });
+    return digest;
+  }
+  const keep = (account: Account, digest: string) => ok("POST", `/api/papers/${digest.slice(0, 32)}/add-to-nook`, { headers: account.headers });
+  const otherShelf = async (account: Account): Promise<string> =>
+    (await row<{ uuid: string }>("SELECT uuid FROM shelves WHERE user_uuid = ? AND is_default = 0", account.uuid))!.uuid;
+
+  it("is the say of someone chosen to have aids prepared, and of nobody else", async () => {
+    const boss = await admin();
+    const reader = await register();
+    const shelf = await defaultShelf(reader);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      expect((await nook(reader)).aids).toEqual({ shelves_may_ask: false, wanted: [] });
+      expect((await asks(reader, shelf)).status).toBe(403);
+      expect((await asks(reader, shelf, "yes" as never)).status).toBe(422);
+      await chooseUser(boss, reader);
+      expect((await nook(reader)).aids).toEqual({ shelves_may_ask: true, wanted: [] });
+      expect(await (await asks(reader, shelf)).json()).toMatchObject({ uuid: shelf, aids_auto: true });
+      expect((await nook(reader)).shelves.map((s: Json) => s.aids_auto)).toEqual([true, false]);
+      // Nobody else is told which shelves ask.
+      expect((await ok("GET", `/api/users/${reader.uuid}/nook`, { headers: boss.headers })).shelves[0]).not.toHaveProperty("aids_auto");
+      // Somebody else's shelf is not theirs to set.
+      expect((await asks(boss, shelf)).status).toBe(404);
+      expect(await (await asks(reader, shelf, false)).json()).toMatchObject({ aids_auto: false });
+      expect((await nook(reader)).shelves.map((s: Json) => s.aids_auto)).toEqual([false, false]);
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+    // Without a Claude to ask, no shelf asks.
+    expect((await nook(reader)).aids).toEqual({ shelves_may_ask: false, wanted: [] });
+    expect((await asks(reader, shelf)).status).toBe(403);
+  });
+
+  it("marks a paper put on it as waiting, however it got there, and nothing that was there before", async () => {
+    const boss = await admin();
+    const reader = await register();
+    await chooseUser(boss, reader);
+    const shelf = await defaultShelf(reader);
+    const other = await otherShelf(reader);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      // There before the shelf asked: not asked for.
+      const before = await held();
+      await keep(reader, before);
+      await asks(reader, shelf);
+      expect(await waiting(reader)).toEqual([]);
+      // A word about it is not putting it on the shelf.
+      await ok("PUT", `/api/papers/${before.slice(0, 32)}`, { headers: reader.headers, json: { summary: "Read twice." } });
+      expect(await waiting(reader)).toEqual([]);
+
+      // Added to the nook: it goes on the default shelf, which asks.
+      const added = await held();
+      await keep(reader, added);
+      // Moved there from a shelf that does not ask.
+      const moved = await held();
+      await paperWithCopy(reader, await sha256(uuid()), "Elsewhere", { shelfUuid: other });
+      await keep(reader, moved);
+      await exec("DELETE FROM aids_wanted WHERE paper_sha256 = ?", moved);
+      await ok("PUT", `/api/papers/${moved.slice(0, 32)}`, { headers: reader.headers, json: { shelf_uuid: other } });
+      expect(await waiting(reader)).toEqual([added]);
+      await ok("PUT", `/api/papers/${moved.slice(0, 32)}`, { headers: reader.headers, json: { shelf_uuid: shelf } });
+      // Put there by Papol for Mac.
+      const synced = await held();
+      await pushed(reader, mutation([{ table: "copies", uuid: uuid(), operation: "upsert", values: { paper_sha256: synced, shelf_uuid: shelf } }]));
+      // Put on a shelf that does not ask.
+      const aside = await held();
+      await pushed(reader, mutation([{ table: "copies", uuid: uuid(), operation: "upsert", values: { paper_sha256: aside, shelf_uuid: other } }]));
+      expect(await waiting(reader)).toEqual([added, moved, synced].sort());
+      expect((await nook(reader)).aids.wanted.sort()).toEqual([added, moved, synced].sort());
+      expect(await standing(reader, added)).toEqual({ status: "none", can_prepare: true, auto: true });
+      expect(await standing(reader, before)).toEqual({ status: "none", can_prepare: true });
+      // It waits for its own user only.
+      expect(await standing(boss, added)).toEqual({ status: "none", can_prepare: true });
+
+      // No longer chosen, the shelf asks for nothing and nothing waits to be sent.
+      await chooseUser(boss, reader, false);
+      await keep(reader, await held());
+      expect((await waiting(reader)).length).toBe(3);
+      expect((await nook(reader)).aids).toEqual({ shelves_may_ask: false, wanted: [] });
+      expect(await standing(reader, added)).toEqual({ status: "off" });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("stops waiting once the writing is set going, or there is nothing to prepare", async () => {
+    const account = await admin();
+    const shelf = await defaultShelf(account);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      await asks(account, shelf);
+      const [sent, wordless, dropped] = [await held(), await held(), await held()];
+      for (const digest of [sent, wordless, dropped]) await keep(account, digest);
+      expect((await waiting(account)).length).toBe(3);
+      expect(await (await prepare(account, sent, PAGES)).json()).toEqual({ status: "pending" });
+      // A scan with no words in it: nothing to wait for.
+      expect((await prepare(account, wordless, [{ page: 1, text: "" }])).status).toBe(422);
+      expect((await call("DELETE", `/api/papers/${dropped.slice(0, 32)}/aids/wanted`, { headers: account.headers })).status).toBe(204);
+      expect(await waiting(account)).toEqual([]);
+      expect(await standing(account, wordless)).toEqual({ status: "none", can_prepare: true });
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+  });
+
+  it("goes with its shelf, and with its user", async () => {
+    const account = await admin();
+    const shelf = await otherShelf(account);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      await asks(account, shelf);
+      await asks(account, await defaultShelf(account));
+      await keep(account, await held());
+      expect((await call("DELETE", `/api/shelves/${shelf}`, { headers: account.headers })).status).toBeLessThan(300);
+      expect((await rows("SELECT 1 FROM shelf_aids WHERE user_uuid = ?", account.uuid)).length).toBe(1);
     } finally {
       Object.assign(env, { ANTHROPIC_API_KEY: undefined });
     }

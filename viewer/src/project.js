@@ -96,3 +96,29 @@ export function marginLinesOf({ paper, paperDigs, digs, anchors = [], ink = [], 
   }
   return lines.sort((x, y) => x.page - y.page || x.down - y.down);
 }
+
+// The ink a friend's dig is written on, as strokes the page can draw: what
+// the dig says it shows (`subject.shows.ink`, measured from the top of the
+// page) turned back into ink's own points, counted from the foot. They are
+// the friend's, so nothing here can move or rub them out, and they are on
+// no list of the reader's: they are drawn while the paper is open from that
+// dig's link, and not kept.
+export function visitingInk(dig) {
+  const { shows, annotation_uuid: mark } = dig?.subject ?? {};
+  if (!mark || dig.is_mine || !shows?.ink?.length) return [];
+  return shows.ink.map((stroke, nth) => ({
+    uuid: `visiting:${mark}:${nth}`, kind: 'ink', page: shows.page, group_uuid: `visiting:${mark}`,
+    points: stroke.points.map(([x, y]) => ({ x, y: 1 - y })),
+    color: stroke.color, width: stroke.width, opacity: stroke.opacity, shape: stroke.shape ?? 'flat',
+    theirs: true, visiting: true,
+  }));
+}
+
+// The anchor a friend's dig is written at, as a pin the page can stand at
+// its point (`subject.point`, measured from the top) for the same visit:
+// looked at, and not picked, moved, dug or rubbed out.
+export function visitingAnchors(dig) {
+  const { point, page, annotation_uuid: mark } = dig?.subject ?? {};
+  if (!mark || dig.is_mine || !point || !page) return [];
+  return [{ uuid: `visiting:${mark}`, kind: 'anchor', page, anchor: { type: 'point', x: point.x, y: 1 - point.y }, theirs: true, visiting: true }];
+}

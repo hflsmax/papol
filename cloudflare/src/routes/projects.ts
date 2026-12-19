@@ -10,7 +10,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, optionalUser, type User } from "../auth";
-import { all, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
 import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
@@ -30,8 +30,13 @@ export interface Project extends Row {
   name: string;
   description: string | null;
   invite_code: string | null;
-  // The keeper's choice: whether members' fondness is shown on its papers.
+  // Left from when showing members' fondness was the keeper's choice: a
+  // project always shows it now, and nothing reads this.
   shows_fondness: number;
+  // The keeper's two choices of what the project has: its boards, and its
+  // lounge. On to begin with; off, the thing is no member's to see.
+  shows_boards: number;
+  shows_lounge: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -139,6 +144,10 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User | null
     shows_in_nook: Boolean(mine?.shows_in_nook),
     // And what is done in it listed in their Lounge.
     shows_in_lounge: Boolean(mine?.shows_in_lounge),
+    // What the project has, by its keeper's choice: its door says it too,
+    // so a newcomer is not asked about a lounge it does not have.
+    shows_boards: Boolean(project.shows_boards),
+    shows_lounge: Boolean(project.shows_lounge),
   };
 }
 
@@ -147,6 +156,23 @@ export async function membership(env: Env, project: Project, user: User): Promis
   // A project's contents are for its members; to anyone else it may as
   // well have none.
   return member ?? refuse(403, "Only members can open this project");
+}
+
+// A project and the reader's place in it, read in one trip: what nearly
+// every route here begins with. Not there, it is not found; there and not
+// theirs, it is for its members.
+export async function memberIn(env: Env, uuid: string, user: User): Promise<{ project: Project; member: Member }> {
+  const [found, placed] = await env.DB.batch<Row>([
+    statement(env.DB, "SELECT * FROM projects WHERE uuid = ? AND deleted_at IS NULL", uuid),
+    statement(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", uuid, user.uuid),
+  ]);
+  const project = (found.results[0] as Project | undefined) ?? refuse(404, "Project not found");
+  const member = (placed.results[0] as Member | undefined) ?? refuse(403, "Only members can open this project");
+  return { project, member };
+}
+export async function keeperIn(env: Env, uuid: string, user: User): Promise<{ project: Project; member: Member }> {
+  const found = await memberIn(env, uuid, user);
+  return found.member.is_keeper ? found : refuse(403, "Only a keeper can do that");
 }
 
 export async function keeping(env: Env, project: Project, user: User): Promise<Member> {
@@ -158,9 +184,24 @@ export async function keeping(env: Env, project: Project, user: User): Promise<M
 // member last looked, and that is on the board rather than in its tray.
 const NEW_CARD = "bi.created_at > ? AND bi.added_by != <me> AND bi.deleted_at IS NULL AND NOT bi.staged";
 
+// Whether a dig holds news for the member `m`: another's dig, or another's
+// post in one, since they last looked at it. Asked before whether the dig is
+// the project's to show (inProject), which costs several reads a dig, so
+// that only a dig with news is put that question: a CASE asks its second
+// question only where the first was answered yes, which two terms joined
+// by AND do not promise.
+const DIG_NEWS = `((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
+  OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))`;
+
+const NEW_DIG = `(CASE WHEN ${DIG_NEWS} THEN ${inProject("m.project_uuid")} ELSE 0 END)`;
+
 // The papers, cards and digs other members added since this member last
 // looked, and the threads in the project's lounge another member started
-// or replied in since.
+// or replied in since. Nothing on a board counts while the project's
+// boards are off, nor a thread while its lounge is.
+// A project's digs are found from what it holds, never by going through
+// every dig there is: those written in it by its uuid, and its members'
+// own digs on its papers by each paper, two lists that share no dig.
 async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
   const rows = await all<{ project_uuid: string; n: number }>(env.DB,
     `SELECT m.project_uuid, count(pp.uuid) AS n FROM project_members m
@@ -169,13 +210,20 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      WHERE m.user_uuid = ? AND pp.added_at > coalesce(r.seen_at, m.seen_at) GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT d.uuid) AS n FROM project_members m
-     JOIN digs d ON (d.project_uuid = m.project_uuid OR (d.project_uuid IS NULL AND d.paper_sha256 IN (SELECT xp.paper_sha256 FROM project_papers xp WHERE xp.project_uuid = m.project_uuid)))
+     CROSS JOIN digs d ON d.project_uuid = m.project_uuid
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE m.user_uuid = ? AND ${inProject("m.project_uuid")} AND ((d.created_at > coalesce(r.seen_at, m.seen_at) AND d.user_uuid != m.user_uuid)
-       OR EXISTS (SELECT 1 FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, m.seen_at) AND dp.user_uuid != m.user_uuid))
+     WHERE m.user_uuid = ? AND ${NEW_DIG}
+     GROUP BY m.project_uuid
+     UNION ALL
+     SELECT m.project_uuid, count(DISTINCT d.uuid) AS n FROM project_members m
+     CROSS JOIN project_papers xp ON xp.project_uuid = m.project_uuid
+     CROSS JOIN digs d ON d.paper_sha256 = xp.paper_sha256 AND d.project_uuid IS NULL
+     LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
+     WHERE m.user_uuid = ? AND ${NEW_DIG}
      GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT b.uuid) AS n FROM project_members m
+     JOIN projects shown ON shown.uuid = m.project_uuid AND shown.shows_boards = 1
      JOIN project_boards pb ON pb.project_uuid = m.project_uuid
      JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'board' AND r.item_uuid = b.uuid
@@ -184,12 +232,13 @@ async function newCounts(env: Env, user: User): Promise<Map<string, number>> {
      WHERE m.user_uuid = ? GROUP BY m.project_uuid
      UNION ALL
      SELECT m.project_uuid, count(DISTINCT t.uuid) AS n FROM project_members m
+     JOIN projects shown ON shown.uuid = m.project_uuid AND shown.shows_lounge = 1
      JOIN threads t ON t.project_uuid = m.project_uuid
      LEFT JOIN project_member_reads r ON r.member_uuid = m.uuid AND r.item_kind = 'thread' AND r.item_uuid = t.uuid
      WHERE m.user_uuid = ? AND ((t.created_at > coalesce(r.seen_at, m.seen_at) AND t.user_uuid != m.user_uuid)
        OR EXISTS (SELECT 1 FROM thread_replies tr WHERE tr.thread_uuid = t.uuid AND tr.created_at > coalesce(r.seen_at, m.seen_at) AND tr.user_uuid != m.user_uuid))
      GROUP BY m.project_uuid
-     `, user.uuid, user.uuid, user.uuid, user.uuid);
+     `, user.uuid, user.uuid, user.uuid, user.uuid, user.uuid);
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(r.project_uuid, (counts.get(r.project_uuid) ?? 0) + r.n);
   return counts;
@@ -278,11 +327,13 @@ function cardLine(card: Row) {
 
 // The projects a member has listed in their own Lounge (shows_in_lounge),
 // each as its page reads it: the Lounge composes their rows as the
-// project's own lounge does (frontend/src/projectLounge.js).
+// project's own lounge does (frontend/src/projectLounge.js). A project
+// whose keeper turned its lounge off has none to list, whatever its
+// member chose.
 export async function projectsInLounge(env: Env, me: User) {
   const mine = await all<Member & Row>(env.DB,
     `SELECT m.* FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL
-     WHERE m.user_uuid = ? AND m.shows_in_lounge = 1 ORDER BY m.joined_at`, me.uuid);
+     WHERE m.user_uuid = ? AND m.shows_in_lounge = 1 AND pr.shows_lounge = 1 ORDER BY m.joined_at`, me.uuid);
   const out = [];
   for (const member of mine) out.push(await projectOut(env, await liveProject(env, member.project_uuid), me, member));
   return out;
@@ -311,7 +362,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
               (SELECT max(bi.created_at) FROM board_items bi WHERE bi.board_uuid = b.uuid AND bi.deleted_at IS NULL AND NOT bi.staged) AS news_through
        FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid LEFT JOIN users u ON u.uuid = b.user_uuid
        LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'board' AND r.item_uuid = b.uuid
-       WHERE pb.project_uuid = ? AND b.deleted_at IS NULL ORDER BY b.updated_at DESC, b.uuid`, member.seen_at, me.uuid, member.uuid, project.uuid),
+       WHERE pb.project_uuid = ? AND b.deleted_at IS NULL AND ? ORDER BY b.updated_at DESC, b.uuid`, member.seen_at, me.uuid, member.uuid, project.uuid, project.shows_boards ? 1 : 0),
     // Which of the project's boards carry a card from each paper: an
     // excerpt's backlink names the paper by the first half of its digest.
     statement(env.DB,
@@ -319,7 +370,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
        JOIN project_boards pb ON pb.project_uuid = pp.project_uuid
        JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
        JOIN board_items bi ON bi.board_uuid = pb.board_uuid AND bi.deleted_at IS NULL AND NOT bi.staged AND bi.source_url IS NOT NULL
-       WHERE pp.project_uuid = ? AND instr(lower(bi.source_url), substr(pp.paper_sha256, 1, 32)) > 0`, project.uuid),
+       WHERE pp.project_uuid = ? AND ? AND instr(lower(bi.source_url), substr(pp.paper_sha256, 1, 32)) > 0`, project.uuid, project.shows_boards ? 1 : 0),
     // Each board's newest card, and who put it there: what the board holds
     // and what last changed on it, in one line.
     statement(env.DB,
@@ -337,10 +388,11 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   ])).map((r) => r.results) as [(Member & Row)[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const digests = entries.map((e) => e.paper_sha256 as string);
   const [copies, digs, threads] = await Promise.all([
-    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid)), Boolean(project.shows_fondness)),
-    digsFrom(env, digRows, me),
-    // The project's lounge: every thread started in it, newest talk first.
-    threadRows(env, me, "", member.seen_at, project.uuid, member.uuid),
+    membersCopies(env.DB, digests, members.map((m) => m.user_uuid), new Set(members.filter((m) => m.shows_private_shelf).map((m) => m.user_uuid))),
+    digsFrom(env, latestChanged(digRows), me),
+    // The project's lounge: every thread started in it, newest talk first;
+    // none of them while its keeper has the lounge off.
+    project.shows_lounge ? threadRows(env, me, "", member.seen_at, project.uuid, member.uuid) : [],
   ]);
   threads.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
   const mine = new Set(held.map((c) => c.paper_sha256 as string));
@@ -353,7 +405,6 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
   return {
     ...summaryOut(project, members, me),
     description: project.description,
-    shows_fondness: Boolean(project.shows_fondness),
     invite_code: member.is_keeper ? project.invite_code : null,
     // The reader's own choice for this project (shownIn).
     shows_private_shelf: Boolean(member.shows_private_shelf),
@@ -387,53 +438,65 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
 // A dig as a line in a list: whose it is, its subject, how long it has
 // run, and whether others have written since this member looked, the dig
 // itself counting as the first thing written.
-export async function digsOf(env: Env, projectUuid: string, me: User, member: Member, only?: string) {
-  const { results } = await digsStatement(env, projectUuid, me, member, only).all<Row>();
-  return digsFrom(env, results, me);
+// `only` keeps it to one dig, `subject` to the digs on one thing.
+export async function digsOf(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
+  const { results } = await digsStatement(env, projectUuid, me, member, only, subject).all<Row>();
+  return digsFrom(env, latestChanged(results), me);
 }
 
-function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string) {
+// Each dig with what names its subject and when this member last read it
+// (`read_at`). What its posts add (how many, how many unread, who spoke,
+// the last of them) is worked out in digsFrom from one reading of the
+// posts, not asked of the database dig by dig; and the rows come in no
+// order, to be put latest changed first (latestChanged) by whoever reads them.
+function digsStatement(env: Env, projectUuid: string, me: User, member: Member, only?: string, subject?: string) {
   return statement(env.DB,
-    `SELECT d.*, ${SUBJECT_COLUMNS},
-            (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count,
-            max(d.created_at, coalesce((SELECT max(dp.created_at) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid), d.created_at)) AS news_through,
-            ((d.created_at > coalesce(r.seen_at, ?) AND d.user_uuid != ?) + (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid AND dp.created_at > coalesce(r.seen_at, ?) AND dp.user_uuid != ?)) AS unread,
-            (SELECT group_concat(user_uuid) FROM (SELECT d.user_uuid AS user_uuid UNION SELECT DISTINCT dp.user_uuid FROM dig_posts dp WHERE dp.dig_uuid = d.uuid)) AS voices
+    `SELECT d.*, ${SUBJECT_COLUMNS}, coalesce(r.seen_at, ?) AS read_at
      FROM digs d ${SUBJECT_JOINS}
      LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'dig' AND r.item_uuid = d.uuid
-     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ORDER BY d.updated_at DESC, d.uuid`,
-    member.seen_at, me.uuid, member.seen_at, me.uuid, member.uuid, ...(only ? [only] : []));
+     WHERE ${inProject(projectLiteral(projectUuid))} ${only ? "AND d.uuid = ?" : ""} ${subject ? "AND d.subject = ?" : ""}`,
+    member.seen_at, member.uuid, ...(only ? [only] : []), ...(subject ? [subject] : []));
 }
 
-// The last post in each dig and everyone who spoke, read together.
+// The digs as lines of a list, in the order given: the posts of all of
+// them read together, and everyone who spoke in them. A row that says when
+// it was last read (`read_at`) has its posts counted here; one that does
+// not says its own count and voices, as a dig of one's own does.
+export const latestChanged = (rows: Row[]): Row[] => [...rows].sort((a, b) => (String(a.updated_at) < String(b.updated_at) ? 1 : String(a.updated_at) > String(b.updated_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1));
+
 export async function digsFrom(env: Env, rows: Row[], me: User) {
   if (!rows.length) return [];
-  const peopleUuids = [...new Set(rows.flatMap((d) => [String(d.user_uuid), ...String(d.voices ?? "").split(",").filter(Boolean)]))];
-  const [lasts, users] = (await env.DB.batch<Row>([
-    statement(env.DB,
-      `SELECT dp.dig_uuid, dp.body, dp.created_at, u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public
-       FROM dig_posts dp JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.dig_uuid IN (${rows.map(() => "?").join(",")})
-       AND dp.created_at = (SELECT max(created_at) FROM dig_posts x WHERE x.dig_uuid = dp.dig_uuid)`,
-      ...rows.map((r) => r.uuid)),
-    statement(env.DB,
-      `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${peopleUuids.map(() => "?").join(",")})`,
-      ...peopleUuids),
-  ])).map((r) => r.results);
-  const people = new Map(users.map((u) => [u.uuid as string, userPublic(u)]));
-  return rows.map((d) => {
-    const posted = lasts.find((l) => l.dig_uuid === d.uuid);
-    const last = posted ?? { ...(people.get(String(d.user_uuid)) as Row ?? {}), body: d.text, created_at: d.created_at };
+  const posts = await allIn<Row>(env.DB, rows.map((r) => r.uuid),
+    (marks) => `SELECT dig_uuid, user_uuid, body, created_at FROM dig_posts WHERE dig_uuid IN (${marks})`);
+  const postsOf = new Map<string, Row[]>();
+  for (const post of posts) postsOf.set(post.dig_uuid as string, [...(postsOf.get(post.dig_uuid as string) ?? []), post]);
+  const listed = rows.map((d) => {
+    const mine = postsOf.get(d.uuid as string) ?? [];
+    const last = mine.reduce<Row | null>((latest, post) => (!latest || String(post.created_at) > String(latest.created_at) ? post : latest), null);
+    if (d.read_at === undefined) return { d, last, post_count: d.post_count, unread: Number(d.unread), news_through: d.news_through, voices: String(d.voices ?? "").split(",").filter(Boolean) };
+    const since = String(d.read_at);
+    const theirs = (row: Row) => String(row.created_at) > since && row.user_uuid !== me.uuid;
     return {
-      uuid: d.uuid, project_uuid: d.project_uuid, created_at: d.created_at, updated_at: d.updated_at,
-      owner: people.get(String(d.user_uuid)) ?? null, is_mine: d.user_uuid === me.uuid,
-      text: d.text, excerpt: excerpt(String(d.text)),
-      subject: subjectOut(d),
-      post_count: d.post_count, unread: Number(d.unread), is_new: Number(d.unread) > 0, news_through: d.news_through,
-      voices: String(d.voices ?? "").split(",").filter(Boolean).map((uuid) => people.get(uuid)).filter(Boolean),
-      last_post: { user: posted ? userPublic(last) : people.get(String(d.user_uuid)) ?? null, excerpt: excerpt(String(last.body)), created_at: last.created_at },
+      d, last, post_count: mine.length, unread: Number(theirs(d)) + mine.filter(theirs).length,
+      news_through: last && String(last.created_at) > String(d.created_at) ? last.created_at : d.created_at,
+      voices: [...new Set([String(d.user_uuid), ...mine.map((post) => String(post.user_uuid))])],
     };
   });
+  const peopleUuids = [...new Set(listed.flatMap(({ d, voices, last }) => [String(d.user_uuid), ...voices, ...(last ? [String(last.user_uuid)] : [])]))];
+  const users = await allIn<Row>(env.DB, peopleUuids,
+    (marks) => `SELECT uuid, display_name, affiliation, avatar_path, email, email_public FROM users WHERE uuid IN (${marks})`);
+  const people = new Map(users.map((u) => [u.uuid as string, userPublic(u)]));
+  return listed.map(({ d, last, post_count, unread, news_through, voices }) => ({
+    uuid: d.uuid, project_uuid: d.project_uuid, created_at: d.created_at, updated_at: d.updated_at,
+    owner: people.get(String(d.user_uuid)) ?? null, is_mine: d.user_uuid === me.uuid,
+    text: d.text, excerpt: excerpt(String(d.text)),
+    subject: subjectOut(d),
+    post_count, unread, is_new: unread > 0, news_through,
+    voices: voices.map((uuid) => people.get(uuid)).filter(Boolean),
+    last_post: last
+      ? { user: people.get(String(last.user_uuid)) ?? null, excerpt: excerpt(String(last.body)), created_at: last.created_at }
+      : { user: people.get(String(d.user_uuid)) ?? null, excerpt: excerpt(String(d.text)), created_at: d.created_at },
+  }));
 }
 
 // A post as a line of plain words: its own words before any it quotes,
@@ -449,12 +512,14 @@ export function excerpt(body: string): string {
   return flat.length > 180 ? `${flat.slice(0, 177).trimEnd()}…` : flat;
 }
 
-// Everything subjectOut needs to name a subject.
+// Everything subjectOut needs to name a subject. A mark of ink comes with
+// every stroke of it, found by the group they share (migration 0082), and
+// not by going through all the ink its writer has on the paper.
 export const SUBJECT_COLUMNS = `p.title AS paper_title,
   bi.kind AS card_kind, bi.content AS card_content, bi.excerpt_text AS card_excerpt, bi.original_filename AS card_file,
   bi.board_uuid AS card_board, b.name AS board_name,
   an.kind AS annotation_kind, an.page AS annotation_page, an.body AS annotation_body,
-  (SELECT json_group_array(json(ag.body)) FROM annotations ag WHERE an.kind = 'ink' AND an.group_uuid IS NOT NULL AND ag.group_uuid = an.group_uuid
+  (SELECT json_group_array(json(ag.body)) FROM annotations ag INDEXED BY ix_annotations_group_uuid WHERE an.kind = 'ink' AND an.group_uuid IS NOT NULL AND ag.group_uuid = an.group_uuid
     AND ag.user_uuid = an.user_uuid AND ag.paper_sha256 = an.paper_sha256 AND ag.page = an.page AND ag.kind = 'ink' AND ag.deleted_at IS NULL) AS annotation_group,
   an.user_uuid AS annotation_user, au.display_name AS annotation_by`;
 export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256
@@ -467,7 +532,8 @@ export const SUBJECT_JOINS = `LEFT JOIN papers p ON p.sha256 = d.paper_sha256
 // card on one of its boards, written in the project; and every member's
 // own dig on a paper the project holds, or on a mark on that paper, while
 // that member's writing on the paper is shown there (shownIn). Otherwise a
-// dig is its writer's alone. A dig whose subject is gone (a deleted mark, a paper
+// dig is its writer's alone. A dig on a card is shown only while the
+// project shows its boards. A dig whose subject is gone (a deleted mark, a paper
 // taken out of the project, a card removed) is kept, unshown, and comes back with it.
 // `project` is an SQL expression for the project's uuid: a column, or a
 // uuid made a literal by projectLiteral.
@@ -477,6 +543,7 @@ export function inProject(project: string): string {
     JOIN project_boards lpb ON lpb.board_uuid = lbi.board_uuid AND lpb.project_uuid = ${project}
     JOIN boards lb ON lb.uuid = lbi.board_uuid AND lb.deleted_at IS NULL
     WHERE lbi.uuid = d.board_item_uuid AND lbi.deleted_at IS NULL)
+    AND EXISTS (SELECT 1 FROM projects lpr WHERE lpr.uuid = ${project} AND lpr.shows_boards = 1)
   ELSE d.project_uuid IS NULL
     AND d.paper_sha256 IN (SELECT lpp.paper_sha256 FROM project_papers lpp WHERE lpp.project_uuid = ${project})
     AND EXISTS (SELECT 1 FROM project_members lm WHERE lm.project_uuid = ${project} AND lm.user_uuid = d.user_uuid
@@ -534,7 +601,7 @@ export function subjectOut(d: Row) {
   if (base.kind === "annotation") {
     return {
       ...base, annotation_uuid: d.annotation_uuid, paper_sha256: d.paper_sha256, paper_title: d.paper_title,
-      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
+      annotation_kind: d.annotation_kind ?? null, page: d.annotation_page ?? null, down: annotationDown(d), point: annotationPoint(d), shows: annotationShows(d), user_uuid: d.annotation_user ?? null, by: d.annotation_by ?? null,
       label: annotationLabel(d),
     };
   }
@@ -559,14 +626,28 @@ export function annotationDown(d: Row): number | null {
   return down == null ? null : Math.min(1, Math.max(0, down));
 }
 
+// Where an anchor stands on its page, across and down as fractions (y
+// down, as `shows` is measured), for the viewer to stand a pin there when
+// the paper is opened from a dig on it. Nothing for ink or a clip.
+export function annotationPoint(d: Row): { x: number; y: number } | null {
+  if (d.annotation_kind !== "anchor") return null;
+  let body: { anchor?: { x?: number; y?: number } };
+  try { body = JSON.parse(String(d.annotation_body ?? "{}")); } catch { return null; }
+  const { x, y } = body.anchor ?? {};
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const within = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 10000) / 10000;
+  return { x: within(x), y: within(1 - y) };
+}
+
 // The piece of its page a clip or ink covers, for the page to be shown
 // beside what was written on it: a box in screen-space fractions (y down),
 // on the page it is cut from. Ink brings its strokes too, every one painted
-// with it in one sweep (its group), unless they are too many points to send
+// with it in one sweep (its group), each with its nib, so the viewer can
+// lay it on the page as it was painted, unless they are too many points to send
 // with a list of digs. An anchor is a point, and covers nothing.
 const SHOWN_INK_POINTS = 600;
-export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number }[] } | null {
-  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
+export function annotationShows(d: Row): { page: number; x: number; y: number; w: number; h: number; ink?: { points: number[][]; color: string; width: number; opacity: number; shape: string }[] } | null {
+  type Body = { points?: { x?: number; y?: number }[]; color?: string; width?: number; opacity?: number; shape?: string; source?: { x?: number; y?: number; w?: number; h?: number; page?: number } };
   const read = (text: unknown): unknown => { try { return JSON.parse(String(text ?? "null")); } catch { return null; } };
   const body = (read(d.annotation_body) ?? {}) as Body;
   const page = Number(body.source?.page ?? d.annotation_page);
@@ -584,6 +665,7 @@ export function annotationShows(d: Row): { page: number; x: number; y: number; w
     color: typeof stroke?.color === "string" ? stroke.color : "#b3923d",
     width: typeof stroke?.width === "number" ? stroke.width : 0.004,
     opacity: typeof stroke?.opacity === "number" ? stroke.opacity : 1,
+    shape: stroke?.shape === "round" ? "round" : "flat",
   })).filter((stroke) => stroke.points.length);
   if (!strokes.length) return null;
   const half = Math.max(...strokes.map((stroke) => stroke.width)) / 2;
@@ -648,7 +730,7 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const data = await readJson<Row>(request);
     const at = now();
-    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, created_at: at, updated_at: at, deleted_at: null };
+    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, shows_boards: 1, shows_lounge: 1, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
     const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, chose_at: at, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
@@ -674,8 +756,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/reads", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const kind = String(data.kind ?? "");
     const item = String(data.item ?? "");
@@ -686,6 +767,8 @@ export function projectRoutes(router: Router) {
     // Kept in the one form every time is written in, whatever form it came
     // in: it is compared, as text, with the times of what it has seen.
     const through = new Date(Date.parse(given)).toISOString();
+    // What the keeper turned off holds nothing to have read.
+    if ((kind === 'board' && !project.shows_boards) || (kind === 'thread' && !project.shows_lounge)) refuse(404, "Project item not found");
     const belongs = kind === 'paper'
       ? await one(env.DB, "SELECT added_at AS latest FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, item)
       : kind === 'board'
@@ -699,35 +782,36 @@ export function projectRoutes(router: Router) {
     if (!belongs || (kind !== 'paper' && !belongs.uuid)) refuse(404, "Project item not found");
     const latest = String(belongs.latest ?? through);
     const seenAt = through > latest ? latest : through;
+    // A mark is only ever moved on: read again through no later a time, as
+    // the same dig is from the lounge and the viewer, its row is not written.
     await statement(env.DB, `INSERT INTO project_member_reads (member_uuid, item_kind, item_uuid, seen_at) VALUES (?, ?, ?, ?)
-      ON CONFLICT(member_uuid, item_kind, item_uuid) DO UPDATE SET seen_at = max(seen_at, excluded.seen_at)`,
+      ON CONFLICT(member_uuid, item_kind, item_uuid) DO UPDATE SET seen_at = excluded.seen_at WHERE excluded.seen_at > seen_at`,
     member.uuid, kind, item, seenAt).run();
     return json({ kind, item, seen_at: seenAt });
   });
 
   router.on("PUT", "/api/projects/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await keeping(env, project, me);
+    const { project, member } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it, says what it is about, or turns its fondness
-    // on or off, one at a time.
+    // A keeper renames it, says what it is about, or turns its boards or
+    // its lounge on or off, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
-    if (data.shows_fondness !== undefined) {
+    for (const choice of ["shows_boards", "shows_lounge"] as const) {
+      if (data[choice] === undefined) continue;
       const check = validate.checking();
-      project.shows_fondness = check.boolean("shows_fondness", data.shows_fondness) ? 1 : 0;
+      project[choice] = check.boolean(choice, data[choice]) ? 1 : 0;
       check.done();
     }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_fondness: project.shows_fondness, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 
   router.on("DELETE", "/api/projects/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     await batch(env.DB, [statement(env.DB, "UPDATE projects SET deleted_at = ?, invite_code = NULL, updated_at = ? WHERE uuid = ?", now(), now(), project.uuid)]);
     return json({ message: "Project deleted" });
   });
@@ -738,8 +822,7 @@ export function projectRoutes(router: Router) {
   // one. Revoking it leaves everyone who joined in place.
   router.on("POST", "/api/projects/:uuid/invite", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     if (!project.invite_code) {
       project.invite_code = newShareCode();
       await batch(env.DB, [statement(env.DB, "UPDATE projects SET invite_code = ?, updated_at = ? WHERE uuid = ?", project.invite_code, now(), project.uuid)]);
@@ -749,8 +832,7 @@ export function projectRoutes(router: Router) {
 
   router.on("DELETE", "/api/projects/:uuid/invite", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     await batch(env.DB, [statement(env.DB, "UPDATE projects SET invite_code = NULL, updated_at = ? WHERE uuid = ?", now(), project.uuid)]);
     return json({ invite_code: null });
   });
@@ -768,9 +850,9 @@ export function projectRoutes(router: Router) {
       membersOf(env, [project.uuid]),
       one<{ papers: number; boards: number }>(env.DB,
         `SELECT (SELECT COUNT(*) FROM project_papers WHERE project_uuid = ?1) AS papers,
-                (SELECT COUNT(*) FROM project_boards WHERE project_uuid = ?1) AS boards`, project.uuid),
+                (SELECT COUNT(*) FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL WHERE pb.project_uuid = ?1) AS boards`, project.uuid),
     ]);
-    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: held?.boards ?? 0 });
+    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: project.shows_boards ? held?.boards ?? 0 : 0 });
   });
 
   router.on("POST", "/api/project-invites/:code", async ({ request, env, params }) => {
@@ -793,8 +875,7 @@ export function projectRoutes(router: Router) {
   // for. An address nobody chose to show is matched whole, never in part.
   router.on("GET", "/api/projects/:uuid/people", async ({ request, env, params, url }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await keeping(env, project, me);
+    const { project } = await keeperIn(env, params.uuid, me);
     const asked = tidy(url.searchParams.get("q") ?? "").toLowerCase();
     if (!asked) return json([]);
     const like = `%${asked.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -817,8 +898,7 @@ export function projectRoutes(router: Router) {
   // answered Not now.
   router.on("POST", "/api/projects/:uuid/invitations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const userUuid = check.string("user_uuid", data.user_uuid, { min: 1, max: 64 });
@@ -844,9 +924,9 @@ export function projectRoutes(router: Router) {
       const site = (await siteUrl(env)).replace(/\/$/, "");
       const line = newUuid();
       const mail = await queueEmail(env.DB, "project_invitation", user, `${me.display_name} invites you to ${project.name} on Papol`,
-        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to join the project ${project.name} on Papol.`,
+        [`${me.display_name}${me.affiliation ? ` (${me.affiliation})` : ""} invites you to ${project.name} on Papol.`,
           ...(project.description ? ["", project.description] : []), "",
-          `Accept or decline it in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
+          `Answer in your inbox: ${site}/inbox`, "", "— Papol"].join("\n"), line);
       await batch(env.DB, [
         insert(env.DB, "project_invitations", { uuid: newUuid(), project_uuid: project.uuid, user_uuid: user.uuid, invited_by: me.uuid, created_at: at, declined_at: null, withdrawn_at: null }),
         notice(env, user.uuid, `${me.display_name} invites you to join ${project.name}.`, "project_invitation", me, `/project/${project.uuid}`, at, line, project.uuid),
@@ -862,8 +942,7 @@ export function projectRoutes(router: Router) {
   // unshown, so that inviting again is not a second invitation.
   router.on("DELETE", "/api/projects/:uuid/invitations/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const invitation = await one<Row>(env.DB, "SELECT uuid, declined_at FROM project_invitations WHERE project_uuid = ? AND user_uuid = ? AND withdrawn_at IS NULL", project.uuid, params.user);
     if (!invitation) refuse(404, "They are not invited");
     await batch(env.DB, [
@@ -910,8 +989,7 @@ export function projectRoutes(router: Router) {
   // told, and the keeper can still invite them by name.
   router.on("POST", "/api/projects/:uuid/asks/:user/accept", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const ask = await one<Row>(env.DB,
       `SELECT a.uuid FROM project_asks a JOIN users u ON u.uuid = a.user_uuid AND u.deleted_at IS NULL
        WHERE a.project_uuid = ? AND a.user_uuid = ?`, project.uuid, params.user);
@@ -926,8 +1004,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/asks/:user/decline", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const ask = await one<Row>(env.DB, "SELECT uuid FROM project_asks WHERE project_uuid = ? AND user_uuid = ? AND declined_at IS NULL", project.uuid, params.user);
     if (!ask) refuse(404, "They have not asked to join");
     await batch(env.DB, [
@@ -944,8 +1021,7 @@ export function projectRoutes(router: Router) {
   // included.
   router.on("PUT", "/api/projects/:uuid/membership", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await membership(env, project, me);
+    const { project, member: mine } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     if (data.shows_private_shelf === undefined && data.color === undefined && data.shows_in_nook === undefined && data.shows_in_lounge === undefined) refuse(422, "shows_private_shelf, shows_in_nook, shows_in_lounge or color is required");
@@ -962,8 +1038,7 @@ export function projectRoutes(router: Router) {
 
   router.on("PUT", "/api/projects/:uuid/members/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await keeping(env, project, me);
+    const { project, member: mine } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const isKeeper = check.boolean("is_keeper", data.is_keeper);
@@ -985,8 +1060,7 @@ export function projectRoutes(router: Router) {
   // Leaving, or a keeper removing someone. What they added stays.
   router.on("DELETE", "/api/projects/:uuid/members/:user", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const mine = await membership(env, project, me);
+    const { project, member: mine } = await memberIn(env, params.uuid, me);
     if (params.user !== me.uuid && !mine.is_keeper) refuse(403, "Only a keeper can do that");
     const member = params.user === me.uuid ? mine
       : await one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, params.user);
@@ -1003,8 +1077,8 @@ export function projectRoutes(router: Router) {
   // replica (boardReplica), so nobody's nook holds it.
   router.on("POST", "/api/projects/:uuid/boards", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    await membership(env, project, me);
+    const { project } = await memberIn(env, params.uuid, me);
+    if (!project.shows_boards) refuse(403, "This project's boards are turned off");
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const name = check.string("name", data.name, { min: 1, max: limits.text.board_name });
@@ -1024,8 +1098,7 @@ export function projectRoutes(router: Router) {
 
   router.on("POST", "/api/projects/:uuid/papers", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const digest = check.string("paper_sha256", data.paper_sha256, { pattern: DIGEST });
@@ -1049,16 +1122,25 @@ export function projectRoutes(router: Router) {
   // what the project reads.
   router.on("GET", "/api/projects/:uuid/papers/:sha256/annotations", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const digest = params.sha256.toLowerCase();
-    if (!(await one(env.DB, "SELECT 1 FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, digest))) {
-      refuse(404, "That paper is not in this project");
-    }
-    const members = await membersOf(env, [project.uuid]);
-    const rows = await all<Row>(env.DB,
-      `SELECT a.*, ${shownIn("m", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
-       WHERE a.paper_sha256 = ? AND a.deleted_at IS NULL AND a.kind != 'note' ORDER BY a.created_at, a.uuid`, project.uuid, digest);
+    // Whether the project holds the paper, who is in it, the marks on the
+    // paper and the reader's shelf for it, in one trip.
+    const [held, members, rows, shelves] = (await env.DB.batch<Row>([
+      statement(env.DB, "SELECT 1 FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, digest),
+      membersStatement(env, [project.uuid]),
+      statement(env.DB,
+        `SELECT a.*, ${shownIn("m", "a.paper_sha256")} AS shared FROM annotations a JOIN project_members m ON m.user_uuid = a.user_uuid AND m.project_uuid = ?
+         WHERE a.paper_sha256 = ? AND a.deleted_at IS NULL AND a.kind != 'note' ORDER BY a.created_at, a.uuid`, project.uuid, digest),
+      // Which shelf the reader keeps the paper on decides whether the project
+      // sees their digs and ink, unless they chose that it reads what is on
+      // their private shelves too; none while they don't keep it.
+      statement(env.DB,
+        `SELECT s.is_public FROM copies c JOIN shelves s ON s.uuid = c.shelf_uuid AND s.deleted_at IS NULL
+         WHERE c.user_uuid = ? AND c.paper_sha256 = ? AND c.deleted_at IS NULL LIMIT 1`, me.uuid, digest),
+    ])).map((r) => r.results) as [Row[], (Member & Row)[], Row[], Row[]];
+    if (!held.length) refuse(404, "That paper is not in this project");
+    const shelf = shelves[0] ?? null;
     const people = new Map(members.map((m) => [m.user_uuid, userPublic({ ...m, uuid: m.user_uuid })]));
     const paperKey = `paper:${digest}`;
     const pins = await pinsOf(env, project.uuid, me, member, [paperKey, ...rows.map((a) => `annotation:${a.uuid}`)]);
@@ -1071,12 +1153,6 @@ export function projectRoutes(router: Router) {
     const shown = rows.filter(drawn);
     const places = rows.filter((a) => !drawn(a) && `annotation:${a.uuid}` in annotationPins);
     const out = (a: Row) => { const { shared: _shared, ...rest } = a; return { ...annotationOut(rest), user: people.get(String(a.user_uuid)) ?? null }; };
-    // Which shelf the reader keeps the paper on decides whether the project
-    // sees their digs and ink, unless they chose that it reads what is on
-    // their private shelves too; none while they don't keep it.
-    const shelf = await one<Row>(env.DB,
-      `SELECT s.is_public FROM copies c JOIN shelves s ON s.uuid = c.shelf_uuid AND s.deleted_at IS NULL
-       WHERE c.user_uuid = ? AND c.paper_sha256 = ? AND c.deleted_at IS NULL LIMIT 1`, me.uuid, digest);
     return json({
       project: { uuid: project.uuid, name: project.name, members: members.map((projectMember) => memberOut(projectMember)) },
       me: me.uuid,
@@ -1093,8 +1169,7 @@ export function projectRoutes(router: Router) {
   // Whoever added a paper, or a keeper, can take it out again.
   router.on("DELETE", "/api/projects/:uuid/papers/:sha256", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
-    const member = await membership(env, project, me);
+    const { project, member } = await memberIn(env, params.uuid, me);
     const entry = await one<{ uuid: string; added_by: string }>(env.DB,
       "SELECT uuid, added_by FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, params.sha256.toLowerCase());
     if (!entry) refuse(404, "That paper is not in this project");
@@ -1124,7 +1199,7 @@ export function projectHoldingsStatements(env: Env, userUuid: string): D1Prepare
     statement(env.DB,
       `SELECT b.uuid, b.name, b.updated_at, pb.project_uuid,
               (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
-       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine} AND m.shows_in_nook
+       FROM project_boards pb JOIN projects pr ON pr.uuid = pb.project_uuid AND pr.deleted_at IS NULL ${mine} AND m.shows_in_nook AND pr.shows_boards = 1
        JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL
        ORDER BY b.updated_at DESC, b.uuid DESC`, userUuid),
   ];

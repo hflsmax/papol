@@ -1,7 +1,7 @@
 import { appPath, backendPath } from '../appUrls.js';
 import {
   discardNativeBlob, FIELD_VISIBILITY, importNativeSharedPaper, nativeBlobImport, nativeDataActive,
-  nativeRepository, paperView, shelfView, newUuid,
+  nativeRepository, paperView, scheduleNativeSync, shelfView, newUuid,
 } from '../nativeData.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
 import { currentCredential } from '../credentials.js';
@@ -284,13 +284,20 @@ export async function reextractPaperMetadata(paperSha256, printed = null, { sign
   );
 }
 
+// How long a paper just added waits for the nook to hear back what was
+// said of it on the service.
+const SAID_PULL_MS = 4000;
+
 export async function createPaper(paperData) {
   const sha256 = paperData.sha256 || paperData.file_path?.replace(/\.pdf$/i, '');
   if (nativeDataActive() && hasPendingPaperBlob(sha256)) {
     const localShelves = await nativeRepository.shelves();
     let shelfUuid = paperData.shelf_uuid;
     const selectedShelf = localShelves.find((shelf) => shelf.uuid === shelfUuid);
-    if (selectedShelf?.is_public) {
+    // The shelf chosen is the shelf it goes on, a public one too, as on
+    // the web. Offline, putting a paper on display waits to be asked for
+    // with the service in reach: it is kept on a private shelf.
+    if (selectedShelf?.is_public && inOfflineMode()) {
       shelfUuid = localShelves.find((shelf) => !shelf.is_public)?.uuid ?? shelfUuid;
     }
     // The paper is the file: its name is read off the bytes, not invented.
@@ -331,9 +338,34 @@ export async function createPaper(paperData) {
         await startDig(null, { paper: sha256 }, thought);
       } catch { /* best effort */ }
     }
-    return paperView(await nativeRepository.paper(paperName(sha256)));
+    // Why it matters, and being one of its authors, are the service's to
+    // keep (schema/sync_registry.json): said to it once the paper is in
+    // the nook, as the paper's own page says them. The paper is added
+    // whether or not they could be said; `unsaid` is the error when not.
+    const said = {
+      ...(paperData.thought?.trim() ? { thought: paperData.thought.trim() } : {}),
+      ...(paperData.is_author ? { is_author: true } : {}),
+    };
+    let unsaid = null;
+    if (Object.keys(said).length) {
+      try {
+        await updatePaper(sha256, said);
+        // The replica hears of them on the pull that follows; the page
+        // the paper opens on is given a moment to have them.
+        let waited;
+        await Promise.race([scheduleNativeSync(), new Promise((resolve) => { waited = setTimeout(resolve, SAID_PULL_MS); })]);
+        clearTimeout(waited);
+      } catch (failure) {
+        unsaid = failure;
+      }
+    }
+    const paper = paperView(await nativeRepository.paper(paperName(sha256)));
+    return unsaid ? { ...paper, unsaid } : { ...paper, ...said };
   }
-  return jsonRequest('/papers', 'POST', paperData);
+  // A paper the nook holds no file for (the version Papol already had,
+  // taken over the upload): saved on the service, which is first told of
+  // the shelf and tags it names, and read back into the nook after.
+  return onServer(() => jsonRequest('/papers', 'POST', paperData));
 }
 
 // Whether this user has a link out on a paper read from the replica.
@@ -531,6 +563,21 @@ export function deleteTag(tagUuid) {
   return request(`/tags/${tagUuid}`, { method: 'DELETE' });
 }
 
+// A paper's reading aids (the Worker's papers/aids.ts), for a paper a
+// shelf asked them for: how they stand, the pages' text sent to have them
+// written, and the word that there is nothing to send it for.
+export function paperAids(sha256) {
+  return request(`/papers/${paperName(sha256)}/aids`);
+}
+
+export function preparePaperAids(sha256, pages) {
+  return jsonRequest(`/papers/${paperName(sha256)}/aids`, 'POST', { pages });
+}
+
+export function forgetWantedAids(sha256) {
+  return request(`/papers/${paperName(sha256)}/aids/wanted`, { method: 'DELETE' });
+}
+
 export function listShelves() {
   if (nativeDataActive()) return nativeRepository.shelves().then((rows) => rows.map(shelfView));
   return request('/shelves');
@@ -546,8 +593,10 @@ export function createShelf(data) {
   return onServer(() => jsonRequest('/shelves', 'POST', data));
 }
 
+// Whether a shelf asks for the reading aids of what is put on it
+// (`aids_auto`) is the service's to keep, as its visibility is.
 export function updateShelf(uuid, data) {
-  if (nativeDataActive() && !('is_public' in data) && !('is_default' in data)) {
+  if (nativeDataActive() && !('is_public' in data) && !('is_default' in data) && !('aids_auto' in data)) {
     return nativeRepository.transact([{
       table: 'shelves', uuid, operation: 'upsert', values: data,
     }]).then((receipt) => shelfView(receipt.rows[0]));

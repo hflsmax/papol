@@ -156,7 +156,8 @@ export function foldAidText(text) {
 export const plainAidText = (text) => foldAidText(text).folded.trim();
 
 /**
- * Where a phrase is first printed in folded text: { index, length } into
+ * Where a phrase is first printed in folded text, as a word or words of
+ * its own ("Off", not the middle of "coffee"): { index, length } into
  * the text it was folded from, or null. `within`, the words around the
  * use that is meant, says which when the text prints the phrase more than
  * once; where those words are not found, the first use is taken.
@@ -164,7 +165,12 @@ export const plainAidText = (text) => foldAidText(text).folded.trim();
 export function findPhrase(fold, phrase, taken = [], within = '') {
   const wanted = plainAidText(phrase);
   if (!wanted) return null;
+  // Two folded characters side by side are one word's, unless a hyphen
+  // inside a line stood between them on the page ("stag-line").
+  const joined = (left, right) => WORD.test(fold.folded[left] ?? ' ') && WORD.test(fold.folded[right] ?? ' ')
+    && !/^\S+$/u.test(fold.text.slice(fold.ends[left], fold.starts[right]));
   const free = (at) => {
+    if (joined(at - 1, at) || joined(at + wanted.length - 1, at + wanted.length)) return null;
     const index = fold.starts[at];
     const length = fold.ends[at + wanted.length - 1] - index;
     return taken.some((other) => index < other.index + other.length && other.index < index + length) ? null : { index, length };
@@ -274,19 +280,9 @@ export function paragraphEnd(lines, from, aspect = 1) {
 
 // ------------------------------------------------------- aids on a page
 
-/** A page's running text, as the aids are written from it and found in it. */
-export async function pageText(doc, pageNumber) {
-  const page = await doc.getPage(pageNumber);
-  const items = (await page.getTextContent()).items || [];
-  return runningText(items).text;
-}
-
-/** Every page's text, as `POST /api/papers/:name/aids` takes it. */
-export async function paperText(doc) {
-  const pages = [];
-  for (let page = 1; page <= doc.numPages; page += 1) pages.push({ page, text: (await pageText(doc, page)).trim() });
-  return pages;
-}
+// A page's running text, and every page's, as the aids are written from
+// them and found in them: shared/paperText.js.
+export { pageText, paperText } from '../../shared/paperText.js';
 
 /**
  * A page's words, as a phrase is found among them and its place on the

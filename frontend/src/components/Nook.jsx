@@ -14,10 +14,13 @@ import BoardCreateForm from './BoardCreateForm';
 import { appPath } from '../base';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { paperName } from '../../../shared/paperName.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { formatAuthors, newestFirst } from '../paperFormat';
 import { keep, kept } from '../lastMember';
+import { sendWantedAids } from '../shelfAids';
 import FriendButton from './FriendButton';
+import PaperQuick from './PaperQuick';
 
 const sectionKey = (userUuid) => `papol_nook_section_${userUuid}`;
 const storedSection = (userUuid) => {
@@ -65,7 +68,12 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     let active = true;
     setError(null);
     getNook(userUuid)
-      .then((data) => { if (active) setNook(data); })
+      .then((data) => {
+        if (active) setNook(data);
+        // The papers a shelf of theirs asked reading aids for: their text
+        // is read and sent from here, behind the page.
+        sendWantedAids(data);
+      })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [userUuid]);
@@ -81,7 +89,7 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   // cache after adding and reading a paper.
   useEffect(() => {
     if (!isOwn) return undefined;
-    const refresh = () => loadNook();
+    const refresh = oncePerReturn(() => loadNook());
     const onShow = (event) => { if (event.persisted) refresh(); };
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     window.addEventListener('pageshow', onShow);
@@ -216,7 +224,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
             setNook={setNook}
             onChanged={loadNook}
             onClose={() => setManagingShelves(false)}
-            onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
           />
         )}
       </div>
@@ -224,7 +231,7 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   }
 
   // Someone else's nook on the web: who they are, then a plain list of
-  // what they keep, newest first, each with their thought on it.
+  // what they keep, newest first.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
     return (
@@ -242,14 +249,17 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
         {nook.papers.length > 0 && (
           <ul className="their-list" aria-label="Papers">
             {[...nook.papers].sort(newestFirst).map((paper) => (
-              <li key={paper.sha256} className={paper.fondness ? 'is-fond' : undefined}>
+              <li key={paper.sha256}>
                 <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
                 <span className="desk-meta their-meta">
                   {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
                   {paper.journal && ` · ${paper.journal}`}
                 </span>
-                {paper.thought && <span className="their-thought">“{paper.thought}”</span>}
-                <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
+                <span className="their-end">
+                  <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
+                  <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                </span>
               </li>
             ))}
           </ul>
@@ -364,7 +374,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
           setNook={setNook}
           onChanged={loadNook}
           onClose={() => setManagingShelves(false)}
-          onTagDeleted={(tagUuid) => { if (selectedTag === tagUuid) setSelectedTag(null); }}
         />
       )}
 

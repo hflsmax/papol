@@ -1,8 +1,9 @@
 // Digs outside any project: what someone writes at a place on a page, or
 // about a paper, when no project is on. Theirs alone.
+import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
-import { call, defaultShelf, ok, paperWithCopy, register } from "./helpers";
+import { call, count, defaultShelf, ok, paperWithCopy, register } from "./helpers";
 
 const PAPER = "e".repeat(64);
 const name = PAPER.slice(0, 32);
@@ -29,10 +30,12 @@ describe("a dig of one's own", () => {
     expect(pins.digs[anchor.uuid]).toMatchObject({ uuid: dig.uuid, mine: dig.uuid, dig_count: 1, post_count: 0, is_new: false, lead: { excerpt: "Lemma 2 again" } });
     expect(pins.paper_digs).toMatchObject({ uuid: onPaper.uuid, lead: { excerpt: "Worth rereading" } });
     expect((await ok("GET", `/api/digs?subject=paper:${PAPER}`, { headers: ada.headers })).mine).toBe(onPaper.uuid);
+    // Asked for whole, the reader's own comes with the list.
+    expect((await ok("GET", `/api/digs?subject=paper:${PAPER}&whole=1`, { headers: ada.headers })).whole).toEqual(await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ada.headers }));
+    expect((await ok("GET", `/api/digs?subject=paper:${PAPER}`, { headers: ada.headers })).whole).toBeUndefined();
 
-    // Its owner rewords and removes it; it has no posts.
+    // Its owner rewords and removes it.
     expect((await ok("PUT", `/api/digs/${dig.uuid}`, { headers: ada.headers, json: { text: "Lemma 2, twice" } })).text).toBe("Lemma 2, twice");
-    expect((await call("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "hi" } })).status).toBe(403);
 
     // Nobody else reads, changes or removes it, or digs Ada's anchor as their own.
     expect(await ok("GET", `/api/papers/${name}/digs`, { headers: grace.headers })).toEqual({ digs: {}, paper_digs: null });
@@ -62,6 +65,8 @@ describe("a dig of one's own", () => {
     const onHigh = await dig(`annotation:${high.uuid}`, "Higher on six");
     const onEarly = await dig(`annotation:${early.uuid}`, "On two");
     await dig(`paper:${PAPER}`, "The whole paper");
+    // Each comes whole, as it is read by itself, so the jacket asks once.
+    for (const d of await marks()) expect(d.whole).toEqual(await ok("GET", `/api/digs/${d.uuid}`, { headers: ada.headers }));
 
     // The paper's own dig is not among them; nobody else is answered any.
     expect((await marks()).map((d: any) => [d.uuid, d.text, d.is_mine, d.subject.page, d.subject.annotation_uuid])).toEqual([
@@ -76,6 +81,60 @@ describe("a dig of one's own", () => {
     expect((await marks()).map((d: any) => d.uuid)).toEqual([onEarly.uuid, onLow.uuid]);
     await ok("POST", `/api/annotations/${high.uuid}/restore`, { headers: ada.headers });
     expect((await marks()).map((d: any) => d.uuid)).toEqual([onEarly.uuid, onHigh.uuid, onLow.uuid]);
+  });
+
+  it("is posted in by its own writer from the start, with nobody else there", async () => {
+    const ada = await register();
+    await paperWithCopy(ada, PAPER, "Alone", { shelfUuid: await defaultShelf(ada) });
+    const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${PAPER}`, text: "Worth rereading" } });
+    expect(dig).toMatchObject({ can_post: true, posts: [], files: [] });
+    const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "Reread it: section 2 holds" } });
+    expect(posted.posts).toMatchObject([{ body: "Reread it: section 2 holds", is_mine: true }]);
+    // Nobody is told of what she says to herself.
+    expect(await count("notifications", "kind = 'dig_post'")).toBe(0);
+    expect((await ok("GET", `/api/papers/${name}/digs`, { headers: ada.headers })).paper_digs).toMatchObject({ dig_count: 1, post_count: 1, is_new: false });
+  });
+
+  it("carries pictures and files on its own words, which its writer adds and takes away", async () => {
+    const ada = await register(), grace = await register();
+    await paperWithCopy(ada, PAPER, "Alone", { shelfUuid: await defaultShelf(ada) });
+    const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${PAPER}`, text: "Worth rereading" } });
+    const plot = "c".repeat(64), notes = "d".repeat(64);
+    const files = [{ sha256: plot, name: "plot.png", mime: "image/png", size: 5 }, { sha256: notes, name: "notes.pdf", mime: "application/pdf", size: 5 }];
+    const attach = (json: unknown, account = ada) => call("PUT", `/api/digs/${dig.uuid}/files`, { headers: account.headers, json });
+    // Uploaded first, as a board file is.
+    expect((await attach({ files })).status).toBe(409);
+    await env.FILES.put(`board_uploads/blobs/${plot}`, "a png");
+    await env.FILES.put(`board_uploads/blobs/${notes}`, "a pdf");
+    expect((await attach({ files: [{ sha256: "nope", name: "a", size: 1 }] })).status).toBe(422);
+    expect((await attach({})).status).toBe(422);
+    const carried = await (await attach({ files })).json() as Record<string, any>;
+    expect(carried).toMatchObject({ text: "Worth rereading", posts: [], files: [{ name: "plot.png", is_picture: true }, { name: "notes.pdf", is_picture: false, size: 5 }] });
+    expect((await call("GET", carried.files[1].url)).status).toBe(200);
+    // Read with the dig wherever it is read, and no version of its words.
+    const read = await ok("GET", `/api/digs/${dig.uuid}`, { headers: ada.headers });
+    expect(read.files).toEqual(carried.files);
+    expect(read.revision).toBe(dig.revision);
+    expect((await ok("GET", `/api/digs?subject=paper:${PAPER}&whole=1`, { headers: ada.headers })).whole.files).toEqual(carried.files);
+    // Rewording leaves them; a post's files are the post's.
+    expect((await ok("PUT", `/api/digs/${dig.uuid}`, { headers: ada.headers, json: { text: "Worth rereading, twice" } })).files).toEqual(carried.files);
+    const posted = await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { files: [files[0]] } });
+    expect([posted.files.length, posted.posts[0].files.length]).toEqual([2, 1]);
+    // Nobody else changes them.
+    expect((await attach({ files: [] }, grace)).status).toBe(404);
+
+    // One left out goes, the one kept is the file it was, and the bytes stay while a post names them.
+    const fewer = await (await attach({ files: [{ uuid: carried.files[1].uuid }] })).json() as Record<string, any>;
+    expect(fewer.files).toEqual([carried.files[1]]);
+    expect(fewer.posts[0].files).toHaveLength(1);
+    expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).not.toBeNull();
+    expect((await (await attach({ files: [] })).json() as Record<string, any>).files).toEqual([]);
+    expect(await env.FILES.head(`board_uploads/blobs/${notes}`)).toBeNull();
+
+    // What is left goes with the dig, bytes and all.
+    await attach({ files: [files[0]] });
+    expect((await call("DELETE", `/api/digs/${dig.uuid}`, { headers: ada.headers })).status).toBe(204);
+    expect([await count("dig_post_files"), await env.FILES.head(`board_uploads/blobs/${plot}`)]).toEqual([0, null]);
   });
 
   it("comes back with its anchor when a removed anchor is restored", async () => {

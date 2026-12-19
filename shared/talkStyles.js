@@ -21,7 +21,7 @@ export const talkStyles = `
 .talk-lg .talk-pin .talk-glyph { width: 28px; height: 28px; }
 .talk-pin:hover:not(:disabled), .talk-pin:focus-visible { border: 0; background: none; color: var(--accent); }
 .talk-pin:focus-visible { outline: none; }
-.talk-pin:focus-visible::before, .talk-pin.is-open::before { content: ''; position: absolute; inset: -3px; z-index: -1; border: 2px solid var(--accent); border-radius: 999px; background: var(--accent-soft); box-shadow: 0 0 0 2px var(--focus-soft); }
+.talk-pin:focus-visible::before, .talk-pin.is-open::before { content: ''; position: absolute; inset: -3px; z-index: -1; border: 2px solid var(--accent); border-radius: 999px; background: var(--accent-soft); }
 .talk-count { color: var(--accent-strong); font: 650 var(--fs-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums; pointer-events: none; }
 .talk-sm .talk-count { font-size: var(--fs-2xs); }
 .talk-lg .talk-count { font-size: var(--fs-sm); }
@@ -53,6 +53,14 @@ export const talkStyles = `
 /* With no line at its head at all, the card keeps as much room over the
    dig's first row as under its last. */
 .talk-card > .talk-card-body:first-child { padding-top: var(--space-1); }
+/* Whose dig it is, at the head of such a card, stands as far under the
+   card's edge as a first row would; and the box a dig is written in comes
+   as far under the chips, with as much room under it again. */
+.talk-card > .talk-card-owners:first-child { padding-top: var(--space-3); }
+.talk-card:not(.is-inline) > .talk-card-owners:first-child { padding-bottom: var(--space-3); }
+.talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body { padding-top: 0; }
+.talk-card:not(.is-inline) > .talk-card-owners + .talk-card-body > .talk-dig-new { padding-top: 0; }
+.talk-card:not(.is-inline) > .talk-card-body > .talk-dig-new { padding-bottom: var(--space-3); }
 .talk-card-top .talk-card-close { margin-top: -5px; margin-right: -2px; }
 .talk-card-subject { flex: none; margin: 0; padding: var(--space-3) var(--space-4) var(--space-2); overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
@@ -96,19 +104,15 @@ export const talkStyles = `
    Edit and Delete. After the date on the top line, so it takes no line of
    its own and is in the same place on everything said. */
 .talk-post-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -3px 0; white-space: nowrap; }
-.talk-post-actions > button:not(.talk-post-reply) { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
-.talk-post-actions svg { display: block; width: 14px; height: 14px; }
-.talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.talk-post-actions > button { display: grid; width: 24px; height: 24px; min-height: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; box-shadow: none; color: var(--ink-faint); cursor: pointer; --cap-room: 0px; }
+/* The pencil and the bin are drawn small in their boxes: at this size their
+   ink is as tall as the face's and the bubble's beside them. */
+.talk-post-actions svg { display: block; width: 18px; height: 18px; }
+.talk-post-actions .action-glyph { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .talk-post-actions .action-glyph-fill { fill: currentColor; stroke: none; }
-.talk-post-actions > button:not(.talk-post-reply):hover:not(:disabled), .talk-post-actions > button:not(.talk-post-reply):focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+.talk-post-actions > button:hover:not(:disabled), .talk-post-actions > button:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 .talk-post-actions button.is-danger:hover:not(:disabled), .talk-post-actions button.is-danger:focus-visible { background: var(--red-soft); color: var(--red); }
 .talk-post-actions .reaction-add-button svg { width: 17px; height: 17px; }
-.talk-post-reply { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; min-height: 0; box-sizing: border-box; padding: 2px 6px 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-faint); font: 500 var(--fs-xs) var(--font-ui); cursor: pointer; --cap-room: 0px; }
-.talk-post-actions .talk-post-reply svg { width: 15px; height: 15px; stroke-width: 1.8; }
-/* The arrow's ink hangs low in its box, and the word is set down with the
-   date: raised, the arrow is level with the word's capitals. */
-.talk-post-actions .talk-post-reply svg { translate: 0 -1.5px; }
-.talk-post-reply:hover, .talk-post-reply:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
 /* Always shown on the last thing said in a dig and on the reader's own;
    on the rest only with the pointer over the post, the keyboard inside
    it, or its emoji open. A finger has no hover, so there it always shows. */
@@ -116,11 +120,16 @@ export const talkStyles = `
   .talk-post-actions:not(.is-shown) { opacity: 0; transition: opacity .12s; }
   .talk-post:is(:hover, :focus-within) .talk-post-actions, .talk-post-actions:has(.reaction-add.is-open) { opacity: 1; }
 }
-@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button:not(.talk-post-reply) { width: 32px; height: 32px; } .talk-post-reply { height: 32px; } }
+@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
-.talk-post-edit :is(textarea, .md-field):focus { box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
-.talk-post-edit-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.talk-post-edit :is(textarea, .md-field):focus { outline: none; }
+.talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
+/* A dig's own words reworded: what they carry is listed under the box,
+   and the button that attaches stands at the start of its foot. */
+.talk-post-edit-tools { display: flex; gap: 2px; margin-right: auto; }
+.talk-post-edit .thread-composer-files { padding-left: 0; }
+.talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
 .talk-dig-new { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-2) 0; }
 .talk-dig-new .mini-avatar { width: 22px; height: 22px; margin-top: 7px; font-size: 11px; }
@@ -128,9 +137,17 @@ export const talkStyles = `
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
    the hand, and nothing shrinks from under a press on Dig. */
-.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); outline: none; }
+.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: none; outline: none; }
 /* Dig stands beside the box, level with its first line. */
-.talk-dig-new-foot { display: flex; }
+.talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
+/* The button that attaches stands before Dig; what is attached is
+   listed under the box, as wide as it. A file held over the box shows
+   where it will land. */
+.talk-dig-new-tools { display: flex; gap: 2px; }
+.talk-dig-new .thread-composer-files { grid-column: 2 / -1; padding-left: 0; }
+.talk-dig-new.is-over :is(textarea, .md-field) { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+:is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 26px; height: 26px; }
+:is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool svg { width: 16px; height: 16px; }
 .talk-dig-new-foot .primary { min-height: 36px; }
 /* Tucked: your face, one thin line and its send button. The line stays one
    line when pressed and grows only as the words wrap, so writing a dig
@@ -166,7 +183,7 @@ export const talkStyles = `
 .thread-composer-cue { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); cursor: pointer; }
 .thread-composer-cue svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .thread-composer.is-open .md-field { min-height: 3.2em; }
-.thread-composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); }
+.thread-composer:focus-within { border-color: var(--accent); }
 .thread-composer.is-over { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .thread-composer-write { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
 .thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; font-size: 11px; }

@@ -53,7 +53,7 @@
     "announcement_body": 20000,
     "feedback": 4000,
     "feedback_page": 300,
-    "paper_thought": 200,
+    "paper_thought": 20000,
     "paper_title": 500,
     "paper_doi": 300,
     "paper_authors": 4000,
@@ -132,7 +132,6 @@
     "text_chars_max": 700000,
     "page_chars_max": 20000,
     "pages_max": 600,
-    "papers_per_user_per_day": 5,
     "papers_per_month": 300,
     "phrase_chars_max": 80,
     "note_chars_max": 320,
@@ -144,7 +143,6 @@
   },
   "user_state": {
     "changes_per_request": 200,
-    "hints_max": 100,
     "age_days_max": 60,
     "send_delay_ms": 1500
   },

@@ -172,6 +172,11 @@ const digs = [
   { uuid: DIG_SURVEY, owner: me, is_mine: true, text: 'The best map of the field so far; the taxonomy in section 2 is worth keeping.', subject: subject.paperSurvey, post_count: 4, unread: 0, is_new: false, voices: [me, ana, ben], updated_at: daysAgo(5), created_at: daysAgo(6), last_post: { user: me, excerpt: 'Dug into Sparse attention at long context', created_at: daysAgo(5) } },
 ];
 
+// How far each one's news goes, as the service says it.
+for (const p of papers) p.news_through = p.added_at;
+for (const b of boards) b.news_through = b.updated_at;
+for (const d of digs) d.news_through = d.last_post?.created_at ?? d.created_at;
+
 // The member's personal digs, outside any project: theirs alone, on the
 // papers in their nook. One on the survey; none on the others.
 const PERSONAL_DIG = 'e1b2c3d4-0000-4000-8000-000000000050';
@@ -202,7 +207,9 @@ const myDigs = () => [
   elsewhere(85, P_LEARN, 'Learning wavefront control from few examples', 5, 'Reward shaping is doing most of the work in figure 4. #todo check against our integrator baseline.', daysAgo(12)),
 ].map((d) => ({ uuid: d.uuid, text: d.text, created_at: d.created_at, edited_at: null, subject: d.subject, project: d.project ?? null }))
   .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, posts: [] });
+// Its writer posts in it from the start; what was posted, and what its own
+// words carry, are kept for the visit (postedNow; `files` on the dig).
+const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: d.edited_at ?? null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, can_post: true, mentionable: [], files: d.files ?? [], posts: postedNow.get(d.uuid) ?? [] });
 
 // The keeper's choice for the project: whether it shows fondness.
 export const projectChoice = { fondness: true };
@@ -303,6 +310,9 @@ const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./at
 // Whether the member chose to have the fixture's project listed in their
 // nook: its papers they do not keep, and its boards.
 export const listedInNook = { yes: false };
+// Whether the member is someone chosen to have reading aids prepared, so
+// that their shelves may ask for them; and the shelves that do.
+export const shelvesAsk = { yes: false, shelves: new Set() };
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -336,11 +346,11 @@ const THEIR_EXTRA = [
 function theirNook(owner) {
   const takes = papers.filter((p) => p.users.some((u) => u.user.uuid === owner.uuid)).map((p, i) => {
     const own = p.users.find((u) => u.user.uuid === owner.uuid);
-    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought, fondness: own.fondness ?? null };
+    return { ...listed(p), shelf_uuid: THEIR_SHELVES[i % 2].uuid, is_public: true, thought: own.thought, fondness: own.fondness ?? null, in_my_nook: Boolean(p.in_my_nook) };
   });
   const extra = owner.uuid === ANA ? THEIR_EXTRA.map((x) => ({
     ...listed({ ...x, added_at: daysAgo(x.days), users: [{ user: owner, thought: x.thought, fondness: x.fondness ?? null }] }),
-    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought, fondness: x.fondness ?? null,
+    shelf_uuid: THEIR_SHELVES[x.shelf].uuid, is_public: true, thought: x.thought, fondness: x.fondness ?? null, in_my_nook: false,
   })) : [];
   const all = [...takes, ...extra].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const shelves = THEIR_SHELVES.slice(0, owner.uuid === ANA ? 3 : 1).map((s) => ({ ...s, paper_count: all.filter((p) => p.shelf_uuid === s.uuid).length, board_count: 0 }));
@@ -699,16 +709,45 @@ function answer(method, path, search, sent = {}) {
       projects: project.shows_in_lounge ? [project] : [],
     };
   }
-  if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at } })) : [] };
-  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [friendDigListed, friendMarkDigListed] : [] };
+  if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at }, whole: personalOf(d) })) : [] };
+  if (/^\/papers\/[0-9a-f]+\/friend-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? [{ ...friendDigListed, whole: friendDig }, { ...friendMarkDigListed, whole: friendMarkDig }] : [] };
   if (path === `/digs/${FRIEND_DIG}`) return friendDig;
   if (path === `/digs/${FRIEND_MARK_DIG}`) return friendMarkDig;
   if (path === `/digs/${FRIEND_DIG}/posts` && method === 'POST') {
     friendDig.posts.push(postSent(`f1000000-0000-4000-8000-0000000000${60 + friendDig.posts.length}`, sent));
     return friendDig;
   }
-  // A post in one of the project's digs.
+  // What a dig of the member's own carries on its own words: one there
+  // already stays, by its uuid; a new one is as the pictures sent it.
+  const carrying = method === 'PUT' && path.match(/^\/digs\/([0-9a-f-]+)\/files$/);
+  const carrier = carrying && personal.find((d) => d.uuid === carrying[1]);
+  if (carrier) {
+    const held = carrier.files ?? [];
+    carrier.files = (sent.files ?? []).map((f, at) => held.find((h) => h.uuid === f.uuid)
+      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP });
+    return personalOf(carrier);
+  }
+  // The member digs the survey itself, where a picture took their dig away.
+  if (method === 'POST' && path === '/digs' && sent.subject === subject.paperSurvey.key && undug.yes) {
+    undug.yes = false;
+    Object.assign(personal[0], { text: sent.text, created_at: hoursAgo(0), edited_at: null, files: [] });
+    postedNow.delete(personal[0].uuid);
+    return personalOf(personal[0]);
+  }
+  // The member rewords a dig of their own.
+  const digReworded = method === 'PUT' && path.match(/^\/digs\/([0-9a-f-]+)$/);
+  const rewordedDig = digReworded && personal.find((d) => d.uuid === digReworded[1]);
+  if (rewordedDig) {
+    Object.assign(rewordedDig, { text: sent.text, edited_at: hoursAgo(0) });
+    return personalOf(rewordedDig);
+  }
+  // A post in one of the project's digs, or in one of the member's own.
   const posting = method === 'POST' && path.match(/^\/digs\/([0-9a-f-]+)\/posts$/);
+  if (posting && personal.some((d) => d.uuid === posting[1])) {
+    const made = postedNow.get(posting[1]) ?? [];
+    postedNow.set(posting[1], [...made, postSent(`f5000000-0000-4000-8000-${String(made.length).padStart(4, '0')}${posting[1].slice(-8)}`, sent)]);
+    return personalOf(personal.find((d) => d.uuid === posting[1]));
+  }
   if (posting && digs.some((d) => d.uuid === posting[1])) {
     const made = postedNow.get(posting[1]) ?? [];
     postedNow.set(posting[1], [...made, postSent(`f3000000-0000-4000-8000-${String(made.length).padStart(4, '0')}${posting[1].slice(-8)}`, sent)]);
@@ -860,6 +899,12 @@ function answer(method, path, search, sent = {}) {
     if (ask && answered[2] === 'accept') project.members = [...project.members, { user: ask.user, is_keeper: false, joined_at: new Date().toISOString() }];
     return project;
   }
+  // News read: the paper, board or dig is new no longer, for the visit.
+  if (path === `/projects/${PROJECT}/reads` && method === 'POST') {
+    const read = sent.kind === 'paper' ? papers.find((p) => p.sha256 === sent.item) : sent.kind === 'board' ? boards.find((b) => b.uuid === sent.item) : sent.kind === 'dig' ? digs.find((d) => d.uuid === sent.item) : null;
+    if (read) Object.assign(read, { is_new: false }, sent.kind === 'dig' ? { unread: 0 } : {});
+    return { kind: sent.kind, item: sent.item, seen_at: sent.through };
+  }
   if (path === `/projects/${PROJECT}/people`) {
     const asked = (search?.get('q') ?? '').toLowerCase();
     return asked ? outsiders.filter((u) => u.display_name.toLowerCase().includes(asked) && !project.invitations.some((i) => i.user.uuid === u.uuid)) : [];
@@ -879,6 +924,9 @@ function answer(method, path, search, sent = {}) {
     digs.push(made);
     return digOf(made.uuid);
   }
+  // A paper's brief: every dig on the paper and in it, each whole.
+  const briefed = method === 'GET' && path.match(new RegExp(`^/projects/${PROJECT}/papers/([0-9a-f]{64})/digs$`));
+  if (briefed) return { digs: digs.filter((x) => x.subject.key === `paper:${briefed[1]}` || x.subject.paper_sha256 === briefed[1]).map((x) => digOf(x.uuid)) };
   if (path === `/projects/${PROJECT}/digs`) {
     const key = search.get('subject');
     const on = digs.filter((x) => x.subject.key === key);
@@ -911,7 +959,8 @@ function answer(method, path, search, sent = {}) {
   }
   if (path === `/users/${ME}/nook`) {
     return {
-      user: me, shelves: [{ ...SHELF, board_count: 1 }, DRAWER], tags: TAGS, stats: { papers: 3, displayed: 3, notes: 4 },
+      user: me, shelves: [{ ...SHELF, board_count: 1 }, DRAWER].map((shelf) => ({ ...shelf, aids_auto: shelvesAsk.shelves.has(shelf.uuid) })), tags: TAGS,
+      aids: { shelves_may_ask: shelvesAsk.yes, wanted: [] }, stats: { papers: 3, displayed: 3, notes: 4 },
       papers: papers.filter((p) => p.in_my_nook && !removedNow.has(p.sha256)).map((p, i) => ({
         ...listed(p, true), tags: [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][i] ?? [],
         // In the project, and the survey in the reading group too.
@@ -933,6 +982,11 @@ function answer(method, path, search, sent = {}) {
       project_papers: left || !listedInNook.yes ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
         sha256: p.sha256, title: p.title, authors: p.authors, journal: p.journal, year: p.year,
         added_at: p.added_at, project_uuids: [PROJECT], effort: i ? null : { seconds: 1500, last_at: hoursAgo(30) },
+      })),
+      // Passing: what the member read without keeping it.
+      unkept: THEIR_EXTRA.slice(0, 2).map((x, i) => ({
+        sha256: x.sha256, title: x.title, authors: x.authors, journal: x.journal, year: x.year, since: daysAgo(x.days),
+        effort: i ? null : { seconds: 1200, last_at: daysAgo(3) },
       })),
       project_boards: left || !listedInNook.yes ? [] : boards.map((b) => ({ uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: PROJECT })),
     };
@@ -1097,9 +1151,9 @@ const LOUNGE_EMAIL = {
   "name": "Dana Okafor",
   "kind": "lounge_activity",
   "subject": "New in the Lounge",
-  "body": "Hi Dana,\n\nHere’s what your friends have been up to in the Lounge:\n\nCong Ma added Information flow inference for ML.\n  https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\n\nGrace Hopper added Attention at depth: “Worth a second read”\n  https://papol.io/paper/dddddddddddddddddddddddddddddddd\n\nThread: Split a poster session?\n  Alan replied: “Yes, the call is out”\n  https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\n\nCatch up in the Lounge: https://papol.io/lounge\n\n— Papol\n\nChange your email preference in your profile: https://papol.io/profile",
+  "body": "Hi Dana,\n\nNew from your friends:\n\nCong Ma added Information flow inference for ML.\n  https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\n\nGrace Hopper added Attention at depth: “Worth a second read”\n  https://papol.io/paper/dddddddddddddddddddddddddddddddd\n\nThread: Split a poster session?\n  Alan replied: “Yes, the call is out”\n  https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\n\nSee more in the Lounge: https://papol.io/lounge\n\n— Papol\n\nChange your email preference in your profile: https://papol.io/profile",
   "since": "2026-12-10T08:00:00.000Z",
   "state": "daily",
   "at": "2026-12-12T01:00:00.000Z",
-  "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body style=\"margin:0;padding:16px;\"><div style=\"max-width:640px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222222;\"><p style=\"margin:0 0 12px;\">Hi Dana,</p><p style=\"margin:0 0 12px;\">Here’s what your friends have been up to in the Lounge:</p><p style=\"margin:0 0 12px;\">Cong Ma added <a href=\"https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\" style=\"color:#1a5fb4;\">Information flow inference for ML</a>.</p><p style=\"margin:0 0 12px;\">Grace Hopper added <a href=\"https://papol.io/paper/dddddddddddddddddddddddddddddddd\" style=\"color:#1a5fb4;\">Attention at depth</a>: <span style=\"color:#555555;\">“Worth a second read”</span></p><p style=\"margin:0 0 12px;\"><span style=\"color:#555555;\">Thread:</span> <strong><a href=\"https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\" style=\"color:#1a5fb4;\">Split a poster session?</a></strong><br>Alan replied: <span style=\"color:#555555;\">“Yes, the call is out”</span></p><p style=\"margin:0 0 12px;\">Catch up in the <a href=\"https://papol.io/lounge\" style=\"color:#1a5fb4;\">Lounge</a>.</p><p style=\"margin:0 0 12px;\">— Papol</p><hr style=\"border:0;border-top:1px solid #dddddd;margin:20px 0;\"><p style=\"margin:0 0 12px;font-size:13px;color:#666666;\">Change your email preference in your <a href=\"https://papol.io/profile\" style=\"color:#1a5fb4;\">profile</a>.</p></div></body></html>"
+  "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body style=\"margin:0;padding:16px;\"><div style=\"max-width:640px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222222;\"><p style=\"margin:0 0 12px;\">Hi Dana,</p><p style=\"margin:0 0 12px;\">New from your friends:</p><p style=\"margin:0 0 12px;\">Cong Ma added <a href=\"https://papol.io/paper/2e922411787ef3f4dd3b80bd3bfcfbe3\" style=\"color:#1a5fb4;\">Information flow inference for ML</a>.</p><p style=\"margin:0 0 12px;\">Grace Hopper added <a href=\"https://papol.io/paper/dddddddddddddddddddddddddddddddd\" style=\"color:#1a5fb4;\">Attention at depth</a>: <span style=\"color:#555555;\">“Worth a second read”</span></p><p style=\"margin:0 0 12px;\"><span style=\"color:#555555;\">Thread:</span> <strong><a href=\"https://papol.io/thread/e2b2c3d4-0000-4000-8000-000000000078\" style=\"color:#1a5fb4;\">Split a poster session?</a></strong><br>Alan replied: <span style=\"color:#555555;\">“Yes, the call is out”</span></p><p style=\"margin:0 0 12px;\">See more in the <a href=\"https://papol.io/lounge\" style=\"color:#1a5fb4;\">Lounge</a>.</p><p style=\"margin:0 0 12px;\">— Papol</p><hr style=\"border:0;border-top:1px solid #dddddd;margin:20px 0;\"><p style=\"margin:0 0 12px;font-size:13px;color:#666666;\">Change your email preference in your <a href=\"https://papol.io/profile\" style=\"color:#1a5fb4;\">profile</a>.</p></div></body></html>"
 };

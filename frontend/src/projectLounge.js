@@ -25,8 +25,21 @@ function digRow(dig) {
   return { kind: 'dig', key: `dig:${dig.uuid}`, at: dig.news_through ?? dig.last_post?.created_at ?? dig.created_at, is_new: Boolean(dig.is_new), news_through: dig.news_through, dig, lines };
 }
 
+// What was last written in a dig: its latest post, or its own words.
+const said = (dig) => dig.last_post?.excerpt ?? dig.excerpt ?? dig.text ?? null;
+
 // The digs gathered under a row, the latest written in first.
 const gathered = (digs) => digs.map(digRow).sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
+
+// The digs a paper's brief shows (PaperBrief.jsx): those on the paper and
+// those inside it, on its anchors, ink and clips. The lounge says their
+// news under the paper's row.
+export const digsInBrief = (project, sha256) => (project.digs ?? []).filter((dig) => dig.subject?.paper_sha256 === sha256);
+
+// When a paper was last active in a project: when it was added, or the last
+// thing written in a dig on it or inside it, as its row in the lounge is dated.
+export const paperLastActive = (project, paper) => digsInBrief(project, paper.sha256)
+  .map(digRow).reduce((at, row) => (row.at > at ? row.at : at), paper.added_at);
 
 export function loungeRows(project) {
   const digs = project.digs ?? [];
@@ -49,6 +62,9 @@ export function loungeRows(project) {
     rows.push({
       kind: 'paper', key: paper.sha256, at: [paper.added_at, ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(paper.is_new) || under.some((row) => row.is_new),
+      // The dig that leads the row, in the words last written there, when a
+      // dig is the latest thing done with the paper.
+      dig_line: under[0] && under[0].at >= paper.added_at ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       paper: { sha256: paper.sha256, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year },
       in_my_nook: paper.in_my_nook, lines, digs: under,
     });
@@ -68,6 +84,7 @@ export function loungeRows(project) {
     rows.push({
       kind: 'board', key: `board:${board.uuid}`, at: [newest(lines), ...under.map((row) => row.at)].reduce((a, b) => (b > a ? b : a)),
       is_new: Boolean(board.is_new) || under.some((row) => row.is_new),
+      dig_line: under[0] && under[0].at >= newest(lines) ? { words: said(under[0].dig), dig: { uuid: under[0].dig.uuid } } : null,
       board: { uuid: board.uuid, name: board.name, description: board.description, item_count: board.item_count }, lines, digs: under,
     });
   }

@@ -343,25 +343,38 @@ jobs:
       # tool's request to the launchd job its ancestor was started by, so
       # every executable up this step's process tree is written into the
       # system TCC database — root-writable on the hosted runners, which
-      # ship with System Integrity Protection off. The check asks the driver
-      # whether it is trusted before it opens anything, so a grant that did
-      # not take fails with that message rather than as an app with no window.
+      # ship with System Integrity Protection off. Now and then the grant
+      # does not take, so a fresh process is asked whether it is trusted, as
+      # the driver will be, and the grant is written again until it says yes.
       - name: Let this job drive the app's interface
         run: |
           set -euo pipefail
           csrutil status || true
           db='/Library/Application Support/com.apple.TCC/TCC.db'
-          pid=$$
-          while [ "$pid" -gt 1 ]; do
-            client=$(ps -o comm= -p "$pid")
-            echo "trusting $client"
-            # tccd may hold the database a moment; wait for it, not fail.
-            sudo sqlite3 -cmd '.timeout 10000' "$db" "INSERT OR REPLACE INTO access
-              (service, client, client_type, auth_value, auth_reason, auth_version, flags)
-              VALUES ('kTCCServiceAccessibility', '$client', 1, 2, 4, 1, 0);"
-            pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+          trusted() {
+            python3 -c 'import ctypes, sys; ax = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices").AXIsProcessTrusted; ax.restype = ctypes.c_bool; sys.exit(0 if ax() else 1)'
+          }
+          for attempt in 1 2 3 4 5; do
+            pid=$$
+            while [ "$pid" -gt 1 ]; do
+              client=$(ps -o comm= -p "$pid")
+              echo "trusting $client"
+              # tccd may hold the database a moment; wait for it, not fail.
+              sudo sqlite3 -cmd '.timeout 10000' "$db" "INSERT OR REPLACE INTO access
+                (service, client, client_type, auth_value, auth_reason, auth_version, flags)
+                VALUES ('kTCCServiceAccessibility', '$client', 1, 2, 4, 1, 0);"
+              pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+            done
+            sudo killall tccd || true
+            sleep "$attempt"
+            if trusted; then
+              echo "trusted on attempt $attempt"
+              exit 0
+            fi
+            echo "the grant did not take on attempt $attempt"
           done
-          sudo killall tccd || true
+          echo "::error::this job could not be given Accessibility permission"
+          exit 1
 
       # The installed dependencies: saved from main only, as the Rust
       # cache is, and installed afresh only when a lockfile has changed.

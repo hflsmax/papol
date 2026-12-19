@@ -42,6 +42,9 @@ try {
     ['Ashish Vaswani', 'NeurIPS', '2017', '10.48550/arXiv.1706.03762'],
   );
   assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-fields").length;'), 1);
+  // Why it matters, from the manifest, is shown by name on its row.
+  assert.equal(await browser.evaluate('return document.querySelector(".folder-row-why input").value;'), 'Attention is enough.');
+  assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-why").length;'), 1);
 
   // The user files the batch: a new private shelf named after the folder,
   // and one of their tags.
@@ -71,6 +74,7 @@ try {
   assert.equal(saves[0].doi, '10.48550/arXiv.1706.03762');
   assert.equal(saves[0].shelf_uuid, 's-new');
   assert.deepEqual(saves[0].tag_uuids, ['t-1']);
+  assert.equal(saves[0].thought, 'Attention is enough.');
   assert.equal(saves[0].initial_comment, 'Where transformers start.');
   assert.equal(await browser.evaluate('return window.added === true && !window.reported;'), true);
   listed = await rows();

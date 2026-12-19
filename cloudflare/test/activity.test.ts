@@ -34,6 +34,24 @@ describe("recording activity", () => {
     expect(await rows("SELECT kind, subject, seconds, ended_at FROM activity")).toEqual([{ kind: "reading", subject: PAPER, seconds: 540, ended_at: grown.ended_at }]);
   });
 
+  it("keeps each paper's sum beside its spans, the same whenever a span is written", async () => {
+    const ada = await register();
+    await paperWithCopy(ada, PAPER, "Read twice", { shelfUuid: await defaultShelf(ada) });
+    const first = span("reading", PAPER, 60 * MINUTE, 5 * MINUTE);
+    const glance = span("reading", PAPER, 10 * MINUTE, MINUTE, 0);
+    await send(ada, [first, glance]);
+    const sums = () => rows("SELECT user_uuid, subject, seconds, last_at, last_read_at FROM activity_totals");
+    // A span holding no time is the last there was, and not the last read.
+    expect(await sums()).toEqual([{ user_uuid: ada.uuid, subject: PAPER, seconds: 300, last_at: glance.ended_at, last_read_at: first.ended_at }]);
+    const grown = { ...glance, seconds: 45 };
+    await send(ada, [grown]);
+    // Sent again, older: the span does not shrink, and neither does its sum.
+    await send(ada, [glance]);
+    expect(await sums()).toEqual([{ user_uuid: ada.uuid, subject: PAPER, seconds: 345, last_at: glance.ended_at, last_read_at: glance.ended_at }]);
+    const nook = await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: ada.headers });
+    expect(nook.papers[0].effort).toEqual({ seconds: 345, last_at: glance.ended_at });
+  });
+
   it("lets go of what cannot be true, a paper Papol lacks, and a board's time", async () => {
     const ada = await register();
     await paperWithCopy(ada, PAPER, "Held");

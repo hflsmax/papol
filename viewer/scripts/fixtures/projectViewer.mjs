@@ -124,10 +124,45 @@ const personalDigs = [
   personal(61, annotationSubject(mine[0], 'On page 1'), 'Check this against the timing we measured on the bench.', daysAgo(2)),
   personal(62, paperSubject, 'Read for the loop redesign. Section 3.2 is the part that matters.', daysAgo(3)),
 ];
+// A friend's dig on their own paint, outside any project, as the paper's
+// jacket lists it: the reader's pages carry none of that paint, and the dig
+// says what it is on (`shows`, measured from the top of the page), which the
+// viewer draws when the paper is opened from the dig (friend-ink-smoke.mjs).
+export const FRIEND_DIG = 'e1b2c3d4-0000-4000-8000-000000000054';
+export const FRIEND_INK = { page: 2, down: 0.288, from: 0.176, to: 0.824 };
+const friendDig = {
+  uuid: FRIEND_DIG, created_at: hoursAgo(9), updated_at: hoursAgo(9), project: null,
+  subject: {
+    key: `annotation:${id(20)}`, kind: 'annotation', annotation_uuid: id(20), paper_sha256: PAPER, paper_title: paper.title,
+    annotation_kind: 'ink', page: FRIEND_INK.page, down: FRIEND_INK.down, user_uuid: ANA, by: 'Ana Reyes', label: `On page ${FRIEND_INK.page}`,
+    shows: {
+      page: FRIEND_INK.page, x: FRIEND_INK.from, y: FRIEND_INK.down - 0.008, w: FRIEND_INK.to - FRIEND_INK.from, h: 0.016,
+      ink: [{ points: [[FRIEND_INK.from, FRIEND_INK.down], [FRIEND_INK.to, FRIEND_INK.down]], color: '#d92b1f', width: 0.016, opacity: 0.25, shape: 'flat' }],
+    },
+  },
+  owner: ana, is_mine: false, text: 'typo?', can_moderate: false, posts: [],
+};
+// And their dig at an anchor of theirs, beside the same line: it says
+// where the anchor stands (`point`, from the top), and covers nothing.
+export const FRIEND_ANCHOR_DIG = 'e1b2c3d4-0000-4000-8000-000000000055';
+export const FRIEND_ANCHOR = { page: 2, x: 0.853, down: 0.288 };
+const friendAnchorDig = {
+  uuid: FRIEND_ANCHOR_DIG, created_at: hoursAgo(8), updated_at: hoursAgo(8), project: null,
+  subject: {
+    key: `annotation:${id(21)}`, kind: 'annotation', annotation_uuid: id(21), paper_sha256: PAPER, paper_title: paper.title,
+    annotation_kind: 'anchor', page: FRIEND_ANCHOR.page, down: FRIEND_ANCHOR.down, point: { x: FRIEND_ANCHOR.x, y: FRIEND_ANCHOR.down }, shows: null,
+    user_uuid: ANA, by: 'Ana Reyes', label: `On page ${FRIEND_ANCHOR.page}`,
+  },
+  owner: ana, is_mine: false, text: 'Which latter?', can_moderate: false, posts: [],
+};
 const each = (d, isNew = false) => ({ uuid: d.uuid, owner: d.owner, created_at: d.created_at, is_new: isNew });
 const personalPin = (d) => ({ uuid: d.uuid, mine: d.uuid, dig_count: 1, post_count: 0, unread: 0, is_new: false, voices: [me], lead: { owner: me, excerpt: d.text }, digs: [each(d)] });
 
-const allDigs = [dig, inkDig, paperDig, paperDigBen, ...personalDigs];
+const allDigs = [dig, inkDig, paperDig, paperDigBen, friendDig, friendAnchorDig, ...personalDigs];
+// The digs the reader has read in the project, as Papol keeps them a
+// member (`POST /projects/<uuid>/reads`): one read is news no longer,
+// here or anywhere. `/dig-reads` says which.
+const read = new Set();
 
 const members = [
   { user: me, is_keeper: true, joined_at: daysAgo(20) },
@@ -216,7 +251,7 @@ function answer(method, path, search) {
       places: theirs.filter((a) => a.kind !== 'ink' && [id(7), id(8)].includes(a.uuid)),
       my_shelf: NOT_KEPT ? null : (process.env.PAPOL_FIXTURE_SHELF || 'public'),
       digs: {
-        [id(7)]: { uuid: DIG, dig_count: 1, post_count: 1, is_new: true, voices: [me, ana], lead: { owner: ana, excerpt: dig.text }, digs: [each(dig, true)] },
+        [id(7)]: { uuid: DIG, dig_count: 1, post_count: 1, unread: read.has(DIG) ? 0 : 1, is_new: !read.has(DIG), voices: [me, ana], lead: { owner: ana, excerpt: dig.text }, digs: [each(dig, !read.has(DIG))] },
         [id(8)]: { uuid: INK_DIG, dig_count: 1, post_count: 1, is_new: false, voices: [ben, me], lead: { owner: ben, excerpt: inkDig.text }, digs: [each(inkDig)] },
       },
       paper_digs: { uuid: PAPER_DIG, dig_count: 2, post_count: 0, is_new: false, voices: [ana, ben], lead: { owner: ana, excerpt: paperDig.text }, digs: [each(paperDig), each(paperDigBen)] },
@@ -286,16 +321,14 @@ function viewerFixture(server) {
       res.end(JSON.stringify({ status: 'ready', url: '/reading-aids.json' }));
     });
   }
-  // The small things the reader's devices share, as Papol keeps them:
-  // the change made last wins.
-  const states = new Map();
-  server.middlewares.use('/api/user-state', (req, res) => {
-    const path = req.url.split('?')[0].replace(/^\//, '');
+  // Where the reader left each paper, as Papol keeps it: the change made
+  // last wins.
+  const places = new Map();
+  server.middlewares.use('/api/reading-places', (req, res) => {
+    const paper = req.url.split('?')[0].replace(/^\//, '');
     res.setHeader('Content-Type', 'application/json');
     if (req.method === 'GET') {
-      const [kind, key] = path.split('/');
-      const kept = states.get(`${kind}:${key}`);
-      res.end(JSON.stringify({ state: kept ? { key, ...kept } : null }));
+      res.end(JSON.stringify({ place: places.get(paper) ?? null }));
       return;
     }
     let body = '';
@@ -304,10 +337,9 @@ function viewerFixture(server) {
       const { changes = [] } = JSON.parse(body || '{}');
       let recorded = 0;
       for (const change of changes) {
-        const id = `${change.kind}:${change.key}`;
-        const kept = states.get(id);
+        const kept = places.get(change.sha256);
         if (kept && Date.parse(change.at) <= Date.parse(kept.at)) continue;
-        states.set(id, { value: change.value, at: change.at });
+        places.set(change.sha256, change);
         recorded += 1;
       }
       res.end(JSON.stringify({ recorded, skipped: changes.length - recorded }));
@@ -364,6 +396,17 @@ function viewerFixture(server) {
     const path = req.url.split('?')[0];
     const send = (body) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
     if (path === '/dig-writes') return send(writes);
+    if (path === '/dig-reads') return send([...read]);
+    if (req.method === 'POST' && path === `/projects/${PROJECT}/reads`) {
+      let said = '';
+      req.on('data', (chunk) => { said += chunk; });
+      req.on('end', () => {
+        const { kind, item, through } = JSON.parse(said || '{}');
+        if (kind === 'dig') read.add(item);
+        send({ kind, item, seen_at: through });
+      });
+      return undefined;
+    }
     const reworded = req.method === 'PUT' && personalDigs.find((d) => path === `/digs/${d.uuid}`);
     if (!reworded && !(req.method === 'POST' && path === '/digs')) return next();
     let body = '';
@@ -405,7 +448,7 @@ const signIn = () => ({
   transformIndexHtml: (html) => html.replace('<head>', `<head><script>
     localStorage.setItem('papol_token', 'fixture');
     localStorage.setItem('papol.macosDownloadBannerDismissed', '1');
-    // The two lessons most pictures are not about, seen once as the tab
+    // The three lessons most pictures are not about, seen once as the tab
     // first opens: the app asks for hints as it opens and not again, so a
     // script cannot set them under an open page. One that is about a
     // lesson removes its key and opens the page again.
@@ -413,6 +456,7 @@ const signIn = () => ({
       sessionStorage.setItem('fixture.lessons', 'seen');
       localStorage.setItem('papol_learn_link_navigation', 'seen');
       localStorage.setItem('papol_learn_dark_pages', 'seen');
+      localStorage.setItem('papol_learn_reading_aids', 'seen');
     }
     ${HINTS_IN_STORAGE}
   </script>`),

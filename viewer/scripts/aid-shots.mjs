@@ -106,8 +106,10 @@ const SHOTS = {
   // where it begins and a pointer in the right at each turning point.
   story: {},
   'story-dark': { dark: true },
-  // Off: the bar and the page as they are without it.
+  // Off, as it is until the reader ticks it: the bar and the page as they are without it.
   'story-off': { story: 'off' },
+  'story-off-gear': { story: 'off', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
+  'story-off-phone': { story: 'off', size: phone },
   // A pointer and a number rested on: what each is.
   'story-turn': { point: '.pdf-page[data-page="1"] .story-pin.is-turn', settled: '.story-pin.is-turn' },
   'story-part': { point: '.pdf-page[data-page="1"] .story-band', settled: '.story-band' },
@@ -115,6 +117,14 @@ const SHOTS = {
   'story-bar': { point: '.navigator-seg.story[data-colour="4"]', settled: '.navigator-seg.story' },
   'story-gear': { then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-aids' },
   'story-phone': { size: phone },
+  // A reader's first paper with aids: the gear's choices open by
+  // themselves, and a card beside their Aids section points at it; with
+  // the bar put away, the bar comes down for it; and once the reader has
+  // been told, the paper opens as any other does.
+  point: { story: 'off', tip: true, settled: '.aids-tip' },
+  'point-dark': { story: 'off', tip: true, settled: '.aids-tip', dark: true },
+  'point-bar-away': { story: 'off', tip: true, settled: '.aids-tip', barAway: true },
+  'point-told': { story: 'off' },
   // Last: where the reader was is kept, and the next opening would begin there.
   // Further on, where one part ends and the next begins in the middle of a page.
   'story-change': { before: "document.querySelector('.pdf-page[data-page=\"4\"]').scrollIntoView({ block: 'center' }); return new Promise((done) => setTimeout(done, 1500));" },
@@ -141,9 +151,12 @@ try {
     await browser.navigate(origin + path);
     await browser.evaluate(`
       localStorage.setItem('papol_learn_dark_pages', 'seen');
+      // The aids' card waits for the project's, which the fixture's paper would show first.
+      ${shot.tip ? "localStorage.removeItem('papol_learn_reading_aids'); localStorage.setItem('papol_learn_project_view', 'seen');" : "localStorage.setItem('papol_learn_reading_aids', 'seen'); localStorage.removeItem('papol_learn_project_view');"}
+      ${shot.barAway ? "localStorage.setItem('papol_viewer_bar', 'hidden');" : "localStorage.removeItem('papol_viewer_bar');"}
       localStorage.removeItem('papol_reading_aids');
       localStorage.removeItem('papol_reading_aid_kinds');
-      ${shot.story === 'off' ? "localStorage.setItem('papol_story_map', 'off');" : "localStorage.removeItem('papol_story_map');"}
+      ${shot.story === 'off' ? "localStorage.removeItem('papol_story_map');" : "localStorage.setItem('papol_story_map', 'on');"}
       ${shot.kinds ? `localStorage.setItem('papol_reading_aid_kinds', '${shot.kinds}');` : ''}
       ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);

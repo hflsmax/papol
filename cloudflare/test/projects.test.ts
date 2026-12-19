@@ -329,6 +329,31 @@ describe("what is new", () => {
     expect((await ok("GET", "/api/projects", { headers: dana.headers })).find((p: any) => p.uuid === project.uuid).new_count).toBe(0);
   });
 
+  it("reads a dig in one place for every place: the viewer's pins take the mark the lounge takes", async () => {
+    const dana = await register(), ana = await register();
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await copyOf(dana, A_PAPER, "Loss Curves");
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const dig = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `paper:${A_PAPER}`, text: "Worth a second read" } });
+    const pin = async () => (await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: dana.headers })).paper_digs;
+    const inLounge = async () => (await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).digs.find((d: any) => d.uuid === dig.uuid);
+
+    expect(await pin()).toMatchObject({ is_new: true, unread: 1, digs: [{ uuid: dig.uuid, is_new: true }] });
+    const listed = await inLounge();
+    expect(listed.is_new).toBe(true);
+    await ok("POST", `/api/projects/${project.uuid}/reads`, { headers: dana.headers, json: { kind: "dig", item: dig.uuid, through: listed.news_through } });
+    expect(await pin()).toMatchObject({ is_new: false, unread: 0, digs: [{ uuid: dig.uuid, is_new: false }] });
+    expect((await inLounge()).is_new).toBe(false);
+
+    // What is said after the mark is new again, in both.
+    await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ana.headers, json: { body: "Page four" } });
+    expect(await pin()).toMatchObject({ is_new: true, unread: 1, digs: [{ uuid: dig.uuid, is_new: true }] });
+    expect((await inLounge()).is_new).toBe(true);
+    // The writer's own dig is never news to them.
+    expect((await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/annotations`, { headers: ana.headers })).paper_digs).toMatchObject({ is_new: false, unread: 0 });
+  });
+
   it("says, for a paper, which of my projects hold it", async () => {
     const dana = await register();
     const one = await start(dana, "One"), two = await start(dana, "Two");
@@ -397,6 +422,34 @@ describe("people going", () => {
 });
 
 describe("a paper with the project on", () => {
+  it("reads every dig on the paper and at the places in it in one answer, each as it is read by itself", async () => {
+    const dana = await register(), ana = await register(), ben = await register();
+    const project = await start(dana);
+    await invite(dana, project, ana);
+    await copyOf(dana, A_PAPER, "Loss Curves");
+    await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
+    const mark = await ok("POST", `/api/papers/${A_PAPER.slice(0, 32)}/annotations`, { headers: dana.headers, json: { kind: "anchor", page: 2, body: { anchor: { type: "point", x: 0.5, y: 0.5 } } } });
+    const atMark = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: dana.headers, json: { subject: `annotation:${mark.uuid}`, text: "Which panel?" } });
+    const onPaper = await ok("POST", `/api/projects/${project.uuid}/digs`, { headers: ana.headers, json: { subject: `paper:${A_PAPER}`, text: "Worth a second read" } });
+    await ok("POST", `/api/digs/${atMark.uuid}/posts`, { headers: ana.headers, json: { body: "The left one" } });
+    await ok("POST", `/api/digs/${atMark.uuid}/posts`, { headers: dana.headers, json: { body: "Yes" } });
+
+    const whole = await ok("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/digs`, { headers: ana.headers });
+    expect(whole.digs.map((d: any) => [d.uuid, d.is_mine, d.subject.key, d.posts.map((p: any) => p.body)]).sort()).toEqual([
+      [atMark.uuid, false, `annotation:${mark.uuid}`, ["The left one", "Yes"]],
+      [onPaper.uuid, true, `paper:${A_PAPER}`, []],
+    ].sort());
+    for (const read of whole.digs) expect(read).toEqual(await ok("GET", `/api/digs/${read.uuid}`, { headers: ana.headers }));
+
+    // A card with no dig named asks for the list whole: the reader's own, else the latest.
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=paper:${A_PAPER}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${onPaper.uuid}`, { headers: ana.headers }));
+    expect((await ok("GET", `/api/projects/${project.uuid}/digs?subject=annotation:${mark.uuid}&whole=1`, { headers: ana.headers })).whole).toEqual(await ok("GET", `/api/digs/${atMark.uuid}`, { headers: ana.headers }));
+
+    // Nobody outside the project is answered, and no paper it does not hold.
+    expect((await call("GET", `/api/projects/${project.uuid}/papers/${A_PAPER}/digs`, { headers: ben.headers })).status).toBe(403);
+    expect((await call("GET", `/api/projects/${project.uuid}/papers/${B_PAPER}/digs`, { headers: ana.headers })).status).toBe(404);
+  });
+
   it("shows every member's annotations on it, whose each is, and takes a dig on one", async () => {
     const dana = await register(), ana = await register(), ben = await register();
     const project = await start(dana);
@@ -836,12 +889,9 @@ describe("fondness in a project", () => {
     expect(await said()).toEqual(["Ana null", "Dana null"]);
     await ok("PUT", `/api/papers/${name}`, { headers: dana.headers, json: { fondness: 5 } });
     await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { fondness: 3 } });
-    // A project says nobody's until its keeper turns fondness on; a member cannot.
-    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).shows_fondness).toBe(false);
-    expect(await said()).toEqual(["Ana null", "Dana null"]);
-    expect((await call("PUT", `/api/projects/${project.uuid}`, { headers: ana.headers, json: { shows_fondness: true } })).status).toBe(403);
-    expect((await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: true } })).shows_fondness).toBe(true);
+    // A project always says its members': it is nobody's to turn on or off.
     expect(await said()).toEqual(["Ana 3", "Dana 5"]);
+    expect(await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).not.toHaveProperty("shows_fondness");
     // Moved to a private shelf, hers is not said.
     const shelf = await ok("POST", "/api/shelves", { headers: ana.headers, json: { name: "Mine", color: "#123456", is_public: false } });
     await ok("PUT", `/api/papers/${name}`, { headers: ana.headers, json: { shelf_uuid: shelf.uuid } });
@@ -849,9 +899,6 @@ describe("fondness in a project", () => {
     // Until she chooses that this project reads what is there.
     await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_private_shelf: true } });
     expect(await said()).toEqual(["Ana 3", "Dana 5"]);
-    // Turned off again, it is gone for everyone.
-    await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { shows_fondness: false } });
-    expect(await said()).toEqual(["Ana null", "Dana null"]);
   });
 
   it("asks someone who joined for their preferences until they say them", async () => {
@@ -876,4 +923,20 @@ describe("fondness in a project", () => {
     expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).asks_preferences).toBe(false);
   });
 
+});
+
+describe("a project of more papers than D1 binds values", () => {
+  it("shows every one of them with its members' copies", async () => {
+    const dana = await register("many-papers@example.test", "Dana");
+    const project = await start(dana, "A long shelf");
+    const shelf = await defaultShelf(dana);
+    const digests = Array.from({ length: 105 }, (_, i) => `c${i.toString(16).padStart(63, "0")}`);
+    for (const digest of digests) {
+      await paperWithCopy(dana, digest, `Paper ${digest.slice(-3)}`, { shelfUuid: shelf });
+      await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: digest } });
+    }
+    const shown = await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers });
+    expect(shown.papers.map((p: any) => p.sha256).sort()).toEqual(digests);
+    for (const paper of shown.papers) expect(paper.users.map((c: any) => c.user.uuid)).toEqual([dana.uuid]);
+  }, 30_000);
 });

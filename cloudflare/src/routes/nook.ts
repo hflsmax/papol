@@ -6,11 +6,13 @@ import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
+import { shelvesMayAsk } from "../papers/aids";
 import { paperListEntries } from "../papers/list";
 import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { invitationsFor, projectHoldingsStatements, projectsOfUser } from "./projects";
+import { choiceOf, NOOK_COLUMN } from "./userPreferences";
 
 // When a tag was last used: the latest time it went onto one of its owner's
 // copies (a live link's last write, or a removed link's making), and never
@@ -33,12 +35,16 @@ async function liveShelves(env: Env, userUuid: string): Promise<Shelf[]> {
   return all<Shelf>(env.DB, "SELECT * FROM shelves WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY position, created_at", userUuid);
 }
 
+// `aids_auto`: whether a paper put on the shelf has its reading aids
+// prepared unasked (shelf_aids, migration 0082). Its user's alone to know.
 async function shelfOut(env: Env, shelf: Shelf) {
+  const asks = await one(env.DB, "SELECT 1 FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid);
   const papers = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM copies WHERE shelf_uuid = ? AND deleted_at IS NULL", shelf.uuid);
   const boards = await one<{ n: number }>(env.DB, "SELECT count(*) AS n FROM boards WHERE shelf_uuid = ? AND deleted_at IS NULL", shelf.uuid);
   return {
     uuid: shelf.uuid, name: shelf.name, color: shelf.color, is_public: Boolean(shelf.is_public),
     is_default: Boolean(shelf.is_default), position: shelf.position, paper_count: papers!.n, board_count: boards!.n,
+    aids_auto: Boolean(asks),
   };
 }
 
@@ -74,49 +80,67 @@ export function nookRoutes(router: Router) {
     // A nook's boards are its user's own and in no project, so their owner
     // is the user and their project none.
     const reads = [
-      own(`SELECT c.*, coalesce(s.is_public, 0) AS shelf_public FROM copies c LEFT JOIN shelves s ON s.uuid = c.shelf_uuid
-           WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY c.created_at DESC`),
-      own(`SELECT * FROM papers WHERE sha256 IN (SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL)`),
+      // Every copy they hold, each with its paper, read once: the ones
+      // kept in the nook and, for the user themselves, the ones under
+      // Passing are told apart below, from rows already here. A copy's
+      // shelf is among the shelves read beside it.
+      own(`SELECT c.*, p.doi AS p_doi, p.title AS p_title, p.authors AS p_authors, p.journal AS p_journal, p.year AS p_year,
+             p.file_path AS p_file_path, p.created_at AS p_created_at, p.deleted_at AS p_deleted_at
+           FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256
+           WHERE c.user_uuid = ? ${hidePrivate ? "AND c.deleted_at IS NULL AND c.kept" : ""}`),
       own(`SELECT b.*, (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count
            FROM boards b LEFT JOIN shelves s ON s.uuid = b.shelf_uuid
            WHERE b.user_uuid = ? AND b.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""}
            AND b.uuid NOT IN (SELECT board_uuid FROM project_boards) ORDER BY b.updated_at DESC, b.uuid DESC`),
       own(`SELECT s.*,
              (SELECT count(*) FROM copies c WHERE c.shelf_uuid = s.uuid AND c.deleted_at IS NULL) AS paper_count,
-             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count
+             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count${hidePrivate ? "" : `,
+             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto`}
            FROM shelves s WHERE s.user_uuid = ? AND s.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY s.position, s.created_at`),
       ...(hidePrivate ? [] : [
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
         // The time spent on each paper is its user's alone: how long someone
         // spends on a paper says nothing a shelf was asked to show.
-        own("SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_at FROM activity WHERE user_uuid = ? GROUP BY subject"),
-        // Passing: read but not kept. The user's copies that are not in
-        // their nook: one held because they read the paper or wrote on it
-        // (holdPaper), and one they took out. Adding a paper keeps its
-        // copy, which leaves this list, and taking it out puts it back.
-        // Theirs alone, as their reading is.
-        // Their own reading is summed, and nobody else's: the sum is asked
-        // of this user's spans, not of every span there is.
-        own(`SELECT p.sha256, p.title, p.authors, p.journal, p.year,
-               coalesce(c.deleted_at, c.created_at) AS since, t.seconds, t.last_read_at
-             FROM copies c JOIN papers p ON p.sha256 = c.paper_sha256 AND p.deleted_at IS NULL
-             LEFT JOIN (SELECT subject, sum(seconds) AS seconds, max(ended_at) AS last_read_at
-                        FROM activity WHERE user_uuid = ?1 AND seconds > 0 GROUP BY subject) t
-               ON t.subject = c.paper_sha256
-             WHERE c.user_uuid = ?1 AND (c.deleted_at IS NOT NULL OR NOT c.kept)
-             ORDER BY coalesce(t.last_read_at, c.deleted_at, c.created_at) DESC, p.sha256`),
+        // Kept as one row a paper (activity_totals), not summed from
+        // their spans each time the nook is opened.
+        own("SELECT subject, seconds, last_at, last_read_at FROM activity_totals WHERE user_uuid = ?"),
         // What their projects hold: a paper they keep says which of
         // their projects it is in, and a project they chose to have
         // listed here (shows_in_nook) brings its other papers and its
         // boards. Unless they chose so, a nook lists only what its user
         // keeps.
         ...projectHoldingsStatements(env, user.uuid),
+        // The papers a shelf of theirs asked reading aids for, which wait
+        // for this browser to send their text (migration 0082).
+        own("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY created_at"),
+        // What they chose the last column of their papers to say
+        // (routes/userPreferences.ts).
+        own(`SELECT value FROM user_preferences WHERE user_uuid = ? AND name = '${NOOK_COLUMN}'`),
       ]),
     ];
     // The projects a keeper invited them to, which wait for their answer:
     // theirs alone.
-    const [results, projects, invitations] = await Promise.all([env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me)]);
-    const [copies, paperRows, boards, shelves, tags, effortRows, unkeptRows, heldRows, heldBoards] = results.map((r) => r.results);
+    // Someone else's nook says which of its papers its reader keeps too,
+    // so a row there can offer to add the ones they do not.
+    const [results, projects, invitations, readerKeeps] = await Promise.all([
+      env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me),
+      hidePrivate ? all<Row>(env.DB, "SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept", me.uuid) : [],
+    ]);
+    const inMine = new Set(readerKeeps.map((c) => c.paper_sha256 as string));
+    const [theirs, boards, shelves, tags, effortRows, heldRows, heldBoards, wantedRows, columnRows] = results.map((r) => r.results);
+    // On display means on a public shelf that is still there.
+    const shown = new Set(shelves.filter((s) => s.is_public).map((s) => s.uuid as string));
+    const newest = (a: Row, b: Row) => (String(a.created_at) < String(b.created_at) ? 1 : String(a.created_at) > String(b.created_at) ? -1 : String(a.uuid) < String(b.uuid) ? -1 : 1);
+    const copies: Row[] = theirs.filter((c) => !c.deleted_at && c.kept).map((c) => ({ ...c, shelf_public: shown.has(c.shelf_uuid as string) ? 1 : 0 }))
+      .filter((c) => !hidePrivate || c.shelf_public).sort(newest);
+    const paperRows: Row[] = theirs.map((c) => ({
+      sha256: c.paper_sha256, doi: c.p_doi, title: c.p_title, authors: c.p_authors, journal: c.p_journal, year: c.p_year,
+      file_path: c.p_file_path, created_at: c.p_created_at,
+    }));
+    // Passing: read but not kept, of the papers Papol still has.
+    const unkeptRows: Row[] = hidePrivate ? [] : theirs.filter((c) => (c.deleted_at || !c.kept) && !c.p_deleted_at).map((c) => ({
+      sha256: c.paper_sha256, title: c.p_title, authors: c.p_authors, journal: c.p_journal, year: c.p_year, since: c.deleted_at ?? c.created_at,
+    }));
     // A paper in several of their projects is one paper, in all of them.
     // Listed for a project that is shown here, it came to them when the
     // first such project took it.
@@ -133,14 +157,19 @@ export function nookRoutes(router: Router) {
     const kept = new Set(copies.map((c) => c.paper_sha256 as string));
     const papers = new Map(paperRows.map((p) => [p.sha256, p]));
     const effort = effortRows && new Map(effortRows.map((r) => [r.subject as string, { seconds: r.seconds, last_at: r.last_at }]));
-    const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate);
+    // Passing, latest read first; one never read by when it came to be there.
+    const read = new Map((effortRows ?? []).filter((r) => r.last_read_at).map((r) => [r.subject as string, r]));
+    const unkept: Row[] = unkeptRows.map((m) => ({ ...m, seconds: read.get(m.sha256 as string)?.seconds ?? null, last_read_at: read.get(m.sha256 as string)?.last_read_at ?? null }));
+    const passingAt = (m: Row) => String(m.last_read_at ?? m.since);
+    unkept.sort((a, b) => (passingAt(a) < passingAt(b) ? 1 : passingAt(a) > passingAt(b) ? -1 : String(a.sha256) < String(b.sha256) ? -1 : 1));
+    const entries = await paperListEntries(env.DB, copies.map((c) => ({ paper: papers.get(c.paper_sha256)!, copy: { ...c, is_public: Boolean(c.shelf_public) } })), hidePrivate, user);
     const owner = userPublic(user);
     return json({
       user: owner,
       papers: entries.map((p) => ({
         ...p, effort: effort?.get(p.sha256 as string) ?? null,
         // Which of their projects hold a paper they keep; nobody else is told.
-        ...(hidePrivate ? {} : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
+        ...(hidePrivate ? { in_my_nook: inMine.has(p.sha256 as string) } : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
       })),
       boards: boards.map((b) => ({
         uuid: b.uuid, revision: b.revision, user_uuid: b.user_uuid, owner, project: null, digs: {},
@@ -153,13 +182,21 @@ export function nookRoutes(router: Router) {
         displayed: copies.filter((c) => c.shelf_public).length,
       },
       tags: tags ?? [],
-      unkept: (unkeptRows ?? []).map((m) => ({
+      unkept: unkept.map((m) => ({
         sha256: m.sha256, title: m.title, authors: m.authors, journal: m.journal, year: m.year,
         since: m.since,
         effort: m.seconds ? { seconds: m.seconds, last_at: m.last_read_at } : null,
       })),
       projects,
       ...(hidePrivate ? {} : {
+        // Whether their shelves may ask for the reading aids of what is
+        // put on them, and the papers that wait for this browser to send
+        // their text (migration 0082; frontend/src/shelfAids.js).
+        aids: shelvesMayAsk(env, me)
+          ? { shelves_may_ask: true, wanted: (wantedRows ?? []).map((w) => w.paper_sha256) }
+          : { shelves_may_ask: false, wanted: [] },
+        // What the last column of their papers says, and lists them by.
+        column: choiceOf(NOOK_COLUMN, columnRows?.[0]?.value),
         project_invitations: invitations,
         // The papers they do not keep of the projects they chose to have
         // listed here, and those projects' boards: on no shelf, each
@@ -175,6 +212,7 @@ export function nookRoutes(router: Router) {
       shelves: shelves.map((s) => ({
         uuid: s.uuid, name: s.name, color: s.color, is_public: Boolean(s.is_public),
         is_default: Boolean(s.is_default), position: s.position, paper_count: s.paper_count, board_count: s.board_count,
+        ...(hidePrivate ? {} : { aids_auto: Boolean(s.aids_auto) }),
       })),
     });
   });
@@ -281,6 +319,17 @@ export function nookRoutes(router: Router) {
       // visibility of its own to update.
       shelf.is_public = data.is_public ? 1 : 0;
     }
+    // Whether the shelf asks for the aids of what is put on it: its
+    // user's to say while they are someone who has aids prepared, and
+    // anyone's to take back.
+    if (data.aids_auto !== undefined) {
+      const asks = check.boolean("aids_auto", data.aids_auto);
+      check.done();
+      if (asks && !shelvesMayAsk(env, user)) refuse(403, "Reading aids are prepared for the readers Papol's admin has chosen");
+      statements.push(asks
+        ? statement(env.DB, "INSERT OR IGNORE INTO shelf_aids (shelf_uuid, user_uuid, created_at) VALUES (?, ?, ?)", shelf.uuid, user.uuid, now())
+        : statement(env.DB, "DELETE FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid));
+    }
     if (data.is_default) {
       for (const other of others.filter((s) => s.is_default)) {
         other.is_default = 0;
@@ -314,6 +363,7 @@ export function nookRoutes(router: Router) {
       statements.push(...await writeSynced(env.DB, "shelves", destination, user.uuid, false));
     }
     shelf.deleted_at = now();
+    statements.push(statement(env.DB, "DELETE FROM shelf_aids WHERE shelf_uuid = ?", shelf.uuid));
     statements.push(...await writeSynced(env.DB, "shelves", shelf, user.uuid, false));
     await batch(env.DB, statements);
     return new Response(null, { status: 204 });

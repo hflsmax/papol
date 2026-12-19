@@ -146,12 +146,14 @@ export async function shareReading(db: D1Database, user: User, paperSha256: stri
 }
 
 // Where a short link sends whoever follows it. A link to the paper alone
-// goes to the paper's own viewer URL, which is open to anyone; a reading
-// goes to the viewer on its code. A link that no longer opens goes there
-// too, so the viewer can say so instead of the site answering 404.
+// goes to the paper's own viewer URL, so a user reads it as theirs, and
+// takes its code along, which is what hands the file to a visitor with no
+// account; a reading goes to the viewer on its code. A link that no longer
+// opens goes there too, so the viewer can say so instead of the site
+// answering 404.
 export async function sharableTarget(db: D1Database, code: string): Promise<string> {
   const sharable = await openSharable(db, code);
-  if (sharable?.kind === LEAN) return `/viewer/?pdf=${sharable.paper_sha256}`;
+  if (sharable?.kind === LEAN) return `/viewer/?pdf=${sharable.paper_sha256}&share=${encodeURIComponent(code)}`;
   return `/viewer/?share=${encodeURIComponent(code)}`;
 }
 

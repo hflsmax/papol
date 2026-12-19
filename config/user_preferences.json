@@ -1,0 +1,22 @@
+{
+  "hints": [
+    "papol_learn_link_navigation",
+    "papol_learn_link_clip",
+    "papol_learn_visibility",
+    "papol_learn_project_visibility",
+    "papol_learn_project_view",
+    "papol_learn_dark_pages",
+    "papol_learn_reading_aids",
+    "papol_learn_lounge",
+    "papol_learn_nook_way",
+    "papol_learn_jacket_way",
+    "papol_learn_forbid_download",
+    "papol_learn_announcements",
+    "papol_link_return_pill",
+    "papol.handoff.retired",
+    "papol.macosDownloadBannerDismissed"
+  ],
+  "choices": {
+    "nook.column": ["added", "read"]
+  }
+}

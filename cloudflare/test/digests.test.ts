@@ -49,7 +49,7 @@ describe("email held for the day or the week", () => {
     emailApi();
     expect(await day(TUESDAY)).toMatchObject({ status: "done", result: JSON.stringify({ sent: true, users: 2, emails: 1 }) });
     expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["daily@example.test", "Ada wants to be friends on Papol"]]);
-    expect(sent()[0].text).toContain("Ada sent you a friend request on Papol.");
+    expect(sent()[0].text).toContain("Ada wants to be friends on Papol.");
     expect(await rows("SELECT DISTINCT user_uuid FROM email_held")).toEqual([{ user_uuid: weekly.uuid }]);
 
     // Sunday evening: the week's, several of a kind as one email, signed
@@ -59,7 +59,7 @@ describe("email held for the day or the week", () => {
     await day(SUNDAY);
     expect(sent().map((m) => [m.to[0], m.subject])).toEqual([["weekly@example.test", "2 new friend requests on Papol"]]);
     const text: string = sent()[0].text;
-    expect(text).toContain("Ada wants to be friends on Papol\n\nAda sent you a friend request on Papol.");
+    expect(text).toContain("Ada wants to be friends on Papol\n\nAda wants to be friends on Papol.");
     expect(text).toContain("Grace wants to be friends on Papol");
     expect(text.match(/— Papol/g)).toHaveLength(1);
     expect(await rows("SELECT DISTINCT user_uuid FROM email_held")).toEqual([{ user_uuid: daily.uuid }]);

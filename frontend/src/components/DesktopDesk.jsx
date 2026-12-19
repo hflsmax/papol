@@ -86,7 +86,7 @@ const written = (at) => {
 export function DesktopBrowser({
   listing, route, currentUser, nookState, myDigs = { digs: null, error: null }, onNavigate, onOpenBoard, onSyncRefresh,
   incomingPaperFile, onIncomingPaperFileHandled, onReportableError,
-  incomingPaperFolder = null, onIncomingPaperFolderHandled = () => {},
+  incomingPaperFolder = null, onIncomingPaperFolderHandled = () => {}, onNotice = null,
 }) {
   const { nook, setNook, reload, syncing } = nookState;
   const [search, setSearch] = useState('');
@@ -214,6 +214,7 @@ export function DesktopBrowser({
           </div>
           <PaperUpload
             onReportableError={onReportableError}
+            onNotice={onNotice}
             onPaperCreated={(paper) => {
               setComposer(null);
               reload();

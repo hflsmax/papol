@@ -846,6 +846,14 @@ export const FIELD_TITLE_QUOTED = rule({
   matches: ["A. Author, “Deep learning for origami,” in Proc."],
   rejects: ["A. Author, Deep learning. In Proc."],
 });
+export const FIELD_TITLE_NOT_ONE = rule({
+  id: "field.title-not-one", stage: "field",
+  summary: "What was read as the title is none where it has no word in it (a year, pages, a volume and number), is an address, or opens on the tail of the names (\"and Wu, C. (2001)\"): the entry then has no title, and is shown as printed.",
+  why: "A style the field rules do not know leaves the year or the pages where they look for the title, and the card was headed \"2017\".",
+  pattern: /^[^\p{L}]*\p{Ll}?[^\p{L}]*$|^(?:pp?|vol|no)\.?\s?[\d(]|^(?:https?:\/\/|www\.|(?:doi|DOI):?\s?10\.|ar[Xx]iv:)|^(?:and|et al\.?|eds?\.?|editors?)[\s,.(]/u,
+  matches: ["2017", "2017a", "2007–17", "8, 51", "), 133--151", "1352–1359", "pp. 12–20", "https://www.nice.org.uk/guidance/ng207", "doi: 10.1109/TMM.2026.3689435", "and Wu, C. (2001)", "et al.(2010)Energy proportional datacenter networks"],
+  rejects: ["Dijkstra monads for free", "2001: A Space Odyssey", "Z3", "TensorFlow", "And then there were none", "Editors' introduction"],
+});
 
 // ---------------------------------------------------------------- citations
 

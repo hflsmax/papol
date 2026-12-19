@@ -14,7 +14,9 @@ export const JOINING_CHOICES = { shows_in_nook: true, shows_in_lounge: true, sho
 
 // Those three, to tick or untick: on the card someone joins from, over
 // its button, and in the dialog for whoever joined without seeing a card.
-export function JoinPreferences({ choices, onChoose, disabled = false, headed = false }) {
+// A project whose keeper turned its lounge off has no activity to list,
+// so that one is not asked.
+export function JoinPreferences({ project, choices, onChoose, disabled = false, headed = false }) {
   const choice = (key, label) => (
     <label className="project-manage-choice">
       <input
@@ -28,7 +30,7 @@ export function JoinPreferences({ choices, onChoose, disabled = false, headed = 
     <div className="project-join-choices" role="group" aria-label="My preferences">
       {headed && <h3>My preferences</h3>}
       {choice('shows_in_nook', 'Show this project’s content in my Nook')}
-      {choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
+      {project?.shows_lounge !== false && choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
       {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
       {headed && <p className="meta project-join-note">You can change these any time under Manage.</p>}
     </div>

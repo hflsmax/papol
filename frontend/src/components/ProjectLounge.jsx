@@ -9,8 +9,9 @@ import { FacesLead } from '../../../shared/ui/Face.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
-import { BoardRow, PaperRow, RoomLinks, Said, ThreadRow, Who } from './Room';
+import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
+import { openRow } from '../rowOpen.js';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -25,10 +26,15 @@ import ThreadJacket from './ThreadJacket';
  *
  * The project's digs are here too, and this is the one list of them the
  * desk has. So that a paper much dug on stays one row, its digs are
- * gathered under it, and a card's under its board: the row says how many.
- * A paper's title or a board's is the one thing to press on its row: it
- * unfolds the row where it is, its jacket first (`renderPaper`,
- * `renderBoard`), then its digs when it has any, each shown whole, and pressed again folds it. A dig opens under its own row as a thread does
+ * gathered under it, and a card's under its board: the row says how many,
+ * and is the dig's own row while a dig is its latest news (Room.jsx, DigLed).
+ * A paper's row or a board's is pressed on its mark or anywhere in its
+ * title's column (the title's link is spread over them): it unfolds the row where it is,
+ * and pressed again folds it. A board's
+ * jacket comes first under its row (`renderBoard`). A paper's is only its
+ * ways in, and the row has room for them: they stand on the row itself,
+ * straight after its words (`renderPaperWays`), and nothing of the
+ * jacket stands under it. Then the digs when there are any, each shown whole. A dig opens under its own row as a thread does
  * (`renderDig` draws it, with its subject and the box to post in), and is
  * read once opened. A dig is not a place of its own, so it has no address. One
  * thing is open at a time.
@@ -76,11 +82,11 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
   // readers of the page aloud, and the dig folds when its own ground is
   // pressed (foldOn).
   return (
-    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`}>
+    <li className={`room-row is-dig${row.is_new ? ' is-new' : ''}${open ? ' is-open visually-hidden' : ''}`} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
+          <RowMark kind="dig" />
           <a className="room-thread-open" href="#dig" data-dig={dig.uuid} aria-expanded={open} onClick={(event) => { event.preventDefault(); onOpenDig(dig.uuid); }}>
-            <span className="room-kind">Dig</span>
             {!open && <span className="desk-title room-title room-thread-about">{dig.excerpt || plainWords(dig.text ?? '') || 'A dig'}</span>}
             {row.is_new && <NewsDot />}
           </a>
@@ -100,20 +106,6 @@ function DigRow({ row, onOpenDig, open = false, under = false }) {
         <time className="room-when" dateTime={row.at} title={when(row.at, { time: true })}>{when(row.at)}</time>
       </div>
     </li>
-  );
-}
-
-// How many digs are gathered under a row, said after what the row says
-// of itself. It is not pressed: the row's title unfolds them.
-function DigsTail({ row }) {
-  const count = row.digs.length;
-  return (
-    <>
-      {' · '}
-      <span className="room-digs-said" data-dig-count={count} data-digs={row.digs.map((each) => each.dig.uuid).join(' ')}>
-        {count} {count === 1 ? 'dig' : 'digs'}
-      </span>
-    </>
   );
 }
 
@@ -139,7 +131,7 @@ function useKept(key) {
   return [value, keep];
 }
 
-export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaper, renderBoard, onChanged }) {
+export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaperWays, renderBoard, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
   const [upTo, setUpTo] = useState(PAGE);
   // The dig opened under its row, kept for the visit as the tab is, and
@@ -200,9 +192,18 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
     read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
     added: onChanged,
     // A dig named on a face's card: its paper's row unfolds, with it open.
+    // The same from the words of a dig that leads its paper's row, which
+    // pressed again fold the row as its title does.
     dig: (sha256, named) => ({
-      href: '#dig',
-      onClick: (event) => { event.preventDefault(); if (thread) onOpenThread(null, { replace: true }); setGroup(sha256); setPickedDig(named.uuid); },
+      href: '#dig', 'aria-expanded': group === sha256,
+      onClick: (event) => {
+        event.preventDefault();
+        if (group === sha256) { toggle(sha256); return; }
+        if (thread) onOpenThread(null, { replace: true });
+        const row = rows.find((each) => each.key === sha256);
+        if (row) onUnfolded?.(row);
+        setGroup(sha256); setPickedDig(named.uuid);
+      },
     }),
     // And a board's title its row, where its jacket is.
     board: (uuid) => ({
@@ -252,13 +253,12 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
-                      tail={hasDigs ? <DigsTail row={row} /> : null}
+                      ways={unfolded && row.kind === 'paper' ? renderPaperWays(row.paper.sha256) : null}
                     />
-                    {unfolded && (
+                    {/* A paper with no digs has nothing under its row: its ways in are on it. */}
+                    {unfolded && (row.kind === 'board' || hasDigs) && (
                       <li className="room-row-open is-unfolded">
-                        <div className={`room-jacket is-${row.kind}`}>
-                          {row.kind === 'paper' ? renderPaper(row.paper.sha256) : renderBoard(row.board.uuid)}
-                        </div>
+                        {row.kind === 'board' && <div className="room-jacket is-board">{renderBoard(row.board.uuid)}</div>}
                         {hasDigs && (
                           <ul className="room-rows room-digs" aria-label="Digs">
                             {/* Every dig is shown whole: the row was unfolded to read them. */}

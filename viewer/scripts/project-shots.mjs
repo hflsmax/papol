@@ -45,23 +45,28 @@ const SHOTS = {
   // No project on: every dig is the reader's own, so the margin shows no
   // faces.
   yours: { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, size: wide },
-  // No project on: an anchor dropped opens the reader's dig in the margin,
-  // level with it, to be written.
-  'yours-place': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: wide },
-  // With no room past the margin, the dig being written stands over the
-  // page under its face.
-  'yours-place-narrow': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.dig-margin-card .talk-dig-new .md-field', size: { width: 1100, height: 800 } },
+  // No project on: an anchor dropped opens the reader's dig beside it,
+  // where it was dropped, to be written.
+  'yours-place': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.talk-dig-new .md-field', size: wide },
+  'yours-place-narrow': { path: alone, ready: `${painted} && document.querySelector('.pages.with-margin')`, then: drop(0.62, 0.2), settled: '.talk-dig-new .md-field', size: { width: 1100, height: 800 } },
   'project-on': { path: on, ready: `${painted} && document.querySelector('.project-pill.on') && document.querySelector('.dig-margin-face')`, size: wide },
   // No project on: each thing picked out, with the way to dig it.
-  'yours-anchor': { path: alone, ready: `${painted} && document.querySelector('.pin')`, then: pick('.pin'), settled: '.thing-bar', size: wide },
+  'yours-anchor': { path: alone, ready: `${painted} && document.querySelector('.pin')`, then: pick('.pin'), settled: '.talk-card .talk-post', size: wide },
   'yours-ink': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000002"] .ink-grab`), settled: '.ink-actions', size: wide },
   // Paint the reader has dug, picked out: its dig comes up with its bar,
-  // in the margin, or on a phone, which has none, as the pin's own card.
-  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.pages.with-margin')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // as the pin's own card, where the paint was pressed.
+  'yours-ink-dug': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.pages.with-margin')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.talk-card .talk-post', size: wide },
   'yours-ink-dug-phone': { path: alone, ready: `${painted} && document.querySelector('[data-ink] .ink-grab')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000001"] .ink-grab`), settled: '.ink-actions', size: { width: 390, height: 800 } },
-  // With the project on, another member's dug paint brings its dig up
-  // beside it too, and the margin stays folded.
+  // With the project on, another member's dug paint brings its dig up in
+  // the margin, as its face there does.
   'project-ink-dug': { path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`, then: pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`), settled: '.ink-actions', size: wide },
+  // …and on its card the reader's own chip, dashed: pressed, it opens the
+  // reader's dig on the same paint, to be written.
+  'project-ink-yours': {
+    path: on, ready: `${painted} && document.querySelector('[data-ink] .ink-grab') && document.querySelector('.dig-margin-face')`,
+    then: `${pick(`[data-ink="d1b2c3d4-0000-4000-8000-000000000008"] .ink-grab`).replace('done(true);', "const t = setInterval(() => { const b = document.querySelector('.dig-margin-card .talk-card-yours'); if (b) { clearInterval(t); b.click(); done(true); } }, 50);")}`,
+    settled: '.dig-margin-card .talk-dig-new .md-field', size: wide,
+  },
   // Its face in the margin pressed: the dig opens there.
   'project-ink-face': { path: on, ready: `${painted} && document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face')`, then: `document.querySelector('.dig-margin-line[data-key="d1b2c3d4-0000-4000-8000-000000000008"] .dig-margin-face').click(); return true;`, settled: '.dig-margin-card .talk-post', size: wide },
   // Paint pressed near its start: its bar comes up there, under the hand,
@@ -85,7 +90,7 @@ const SHOTS = {
   'yours-clip': { path: alone, ready: `${painted} && document.querySelector('.paper-clip canvas')`, then: pick('.paper-clip'), settled: '.clip-bar', size: wide },
   // Their face in the margin opens their dig, and only that.
   'project-dig': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', size: wide },
-  // The pointer over that dig: the emoji face and the word Reply on the top line of the last thing said.
+  // The pointer over that dig: the emoji face and Reply's bubble on the top line of the last thing said.
   'project-dig-hover': { path: on, ready: `${painted} && document.querySelector('.dig-margin-face')`, then: "document.querySelectorAll('.dig-margin-face')[2].click(); return true;", settled: '.dig-margin-card .talk-post', over: '.dig-margin-card .talk-post .talk-post-body', size: { width: 1440, height: 1100 } },
   // With no room past the margin, their dig opens over the page under its
   // face, on a white card of its own.

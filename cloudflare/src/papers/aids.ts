@@ -27,11 +27,10 @@
 // the job's key. Every phrase kept is one the page it names really
 // prints, so the aids of a paper can only ever point into that paper.
 //
-// What it costs is held down four ways: a paper is annotated once, ever,
+// What it costs is held down three ways: a paper is annotated once, ever,
 // and only when a signed-in reader asks; only for a reader or a project
-// the admin chose (mayPrepare); a reader starts no more than
-// `reading_aids.papers_per_user_per_day`; and no more papers are sent in
-// a calendar month than `reading_aids.papers_per_month`.
+// the admin chose (mayPrepare); and no more papers are sent in a
+// calendar month than `reading_aids.papers_per_month`.
 //
 // One secret turns it on (secrets.d.ts): ANTHROPIC_API_KEY. Without it
 // nothing is asked of Claude, and the viewer offers no aids to prepare.
@@ -58,7 +57,7 @@ const MAX_TOKENS = 64000;
 
 const {
   text_chars_max: TEXT_MAX, page_chars_max: PAGE_MAX, pages_max: PAGES_MAX,
-  papers_per_user_per_day: PER_USER_PER_DAY, papers_per_month: PER_MONTH,
+  papers_per_month: PER_MONTH,
   phrase_chars_max: PHRASE_MAX, note_chars_max: NOTE_MAX,
   characters_max: CHARACTERS_MAX, character_names_max: NAMES_MAX, who_chars_max: WHO_MAX,
   parts_max: PARTS_MAX, turns_max: TURNS_MAX,
@@ -99,11 +98,9 @@ export function pagesGiven(given: unknown): PageText[] | null {
   return pages;
 }
 
-async function startedSince(db: D1Database, since: Date, userUuid: string | null): Promise<number> {
+async function startedSince(db: D1Database, since: Date): Promise<number> {
   const row = await one<{ n: number }>(
-    db,
-    `SELECT count(*) AS n FROM jobs WHERE kind = ? AND status != 'failed' AND created_at >= ?${userUuid ? " AND user_uuid = ?" : ""}`,
-    ...[KIND, since.toISOString(), ...(userUuid ? [userUuid] : [])],
+    db, "SELECT count(*) AS n FROM jobs WHERE kind = ? AND status != 'failed' AND created_at >= ?", KIND, since.toISOString(),
   );
   return row?.n ?? 0;
 }
@@ -116,7 +113,9 @@ export type Asked =
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
-  | { status: "none"; can_prepare: boolean; why?: string };
+  // `auto` says the reader need not ask: the paper was put on a shelf of
+  // theirs that asks for it (wantsAids), and waits only for its text.
+  | { status: "none"; can_prepare: boolean; why?: string; auto?: true };
 
 // Whether a reader may have this paper's aids prepared. The admin chooses
 // who (migration 0075, the admin page's Aids): a person, for the papers
@@ -133,6 +132,21 @@ async function mayPrepare(env: Env, sha256: string, user: User | null): Promise<
   return (await one(env.DB, "SELECT 1 FROM copies WHERE paper_sha256 = ? AND user_uuid = ? AND deleted_at IS NULL AND kept", sha256, user.uuid)) ? "yes" : "nook";
 }
 
+// Whether a user's shelves may ask for the aids of what is put on them
+// (migration 0082): theirs to say while they are someone who has aids
+// prepared for their own nook, and while there is a Claude to ask.
+export const shelvesMayAsk = (env: Env, user: User): boolean => configured(env) && Boolean(user.is_admin || user.can_prepare_aids);
+
+// A paper waits for its aids when it was put on such a shelf
+// (sync/write.ts, aidsWanted). It stops waiting when the writing is set
+// going, or when whoever it waits for says there is nothing to prepare.
+const waits = async (env: Env, sha256: string, user: User): Promise<boolean> =>
+  Boolean(await one(env.DB, "SELECT 1 FROM aids_wanted WHERE user_uuid = ? AND paper_sha256 = ?", user.uuid, sha256));
+
+export async function forgetWanted(env: Env, sha256: string, user: User): Promise<void> {
+  await env.DB.prepare("DELETE FROM aids_wanted WHERE user_uuid = ? AND paper_sha256 = ?").bind(user.uuid, sha256).run();
+}
+
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
   if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: `/${aidsKey(sha256)}` };
@@ -143,7 +157,7 @@ export async function aidsFor(env: Env, sha256: string, user: User | null): Prom
   const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);
   if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
   if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 10 * 60 * 1000) return { status: "failed" };
-  return { status: "none", can_prepare: true };
+  return { status: "none", can_prepare: true, ...(user && shelvesMayAsk(env, user) && await waits(env, sha256, user) ? { auto: true as const } : {}) };
 }
 
 // Set the writing going, from the pages a reader sent. Says how the
@@ -154,19 +168,21 @@ export async function prepareAids(env: Env, sha256: string, user: User, given: u
   if (standing.status === "ready" || standing.status === "pending" || standing.status === "off") return standing;
   if (standing.status === "none" && !standing.can_prepare) return standing;
   const pages = pagesGiven(given);
-  if (!pages) return null;
-  const at = new Date();
-  const day = new Date(at.getTime() - 24 * 60 * 60 * 1000);
-  const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
-  if ((await startedSince(env.DB, day, user.uuid)) >= PER_USER_PER_DAY) {
-    return { status: "none", can_prepare: false, why: `Reading aids can be prepared for ${PER_USER_PER_DAY} papers a day. Try again tomorrow.` };
+  if (!pages) {
+    // A paper with no text to read has nothing to wait for.
+    await forgetWanted(env, sha256, user);
+    return null;
   }
-  if ((await startedSince(env.DB, month, null)) >= PER_MONTH) {
+  const at = new Date();
+  const month = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), 1));
+  if ((await startedSince(env.DB, month)) >= PER_MONTH) {
     return { status: "none", can_prepare: false, why: "Papol has prepared all the reading aids it can this month." };
   }
   await env.FILES.put(sourceKey(sha256), JSON.stringify({ pages }), { httpMetadata: { contentType: "application/json" } });
   const job = enqueue(env.DB, KIND, { sha256 }, { key: `${KIND}:${sha256}`, userUuid: user.uuid });
-  await batch(env.DB, [job.statement]);
+  // Set going, it waits for nobody: one try is made for a paper a shelf
+  // asked for, and after it the aids are asked for by hand.
+  await batch(env.DB, [job.statement, env.DB.prepare("DELETE FROM aids_wanted WHERE paper_sha256 = ?").bind(sha256)]);
   await wake(env, [job.uuid]);
   return { status: "pending" };
 }

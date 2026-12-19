@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useContext, useMemo, useState, useEffect, useRef } from 'react';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import {
   getPaper, updatePaper, deletePaper, createTag, listTags, listShelves,
@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api/sharables.js';
 import { copyText, nativeBlobBytes, nativeBlobUrl, nativeDataActive } from '../../../shared/nativeData.js';
 import { paperName } from '../../../shared/paperName.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 import { InWay, WayShown } from './Way';
 import { readPrintedAt } from '../pdfIdentifier.js';
 import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
@@ -62,8 +63,8 @@ function usePhone(query = '(max-width: 560px)') {
 
 // What a dig is about, said on its own first line after who and when: the
 // whole paper, or a place in it. A place opens the paper on its page, as
-// far down as the mark sits; the mark itself is its writer's and is not
-// drawn for anyone else.
+// far down as the mark sits; the mark itself is its writer's, and a
+// friend's ink or anchor is drawn there for that visit only (digPlace).
 function FriendDigFocus({ dig, paper }) {
   const { kind, page } = dig.subject;
   if (kind !== 'annotation' || !page) return WHOLE_PAPER;
@@ -77,9 +78,12 @@ function FriendDigFocus({ dig, paper }) {
 function digPlace(dig, paper) {
   const { page, down, annotation_uuid: markUuid } = dig.subject;
   // My own mark is drawn for me, so my own dig opens on it, the dig beside it.
-  return appPath(dig.is_mine
-    ? `/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`
-    : `/viewer/?pdf=${paper.sha256}&page=${page}${down == null ? '' : `&y=${Math.round(down * 1000) / 1000}`}`);
+  if (dig.is_mine) return appPath(`/viewer/?pdf=${paper.sha256}&annotation=${markUuid}&dig=${dig.uuid}`);
+  // A friend's is not on my pages. The page is brought to where it sits (the
+  // viewer counts a height from the foot of the page), and the dig is named
+  // so that its ink or its anchor is drawn there for this visit.
+  const at = down == null ? '' : `&y=${Math.round((1 - down) * 1000) / 1000}`;
+  return appPath(`/viewer/?pdf=${paper.sha256}&page=${page}${at}${dig.subject.shows?.ink || dig.subject.point ? `&dig=${dig.uuid}` : ''}`);
 }
 // What a dig on a clip or on ink is written about, drawn under its first
 // line as in a paper's brief: that piece of the page, ink with its paint,
@@ -137,6 +141,9 @@ export default function PaperJacket({
     window.addEventListener('focus', again);
     return () => { active = false; window.removeEventListener('focus', again); };
   }, [paperSha256, currentUser?.uuid, friends?.friends.length, readMarkDigs]);
+  // Each listed dig whole, where its list carried it (the service's does;
+  // the Mac's replica lists its own without): its card then asks for nothing.
+  const givenDigs = useMemo(() => new Map([...markDigs, ...friendDigs].filter((d) => d.whole).map((d) => [d.uuid, { digs: [], discussion: d.whole }])), [markDigs, friendDigs]);
   // A link from the inbox or an email names one dig (#dig-<uuid>): once the
   // friends' digs are in, the jacket goes to it, a friend's by its own row
   // and otherwise mine, and marks it for a moment.
@@ -220,10 +227,10 @@ export default function PaperJacket({
   // left. Refetch when the page is shown again, unless a form is open and
   // would lose what is in it.
   useEffect(() => {
-    const refresh = () => {
+    const refresh = oncePerReturn(() => {
       if (editMode || editingSummary || editingThought) return;
       loadPaper();
-    };
+    });
     const onShow = (e) => {
       if (e.persisted) refresh();
     };
@@ -658,6 +665,7 @@ export default function PaperJacket({
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
               <TalkCard
                 inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
+                given={givenDigs.get(dig.uuid)}
                 subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
@@ -902,7 +910,8 @@ export default function PaperJacket({
     </div>
   );
   return (
-    <div className="paper-jacket">
+    // A PDF dropped on the jacket starts on this paper's shelf (openShelf.js).
+    <div className="paper-jacket" data-shelf={hasEntry ? paper.shelf_uuid || undefined : undefined}>
       {/* Editing the details takes over the page, and its Cancel is the
           way out: a Back beside it would leave with the edit half made. */}
       {!hideBack && editMode !== 'metadata' && (
@@ -1385,7 +1394,7 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your one-line reason for keeping this paper"
+                    placeholder="Your reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setEditingThought(false);
@@ -1514,6 +1523,7 @@ export default function PaperJacket({
                     paper, or a place in it, which opens the paper there. */}
                 <TalkCard
                   inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
+                  given={givenDigs.get(dig.uuid)}
                   subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
                 />
               </li>

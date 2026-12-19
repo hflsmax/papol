@@ -1,7 +1,7 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Avatar from '../../shared/ui/Avatar.jsx';
-import { DigThread } from '../../shared/ui/Talk.jsx';
+import { DigThread, newDigs } from '../../shared/ui/Talk.jsx';
 import { useDismiss } from '../../shared/useDismiss.js';
 import { memberInk } from './project.js';
 
@@ -31,18 +31,25 @@ export function facesOf(pin) {
 // the digs inside it level with their anchor, ink or clip. Each thing's
 // faces live in its own page, placed in fractions of it, so a zoom — which
 // resizes the pages directly, frame by frame — carries them with the page
-// with nothing to measure first: they never flicker or lag. A gold dot on
-// a face says there is news in that dig.
+// with nothing to measure first: they never flicker or lag. A face wears
+// no dot for news: over a paper being read, what is new in a dig is no
+// help, and whoever wants a dig opens it. A dig with news opened here is
+// read in the project all the same (Talk.jsx), so its dot goes there.
 //
 // Reading alone, every dig is the reader's own, so the margin shows no
-// faces: a dig still opens there from its thing on the page.
+// faces and opens no dig: a dig opens beside its thing on the page.
 //
-// Pressing a face opens that dig and the posts under it beside the face;
-// pressing anywhere else closes it. When faces would meet, a thing's faces
+// With a project on, the open card names whose dig it shows, a chip for
+// each member's dig on the thing and one, dashed, for the reader's own
+// still to be written; a chip pressed opens that dig, as its face does.
+//
+// Pressing a face opens that dig and the posts under it beside the face,
+// and so does picking out the thing itself on the page; pressing anywhere
+// else closes it. When faces would meet, a thing's faces
 // give way downward and never upward, so nothing sits above the place it
 // is about.
 export default function DigMargin({
-  scrollerRef, lines, layoutKey, open, picked, onOpen, onClose, project, onChanged,
+  scrollerRef, lines, layoutKey, open, picked, onOpen, onClose, project, onChanged, onRead,
 }) {
   // Each page by number, once laid; how far each thing's faces give way
   // below their place (px); and which side of its faces the open dig
@@ -50,7 +57,6 @@ export default function DigMargin({
   const [pages, setPages] = useState({});
   const [pushes, setPushes] = useState({});
   const [past, setPast] = useState(false);
-  const [seen, setSeen] = useState(() => new Set());
   const elements = useRef(new Map());
   const card = useRef(null);
   // A dig just opened is kept in view while its card fills in.
@@ -113,21 +119,29 @@ export default function DigMargin({
     revealUntil.current = open && !open.landed ? Date.now() + 800 : 0;
   }, [open?.key, open?.dig]);
 
+  // A press on the very thing whose dig is open keeps it open.
   useDismiss(Boolean(open), (event) => Boolean(
     card.current?.contains(event.target)
+    || (openLine?.annotation && event.target.closest?.('[data-ink]')?.dataset.ink === openLine.annotation)
     || event.target.closest?.('.thing-bar, .talk-pin, .thing-face, .dig-margin-face, .papol-confirm-overlay, [role="dialog"], [role="listbox"]'),
   ), onClose, { escape: false });
 
   // Which face the open dig is: the one asked for, else the reader's own,
   // else the one the thing opens on.
-  const openDig = openLine && (open.dig && open.dig !== 'mine' ? open.dig : (openLine.pin.mine || (open.dig === 'mine' ? null : openLine.pin.uuid)));
+  const mineOn = (pin) => pin.mine || (project.me && facesOf(pin).find((face) => face.owner?.uuid === project.me.uuid)?.uuid) || null;
+  const openDig = openLine && (open.dig && open.dig !== 'mine' ? open.dig : (mineOn(openLine.pin) || (open.dig === 'mine' ? null : openLine.pin.uuid)));
+  // A dig still being written wears the reader's face.
+  const facesShown = (line) => {
+    const faces = facesOf(line.pin);
+    return faces.length || !project.me ? faces : [{ uuid: null, owner: project.me, is_new: false }];
+  };
 
   // Where a thing's faces stand in its page: level with its place, and
   // as far below as they gave way.
   const topOf = (line) => `calc(${(line.down * 100).toFixed(4)}% - ${MARGIN_WIDTH / 2}px + ${pushes[line.key] ?? 0}px)`;
   // Over the page, the open dig stands under its thing's faces, so the
   // thing, its bar and its faces all stay in sight above it.
-  const openFaces = openLine ? Math.max(1, facesOf(openLine.pin).length) : 0;
+  const openFaces = openLine ? Math.max(1, facesShown(openLine).length) : 0;
   const openBelow = openFaces * MARGIN_WIDTH + (openFaces - 1) * FACE_GAP + CARD_GAP;
 
   return (
@@ -135,9 +149,7 @@ export default function DigMargin({
       {faced && lines.map((line) => {
         const pageEl = pages[line.page];
         if (!pageEl) return null;
-        const faces = facesOf(line.pin);
-        // A dig still being written wears the reader's face.
-        const shown = faces.length || !project.me ? faces : [{ uuid: null, owner: project.me, is_new: false }];
+        const shown = facesShown(line);
         return createPortal(
           <div
             key={line.key}
@@ -150,7 +162,6 @@ export default function DigMargin({
           >
             {shown.map((face) => {
               const isOpen = openLine?.key === line.key && (face.uuid ?? null) === (openDig ?? null);
-              const fresh = face.is_new && !seen.has(face.uuid);
               // With a project on, each face is ringed in its member's colour.
               const worn = Boolean(project.uuid && face.owner);
               const who = face.owner?.uuid && face.owner.uuid === project.me?.uuid ? 'You' : face.owner?.display_name;
@@ -161,17 +172,15 @@ export default function DigMargin({
                   className={`dig-margin-face${isOpen ? ' is-open' : ''}${worn ? ' worn' : ''}`}
                   style={worn ? { '--who': memberInk(face.owner) } : undefined}
                   aria-expanded={isOpen}
-                  aria-label={`${who ?? 'A dig'}: ${line.label}${fresh ? ', new' : ''}`}
+                  aria-label={`${who ?? 'A dig'}: ${line.label}`}
                   title={who}
                   data-dig={face.uuid ?? undefined}
                   onClick={() => {
-                    if (face.uuid) setSeen((was) => new Set(was).add(face.uuid));
                     if (isOpen) onClose();
-                    else onOpen(line, face.uuid);
+                    else onOpen(line, face.uuid ?? 'mine');
                   }}
                 >
                   {face.owner && <Avatar user={face.owner} className="mini-avatar" />}
-                  {fresh && <span className="news-dot" role="img" aria-label="New" />}
                 </button>
               );
             })}
@@ -192,10 +201,11 @@ export default function DigMargin({
           }}
         >
           <DigThread
-            key={`${openLine.key}|${openDig ?? 'mine'}`}
-            focus tucked={!open.writing} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
-            dig={openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
+            key={openLine.key}
+            focus tucked={!open.writing} single={!faced} onPick={(dig) => onOpen(openLine, dig)} projectUuid={project.uuid} subject={openLine.subject} label={openLine.label}
+            dig={open.dig === 'mine' ? 'mine' : openDig ?? 'mine'} currentUser={project.me} askBeforeRemoving={false}
             onChanged={(discussion, total) => onChanged(openLine.subject, discussion, total)}
+            news={newDigs(openLine.pin)} onRead={(uuid) => onRead?.(openLine.subject, uuid)}
           />
         </div>,
         pages[openLine.page],

@@ -42,8 +42,8 @@ function respond(status, body) {
 function fakePapol(url, options = {}) {
   if (offline) return Promise.reject(new TypeError('Failed to fetch'));
   const path = new URL(String(url), 'https://papol.test').pathname.replace(/^.*\/api/, '');
-  if ((options.method || 'GET') === 'POST' && path === '/user-state') {
-    const { changes } = JSON.parse(options.body);
+  if ((options.method || 'GET') === 'POST' && path === '/reading-places') {
+    const changes = JSON.parse(options.body).changes.map(({ sha256, at, ...value }) => ({ kind: 'place', key: sha256, value, at }));
     sent.push(changes);
     for (const change of changes) {
       const kept = papol.get(`${change.kind}:${change.key}`);
@@ -51,25 +51,25 @@ function fakePapol(url, options = {}) {
     }
     return respond(200, { recorded: changes.length, skipped: 0 });
   }
-  if ((options.method || 'GET') === 'POST' && path === '/user-hints') {
+  if ((options.method || 'GET') === 'POST' && path === '/user-preferences') {
     const { changes } = JSON.parse(options.body);
     sent.push(changes);
-    for (const { hint, dismissed, at } of changes) {
+    for (const { name: hint, value: dismissed, at } of changes) {
       const kept = papol.get(`hint:${hint}`);
       if (!kept || Date.parse(at) > Date.parse(kept.at)) papol.set(`hint:${hint}`, { kind: 'hint', key: hint, value: dismissed, at });
     }
     return respond(200, { recorded: changes.length, skipped: 0 });
   }
-  if (path === '/user-hints') {
+  if (path === '/user-preferences') {
     return respond(200, {
       user_uuid: account,
-      hints: [...papol.values()].filter((s) => s.kind === 'hint').map(({ key, value, at }) => ({ hint: key, dismissed: value, at })),
+      preferences: [...papol.values()].filter((s) => s.kind === 'hint').map(({ key, value, at }) => ({ name: key, value, at })),
     });
   }
-  const place = path.match(/^\/user-state\/place\/(\w+)$/);
+  const place = path.match(/^\/reading-places\/(\w+)$/);
   if (place) {
     const kept = papol.get(`place:${place[1]}`);
-    return respond(200, { state: kept ? { key: kept.key, value: kept.value, at: kept.at } : null });
+    return respond(200, { place: kept ? { sha256: kept.key, ...kept.value, at: kept.at } : null });
   }
   return respond(404, { error: 'Not found' });
 }
@@ -150,7 +150,7 @@ test('a hint set in this window is not undone by an answer asked for before it',
   papol.delete(`hint:${LOUNGE_TIP.key}`);
 });
 
-test('a hint left waiting by a build before user_hints still reaches Papol', async () => {
+test('a hint left waiting by a build before user_preferences still reaches Papol', async () => {
   rememberState('flag', LOUNGE_TIP.key, 'seen');
   await sendUserStateNow();
   assert.equal(papol.get(`hint:${LOUNGE_TIP.key}`).value, true);

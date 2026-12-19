@@ -2,17 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 import RowGlyph from './RowGlyph';
+import PaperQuick from './PaperQuick';
 import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
 import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
-import { acceptProjectInvitation, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, annotationViewerPath, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
 import Fondness from './Fondness';
 import { appPath } from '../base';
-import { formatAuthors, pinnedFirst } from '../paperFormat';
+import { formatAuthors } from '../paperFormat';
+import { Select } from '../../../shared/ui/Select.jsx';
+import { byNookColumn, nookCell, nookColumnsFor, nookColumnChosen, rememberNookColumn } from '../nookColumn.js';
 import PinButton from './PinButton';
 import { deletePaper } from '../../../shared/api/papers.js';
 import { confirmAction } from '../../../shared/confirmAction';
@@ -28,6 +31,7 @@ import { carryPapers } from '../paperDrag.js';
 import { NOTHING_PICKED, papersTaken, pickPaper, togglesPick } from '../paperSelection.js';
 import { PaperPlaced, usePaperDrop } from '../usePaperDrop.jsx';
 import { barLabel, barMarks, nookRows, projectsOf } from '../projectBar.js';
+import { openRow } from '../rowOpen.js';
 
 // The key that picks one more paper: Cmd on a Mac, Ctrl elsewhere.
 const MORE_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl';
@@ -240,13 +244,22 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // stand with their own (projectBar.js): on no shelf, so under All
   // papers alone.
   const rows = useMemo(() => nookRows(nook), [nook.papers, nook.project_papers]);
+  // The last column says one thing of each paper, chosen in its head, and
+  // the papers are listed by it (nookColumn.js).
+  const columns = useMemo(() => nookColumnsFor(rows), [rows]);
+  // What was chosen here stands over what the nook says when it is read
+  // again, which may be from before the choice reached Papol.
+  const [columnPicked, setColumnPicked] = useState(null);
+  const columnAsked = columnPicked ?? nookColumnChosen(nook);
+  const column = columns.some((c) => c.value === columnAsked) ? columnAsked : columns[0].value;
+  const chooseColumn = (value) => { rememberNookColumn(value); setColumnPicked(value); };
   const papers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((p) =>
       (shelf == null || p.shelf_uuid === shelf) &&
       (tag == null || p.tags.some((t) => t.uuid === tag)) &&
-      (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(pinnedFirst);
-  }, [rows, shelf, tag, search]);
+      (!q || [p.title, p.authors, p.journal].some((v) => v && v.toLowerCase().includes(q)))).sort(byNookColumn(column));
+  }, [rows, shelf, tag, search, column]);
 
   // Only a paper the member keeps has a handle, and only one in sight is
   // picked: a paper the filter took away does not go along unseen.
@@ -515,8 +528,12 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               </thead>
               <tbody>
                 {markedPapers.map((p) => (
-                  <tr key={p.sha256}>
+                  <tr key={p.sha256} className="opens" onClick={openRow}>
                     <td className="desk-col-title">
+                      {/* Read it again, and keep it after all. */}
+                      <span className="desk-tools">
+                        <PaperQuick paper={p} inNook={false} onAdded={onChanged} className="desk-quick" read={{ href: appPath(`/viewer/?pdf=${p.sha256}`) }} />
+                      </span>
                       <a className="desk-title" href={paperPlace(p.sha256, { marked: true })}><PaperTitle title={p.title} /></a>
                       <span className="desk-meta">
                         {[formatAuthors(p.authors), p.year].filter(Boolean).join(' · ')}
@@ -572,7 +589,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
               <tr>
                 <th scope="col" className="desk-col-title">Title</th>
                 <th scope="col" className="desk-col-effort">Effort</th>
-                <th scope="col" className="desk-col-date">Added</th>
+                <th scope="col" className="desk-col-date is-chosen" aria-sort="descending">
+                  <Select value={column} options={columns} onChange={chooseColumn} buttonClassName="desk-col-pick" listClassName="desk-col-list" aria-label="Sort by" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -585,8 +604,9 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 return (
                 <tr
                   key={paper.sha256}
-                  className={[readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ') || undefined}
+                  className={['opens', readAge(paper.effort) && `read-age-${readAge(paper.effort)}`, paper.pinned && 'is-pinned', !paper.kept && 'is-project', carrying?.has(paper.sha256) && 'is-carried', picked.has(paper.sha256) && 'is-picked'].filter(Boolean).join(' ')}
                   title={readAgeLabel(paper.effort)}
+                  onClick={openRow}
                 >
                   <td className="desk-col-title">
                     {/* The row's bar is its handle: taken there, a paper
@@ -646,6 +666,16 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         <PinButton sha256={paper.sha256} pinned={Boolean(paper.pinned)} className="desk-pin" onChanged={onChanged} />
                       </span>
                     )}
+                    {/* A project's paper they do not keep: read it, with
+                        its project on, and add it to their nook. */}
+                    {!paper.kept && (
+                      <span className="desk-tools">
+                        <PaperQuick
+                          paper={paper} inNook={false} onAdded={onChanged} className="desk-quick"
+                          read={{ href: appPath(projectsOf(paper, nook.projects)[0] ? annotationViewerPath(projectsOf(paper, nook.projects)[0].uuid, paper.sha256) : `/viewer/?pdf=${paper.sha256}`) }}
+                        />
+                      </span>
+                    )}
                     <a
                       className="desk-title"
                       href={paperPlace(paper.sha256, { shelf })}
@@ -673,7 +703,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                     )}
                   </td>
                   <td className="desk-col-effort"><Effort effort={paper.effort} subject={paper.sha256} compact /></td>
-                  <td className="desk-col-date">{added(paper.created_at)}</td>
+                  <td className="desk-col-date">{nookCell(paper, column)}</td>
                 </tr>
                 );
               })}

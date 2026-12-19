@@ -70,8 +70,9 @@ function text(value, max) {
 
 // `papol.json`, read: `{ papers }`, one entry per work it lists, or
 // `{ error }` saying why it could not be. An entry is `{ file, doi,
-// arxiv_id, title, dig }`, each null when not given; one with no file
-// is a work the agent could not get a PDF of.
+// arxiv_id, title, why, dig }`, each null when not given; one with no
+// file is a work the agent could not get a PDF of. `why` is the line
+// for the copy's thought ("Why it matters"), `dig` the private note.
 export function parseManifest(source) {
   let data;
   try {
@@ -95,7 +96,8 @@ export function parseManifest(source) {
       doi: bareDoi(entry.doi),
       arxiv_id: bareArxiv(entry.arxiv ?? entry.arxiv_id),
       title: text(entry.title, appLimits.text.paper_title),
-      dig: text(entry.dig, appLimits.text.comment),
+      why: text(entry.why ?? entry.thought, appLimits.text.paper_thought),
+      dig: text(entry.dig, appLimits.text.dig_post),
     }))
     .filter((entry) => entry.file || entry.doi || entry.arxiv_id || entry.title);
   return { papers };
@@ -242,6 +244,13 @@ export function folderRows(files, manifest) {
 // the PDF was read for, else the manifest's, else the filename's.
 export function rowTitle(row) {
   return row.editedTitle?.trim() || row.reading?.title || row.entry?.title || titleFromFilename(row.path || '');
+}
+
+// Why the paper matters, as a row shows and saves it: the line the user
+// typed, else the manifest's. It is public once saved, so it is the
+// user's to change or clear in the review.
+export function rowWhy(row) {
+  return row.editedWhy ?? row.entry?.why ?? '';
 }
 
 // The details a row shows under its title, as the one-paper form shows

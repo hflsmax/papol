@@ -22,8 +22,8 @@ import { NAV_SHOWN } from './navMarks';
 import { identifierWithin } from '../../shared/identifiers.js';
 import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
-import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, whoMarked, withProject } from './project.js';
-import { listProjects } from '../../shared/api/projects.js';
+import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, visitingAnchors, visitingInk, whoMarked, withProject } from './project.js';
+import { getDig, listProjects } from '../../shared/api/projects.js';
 import { listShelves, mayDownloadPdf, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
 import { Select } from '../../shared/ui/Select.jsx';
@@ -48,7 +48,7 @@ import { nextPlace, papolPlace, samePlace } from './readingPlace.js';
 import { useModalDialog } from '../../shared/useModalDialog.js';
 import { useDismiss } from '../../shared/useDismiss.js';
 import ItemActions from '../../shared/ui/ItemActions.jsx';
-import { TalkGlyph } from '../../shared/ui/Talk.jsx';
+import { pinRead, TalkGlyph } from '../../shared/ui/Talk.jsx';
 import ActionGlyph from '../../shared/ui/ActionGlyph.jsx';
 import FeedbackDialog from '../../shared/ui/FeedbackDialog.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
@@ -387,6 +387,9 @@ const clampScale = (v) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, v));
 // A picked stroke's bar stands this far clear of the pointer that picked
 // it, and is at most twice this wide.
 const INK_BAR_REACH = 10;
+// With the bar put away, a mouse this close to the top of the window, in
+// px, brings it back down.
+const BAR_REACH = 28;
 const INK_BAR_HALF = 84;
 
 // A page should not rerender merely because App produced a fresh closure.
@@ -637,6 +640,21 @@ export default function App() {
   const wantedAnnotationUuid = new URLSearchParams(window.location.search).get('annotation');
   const wantedDigUuid = new URLSearchParams(window.location.search).get('dig');
   const [landing, setLanding] = useState(null);
+  // A friend's dig on their ink or their anchor, opened from the paper's
+  // jacket (?page=&y=&dig=<uuid>, no annotation: the mark is not the
+  // reader's): that ink, or a pin at that anchor, is drawn on its page for
+  // this visit, and is on none of the reader's lists (visitingInk,
+  // visitingAnchors).
+  const [visitInk, setVisitInk] = useState(EMPTY_INK);
+  const [visitAnchors, setVisitAnchors] = useState(EMPTY_INK);
+  useEffect(() => {
+    if (!wantedDigUuid || wantedAnnotationUuid) return undefined;
+    let gone = false;
+    getDig(wantedDigUuid)
+      .then((dig) => { if (!gone) { setVisitInk(visitingInk(dig)); setVisitAnchors(visitingAnchors(dig)); } })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, [wantedDigUuid, wantedAnnotationUuid]);
   // Whether the dig margin takes room beside the sheets, which the fitted
   // zoom has to leave for it.
   // The margin's open line: { key, dig, writing } (DigMargin.jsx).
@@ -655,14 +673,33 @@ export default function App() {
   const [paper, setPaper] = useState(null);
   const [doc, setDoc] = useState(null);
   // The bar put away under its gear (barHidden.js), a notch left in its
-  // place. A pointer brings the bar back by resting on the notch, which the
-  // styles see to alone; `barPeek` is for a finger or a key, which press the
-  // notch and have the bar stay until something outside it is pressed.
+  // place. A pointer brings the bar back by coming near the window's top
+  // edge anywhere along it (`barNear`), and keeps it by resting on it, which
+  // the styles see to alone; `barPeek` is for a finger or a key, which press
+  // the notch and have the bar stay until something outside it is pressed.
   const barAway = useSyncExternalStore(subscribeBarHidden, barHidden, () => false);
   const [barPeek, setBarPeek] = useState(false);
+  const [barNear, setBarNear] = useState(false);
   const barDockRef = useRef(null);
   useEffect(() => {
     if (!barAway) setBarPeek(false);
+  }, [barAway]);
+  useEffect(() => {
+    if (!barAway) return undefined;
+    // A mouse only: a finger put down near the top is reading, not asking.
+    const moved = (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const top = barDockRef.current?.getBoundingClientRect().top ?? 0;
+      setBarNear(event.clientY - top <= BAR_REACH);
+    };
+    const left = () => setBarNear(false);
+    window.addEventListener('pointermove', moved, { passive: true });
+    document.documentElement.addEventListener('pointerleave', left);
+    return () => {
+      window.removeEventListener('pointermove', moved);
+      document.documentElement.removeEventListener('pointerleave', left);
+      setBarNear(false);
+    };
   }, [barAway]);
   useEffect(() => {
     if (!barPeek) return undefined;
@@ -1110,6 +1147,14 @@ export default function App() {
       setAidsPreparing(false);
     }
   };
+  // A paper put on a shelf that asks for aids (`auto`) has them prepared
+  // without the reader asking, once, as soon as its text can be read here.
+  const aidsAutoRef = useRef(null);
+  useEffect(() => {
+    if (!doc || !source?.aids || aids?.status !== 'none' || !aids.can_prepare || !aids.auto || aidsAutoRef.current === source) return;
+    aidsAutoRef.current = source;
+    prepareAids();
+  }, [aids, doc, source]);
   // What a page is given of them, once they are ready.
   // The story map (storyMap.js): where the aids say the story's shape, its
   // parts and turning points as places on these pages, for the bar and
@@ -2175,6 +2220,15 @@ export default function App() {
   const marginDigChanged = useEvent((key, discussion, total) => digChanged(key, discussion ? {
     uuid: discussion.uuid, dig_count: total?.digs ?? 1, post_count: total?.posts ?? discussion.posts?.length ?? 0, is_new: false, digs: total?.list,
   } : null, discussion));
+  // A dig read in the margin is read on its thing's pin and face too.
+  const marginDigRead = useEvent((key, uuid) => {
+    (projectView ? setProjectView : setPersonalView)((view) => {
+      if (!view) return view;
+      if (key.startsWith('paper:')) return { ...view, paperDigs: pinRead(view.paperDigs, uuid) };
+      const id = key.slice('annotation:'.length);
+      return view.digs[id] ? { ...view, digs: { ...view.digs, [id]: pinRead(view.digs[id], uuid) } } : view;
+    });
+  });
   // What PdfPage needs to pin a dig on an annotation, and nothing else of
   // the project: one object, so the pages are not redrawn for the bar.
   // Whether an annotation is another member's: theirs to keep, not the
@@ -2767,8 +2821,17 @@ export default function App() {
     [shownAnchors]
   );
 
-  const anchorsByPage = usePageGroups(numbered, hasAnchor);
-  const inkByPage = usePageGroups(shownInk);
+  const drawnAnchors = useMemo(() => {
+    const visiting = visitAnchors.filter((pin) => !numbered.some((n) => `visiting:${n.uuid}` === pin.uuid));
+    return visiting.length ? [...numbered, ...visiting] : numbered;
+  }, [numbered, visitAnchors]);
+  const anchorsByPage = usePageGroups(drawnAnchors, hasAnchor);
+  // With a project on that shares the friend's ink, it is on the page already.
+  const drawnInk = useMemo(() => {
+    const visiting = visitInk.filter((stroke) => !shownInk.some((s) => `visiting:${s.uuid}` === stroke.group_uuid));
+    return visiting.length ? [...shownInk, ...visiting] : shownInk;
+  }, [shownInk, visitInk]);
+  const inkByPage = usePageGroups(drawnInk);
   const clipsByPage = usePageGroups(shownClips);
   // The clips that can move the pages across (contentAcross.js): a floating
   // one, and a locked one over its page's edge.
@@ -2811,18 +2874,22 @@ export default function App() {
     }
     if (line.kind === 'clip') setSelectedClipUuid(line.annotation);
   });
-  // With the margin shown, a pin opens its thing's line there rather than
-  // a card of its own; on a thing nobody has dug, a line for the reader's
-  // dig, level with it, for as long as they write.
+  // With a project on and the margin shown, a pin opens its thing's line
+  // there rather than a card of its own; on a thing nobody has dug, a line
+  // for the reader's dig, level with it, for as long as they write.
+  // Reading alone, the margin has no faces to open a dig from, and the dig
+  // is a card beside its thing: at the anchor, or where the ink was
+  // pressed.
+  const marginDigs = withMargin && Boolean(projectView);
   const inMargin = useCallback((uuid) => {
-    if (!withMargin) return null;
+    if (!marginDigs) return null;
     const line = marginLines.find((l) => l.annotation === uuid);
     if (line) return () => openInMargin(line);
     const kind = shownAnchors.some((a) => a.uuid === uuid) ? 'anchor'
       : shownInk.some((a) => a.uuid === uuid) ? 'ink'
       : shownClips.some((a) => a.uuid === uuid) ? 'clip' : null;
     return kind ? () => openInMargin({ key: uuid, annotation: uuid, kind }, 'mine', true) : null;
-  }, [withMargin, marginLines, shownAnchors, shownInk, shownClips]);
+  }, [marginDigs, marginLines, shownAnchors, shownInk, shownClips]);
   // Escape folds the open line and hands the keyboard back to it.
   const closeMargin = useEvent(({ refocus = false } = {}) => {
     const key = marginOpen?.key;
@@ -3078,11 +3145,10 @@ export default function App() {
   const selectedInkPages = useMemo(
     () => new Set(selectedStrokes.map((stroke) => stroke.page)), [selectedStrokes],
   );
-  // Paint that has been dug brings its dig up when it is picked, beside
-  // the paint, as the card of its bar's pin (or, another member's, of
-  // their face there), where the reader is looking: alone or with a
-  // project on, on a wide window or a phone. The margin opens a dig only
-  // when a face in it is pressed. Paint nobody has dug only shows its bar.
+  // Paint that has been dug brings its dig up when it is picked: with a
+  // project on, in the margin, the same card its face there opens; alone,
+  // or with no margin (a phone), as the card of its bar's pin or face,
+  // where the paint was pressed. Paint nobody has dug only shows its bar.
   // A link's landing has opened the dig it asked for already, in the
   // margin, and that one is left be.
   const inkDug = useMemo(
@@ -4918,7 +4984,7 @@ export default function App() {
       const page = pageEl.getBoundingClientRect();
       const box = scroller.getBoundingClientRect();
       scroller.scrollTo({ top: scroller.scrollTop + page.top + down * page.height - box.top - box.height / 2 });
-      const line = marginLinesRef.current.find((l) => l.annotation === found.uuid);
+      const line = projectView ? marginLinesRef.current.find((l) => l.annotation === found.uuid) : null;
       if (line) openInMargin(line, wantedDigUuid, false, true);
       else if (!place) setLanding({ annotation: found.uuid, dig: wantedDigUuid });
       if (anchor) setActiveAnchorUuid(anchor.uuid);
@@ -5140,13 +5206,6 @@ export default function App() {
   // `at` is where on its page the stroke was pressed, which is where its
   // bar goes.
   const pageSelectInk = useEvent((stroke, at = null) => {
-    // Pressed while the margin holds this paint's dig open, the dig moves
-    // to the paint: it is shown once, beside what was pressed.
-    if (stroke && at && marginOpen) {
-      const line = marginLines.find((l) => l.key === marginOpen.key);
-      const held = line?.kind === 'ink' && shownInk.find((x) => x.uuid === line.annotation);
-      if (held && (held.uuid === stroke.uuid || (stroke.group_uuid && held.group_uuid === stroke.group_uuid))) setMarginOpen(null);
-    }
     setSelectedInk(stroke ? {
       uuid: stroke.uuid,
       groupUuid: stroke.group_uuid || null,
@@ -5336,7 +5395,7 @@ export default function App() {
           pages. */}
       <div
         ref={barDockRef}
-        className={`bar-dock${barAway ? ' away' : ''}${barAway && barPeek ? ' peek' : ''}`}
+        className={`bar-dock${barAway ? ' away' : ''}${barAway && (barPeek || barNear) ? ' peek' : ''}`}
       >
       {barAway && (
         <button
@@ -5949,8 +6008,7 @@ export default function App() {
                 </button>
                 <strong id="sign-in-offer-title">Sign in to Papol</strong>
                 <p>
-                  You can read the paper without an account. Sign in to enjoy the full functionality of Papol,
-                  including annotating the paper and keeping your annotations in your account.
+                  Sign in to enjoy the full functionality of Papol.
                 </p>
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>
@@ -6255,7 +6313,7 @@ export default function App() {
           {withMargin && scale && (
             <DigMargin
               scrollerRef={scrollerRef} lines={marginLines} layoutKey={scale}
-              open={marginOpen} picked={marginPicked} onOpen={(line, dig) => openInMargin(line, dig)} onClose={() => closeMargin()}
+              open={marginOpen} picked={marginPicked} onOpen={(line, dig) => openInMargin(line, dig)} onClose={() => closeMargin()} onRead={marginDigRead}
               project={digView} onChanged={marginDigChanged}
             />
           )}
@@ -6375,8 +6433,7 @@ export default function App() {
                 key={selectedStrokes[0]?.uuid}
                 digs={pageProject}
                 annotation={inkDug ?? selectedStrokes[0] ?? {}}
-                startOpen={(Boolean(inkDug) && marginOpen?.key !== inkDug.uuid) || Boolean(selectedInk?.dig)}
-                beside
+                startOpen={Boolean(inkDug) || Boolean(selectedInk?.dig)}
                 unseen={Boolean(inkDug) && inkPick.current.dug}
                 reopen={inkDug ? selectedInk?.at : null}
                 label={`ink on page ${selectedStrokes[0]?.page}`}

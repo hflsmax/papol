@@ -89,9 +89,9 @@ describe("the email of the Lounge", () => {
     expect(hers.text).not.toContain("added it");
     // In the HTML the title is the link, and so are "Lounge" and "profile".
     expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/paper/${"d".repeat(32)}"`);
-    expect(hers.html).toMatch(/Catch up in the <a href="https:\/\/papol\.io\/lounge"[^>]*>Lounge<\/a>\./);
+    expect(hers.html).toMatch(/See more in the <a href="https:\/\/papol\.io\/lounge"[^>]*>Lounge<\/a>\./);
     expect(hers.html).toMatch(/in your <a href="https:\/\/papol\.io\/profile"[^>]*>profile<\/a>\./);
-    expect(hers.text).toContain("Catch up in the Lounge: https://papol.io/lounge");
+    expect(hers.text).toContain("See more in the Lounge: https://papol.io/lounge");
     expect(hers.text).not.toContain("You get this email");
     expect(hers.text).toContain("\nChange your email preference in your profile: https://papol.io/profile");
     // Other people's words are words in the HTML, never markup.

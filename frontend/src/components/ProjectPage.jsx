@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -9,7 +9,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showFondness, showInLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -26,13 +26,14 @@ import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './Proj
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
-import PaperBrief from './PaperBrief';
+import PaperBrief, { PaperWays } from './PaperBrief';
 import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
-import { withStarted } from '../projectLounge.js';
+import DiscText from './DiscText.jsx';
+import { digsInBrief, paperLastActive, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -40,6 +41,10 @@ import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
+
+// Where the date a project's Library shows is kept: added, or last active.
+const DATE_BY = 'papol:project-date';
 
 // How long the page says the project already holds a dropped PDF.
 const HELD_TOLD_MS = 4000;
@@ -84,7 +89,18 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const [chosenView, chooseView] = useView(projectUuid);
   // A board's jacket opens in the Boards tab, and a thread's in the
   // Lounge tab; another tab leaves it for the project's own address.
-  const view = board ? 'boards' : paper ? 'papers' : thread ? 'lounge' : chosenView;
+  // What the keeper turned off is not a view: its tab is gone, and an
+  // address or a visit that names it opens the papers.
+  const views = viewsOf(project);
+  const has = (name) => views.some(([v]) => v === name);
+  const asked = board && has('boards') ? 'boards' : paper ? 'papers' : thread && has('lounge') ? 'lounge' : chosenView;
+  const view = has(asked) ? asked : 'papers';
+  const hiddenBoard = Boolean(board && project?.is_member && !has('boards'));
+  const hiddenThread = Boolean(thread && project?.is_member && !has('lounge'));
+  useEffect(() => {
+    if (hiddenBoard) onOpenBoard?.(null, { replace: true });
+    if (hiddenThread) onOpenThread?.(null, { replace: true });
+  }, [hiddenBoard, hiddenThread]);
   const setView = (next) => {
     chooseView(next);
     if (thread && next !== 'lounge') onOpenThread?.(null, { replace: true });
@@ -92,6 +108,10 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     if (paper && next !== 'papers') onOpenPaper(null, { replace: true });
   };
   const [picked, pick] = usePicked(projectUuid);
+  const railed = useWide('(min-width: 761px)') && !DESKTOP;
+  // Asked for from the rail: a new board's name, and the box that invites.
+  const [namingBoard, setNamingBoard] = useState(0);
+  const [inviting, setInviting] = useState(0);
   // Someone who has just joined is asked their preferences; put away
   // unanswered, the question waits for their next visit.
   const [askedLater, setAskedLater] = useState(false);
@@ -117,11 +137,13 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   // as it was while it sits behind it. Fetch in place when it comes back.
   useEffect(() => {
     let active = true;
-    const refresh = () => {
+    const refresh = oncePerReturn(() => {
       if (document.visibilityState !== 'visible') return;
       getProject(projectUuid).then((next) => { if (active) setProject(show(next)); }).catch(() => {});
-    };
-    const timer = window.setInterval(refresh, 60_000);
+    });
+    // While it is the window in use, it is also read again every minute:
+    // a window left open behind another asks nothing until it is come back to.
+    const timer = window.setInterval(() => { if (document.hasFocus()) refresh(); }, 60_000);
     window.addEventListener('focus', refresh);
     return () => {
       active = false;
@@ -321,14 +343,15 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const about = project.is_member && (
     <ProjectDescription project={project} onDescribe={(text) => act(() => describeProject(project.uuid, text))} />
   );
-  const tabs = project.is_member && (
+  const anyNews = newPapers || boards.some((b) => b.is_new) || newTalk || newThreads;
+  // The Library says no number: its rows are there to be seen.
+  const counts = { boards: boards.length };
+  // The Mac's window has a sidebar of its own, and a phone has no room
+  // beside the page: there the views are a strip over it.
+  const tabs = project.is_member && !railed && (
     <div className="project-tabs-row">
-      <DeskTabs
-        view={view} onView={setView}
-        counts={{ papers: project.papers.length, boards: boards.length }}
-        fresh={fresh}
-      />
-      {newPapers || boards.some((b) => b.is_new) || newTalk || newThreads ? (
+      <DeskTabs views={views} view={view} onView={setView} counts={counts} fresh={fresh} />
+      {anyNews ? (
         <button type="button" className="project-quiet project-mark-all" disabled={markingAll} aria-busy={markingAll}
           title="Clear every news dot in this project" aria-label={markingAll ? 'Marking all as seen' : 'Mark all as seen'}
           onClick={markAll}>
@@ -340,7 +363,32 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       ) : null}
     </div>
   );
-  const seats = project.is_member ? (
+  // On the web a project is laid out as the nook is: a rail that says
+  // what it holds (its lounge and papers, its boards by name, its people)
+  // beside the one of them that is open.
+  const rail = project.is_member && railed && (
+    <ProjectRail
+      project={project} currentUser={currentUser} views={views} view={view} board={board} counts={counts} fresh={fresh}
+      onView={setView} act={act}
+      onOpenBoard={(uuid) => { chooseView('boards'); onOpenBoard(uuid, board ? { replace: true } : undefined); }}
+      onNewBoard={() => { setView('boards'); setNamingBoard((n) => n + 1); }}
+      onInvite={() => { setView('manage'); setInviting((n) => n + 1); }}
+    />
+  );
+  // Over the page, the one switch between the project's two lists: what
+  // is said in it and what it holds.
+  const switcher = rail && (
+    <div className={`project-switch-row${view === 'papers' ? ' has-add' : ''}`}>
+      <DeskSwitch views={views} view={view} onView={setView} counts={counts} fresh={fresh} />
+      {anyNews && (
+        <button type="button" className="desk-quiet project-mark-all" disabled={markingAll} aria-busy={markingAll}
+          title="Clear every news dot in this project" onClick={markAll}>
+          {markingAll ? 'Marking as seen…' : 'Mark all as seen'}
+        </button>
+      )}
+    </div>
+  );
+  const seats = project.is_member && railed ? null : project.is_member ? (
     <div className="project-seats">
       <div className="project-seat-row" aria-label={`${count}: ${people.map((u) => u.display_name).join(', ')}`}>
         {people.slice(0, 5).map((user) => (
@@ -354,7 +402,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
         ))}
         {people.length > 5 && (
           <button type="button" className="project-seat-more" aria-label={`All ${count}, in Manage`} onClick={() => setView('manage')}>
-            +{people.length - 5}
+            <DiscText>{`+${people.length - 5}`}</DiscText>
           </button>
         )}
       </div>
@@ -369,7 +417,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const inToolbar = DESKTOP && project.is_member;
 
   return (
-    <div className={`project-page${project.is_member ? ' is-desk' : ''}`}>
+    <div className={`project-page${project.is_member ? ' is-desk' : ''}${rail ? ' has-rail' : ''}`}>
+      {rail}
+      <div className="project-main">
       {project.asks_preferences && !askedLater && (
         <JoinedPreferences project={project} act={act} onLater={() => setAskedLater(true)} />
       )}
@@ -402,10 +452,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
           </header>
         </>
       )}
+      {switcher}
       {notice && <div className="error" role="alert">{notice}</div>}
       {readStatus && <span className="visually-hidden" role="status">{readStatus}</span>}
 
-      <div className="project-desk" role="tabpanel" id="project-view" aria-labelledby={`project-tab-${view}`}>
+      <div className="project-desk" role={railed ? 'region' : 'tabpanel'} id="project-view" aria-labelledby={`project-tab-${view}`}>
         {view === 'papers' && (
           <ProjectPapers
             project={project}
@@ -420,6 +471,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             }}
             onChanged={reload}
             onRead={onRead}
+            onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}
             adder={(
               <>
                 <ProjectAddPapers
@@ -435,14 +487,14 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
         )}
         {view === 'boards' && (
           <ProjectBoards
-            project={project} board={board} act={act} hasNews={hasNews}
+            project={project} board={board} act={act} hasNews={hasNews} naming={namingBoard}
             onOpenBoard={onOpenBoard} onOpenCanvas={onOpenCanvas} onChanged={talked}
             onViewed={(b) => { if (b?.is_new) void readItem('board', b.uuid, b.news_through); }}
           />
         )}
         {view === 'manage' && (
           <ProjectManage
-            project={project} currentUser={currentUser} act={act}
+            project={project} currentUser={currentUser} act={act} inviting={inviting} asksInRail={railed}
             onRename={(name) => act(() => renameProject(project.uuid, name))}
             onDescribe={(text) => act(() => describeProject(project.uuid, text))}
             onLeft={onLeft}
@@ -457,11 +509,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               const opened = row.kind === 'paper' ? project.papers.find((x) => x.sha256 === row.paper.sha256) : boards.find((b) => b.uuid === row.board.uuid);
               if (opened?.is_new) void readItem(row.kind, row.kind === 'paper' ? opened.sha256 : opened.uuid, opened.news_through);
             }}
-            renderPaper={(sha256) => {
+            renderPaperWays={(sha256) => {
               const opened = project.papers.find((x) => x.sha256 === sha256);
               return opened && (
-                <PaperBrief
-                  key={sha256} project={project} paper={opened} currentUser={currentUser} underRow inLounge plain
+                <PaperWays
+                  key={sha256} project={project} paper={opened} currentUser={currentUser} inLounge className="room-ways"
                   onChanged={reload} onRead={onRead}
                 />
               );
@@ -476,6 +528,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             onChanged={talked}
           />
         )}
+      </div>
       </div>
     </div>
   );
@@ -500,7 +553,7 @@ function JoinedPreferences({ project, act, onLater }) {
         <div className="panel">
           <p className="kicker">You joined {project.name}</p>
           <h3 id="project-joined-title">My preferences</h3>
-          <JoinPreferences choices={choices} onChoose={setChoices} disabled={saving} />
+          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={saving} />
           <p className="meta project-join-note">You can change these any time under Manage.</p>
           <div className="form-actions">
             <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
@@ -594,7 +647,7 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
         <>
-          <JoinPreferences choices={choices} onChoose={setChoices} disabled={asking} headed />
+          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={asking} headed />
           <div className="project-door-answer">
             <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
               {asking ? 'Joining…' : 'Accept'}
@@ -796,8 +849,16 @@ function Invitation({ project, act, plain = false }) {
 // deleting it. Leaving is on your own row among the members, so a member
 // who is not a keeper has only that Leave to press. Deleting a project takes away its boards and digs with it; the
 // papers in it are each member's own and stay in their nooks.
-function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft, onDeleted }) {
+function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = false, onRename, onDescribe, onLeft, onDeleted }) {
   const keeper = project.is_keeper;
+  // Invite, pressed in the rail, puts the caret in the box that invites.
+  const page = useRef(null);
+  useEffect(() => {
+    if (!inviting) return;
+    const field = page.current?.querySelector('.project-add-field');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+  }, [inviting]);
   const remove = async () => {
     const others = project.members.length - 1;
     const ok = await confirmAction(
@@ -809,7 +870,7 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
     if (await act(async () => { await deleteProject(project.uuid); return { deleted: true }; })) onDeleted?.();
   };
   return (
-    <div className="project-manage">
+    <div className="project-manage" ref={page}>
       <section className="project-manage-section" aria-labelledby="project-manage-about">
         <h3 id="project-manage-about">About</h3>
         <ManageField
@@ -821,25 +882,31 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           maxLength={appLimits.text.project_description} placeholder="What the project is about"
           onKeep={onDescribe}
         />
-        {/* The project's own choice, its keeper's to make and off to
-            begin with: until it is on, nobody's fondness is shown here. */}
-        {keeper ? (
-          <label className="project-manage-choice project-manage-fondness">
-            <input
-              type="checkbox" checked={Boolean(project.shows_fondness)}
-              onChange={(event) => act(() => showFondness(project.uuid, event.target.checked))}
-            />
-            <strong>Share members&rsquo; fondness with each other</strong>
-          </label>
-        ) : (
-          <div className="project-manage-field">
-            <span className="project-manage-label">Fondness</span>
-            <p className="project-manage-value">{project.shows_fondness ? 'Members’ fondness is shared with each other.' : 'Not shared in this project.'}</p>
-          </div>
+        {/* What the project has, its keeper's to choose and both on to
+            begin with: off, the tab is gone for every member, and what it
+            held is kept for when it is turned on again. */}
+        {keeper && (
+          <>
+            <label className="project-manage-choice project-manage-shows">
+              <input
+                type="checkbox" checked={project.shows_boards !== false}
+                onChange={(event) => act(() => showBoards(project.uuid, event.target.checked))}
+              />
+              <strong>Show Boards</strong>
+            </label>
+            <label className="project-manage-choice">
+              <input
+                type="checkbox" checked={project.shows_lounge !== false}
+                onChange={(event) => act(() => showLounge(project.uuid, event.target.checked))}
+              />
+              <strong>Show Lounge</strong>
+            </label>
+          </>
         )}
       </section>
       <section className="project-manage-section" aria-labelledby="project-manage-members">
-        {keeper && project.asks?.length > 0 && <Asks project={project} act={act} />}
+        {/* Beside a rail, whoever asks to join is answered there. */}
+        {keeper && project.asks?.length > 0 && !asksInRail && <Asks project={project} act={act} />}
         <h3 id="project-manage-members">Members <span className="project-manage-count">{project.members.length}</span></h3>
         <MemberList project={project} currentUser={currentUser} act={act} onLeave={() => leaveProject({ project, currentUser, act, onLeft })} />
         {keeper && (
@@ -869,13 +936,15 @@ function ProjectManage({ project, currentUser, act, onRename, onDescribe, onLeft
           />
           <strong>Show this project&rsquo;s content in my Nook</strong>
         </label>
-        <label className="project-manage-choice">
-          <input
-            type="checkbox" checked={Boolean(project.shows_in_lounge)}
-            onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
-          />
-          <strong>Show this project&rsquo;s activity in my Lounge</strong>
-        </label>
+        {project.shows_lounge !== false && (
+          <label className="project-manage-choice">
+            <input
+              type="checkbox" checked={Boolean(project.shows_in_lounge)}
+              onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
+            />
+            <strong>Show this project&rsquo;s activity in my Lounge</strong>
+          </label>
+        )}
         <label className="project-manage-choice">
           <input
             type="checkbox" checked={Boolean(project.shows_private_shelf)}
@@ -939,10 +1008,15 @@ function ManageField({ label, value, editable, required = false, long = false, m
   );
 }
 
-const VIEWS = [['papers', 'Papers'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
+// The papers a project holds are its library: the view is named for it.
+// (Its key stays `papers`.)
+const VIEWS = [['papers', 'Library'], ['boards', 'Boards'], ['lounge', 'Lounge'], ['manage', 'Manage']];
 // The project's digs had a tab of their own before its lounge listed
 // them: an address or a visit that still names it opens the lounge.
 const viewNamed = (name) => (name === 'digs' ? 'lounge' : name);
+// The views a project has: all four, less the Boards and the Lounge its
+// keeper turned off (shows_boards, shows_lounge).
+export const viewsOf = (project) => VIEWS.filter(([v]) => !(v === 'boards' && project?.shows_boards === false) && !(v === 'lounge' && project?.shows_lounge === false));
 
 // The desk shows one of its things at a time. The view is kept for
 // the visit, so coming back from the viewer or a board lands where you were.
@@ -981,16 +1055,152 @@ function usePicked(projectUuid) {
   return [picked, choose];
 }
 
+// A project's rail on the web, the nook's own (NookDesk.jsx): its boards
+// by name, as a nook lists its own; its people, with whoever asks to join
+// on the card an invitation is in the nook, answered where it is read;
+// and Manage last. Its lounge and its library are not here: they are the
+// two halves of the switch over the page (DeskSwitch). What chooses a
+// view keeps the id its tab has where there is no rail (DeskTabs).
+const RAIL_MARKS = {
+  lounge: <svg className="desk-mark project-rail-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h8A2.500 2.500 0 0 1 16 6.500v4a2.500 2.500 0 0 1-2.500 2.500H9l-3.500 3v-3A2.500 2.500 0 0 1 3 10.500v-4A2.500 2.500 0 0 1 5.500 4Z" /><path d="M18.500 9.500A2.500 2.500 0 0 1 21 12v4a2.500 2.500 0 0 1-2.500 2.500v2.500l-3-2.500h-3.200a2.500 2.500 0 0 1-2.200-1.300" /></svg>,
+  papers: <svg className="desk-mark" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="2.5" width="8" height="9" rx="1" /><path d="M3 5v7.5a1 1 0 0 0 1 1h6.5" /></svg>,
+  manage: <svg className="desk-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5h6M11.500 5h2M2.500 11h2M7.500 11h6" /><circle cx="10" cy="5" r="1.500" /><circle cx="6" cy="11" r="1.500" /></svg>,
+};
+function ProjectRail({ project, currentUser, views, view, board, counts, fresh, onView, onOpenBoard, onNewBoard, onInvite, act }) {
+  const has = (name) => views.some(([v]) => v === name);
+  const [answering, setAnswering] = useState(null);
+  const answer = async (user, call) => {
+    if (answering) return;
+    setAnswering(user.uuid);
+    try { await act(() => call(project.uuid, user.uuid)); } finally { setAnswering(null); }
+  };
+  const row = (v, label) => (
+    <li key={v}>
+      <button
+        type="button" id={`project-tab-${v}`} className={`desk-row project-tab${view === v ? ' is-on' : ''}`}
+        aria-current={view === v ? 'page' : undefined} aria-controls="project-view"
+        aria-label={v in counts ? `${label}, ${fresh[v] ? 'new activity, ' : ''}${counts[v]} total` : fresh[v] ? `${label}, new activity` : label}
+        onClick={() => onView(v)}
+      >
+        {RAIL_MARKS[v]}
+        <span className="desk-row-name">{label}{fresh[v] && v !== 'manage' && <NewsDot />}</span>
+        {counts[v] > 0 && <span className="desk-count" aria-hidden="true">{counts[v]}</span>}
+      </button>
+    </li>
+  );
+  const boards = project.boards ?? [];
+  return (
+    <aside className="desk-rail project-rail">
+      <nav className="desk-rail-body project-tabs" aria-label="Project">
+        {has('boards') && (
+          <section className="desk-rail-part" aria-labelledby="project-tab-boards">
+            <div className="desk-rail-head">
+              <h3>
+                <button
+                  type="button" id="project-tab-boards" className={`project-rail-heading${view === 'boards' && !board ? ' is-on' : ''}`}
+                  aria-controls="project-view" aria-current={view === 'boards' && !board ? 'page' : undefined}
+                  aria-label={`Boards, ${fresh.boards ? 'new activity, ' : ''}${counts.boards} total`}
+                  onClick={() => onView('boards')}
+                >
+                  Boards
+                </button>
+              </h3>
+              <button type="button" className="desk-quiet" onClick={onNewBoard}>New</button>
+            </div>
+            {boards.length > 0 && (
+              <ul className="desk-rail-list">
+                {boards.map((b) => (
+                  <li key={b.uuid}>
+                    <button
+                      type="button" className={`desk-row${board === b.uuid ? ' is-on' : ''}`} data-rail-board={b.uuid}
+                      aria-current={board === b.uuid ? 'page' : undefined} onClick={() => onOpenBoard(b.uuid)}
+                    >
+                      <span className="desk-dot is-project" style={project.color ? { color: project.color } : undefined} aria-hidden="true" />
+                      <span className="desk-row-name">{b.name}{b.is_new && <NewsDot />}</span>
+                      {b.item_count > 0 && <span className="desk-count">{b.item_count}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        <section className="desk-rail-part" aria-labelledby="project-rail-members">
+          <div className="desk-rail-head">
+            <h3 id="project-rail-members">Members</h3>
+            {project.is_keeper && <button type="button" className="desk-quiet" onClick={onInvite}>Invite</button>}
+          </div>
+          {project.is_keeper && project.asks?.length > 0 && (
+            <ul className="desk-rail-list desk-invitations" aria-label="Asking to join">
+              {project.asks.map(({ user }) => (
+                <li key={user.uuid} className="desk-invitation project-rail-ask">
+                  <span className="desk-invitation-head">
+                    <a className="desk-project-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
+                  </span>
+                  <span className="desk-invitation-by">{['Asks to join', user.affiliation].filter(Boolean).join(' · ')}</span>
+                  <span className="friend-button">
+                    <button type="button" className="primary friend-accept" disabled={answering === user.uuid} onClick={() => answer(user, acceptAsk)}>Accept</button>
+                    <button type="button" className="friend-not-now" disabled={answering === user.uuid} onClick={() => answer(user, declineAsk)}>Not now</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul className="desk-rail-list">
+            {project.members.map(({ user, is_keeper: keeper }) => (
+              <li key={user.uuid}>
+                <a className="desk-row project-rail-member" href={appPath(`/u/${user.uuid}`)}>
+                  <Avatar user={user} className="desk-face" />
+                  <span className="desk-row-name">{user.uuid === currentUser?.uuid ? 'You' : user.display_name}</span>
+                  {keeper && <span className="desk-count">Keeper</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="desk-rail-part desk-rail-marked" aria-label="Manage">
+          <ul className="desk-rail-list">{row('manage', 'Manage')}</ul>
+        </section>
+      </nav>
+    </aside>
+  );
+}
+
+// The switch between a project's library and its lounge, over the page
+// beside a rail: two halves of one control, the Library first as it is
+// what a project opens on, the one that is on filled, each with the news
+// dot when something in it is new. The Mac's own switch between My nook and
+// Lounge is the same control (DesktopChrome.jsx).
+function DeskSwitch({ views, view, onView, counts, fresh }) {
+  const halves = [['papers', 'Library'], ['lounge', 'Lounge']].filter(([v]) => views.some(([name]) => name === v));
+  if (halves.length < 2) return <span className="project-switch" />;
+  return (
+    <div className="project-switch" role="group" aria-label="Project">
+      {halves.map(([v, label]) => (
+        <button
+          key={v} type="button" id={`project-tab-${v}`} className={`project-switch-half${view === v ? ' is-on' : ''}`}
+          aria-pressed={view === v} aria-controls="project-view"
+          aria-label={fresh[v] ? `${label}, new activity` : label}
+          onClick={() => onView(v)}
+        >
+          {label}
+          {fresh[v] && <NewsDot />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Papers and Boards: each with its count, and the news dot when
 // something in it is new since the last visit. The Lounge has the dot and
 // no count: it is not a list of things the project holds. Manage, last,
 // has neither.
-function DeskTabs({ view, onView, counts, fresh }) {
+function DeskTabs({ views, view, onView, counts, fresh }) {
   const move = (e) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
-    const at = VIEWS.findIndex(([v]) => v === view);
-    const next = VIEWS[(at + step + VIEWS.length) % VIEWS.length][0];
+    const at = views.findIndex(([v]) => v === view);
+    const next = views[(at + step + views.length) % views.length][0];
     onView(next);
     e.currentTarget.parentElement.querySelector(`#project-tab-${next}`)?.focus();
   };
@@ -1006,7 +1216,7 @@ function DeskTabs({ view, onView, counts, fresh }) {
   }, [view]);
   return (
     <nav className="project-tabs" role="tablist" aria-label="Project" ref={strip}>
-      {VIEWS.map(([v, label]) => (
+      {views.map(([v, label]) => (
         <button
           key={v} type="button" role="tab" id={`project-tab-${v}`} aria-controls="project-view"
           aria-selected={view === v} tabIndex={view === v ? 0 : -1}
@@ -1023,20 +1233,30 @@ function DeskTabs({ view, onView, counts, fresh }) {
   );
 }
 
-// Each paper is a row of a list, the way a bibliography reads: its title
-// and authors, where it appeared, who brought it in, and
-// what is unread about it. Picking a row shows the paper's brief: beside
-// the list on a wide window, and under the
-// row on a narrow one.
-function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, adder }) {
-  const isMe = (user) => user.uuid === currentUser?.uuid;
-  const wide = useWide();
-  const panes = usePanes(wide);
+// The project's papers as the nook lists its own: a table, a paper a
+// row, with its title, who wrote it and where it appeared, how many digs
+// it has in the project, how fond its members are of it, and who brought
+// it in and when. Pressing a row unfolds the paper's brief under it, as a
+// row of the project's lounge unfolds, and pressing it again folds it.
+function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, onReadDig, adder }) {
   const papers = project.papers;
-  // Beside the list there is always a brief: the one picked, else the first
-  // new paper, else the top one. Under a row it is only the one picked.
-  const chosen = papers.find((p) => p.sha256 === picked)
-    ?? (wide ? papers.find((p) => p.is_new) ?? papers[0] : null);
+  // An open brief shows the paper's digs, so they are read, as they are
+  // unfolded under its row in the lounge, and read again as more is
+  // written in them while the brief is open.
+  const briefed = papers.some((p) => p.sha256 === picked) ? digsInBrief(project, picked).filter((d) => d.is_new) : [];
+  const unreadBriefed = briefed.map((d) => `${d.uuid}:${d.news_through}`).join(' ');
+  useEffect(() => {
+    for (const d of briefed) onReadDig?.(d);
+  }, [unreadBriefed]);
+  const chosen = papers.find((p) => p.sha256 === picked) ?? null;
+  // Which date the table's last column says, kept from one visit to the next.
+  const [dateBy, setDateBy] = useState(() => {
+    try { return localStorage.getItem(DATE_BY) === 'active' ? 'active' : 'added'; } catch { return 'added'; }
+  });
+  const chooseDate = (next) => {
+    setDateBy(next);
+    try { localStorage.setItem(DATE_BY, next); } catch { /* not kept */ }
+  };
   // With no papers yet, the way to add them, and what it will hold.
   if (!project.papers.length) {
     return (
@@ -1052,37 +1272,32 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   const unreadOn = (paper) => Object.fromEntries((project.digs ?? [])
     .filter((d) => d.subject.key === `paper:${paper.sha256}`)
     .map((d) => [d.uuid, Number(d.unread ?? 0)]));
-  const brief = (paper) => (
-    <PaperBrief
-      key={paper.sha256} project={project} paper={paper} currentUser={currentUser} underRow={!wide}
-      unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
-    />
-  );
   // The viewer opened from a row's glyph, as the brief's Read opens it.
   const readHere = (href) => (e) => {
     if (!onRead || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     onRead(href);
   };
-  const move = (e) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!step || !chosen || e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
-    e.preventDefault();
-    const at = papers.findIndex((p) => p.sha256 === chosen.sha256);
-    const next = papers[Math.max(0, Math.min(papers.length - 1, at + step))];
-    onPick(next.sha256);
-    e.currentTarget.querySelector(`[data-paper="${next.sha256}"]`)?.focus();
-  };
   return (
-    <section ref={panes} className={`project-section project-papers-view${wide ? ' is-wide' : ''}`} aria-label="Papers">
+    <section className="project-section project-papers-view" aria-label="Papers">
       <div className="project-papers-list">
         {adder}
-        <ul className="project-papers project-rows" onKeyDown={wide ? move : undefined}>
+        <div className="project-table">
+        <div className="project-table-head">
+          <span>Title</span><span>Digs</span><span>Fondness</span>
+          {/* One column of dates, and the reader says which. */}
+          <select className="project-table-date" aria-label="Date shown" value={dateBy} onChange={(e) => chooseDate(e.target.value)}>
+            <option value="added">Added</option>
+            <option value="active">Last active</option>
+          </select>
+        </div>
+        <ul className="project-papers project-rows">
         {papers.map((paper) => {
-          const where = [paper.journal, paper.year].filter(Boolean).join(' · ');
+          const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
-          // A narrow window folds the brief away again on a second press.
-          const choose = () => onPick(selected && !wide ? null : paper.sha256);
+          const choose = () => onPick(selected ? null : paper.sha256);
+          const digs = digsInBrief(project, paper.sha256).length;
+          const dated = dateBy === 'active' ? paperLastActive(project, paper) : paper.added_at;
           return (
             <React.Fragment key={paper.sha256}>
               <li
@@ -1095,36 +1310,51 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                     <h4 className="project-card-title">
                       <button
                         type="button" className="project-row-open" data-paper={paper.sha256}
-                        aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
-                        onClick={choose}
+                        aria-expanded={selected} onClick={choose}
                       >
                         <PaperTitle title={paper.title} />
+                        {paper.is_new && <NewsDot />}
                       </button>
                     </h4>
-                    <p className="project-card-authors">{formatAuthors(paper.authors)}</p>
+                    <p className="project-card-authors">{where}</p>
                   </div>
-                  {/* Read it, and add it to my nook, from the row. */}
-                  <PaperQuick
-                    paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
-                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
-                  />
+                  {/* Read it, and add it to my nook, from the row; unfolded,
+                      the row holds every way into the paper. */}
+                  {selected ? (
+                    <PaperWays
+                      project={project} paper={paper} currentUser={currentUser} added={false}
+                      className="project-row-ways" onChanged={onChanged} onRead={onRead}
+                    />
+                  ) : (
+                    <PaperQuick
+                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                      read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                    />
+                  )}
                 </div>
-                <span className="project-row-facts">
-                  <span className="project-row-cite">{where}</span>
-                </span>
+                <span className="project-row-digs" aria-label={digs ? plural(digs, 'dig', 'digs') : undefined}>{digs || ''}</span>
                 <span className="project-row-end">
-                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} />
-                  {/* The dot has a place of its own, there or not, so that the hearts stand in one line down the rows. */}
-                  <span className="project-row-dot">{paper.is_new && <NewsDot />}</span>
+                  <FondnessGroup entries={paper.users} of={['member', 'members']} you={currentUser?.uuid} faces />
+                </span>
+                <span className="project-row-added">
+                  {dateBy === 'added' && paper.added_by && <Face user={paper.added_by} />}
+                  <time dateTime={dated} title={when(dated, { time: true })}>{when(dated)}</time>
                 </span>
               </li>
-              {!wide && selected && <li className="project-paper-open">{brief(paper)}</li>}
+              {selected && (
+                <li className="project-paper-open">
+                  <PaperBrief
+                    key={paper.sha256} project={project} paper={paper} currentUser={currentUser}
+                    unread={unreadOn(paper)} onChanged={onChanged} onRead={onRead}
+                  />
+                </li>
+              )}
             </React.Fragment>
           );
         })}
         </ul>
+        </div>
       </div>
-      {wide && chosen && <div key={chosen.sha256} className="project-papers-panel">{brief(chosen)}</div>}
     </section>
   );
 }
@@ -1203,110 +1433,31 @@ function useWide(query = '(min-width: 1000px)') {
   return wide;
 }
 
-// The room a list and what is open beside it have on a wide window: from
-// where they start down to the foot of the window, less whatever the page
-// keeps under them. Each of the two is held to that height and scrolls on
-// its own, so the page itself stays still: a long brief is read to its end
-// with the list where it was, and the list is looked through with the
-// brief where it was. Kept on the section as `--project-panes-height`; on
-// a narrow window there is none, and the page is the one scroller.
-function usePanes(wide) {
-  const section = useRef(null);
-  useLayoutEffect(() => {
-    const view = section.current;
-    if (!wide || !view) return undefined;
-    // The Mac shell scrolls its pane, the web the window.
-    const pane = view.closest('.desktop-scroll');
-    const measure = () => {
-      const scroller = pane ?? document.scrollingElement;
-      const top = pane ? pane.getBoundingClientRect().top : 0;
-      // A page shorter than its window is stretched to it, and that slack
-      // would be counted as kept under the panes: for the measuring the
-      // section is padded until the page is surely the longer.
-      view.style.paddingBottom = `${scroller.clientHeight}px`;
-      const at = view.getBoundingClientRect();
-      const above = at.top - top + scroller.scrollTop;
-      const below = scroller.scrollHeight - above - at.height;
-      view.style.paddingBottom = '';
-      const room = Math.max(PANES_LEAST, Math.floor(scroller.clientHeight - above - below));
-      view.style.setProperty('--project-panes-height', `${room}px`);
-    };
-    measure();
-    // Measured again on the next frame, not as the page reports its new
-    // size: the measuring changes that size, and an observer answered
-    // within its own turn is reported as a loop.
-    let frame = 0;
-    const later = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    };
-    const watch = new ResizeObserver(later);
-    watch.observe(view.closest('.project-page') ?? view);
-    window.addEventListener('resize', later);
-    return () => {
-      cancelAnimationFrame(frame);
-      watch.disconnect();
-      window.removeEventListener('resize', later);
-      view.style.removeProperty('--project-panes-height');
-    };
-  }, [wide]);
-  return section;
-}
-// On a window too short for it, the panes keep this much and the page
-// scrolls for the rest.
-const PANES_LEAST = 320;
-
-// The project's boards, which every member arranges, as a list read like
-// the papers: each board by its name and description. A board picked here
-// opens its jacket beside the list on a wide window, under its row on a
-// narrow one, and has the address of its
-// own; the canvas is the jacket's way in. On a wide window there is always
-// a jacket beside the list: the one picked, else the first new board,
-// else the latest. The last row makes one more.
-function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas, onChanged, onViewed }) {
-  const wide = useWide();
-  const panes = usePanes(wide);
+// The project's boards, which every member arranges, as a table read like
+// the papers: each board by its name and description, and how many cards
+// it holds. A board picked here, or by its name in
+// the rail, unfolds its jacket under its row and has an address of its
+// own; the canvas is the jacket's way in. The last row makes one more.
+function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOpenCanvas, onChanged, onViewed }) {
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
-  const chosen = boards.find((b) => b.uuid === board)
-    ?? (wide ? boards.find((b) => b.is_new) ?? boards[0] : null);
+  const chosen = boards.find((b) => b.uuid === board) ?? null;
   useEffect(() => {
     if (board && loaded.current.has(board) && chosen?.uuid === board) onViewed(chosen);
   }, [board, chosen?.uuid, chosen?.news_through]);
   // Moving from one board to the next replaces the address, so Back
   // leaves the tab rather than walking through every board looked at.
   const pick = (uuid) => onOpenBoard(uuid, board ? { replace: true } : undefined);
-  const jacket = (b) => (
-    <BoardJacket
-      key={b.uuid}
-      boardUuid={b.uuid}
-      onOpen={onOpenCanvas}
-      hideBack
-      held
-      onChanged={onChanged}
-      onLoaded={() => {
-        loaded.current.add(b.uuid);
-        if (board === b.uuid) onViewed(b);
-      }}
-      onDeleted={() => { onChanged(); onOpenBoard(null, { replace: true }); }}
-    />
-  );
-  const move = (e) => {
-    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
-    if (!step || !chosen || e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
-    e.preventDefault();
-    const at = boards.findIndex((b) => b.uuid === chosen.uuid);
-    const next = boards[Math.max(0, Math.min(boards.length - 1, at + step))];
-    pick(next.uuid);
-    e.currentTarget.querySelector(`[data-board="${next.uuid}"]`)?.focus();
-  };
   return (
-    <section ref={panes} className={`project-section project-papers-view project-boards-view${wide ? ' is-wide' : ''}`} aria-label="Boards">
-      <ul className="project-papers project-boards project-rows" onKeyDown={wide ? move : undefined}>
+    <section className="project-section project-papers-view project-boards-view" aria-label="Boards">
+      <div className="project-table">
+      <div className="project-table-head is-boards" aria-hidden="true">
+        <span>Title</span><span>Cards</span>
+      </div>
+      <ul className="project-papers project-boards project-rows">
         {boards.map((b) => {
           const selected = chosen?.uuid === b.uuid;
-          // A narrow window folds the jacket away again on a second press.
-          const choose = () => (selected && !wide ? onOpenBoard(null, { replace: true }) : pick(b.uuid));
+          const choose = () => (selected ? onOpenBoard(null, { replace: true }) : pick(b.uuid));
           return (
             <React.Fragment key={b.uuid}>
               <li
@@ -1315,28 +1466,44 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
                 onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
               >
                 <div className="project-row-text">
-                  <h4 className="project-card-title">
-                    <button
-                      type="button" className="project-row-open" data-board={b.uuid}
-                      aria-expanded={wide ? undefined : selected} aria-pressed={wide ? selected : undefined}
-                      onClick={choose}
-                    >
-                      {b.name}
-                    </button>
-                  </h4>
-                  {b.description && <p className="project-card-authors project-board-description">{b.description}</p>}
+                  <div className="project-row-words">
+                    <h4 className="project-card-title">
+                      <button
+                        type="button" className="project-row-open" data-board={b.uuid}
+                        aria-expanded={selected} onClick={choose}
+                      >
+                        {b.name}
+                        {b.is_new && <NewsDot />}
+                      </button>
+                    </h4>
+                    {b.description && <p className="project-card-authors project-board-description">{b.description}</p>}
+                  </div>
                 </div>
-                <span className="project-row-end">
-                  {b.is_new && <NewsDot />}
-                </span>
+                <span className="project-row-digs">{b.item_count || ''}</span>
               </li>
-              {!wide && selected && <li className="project-board-open">{jacket(b)}</li>}
+              {selected && (
+                <li className="project-board-open">
+                  <BoardJacket
+                    key={b.uuid}
+                    boardUuid={b.uuid}
+                    onOpen={onOpenCanvas}
+                    hideBack
+                    held
+                    onChanged={onChanged}
+                    onLoaded={() => {
+                      loaded.current.add(b.uuid);
+                      if (board === b.uuid) onViewed(b);
+                    }}
+                    onDeleted={() => { onChanged(); onOpenBoard(null, { replace: true }); }}
+                  />
+                </li>
+              )}
             </React.Fragment>
           );
         })}
-        <NewBoard project={project} act={act} onMade={(uuid) => pick(uuid)} />
+        <NewBoard project={project} act={act} asked={naming} onMade={(uuid) => pick(uuid)} />
       </ul>
-      {wide && chosen && <div key={chosen.uuid} className="project-papers-panel project-boards-panel">{jacket(chosen)}</div>}
+      </div>
     </section>
   );
 }
@@ -1344,8 +1511,10 @@ function ProjectBoards({ project, board, act, hasNews, onOpenBoard, onOpenCanvas
 // The last row of the Boards tab: pressed, it takes the new board's name
 // in place, and Enter makes it and opens it. Escape, or leaving it empty,
 // puts the row back.
-function NewBoard({ project, act, onMade }) {
+function NewBoard({ project, act, asked = 0, onMade }) {
   const [naming, setNaming] = useState(false);
+  // New, pressed in the rail, asks for the name here.
+  useEffect(() => { if (asked) setNaming(true); }, [asked]);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const stop = () => { setNaming(false); setName(''); };

@@ -45,10 +45,14 @@ export function describeProject(uuid, description) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { description });
 }
 
-// The keeper's choice: whether this project shows how fond its members
-// are of its papers.
-export function showFondness(uuid, shows) {
-  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_fondness: shows });
+// The keeper's two choices of what the project has: its Boards, and its
+// Lounge. Off, the thing is shown to no member; what it held is kept.
+export function showBoards(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_boards: shows });
+}
+
+export function showLounge(uuid, shows) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_lounge: shows });
 }
 
 export function deleteProject(uuid) {
@@ -199,32 +203,51 @@ async function onceSent(send) {
 
 // What the service has to add to a dig read from the replica: what
 // others posted in it, the emoji set on it, and whether the reader may
-// post. The words are whichever side wrote last: the replica's while it
-// holds a change the service has not been sent, which its higher
-// revision says. Unreachable, or not sent the dig yet, the service adds
-// nothing and the replica's dig stands alone.
+// post, and what its own words carry. The words are whichever side wrote
+// last: the replica's while it holds a change the service has not been
+// sent, which its higher revision says. Unreachable, the service adds
+// nothing and the replica's dig stands alone. Not sent the dig yet, it
+// adds nothing either, but is there to post to: whatever is posted or
+// attached has the dig sent first (onceSent).
 async function withPosts(local) {
   if (inOfflineMode()) return local;
   try {
-    const served = await request(`/digs/${local.uuid}`);
-    return (local.revision ?? 0) > (served.revision ?? 0)
-      ? { ...served, text: local.text, edited_at: local.edited_at ?? served.edited_at, subject: local.subject }
-      : served;
-  } catch {
-    return local;
+    return latestWords(local, await request(`/digs/${local.uuid}`));
+  } catch (failure) {
+    return failure?.status === 404 ? { ...local, can_post: true } : local;
   }
+}
+function latestWords(local, served) {
+  return (local.revision ?? 0) > (served.revision ?? 0)
+    ? { ...served, text: local.text, edited_at: local.edited_at ?? served.edited_at, subject: local.subject }
+    : served;
+}
+
+// Every dig a project reads on one of its papers and at the places in it,
+// each whole, with what was posted in it: what the paper's brief shows, in
+// one answer (PaperBrief.jsx). On the Mac the reader's own are worded as
+// the replica words them, as one read by itself is.
+export async function digsOnPaper(projectUuid, paperSha256) {
+  const { digs } = await request(`/projects/${projectUuid}/papers/${paperSha256}/digs`);
+  if (!nativeDataActive()) return digs;
+  return Promise.all(digs.map(async (served) => {
+    const local = served.is_mine ? await localDig(served.uuid).catch(() => null) : null;
+    return local ? latestWords(local, served) : served;
+  }));
 }
 
 // Every dig on a subject (one per member who started one), the reader's
 // own among them, and what it is about. With no project, the reader's own
 // personal dig on it, if any: nobody else sees it.
-export async function findDigs(projectUuid, subject) {
+// Asked for `whole`, the service sends the dig a card opens on (the
+// reader's own, else the latest) with the list, as `whole`.
+export async function findDigs(projectUuid, subject, { whole = false } = {}) {
   const key = subjectKey(subject);
   if (!projectUuid && nativeDataActive()) {
     const found = await findLocalDigs(key);
     if (found) return found;
   }
-  const query = `digs?subject=${encodeURIComponent(key)}`;
+  const query = `digs?subject=${encodeURIComponent(key)}${whole ? '&whole=1' : ''}`;
   return request(projectUuid ? `/projects/${projectUuid}/${query}` : `/${query}`);
 }
 
@@ -235,7 +258,8 @@ export async function startDig(projectUuid, subject, text) {
   try {
     if (!projectUuid && nativeDataActive()) {
       const made = await startLocalDig(key, text);
-      if (made) return made;
+      // Written here, and the service's to post in once it is sent there.
+      if (made) return { ...made, can_post: !inOfflineMode() };
     }
     return await jsonRequest(projectUuid ? `/projects/${projectUuid}/digs` : '/digs', 'POST', { subject: key, text });
   } finally {
@@ -267,6 +291,18 @@ export async function editDig(uuid, text) {
   } finally {
     digsChanged();
   }
+}
+
+// Its owner says what the dig's own words carry: the pictures and files
+// attached to them, as they now stand. One carried already is named by
+// its uuid ({ uuid }); a new one is uploaded already as a board file is,
+// and named by its digest ({ sha256, name, mime, size }). The service
+// keeps them, on the Mac too, as it keeps what is posted in a dig: the
+// answer is the dig as the service has it, worded as it is here.
+export async function setDigFiles(uuid, files) {
+  const served = await onceSent(() => jsonRequest(`/digs/${uuid}/files`, 'PUT', { files }));
+  const local = nativeDataActive() ? await localDig(uuid).catch(() => null) : null;
+  return local ? latestWords(local, served) : served;
 }
 
 // Its owner, or a keeper, removes a dig and all posted in it.

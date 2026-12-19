@@ -30,6 +30,7 @@ PAPOL.JSON
       "doi": "10.15607/RSS.2023.XIX.026",
       "arxiv": "2303.04137",
       "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+      "why": "First to model robot action sequences with diffusion.",
       "dig": "Foundational: first to model action sequences with diffusion; the baseline for section 3."
     }
   ]
@@ -47,9 +48,16 @@ Each entry:
   "doi"    The DOI, bare ("10.1000/xyz") or as a doi.org link.
   "arxiv"  The arXiv id ("2303.04137"), if it is on arXiv.
   "title"  The paper's title.
-  "dig"    Why this paper is in the review, in a sentence or two. It
+  "why"    Why the paper matters: the reader's reason for keeping
+           it. It fills "Why it matters" on their copy, which
+           is public: others see it beside the reader's name on the
+           paper. So write it as the reader would say it to anyone,
+           about the paper and not about their own project. The reader
+           can change or clear it in the review.
+  "dig"    Why this paper is in the review. It
            becomes the reader's own dig on the paper, private to them,
-           so write it for them. At most 4000 characters.
+           so write it for them: what is particular to their review goes
+           here, not in "why".
 
 Every field but "papol" and "papers" is optional. Papol reads each PDF
 for its details itself; the DOI, arXiv id and title here are used only

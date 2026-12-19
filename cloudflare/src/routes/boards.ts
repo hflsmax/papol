@@ -8,7 +8,7 @@
 
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
-import { all, batch, newUuid, now, one, statement, type Row } from "../db";
+import { all, allIn, batch, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type RouteContext, type Router } from "../http";
 import { WEBPAGE, publicWebUrl } from "../jobs/capture";
 import { videoLink } from "../videos";
@@ -97,7 +97,7 @@ function sourcePaperSha256(item: Item): string | null {
 async function sourcePapers(env: Env, items: Item[]) {
   const digests = [...new Set(items.map(sourcePaperSha256).filter((d): d is string => d !== null))];
   if (!digests.length) return [];
-  return all(env.DB, `SELECT sha256, title, authors, year FROM papers WHERE sha256 IN (${digests.map(() => "?").join(",")})`, ...digests);
+  return allIn(env.DB, digests, (marks) => `SELECT sha256, title, authors, year FROM papers WHERE sha256 IN (${marks})`);
 }
 
 export async function boardOut(env: Env, board: Board, { includeItems = false, canEdit = false, viewer = null as User | null } = {}) {
@@ -138,12 +138,15 @@ export async function boardProject(env: Env, boardUuid: string): Promise<{ uuid:
 }
 
 // A board is its maker's, and a project board is also every member's.
+// While a project's keeper has its boards off, a board of that project
+// is kept and is nobody's to open or change, its maker included.
 async function mayEdit(env: Env, board: Board, user: User): Promise<boolean> {
-  if (board.user_uuid === user.uuid) return true;
-  return Boolean(await one(env.DB,
-    `SELECT 1 FROM project_boards pb JOIN projects p ON p.uuid = pb.project_uuid AND p.deleted_at IS NULL
-     JOIN project_members m ON m.project_uuid = pb.project_uuid AND m.user_uuid = ?
-     WHERE pb.board_uuid = ?`, user.uuid, board.uuid));
+  const held = await one<{ shows_boards: number; seat: string | null }>(env.DB,
+    `SELECT p.shows_boards, m.uuid AS seat FROM project_boards pb JOIN projects p ON p.uuid = pb.project_uuid AND p.deleted_at IS NULL
+     LEFT JOIN project_members m ON m.project_uuid = pb.project_uuid AND m.user_uuid = ?
+     WHERE pb.board_uuid = ?`, user.uuid, board.uuid);
+  if (held && !held.shows_boards) return false;
+  return board.user_uuid === user.uuid || Boolean(held?.seat);
 }
 
 async function ownedBoard(env: Env, boardUuid: string, user: User): Promise<Board> {

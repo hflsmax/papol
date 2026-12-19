@@ -99,9 +99,17 @@ ${commonStyles}
    the trail back), then the Lounge and the member. One row with no rule
    under it. */
 
+/* A long page's scrollbar does not push the bar aside: its room is kept
+   on the short pages too. */
+html:has(.app.has-way):not(:has(body.board-workspace-open)) { scrollbar-gutter: stable; }
+/* Papol's mark keeps one place on every page: the bar's first line is as
+   tall as the mark, and everything on it shares that line's middle. A
+   title that runs taller (a project's name over what it is about, a
+   paper's over its authors) grows down from the line, and moves nothing. */
 .way-bar {
+  --way-line: 3rem;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-4);
   min-height: 32px;
   margin: 0 0 var(--space-5);
@@ -129,7 +137,7 @@ ${commonStyles}
 
 /* Papol's mark stands as tall as the bar's line: a title, a paper's title
    over its authors, a project's people. */
-.way a.way-mark { display: inline-flex; align-self: center; }
+.way a.way-mark { display: inline-flex; align-self: flex-start; }
 .way-mark img { display: block; width: 3rem; height: 3rem; border-radius: 12px; }
 
 /* Beside the trail home: the Lounge, with the gold dot when a friend
@@ -138,6 +146,7 @@ ${commonStyles}
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-height: var(--way-line);
 }
 .way-aside a { display: inline-flex; align-items: center; color: var(--ink-faint); }
 .way-aside a[aria-current] { color: var(--ink); }
@@ -162,11 +171,11 @@ ${commonStyles}
    people, a shelf, the trash) at the line's end; the page starts under it.
    In the nook "Papol" takes the rail's width, so the title starts where the
    page does. */
-#way-slot { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); color: var(--ink); }
+#way-slot { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); min-height: var(--way-line); color: var(--ink); }
 #way-slot:empty { display: none; }
 /* Everything on the bar's line shares its middle: the mark, the title and
    its controls, the way to the other place and the member. */
-.way > #way-slot { align-self: center; }
+.way > #way-slot { align-self: flex-start; }
 #way-slot > h2,
 #way-slot .project-title,
 #way-slot .detail-title-row h2 { margin: 0; font: 600 var(--fs-hero)/1.15 var(--font-serif); color: var(--ink); }
@@ -255,8 +264,10 @@ ${commonStyles}
    stands beside Papol's mark, over the rail, so the title keeps its place. */
 .way a.way-from {
   display: inline-flex;
-  align-self: center;
+  align-self: flex-start;
   align-items: center;
+  box-sizing: border-box;
+  min-height: var(--way-line);
   gap: var(--space-1);
   margin-left: var(--space-3);
   padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
@@ -269,9 +280,10 @@ ${commonStyles}
 .app:has(.nook-desk) .way:has(.way-from) .way-mark { width: auto; }
 .app:has(.nook-desk) .way a.way-from { flex: none; width: calc(15rem + var(--space-6) - 3rem - var(--space-2)); margin-left: 0; padding-left: var(--space-4); }
 .app:has(.nook-desk) .way a.way-from > * { flex: none; }
-/* Over the open rail the mark starts where the rail's words do. */
+/* Over the open rail the mark starts where the rail's words do, and it
+   keeps that place in a project, which has no rail. */
 @media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .way-mark { padding-left: var(--space-2); }
+  .app:has(.nook-desk) .way-mark { padding-left: var(--space-2); }
 }
 
 .way-count {
@@ -286,7 +298,14 @@ ${commonStyles}
   text-align: center;
 }
 
-.way-self { position: relative; display: inline-flex; border-radius: 50%; }
+/* A figure at the middle of its disc (DiscText.jsx): the line keeps the
+   room, unseen, and the figure is drawn over it. */
+.disc-text-room { visibility: hidden; }
+.disc-text { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: currentColor; pointer-events: none; }
+.way-count { position: relative; }
+.project-seat-more { position: relative; }
+
+.way-self { position: relative; display: inline-flex; margin-block: calc((var(--way-line) - 26px) / 2); border-radius: 50%; }
 .way-self-count { position: absolute; top: -5px; right: -9px; margin: 0; box-shadow: 0 0 0 2px var(--paper); }
 
 /* A member's own page: who they are, then Inbox, Activity or Account,
@@ -302,7 +321,7 @@ ${commonStyles}
 .way-self[aria-current] .nav-avatar { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink-soft); }
 
 @media (max-width: 640px) {
-  .way-bar { gap: var(--space-3); }
+  .way-bar { --way-line: 2.5rem; gap: var(--space-3); }
   .way-mark img { width: 2.5rem; height: 2.5rem; border-radius: 10px; }
   .way-aside { gap: var(--space-3); }
 }
@@ -314,7 +333,7 @@ ${commonStyles}
   .app:has(.nook-desk) .way-mark { flex: 1; width: auto; }
   .app:has(.nook-desk) .way:has(.way-from) .way-mark { flex: none; }
   .app:has(.nook-desk) .way a.way-from { flex: 1; width: auto; padding-left: var(--space-3); }
-  .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; }
+  .app:has(.nook-desk) #way-slot { order: 1; flex: 1 1 100%; min-width: 0; min-height: 0; }
   .app:has(.nook-desk) #way-slot:empty { display: none; }
   /* The first face stands on the title's left edge: a seat is 44px wide
      round a 28px face. */
@@ -971,6 +990,15 @@ button.full-width {
   margin-left: 0;
 }
 
+/* The box is centred on its words' capitals, and the words on the label's,
+   not on the font's line box, which sits them a pixel or two high. */
+@supports (text-box: trim-both cap alphabetic) {
+  .field-label-row > label:first-child,
+  .field-label-row .checkbox-row.inline > span { text-box: trim-both cap alphabetic; }
+  /* The room the trimmed lines gave up, in whole pixels. */
+  .field-label-row { padding-block: 4px; }
+}
+
 /* The Download button of a paper whose file is withheld: in its place,
    greyed, answering no press; its title says why. */
 .glyph-action.is-forbidden,
@@ -1390,6 +1418,11 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .folder-row-details { color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); overflow-wrap: anywhere; }
 .folder-row-unread { color: var(--ink-soft); font: var(--fs-xs) var(--font-ui); }
 .folder-row-meta { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); overflow-wrap: anywhere; }
+/* Why the paper matters, from the manifest: its name, then the line,
+   a field like the details above it while the review is open. */
+.folder-row-why { display: flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
+.folder-row-why-label { flex: none; color: var(--ink-faint); font-size: var(--fs-xs); }
+.folder-row-why .folder-row-field { flex: 1; }
 .folder-row-dig { color: var(--ink-soft); font-size: var(--fs-sm); font-style: italic; }
 .folder-row-known { margin-top: 2px; font: var(--fs-xs) var(--font-ui); color: var(--ink-soft); }
 .folder-row-status { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); white-space: nowrap; text-align: right; padding-top: 4px; }
@@ -1492,8 +1525,8 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .manage-nook-gear:hover, .manage-nook-gear:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--accent); }
 .gear-symbol { display: block; font-family: var(--font-ui); font-size: 18px; font-weight: 400; line-height: 1; }
 .shelf-manager-overlay { padding: 20px; }
-.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(80vh, 520px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
-.shelf-manager-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.shelf-manager.modal-box { width: min(530px, 100%); max-height: min(86vh, 700px); overflow: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); }
+.shelf-manager-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .shelf-manager-head h3 { font-size: var(--fs-lg); }
 .shelf-manager-head p { margin-top: 2px; color: var(--ink-faint); font-size: var(--fs-xs); }
 .nook-manager-error { margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--red); border-radius: var(--radius); background: var(--red-soft); color: var(--red); font-size: var(--fs-xs); }
@@ -1501,7 +1534,14 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .shelf-manager-close { flex: 0 0 auto; }
 .shelf-manager .icon-button svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shelf-manager-list { display: grid; gap: 5px; }
-.shelf-manager-row { position: relative; display: grid; grid-template-columns: 26px minmax(8rem, 1fr) minmax(7rem, auto) minmax(5.5rem, auto); align-items: center; gap: 7px; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+/* The shelves are a small table: a line of column names, then a row a
+   shelf. Default and Prepare aids are a bare radio and a bare tick under
+   their column's name; where the rows stack (below) each wears its name. */
+.shelf-manager-cols, .shelf-manager-row { --shelf-cols: 4px minmax(7rem, 1fr) 6.5rem 3.5rem; display: grid; grid-template-columns: var(--shelf-cols); align-items: center; gap: 7px; }
+.shelves-ask-aids .shelf-manager-cols, .shelves-ask-aids .shelf-manager-row { --shelf-cols: 4px minmax(7rem, 1fr) 6.5rem 3.5rem 5.5rem; }
+.shelf-manager-cols { padding: 0 35px 4px 7px; color: var(--ink-faint); font-size: var(--fs-xs); }
+.shelf-manager-cols span:nth-child(n+4) { text-align: center; }
+.shelf-manager-row { position: relative; padding: 6px 34px 6px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
 /* A shelf's colour is its owner's pick, made against a light page; at night
    a dark pick (the navy most shelves start with) would sink into the
    ground, so every mark of a shelf's colour is lifted. */
@@ -1509,33 +1549,26 @@ ${inDark([[
   '.desk-dot, .paper-browser-dot, .shelf-current, .shelf-palette button > span, .shelf-filter-spine, .desktop-sidebar-swatch, .desktop-row-swatch, .desk-table td.desk-col-title::before, .bar-marks',
   'filter: brightness(1.55) saturate(0.9);',
 ]])}
-.shelf-color-control { display: grid; place-items: center; }
-.shelf-color-input { width: 22px; height: 22px; padding: 1px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--card); cursor: pointer; }
+/* A shelf's colour, as the rail's narrow swatch: shown, not set. */
+.shelf-swatch { align-self: stretch; width: 4px; border-radius: 2px; }
 .shelf-name-block { display: grid; min-width: 0; }
 .shelf-name-input { width: 100%; min-width: 0; padding: 2px 2px 3px;border-bottom: 1px solid transparent; border-radius: 0;color: var(--ink); font-size: var(--fs-base); font-weight: 600;}
 .shelf-name-input:hover { border-bottom-color: var(--line-strong); }
 .shelf-name-input:focus { outline: 0; border-bottom-color: var(--accent); box-shadow: none; }
 .shelf-visibility-toggle { justify-self: start; }
-.shelf-default { display: inline-flex; justify-self: end; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-default { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .shelf-default input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+.shelf-aids { display: inline-flex; justify-self: center; align-items: center; gap: 5px; color: var(--ink-soft); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.shelf-aids input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+/* Named by their column while the rows are one line; read out by their
+   own labels always. */
+.shelf-default span, .shelf-aids span { display: none; }
+/* A wider hit than the 14px mark alone. */
+.shelf-default, .shelf-aids { min-width: 28px; min-height: 28px; justify-content: center; }
 .shelf-delete-button { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); color: var(--ink); }
 .shelf-add { margin-top: 9px; font-size: var(--fs-xs); }
 .nook-manager-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.nook-manager-section-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 7px; }
-.nook-manager-section-head h4 { font-size: var(--fs-base); }
-.nook-manager-section-head p { color: var(--ink-faint); font-size: var(--fs-xs); }
-.manage-project-list { display: grid; gap: 4px; }
-.manage-project-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 7px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-.manage-project-name { overflow: hidden; font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
-.manage-tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
-.manage-tag-row { display: inline-flex; align-items: center; gap: 1px; padding-right: 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--paper); }
-.manage-tag-row .tag-chip {color: var(--ink-soft); font-size: var(--fs-xs); }
-.manage-tag-row .icon-button { width: 24px; height: 24px; }
-.manage-tag-row .tag-delete-button { color: var(--ink); }
-.manage-tag-add { display: flex; gap: 6px; margin-top: 8px; }
-.manage-tag-add input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--card); font-family: var(--font-ui); font-size: var(--fs-sm); }
-.manage-tag-add input:focus { outline: 0; border-color: var(--accent); }
-.manage-tag-add button { padding: calc(5px + var(--cap-room, 0px)) 9px; font-size: var(--fs-xs); box-shadow: none; }
+.nook-manager-section.nook-manager-shelves { margin-top: 0; padding-top: 0; border-top: 0; }
 .shelf-bar { display: flex; align-items: stretch; padding: 7px 5px; }
 .shelf-current { width: 8px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--shelf-color); box-shadow: none; opacity: .82; transition: width .12s ease, opacity .12s ease; }
 .shelf-current:hover, .shelf-current:focus-visible { width: 10px; opacity: 1; }
@@ -1893,7 +1926,7 @@ ${inDark([[
 .learn-papol.way-tip { left: 0; transform: none; width: max-content; max-width: calc(100vw - 24px); }
 .learn-papol.way-tip::before { left: calc(1.5rem - 6px); }
 @media (min-width: 761px) {
-  .app:has(.nook-desk:not(.is-project)) .learn-papol.way-tip::before { left: calc(1.5rem + var(--space-2) - 6px); }
+  .app:has(.nook-desk) .learn-papol.way-tip::before { left: calc(1.5rem + var(--space-2) - 6px); }
 }
 /* Where the title takes a line of its own under the mark, the card takes
    one too, between them: it still hangs from the mark, and the title it
@@ -5156,15 +5189,24 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 }
 
 @media (max-width: 560px) {
-  .shelf-manager-row {
-    grid-template-columns: 30px minmax(0, 1fr);
+  /* The shelves' rows stack: no line of column names, and each control
+     says what it is. */
+  .shelf-manager-cols { display: none; }
+
+  .shelf-manager .shelf-manager-row {
+    grid-template-columns: 4px auto minmax(0, 1fr);
+    column-gap: 12px;
   }
 
-  .shelf-manager-row .shelf-visibility-toggle,
-  .shelf-manager-row .shelf-default {
-    grid-column: 2;
-    justify-self: start;
-  }
+  .shelf-manager-row .shelf-name-block { grid-column: 2 / -1; }
+
+  .shelf-manager-row .shelf-visibility-toggle { grid-column: 2; }
+
+  .shelf-manager-row .shelf-default { grid-column: 3; justify-self: start; justify-content: flex-start; }
+
+  .shelf-manager-row .shelf-aids { grid-column: 2 / -1; justify-self: start; justify-content: flex-start; }
+
+  .shelf-default span, .shelf-aids span { display: inline; }
 
   .app {
     padding: 16px 12px 48px;
@@ -5434,7 +5476,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   border-radius: var(--radius);
   background: var(--card);
 }
-.projects-create input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus-soft); }
+.projects-create input:focus { outline: 0; border-color: var(--accent); }
 .projects-empty { margin: 0; padding: var(--space-5) 0; color: var(--ink-faint); font-size: var(--fs-md); font-style: italic; }
 
 @media (max-width: 640px) {
@@ -5464,7 +5506,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
 .project-title { margin: 0; font-size: var(--fs-2xl); line-height: 1.2; }
 .project-title-input { width: 100%; margin-left: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-title-input:hover { border-color: var(--line); background: var(--card); }
-.project-title-input:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 2px var(--focus-soft); outline: 0; }
+.project-title-input:focus { border-color: var(--accent); background: var(--card); outline: 0; }
 
 /* A face that leads to its person's nook. */
 .face-link { display: inline-flex; flex: none; border-radius: 50%; text-decoration: none; }
@@ -5552,7 +5594,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-description-input { transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-description-input::placeholder { color: var(--ink-faint); }
 .project-description-input:hover { border-color: var(--line); background: var(--card); }
-.project-description-input:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 2px var(--focus-soft); outline: 0; }
+.project-description-input:focus { border-color: var(--accent); background: var(--card); outline: 0; }
 .project-tally { margin: var(--space-2) 0 0; color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); }
 
 .project-seats { position: relative; display: flex; align-items: flex-start; gap: var(--space-2); }
@@ -5578,10 +5620,10 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 
 /* Manage: the project's own settings, one column of plain sections, each a
    serif heading over its rows; the last one holds what cannot be undone. */
-.project-manage { max-width: 40rem; padding-bottom: var(--space-7); font: var(--fs-sm) var(--font-ui); }
-.project-manage-section { padding: var(--space-4) var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
-.project-manage-section + .project-manage-section { margin-top: var(--space-4); }
-.project-manage-section h3 { margin: 0 0 var(--space-3); color: var(--ink); font: 600 var(--fs-md) var(--font-serif); }
+.project-manage { max-width: 46rem; margin-bottom: var(--space-7); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font: var(--fs-sm) var(--font-ui); }
+.project-manage-section { padding: var(--space-4) var(--space-5); }
+.project-manage-section + .project-manage-section { border-top: 1px solid var(--line); }
+.project-manage-section h3 { margin: 0 0 var(--space-3); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
 .project-manage-section h4 { margin: var(--space-4) 0 var(--space-2); color: var(--ink-soft); font: 500 var(--fs-xs) var(--font-ui); }
 .project-manage-count { margin-left: 4px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .project-manage-field { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--space-2); min-height: 36px; }
@@ -5613,7 +5655,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-manage-choice { display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
 /* The face's caps sit a little high in their line, so the box is raised to their middle. */
 .project-manage-choice input { flex: none; margin: -3px 0 0; }
-.project-manage-fondness { margin-top: var(--space-4); }
+.project-manage-shows { margin-top: var(--space-4); }
 .project-manage-choice + .project-manage-choice { margin-top: var(--space-3); }
 .project-manage-choice strong { color: var(--ink); font-weight: 500; line-height: 1; }
 /* What a newcomer joins with: the same three choices, on the card they
@@ -5657,8 +5699,8 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Mark all as seen ends the tabs' line at the right, apart from the tabs:
    a quiet check and its words, the words dropped on a phone. */
 .project-head > .project-tabs-row { flex-basis: 100%; }
-.project-tabs-row { flex-wrap: nowrap; }
-.project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: 999px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
+.project-tabs-row { flex-wrap: nowrap; margin-bottom: var(--space-3); }
+.project-tabs-row > .project-mark-all { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-top: var(--space-2); margin-left: auto; padding: 4px var(--space-2); border-radius: var(--radius); color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
 /* Mark all as seen's dot, at the middle of its words' capitals: a line
    of its own beside the words, the dot drawn in it (.desk-fold, .news-dot). */
 .project-mark-all > .news-dot { width: auto; height: auto; margin: 0; border-radius: 0; background: none; }
@@ -5696,9 +5738,9 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
    line box, which differs from one system font to the next: where the
    browser can trim a line to its capitals the pill has a height and the
    trimmed label sits in its middle; elsewhere the padding is even. */
-.project-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--space-3); border: 1px solid transparent; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
+.project-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px var(--space-3); border: 1px solid transparent; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
 .project-tab:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
-.project-tab.is-on, .project-tab.is-on:hover:not(:disabled) { border-color: var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow-sm); }
+.project-tab.is-on, .project-tab.is-on:hover:not(:disabled) { border-color: transparent; background: var(--accent-soft); color: var(--ink); font-weight: 600; box-shadow: none; }
 .project-tab-label { display: block; }
 @supports (text-box: trim-both cap alphabetic) {
   .project-tab, .project-tabs .project-tab { min-height: 28px; padding-top: 0; padding-bottom: 0; }
@@ -5712,36 +5754,20 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Papers as rows: a bibliography with the project's facts beside each entry.
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
-.project-rows { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 170px 96px; column-gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-lg); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
-.project-paper { grid-template-columns: minmax(0, 1fr) 190px 96px; }
-.project-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .project-row-text { min-width: 0; }
-.project-row .project-card-title { display: block; font-size: var(--fs-base); -webkit-line-clamp: unset; }
+.project-row .project-card-title { display: block; font: 400 var(--fs-md)/1.3 var(--font-serif); -webkit-line-clamp: unset; }
 .project-row:hover .project-card-title, .project-row:focus-within .project-card-title { color: var(--accent); }
-.project-row .project-card-authors { margin-top: 1px; font-size: var(--fs-sm); }
+.project-row .project-card-authors { margin-top: 2px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
 .project-row-cite { display: -webkit-box; overflow: hidden; color: var(--ink-soft); font: var(--fs-sm)/1.3 var(--font-ui); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .project-row-facts { display: contents; }
 .project-row .project-card-added { margin: 0; padding: 0; white-space: nowrap; }
 .project-row-end { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .project-papers-none { margin: var(--space-5) var(--space-3); color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); }
-@container (max-width: 1099px) {
-  .project-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'text end' 'facts end'; row-gap: var(--space-1); column-gap: var(--space-3); }
-  /* The facts share one line and one left edge whatever a row lacks. */
-  .project-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); grid-area: facts; font-size: var(--fs-xs); }
-  .project-row-text { grid-area: text; }
-  .project-row-end { grid-area: end; }
-  .project-row-cite { display: block; font-size: var(--fs-xs); white-space: nowrap; }
-  .project-row-cite:empty { display: none; }
-}
-@container (max-width: 559px) {
-  .project-row-cite { display: none; }
-  /* Its only fact hidden, a paper's row keeps no line for facts. */
-  .project-paper { row-gap: 0; }
-  .project-paper .project-row-facts { display: none; }
-}
 .project-paper { cursor: pointer; }
 .project-card-kind { display: inline-flex; align-items: center; color: var(--ink-faint); font: 650 var(--fs-2xs) var(--font-ui); letter-spacing: .045em; text-transform: uppercase; }
 .project-card-title { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
@@ -5752,20 +5778,21 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Boards as rows, read like the papers: the name and its description. The
    news dot keeps the far edge. The last row makes one more, quiet until
    pressed, when it takes the name in place. */
-.project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
+.project-row.project-board { grid-template-columns: minmax(0, 1fr) 3rem; }
 .project-row.project-board-new { display: block; padding: 0; cursor: default; }
 .project-row.project-board-new:hover { background: none; }
-.project-board-add { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 0; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); text-align: left; }
+.project-board-add { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 0; padding: var(--space-3); border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); text-align: left; }
 .project-board-add:hover:not(:disabled), .project-board-add:focus-visible { border: 0; background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--accent); }
 .project-board-new-form { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--ink-soft); }
 .project-board-new-form .action-glyph { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .project-board-name { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: var(--space-1) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); font: 600 var(--fs-base) var(--font-serif); transition: border-color var(--motion-fast) var(--ease-out); }
-.project-board-name:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); outline: 0; }
+.project-board-name:focus { border-color: var(--accent); outline: 0; }
 /* Add papers, the first row of the Papers tab: quiet until pressed, when
    it opens in place on a search of the member's nook. Each paper there is
    one press; PDFs from disk come in under it, one line each. */
-.project-paper-add { margin-bottom: var(--space-1); }
-.project-paper-adder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--card); }
+.project-paper-add { display: flex; align-items: center; gap: var(--space-2); width: max-content; min-height: 0; margin: 0 0 var(--space-3) auto; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
+.project-paper-add .action-glyph { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.project-paper-adder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .project-paper-adder-head { display: flex; align-items: center; gap: var(--space-2); }
 .project-paper-search { font: var(--fs-base) var(--font-ui); }
 .project-paper-adder-note, .project-paper-adder-foot { margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
@@ -5799,7 +5826,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled) { background: var(--card); }
 .project-talk .project-talk-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The open thing sits on white, the list on the page: tone, not a rule, parts them. */
-.project-talk-panel { position: sticky; top: var(--space-4); padding: var(--space-2) var(--space-5) 0; border-radius: var(--radius-lg); background: var(--card); }
+.project-talk-panel { position: sticky; top: var(--space-4); padding: var(--space-2) var(--space-5) 0; border-radius: var(--radius); background: var(--card); }
 /* One scroller: the page. The pane stays put beside a long list and
    scrolls with the page when it is the longer one. */
 .project-talk:not(.is-wide) .project-talk-panel { position: relative; top: auto; margin: 0 0 var(--space-3); padding-inline: var(--space-3); border-top-left-radius: 0; border-top-right-radius: 0; }
@@ -5810,7 +5837,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk-subject-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .project-talk-subject-open:hover:not(:disabled) { border: 0; background: none; color: var(--accent); }
 .project-talk-list > li { display: grid; }
-.project-talk-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius-lg); background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-talk-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transition: background-color var(--motion-fast) var(--ease-out); }
 .project-talk-subject { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; grid-column: 1; }
 .project-talk-subject > .project-card-kind { flex: none; white-space: nowrap; }
 .project-talk-meta { grid-column: 1; }
@@ -5833,17 +5860,14 @@ ${talkStyles}
 
 /* The Papers tab: the list, and the picked paper's brief beside it on a
    wide window, laid out as the Digs tab lays out a dig. */
-.project-papers-view.is-wide { display: grid; grid-template-columns: minmax(340px, 440px) minmax(420px, 1fr); grid-template-areas: 'list panel'; column-gap: var(--space-6); align-items: start; }
-.project-papers-view.is-wide > .project-papers-list { grid-area: list; }
-.project-papers-view.is-wide > .project-papers-panel { grid-area: panel; }
 .project-papers-list { min-width: 0; }
 /* The list reads its own width, so its rows fold as they do on a phone. */
-.project-papers-view.is-wide .project-papers { container-type: inline-size; }
 .project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
-.project-row.is-selected, .project-row.is-selected:hover { background: var(--card); }
+/* The open row is tinted and what it opens is not, so the row to press
+   to fold it again is told from what is under it. */
+.project-row.is-selected, .project-row.is-selected:hover { background: var(--accent-soft); }
 .project-row.is-selected .project-card-title { color: var(--ink); }
-.project-papers-panel { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
 /* Two scrollers, and the page still: the list and what is open beside it
    are each held to the room the window has under the tabs (usePanes) and
    scroll on their own, so neither moves the other and a brief longer than
@@ -5851,35 +5875,28 @@ ${talkStyles}
    there. The list keeps a little room around its rows for the open row's
    shadow, which a scroller would cut. Under a row, on a narrow window,
    the page is the one scroller. */
-.project-papers-view.is-wide > :is(.project-papers-list, .project-boards, .project-papers-panel) { box-sizing: border-box; max-height: var(--project-panes-height, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.project-papers-view.is-wide > :is(.project-papers-list, .project-boards) { margin: calc(-1 * var(--space-2)); padding: var(--space-2); }
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }
-.project-board-open { margin: -2px 0 var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
-.project-boards-view.is-wide { grid-template-areas: 'list panel'; }
-.project-boards-view.is-wide > .project-boards { grid-area: list; }
+.project-board-open { padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { margin: -2px 0 var(--space-3); padding: var(--space-4) var(--space-3); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--card); }
+.project-paper-open { padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 
 /* The open row and what it opens are the only raised white surfaces on
    the page, alike in tone, corners and shadow, so the eye pairs them, and
    that pairing is the whole mark that the row is the open one. Under a row on a
    narrow window the two are one card. */
-.project-row.is-selected, .project-talk .project-talk-item.is-selected, .project-papers-panel, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
-.project-row.is-selected, .project-row.is-selected:hover, .project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-papers-view.is-wide > .project-papers-panel, .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
+.project-talk .project-talk-item.is-selected, .project-talk-panel { --open-shadow: 0 1px 2px rgba(var(--shade-rgb), 0.06), 0 4px 14px rgba(var(--shade-rgb), 0.06); }
+.project-talk .project-talk-item.is-selected, .project-talk .project-talk-item.is-selected:hover:not(:disabled), .project-talk.is-wide > .project-talk-panel { box-shadow: var(--open-shadow); }
 .project-row.is-selected, .project-talk-item.is-selected { position: relative; }
-.project-papers-view:not(.is-wide) .project-row.is-selected, .project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
+.project-talk:not(.is-wide) .project-talk-item.is-selected { border-bottom-right-radius: 0; border-bottom-left-radius: 0; box-shadow: none; }
 
 
 /* A paper's brief: the paper, the ways to act on it, the members' takes,
    then its dig, in one reading column. */
 .paper-brief { display: grid; gap: var(--space-3); max-width: 44rem; }
 .paper-brief-head { display: grid; gap: var(--space-1); }
-.paper-brief-title { margin: 0; font: 600 var(--fs-xl)/1.3 var(--font-serif); text-wrap: balance; }
-.paper-brief-cite { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
-.paper-brief-authors { font: italic var(--fs-md) var(--font-serif); }
 .paper-brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 /* Every action is a button of one size; Read alone is filled. */
 .paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
@@ -5894,6 +5911,7 @@ ${talkStyles}
 .paper-brief-actions .paper-brief-take-out::before { content: ''; position: absolute; inset: -1px; background: currentColor; -webkit-mask: var(--bin) center / 18px 18px no-repeat; mask: var(--bin) center / 18px 18px no-repeat; --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'/%3E%3Cpath d='M10.5 11v5M13.5 11v5'/%3E%3C/svg%3E"); }
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
+.paper-brief-actions .hint-anchor { display: inline-flex; }
 /* The paper's digs, parted by space: everything in a dig on one left edge,
    the posts a step in from the dig. */
 .paper-brief-digs { display: grid; gap: var(--space-3); }
@@ -5906,8 +5924,15 @@ ${talkStyles}
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
 /* Your face in the column of the owners' faces below, the line where
    their post boxes start. */
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 18px minmax(0, 1fr) auto; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 18px; height: 18px; margin-top: 5px; font-size: 9px; }
+/* The line to write my dig is the brief's first and widest ask, so it is
+   drawn a size up: the face, the box, and the tools after it. */
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 24px; height: 24px; margin-top: 0; font-size: var(--fs-xs); }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked :is(textarea, .md-field) { min-height: 32px; padding: 5px 10px; font-size: var(--fs-md); line-height: 1.4; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send { width: 30px; height: 30px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send svg { width: 16px; height: 16px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool { width: 28px; height: 28px; }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .thread-composer-tool svg { width: 17px; height: 17px; }
 /* The digs made inside the paper, in reading order. Each says its place
    on its first line, after who and when: an anchor, or the ink or clip,
    and its page. The place is the way into the paper there, with the dig
@@ -6089,7 +6114,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li:last-child { border-bottom: 0; }
 .their-boards { margin-top: var(--space-6); }
 .their-title { display: block; }
-.their-thought { display: block; margin-top: 4px; color: var(--ink-soft); font: italic 400 var(--fs-sm)/1.4 var(--font-serif); }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .desk-rail { position: sticky; top: var(--space-4); }
 .desk-rail-body { display: grid; gap: var(--space-5); }
@@ -6186,8 +6210,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .upload-menu button:hover, .upload-menu button:focus-visible { background: var(--paper-sunken); }
 .desk-actions .upload-section.is-trigger .error { position: absolute; right: 0; z-index: 10; width: min(360px, 80vw); margin-top: 6px; }
 /* The filter and the column heads stay at the top of the window while the
-   rows scroll under them; NookDesk measures the filter into --desk-filter-h. */
-.desk-filter { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0 var(--space-3); background: var(--paper); }
+   rows scroll under them; NookDesk measures the filter into --desk-filter-h.
+   Both stand a layer over the handle on a row's bar (.desk-grip), which
+   is raised over its cell and carries the bar's marks. */
+.desk-filter { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0 var(--space-3); background: var(--paper); }
 .desk-search { flex: 0 1 15rem; min-width: 8rem; height: 32px; box-sizing: border-box; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font: 400 var(--fs-sm) var(--font-ui); }
 .desk-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); min-width: 0; }
 .desk-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -6196,7 +6222,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-tag:hover, .desk-tag:focus-visible { background: var(--paper-sunken); }
 .desk-tag.is-on { background: var(--accent-soft); color: var(--accent); }
 .desk-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.desk-table th { position: sticky; top: calc(var(--desk-filter-h, 1px) - 1px); z-index: 1; height: 32px; padding: 0 var(--space-3); background: var(--card); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.desk-table th { position: sticky; top: calc(var(--desk-filter-h, 1px) - 1px); z-index: 2; height: 32px; padding: 0 var(--space-3); background: var(--card); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .desk-table td { height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; vertical-align: middle; }
 .desk-table tbody tr:last-child td { border-bottom: 0; }
 .desk-table tbody tr { background: var(--read-ground, transparent); }
@@ -6301,11 +6327,19 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { flex: 1; min-width: 0; }
 .project-paper .paper-quick { margin-right: -1px; }
+/* An unfolded paper's ways in stand on its own row, straight after its
+   words, without adding to its height; on a phone they go under them. */
+.project-row-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
+.project-row-words:has(+ .project-row-ways) { flex: 0 1 auto; }
+@media (max-width: 760px) {
+  .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
+  .project-row-ways { margin: var(--space-1) 0 0; }
+}
 /* Hidden, they take no room: only the row under the pointer gives its
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row, .project-row):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
 }
 @media (pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
@@ -6323,8 +6357,19 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .desk-tool { display: none; }
   .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
 }
+/* A row of the nook whose paper I do not keep (a project's, or one in
+   Passing) has the two glyphs of any such row where a kept paper's tools
+   are. */
+.desk-marked .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 72px); }
+@media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
+/* The row opens its paper wherever it is pressed (rowOpen.js), and its
+   title says so while the pointer is where a press would: not on the
+   bar, the tools, a tag or the time, which answer for themselves. */
+.desk-table tr.opens { cursor: pointer; }
+.desk-table tr.opens :is(.effort-pop, .fondness-pop, .hint-pop) { cursor: auto; }
+.desk-table tr.opens:hover:not(:has(:is(a:not(.desk-title), button, .desk-grip, .desk-tools, .effort-pop, .hint-pop):hover)) .desk-title { color: var(--accent); text-decoration: underline; }
 .desk-meta { display: block; margin-top: 2px; overflow: hidden; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .desk-meta i { font-family: var(--font-serif); }
 .desk-row-tags { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); margin-top: 3px; }
@@ -6334,6 +6379,15 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-col-date { width: 4.5rem; white-space: nowrap; }
 .desk-col-date { color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); text-align: right; font-variant-numeric: tabular-nums; }
 .desk-table th.desk-col-date { text-align: right; }
+/* The last column's head is where what it says is chosen (nookColumn.js):
+   the head's own words with a chevron, and the list under its right edge. */
+.desk-table th.desk-col-date.is-chosen { width: 6.5rem; padding-left: 0; overflow: visible; }
+.desk-col-date .papol-select { font: inherit; letter-spacing: inherit; }
+.desk-col-date .papol-select > button.desk-col-pick { display: inline-flex; align-items: center; gap: 2px; min-height: 0; margin: 0 -4px 0 0; padding: 4px 2px 4px 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; transform: none; cursor: pointer; --cap-room: 0px; }
+.desk-col-date .papol-select > button.desk-col-pick:hover, .desk-col-date .papol-select.is-open > button.desk-col-pick { background: var(--paper-sunken); color: var(--ink-soft); }
+.desk-col-date .papol-select > button.desk-col-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.desk-col-pick .papol-select-chevron { width: 12px; height: 12px; stroke: currentColor; }
+.desk-col-list { right: -4px; left: auto; min-width: 8rem; letter-spacing: 0; text-transform: none; }
 /* The time spent on each paper, its level's colour behind it; the time
    opens beneath it, from its right edge so it stays on the page. */
 .desk-col-effort { width: 5rem; white-space: nowrap; }
@@ -6357,7 +6411,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    so a pointer crossing it from the glyph has not left them. */
 .fondness-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
 /* Who is shown what was said: a line under the five. */
-.fondness-seen { max-width: 268px; padding: 0 4px 2px; color: var(--ink-faint); font: 400 var(--fs-2xs)/1.35 var(--font-ui); }
 /* Another person's fondness: their glyph and its word. */
 .fondness-said { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font: 400 var(--fs-sm)/1 var(--font-ui); white-space: nowrap; }
 .fondness-said .fondness-glyph { flex: none; color: var(--accent); }
@@ -6369,13 +6422,23 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
 /* The heart's own middle is a little under its box's, and a digit's a little over its line's: the glyph is raised to meet the digits. */
 .fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
+/* Who said it, in the heart's place: their faces lapped, in a slot of one
+   width, so the faces end and the means begin in one line down a column. */
+.fondness-group-faces { display: inline-flex; flex: none; align-items: center; justify-content: flex-end; width: 3.75rem; margin-right: 2px; }
+.fondness-group-faces .mini-avatar { width: 20px; height: 20px; margin-left: -4px; box-shadow: 0 0 0 1.5px var(--card); font-size: var(--fs-2xs); }
+.fondness-group-more { margin-right: 8px; color: var(--ink-faint); font: 400 var(--fs-2xs) var(--font-ui); }
+.project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--accent-soft); }
+@media (max-width: 760px) { .fondness-group-faces { width: auto; } }
 /* The digits stand on the heart's middle: their box is cut to the digits themselves, so the row centres ink on ink whatever the face. */
 @supports (text-box: trim-both cap alphabetic) {
   .fondness-group-mean { text-box: trim-both cap alphabetic; }
 }
-.fondness-group-pop { position: absolute; z-index: 40; top: calc(100% + 6px); right: -4px; display: grid; gap: 7px; width: max-content; max-width: min(18rem, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-sm)/1.2 var(--font-ui); text-align: left; cursor: default; visibility: hidden; opacity: 0; transition: opacity 0.12s 0.15s, visibility 0s 0.27s; }
+.fondness-group-pop { position: absolute; z-index: 40; top: calc(100% + 6px); right: -4px; display: grid; gap: 7px; width: max-content; max-width: min(18rem, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-sm)/1.2 var(--font-ui); text-align: left; cursor: default; opacity: 0; transition: opacity 0.12s 0.15s, display 0s 0.27s allow-discrete; }
+/* Put away it takes no room, so the last row's does not make a list that fits scroll. */
+.fondness-group:not(:hover, :focus-within, .is-open) .fondness-group-pop { display: none; }
 .fondness-group-pop::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
-.fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { visibility: visible; opacity: 1; transition-delay: 0.15s, 0s; }
+.fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { opacity: 1; transition-delay: 0.15s, 0s; }
+@starting-style { .fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { opacity: 0; } }
 .fondness-group-from { padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink-faint); font-size: var(--fs-xs); }
 .fondness-group-who { display: grid; grid-template-columns: 20px minmax(0, 1fr) 15px 3.2em; align-items: center; gap: 7px; }
 .fondness-group-who .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
@@ -6389,10 +6452,21 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
 .project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
 .project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
-/* On a row of someone else's nook, at its end, centred against all of it. */
-.their-list li.is-fond { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
-.their-list li.is-fond > :not(.their-fondness) { grid-column: 1; }
-.their-fondness { grid-column: 2; grid-row: 1 / span 3; align-self: center; min-width: 4.6em; }
+/* On a row of someone else's nook, at its end, centred against all of
+   it: the row's glyphs (PaperQuick.jsx), then how fond they are of it. */
+.their-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }
+.their-list li > :not(.their-end) { grid-column: 1; }
+.their-end { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: inline-flex; align-items: center; gap: 12px; }
+.their-fondness { min-width: 4.6em; }
+/* The row's glyphs keep their place there while they are hidden, and
+   stand within the height of the row's words, so the pointer coming onto
+   a row moves nothing in it or under it. A narrow window has no width
+   to keep for them, and there the words give way as before. */
+.their-end .paper-quick { margin: -4px 0; }
+@media (hover: hover) and (min-width: 641px) {
+  .their-end .paper-quick { display: inline-flex; visibility: hidden; }
+  .their-list li:is(:hover, :focus-within) .paper-quick, .their-end .paper-quick:has(.hint-pop) { visibility: visible; }
+}
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on
    does. Open, its five stand over the rows under it. */
@@ -6431,6 +6505,73 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-dig-where > span:nth-child(2) { color: var(--ink-soft); }
 .desk-dig-when { display: none; }
 .desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
+/* A project on the web is laid out as the nook is (.nook-desk): its rail
+   beside whichever of its things is open, in the nook's own columns, so
+   stepping from one to the other moves nothing. Square as the nook is:
+   one hairline card, rows ruled apart, no pills and no shadows. */
+.project-page.has-rail { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.project-main { min-width: 0; }
+.project-page.has-rail .project-desk { margin-top: 0; }
+.project-page.has-rail .project-head { display: none; }
+.app:has(.project-page.has-rail) .way-mark { width: calc(15rem + var(--space-6)); padding-right: 0; }
+.project-rail .project-tabs { display: grid; align-items: initial; gap: var(--space-5); margin: 0; }
+.project-rail button.project-tab { padding: 0 var(--space-2); border: 0; border-radius: var(--radius); font: 400 var(--fs-sm) var(--font-ui); color: var(--ink); }
+.project-rail button.project-tab.is-on { font-weight: 600; }
+.project-rail button.desk-row { min-height: 32px; cursor: pointer; }
+.project-rail button.desk-row:hover:not(:disabled) { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.project-rail button.desk-row.is-on, .project-rail button.desk-row.is-on:hover:not(:disabled) { background: var(--accent-soft); font-weight: 600; }
+.project-rail .desk-row-name > .news-dot { margin-left: var(--space-2); }
+.project-rail-mark { stroke-width: 1.9; }
+button.project-rail-heading { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+button.project-rail-heading:hover:not(:disabled), button.project-rail-heading.is-on { border: 0; background: none; color: var(--ink); }
+.project-rail-member .desk-face { flex: none; margin-left: 0; border: 0; }
+.project-rail-member .desk-count { font-size: var(--fs-2xs); }
+/* The switch between a project's library and its lounge: two halves of one
+   squared control over the page, the one that is on filled. */
+.project-main { position: relative; }
+.project-switch-row { display: flex; align-items: center; gap: var(--space-3); min-height: 34px; margin-bottom: var(--space-3); }
+.project-switch-row.has-add { padding-right: 9.5rem; }
+.project-switch-row .project-mark-all { margin: 0 0 0 auto; padding: 0; }
+.project-switch { display: inline-flex; flex: none; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); overflow: hidden; }
+button.project-switch-half { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm) var(--font-ui); }
+button.project-switch-half + .project-switch-half { border-left: 1px solid var(--line-strong); }
+button.project-switch-half:hover:not(:disabled) { border-color: var(--line-strong); background: var(--paper-sunken); color: var(--ink); }
+button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:disabled) { background: var(--accent); color: var(--ink-inverse); }
+.project-page.has-rail .project-paper-add { position: absolute; top: 0; right: 0; min-height: 34px; margin: 0; }
+/* Inside a project the bar has no Lounge button: the project has a
+   lounge of its own on the switch under the bar, and two things named
+   Lounge would be one too many. Papol's mark still leads to the nook, and
+   the Lounge is a step from there. At a project's door, for someone not
+   in it, the button stays. */
+.app:has(.project-page.is-desk) .way-room-anchor { display: none; }
+/* The table a project's papers and boards are rows of: the nook's card
+   and its head (.desk-table). */
+.project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
+.project-table-head span:nth-child(n+2) { text-align: right; }
+/* Digs and fondness stand in the middle of their columns, under their
+   headings; who added a paper stays at the right edge. */
+.project-table-head:not(.is-boards) span:is(:nth-child(2), :nth-child(3)) { text-align: center; }
+.project-paper .project-row-end { justify-content: center; }
+.project-rows > li:last-child { border-bottom: 0; }
+.project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
+.project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
+/* The faces stand in one line down the column and the dates start in
+   another, whatever a date's length. */
+.project-row-added { display: flex; align-items: center; justify-content: flex-start; padding-left: var(--space-4); gap: var(--space-2); color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The date column's heading is its chooser: the heading's own small caps,
+   with the nook's chevron after it. */
+.project-table-date { field-sizing: content; justify-self: center; max-width: 100%; padding: 2px 16px 2px 16px; border: 0; border-radius: var(--radius); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 4px center no-repeat; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: center; text-align-last: center; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.project-table-date:hover { color: var(--ink); background-color: var(--accent-soft); }
+.project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.project-lounge .thread-composer { border-radius: var(--radius); box-shadow: none; }
+@media (max-width: 760px) {
+  .project-table-head { display: none; }
+  .project-row, .project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
+  .project-row-digs, .project-row-added { display: none; }
+}
 /* Inside a project there is no rail: the project takes the width. */
 .nook-desk.is-project { grid-template-columns: minmax(0, 1fr); }
 .nook-desk.is-reviewing { grid-template-columns: minmax(0, 1fr); }
@@ -6608,11 +6749,34 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    authors line (.desk-title, .desk-meta), the same rule and resting tint.
    What is the Lounge's own sits at the right: faces, and what to press. */
 .room-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
-.room-row { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
+.room-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
 .room-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
+.room-row-lead { display: contents; }
+/* A row is pressed on its mark and anywhere in its title's column, not
+   only on the title: the title's link is spread over that column, from
+   the row's left edge to where the column ends and over the row's whole
+   height. The rest of the row is pressed too, by rowOpen.js. An open row folds
+   from the same place it unfolds from: a paper's ways in stand in that
+   column once it is unfolded (.room-row-lead holds its words and them),
+   and the link is spread over all of it. What else the column holds to
+   press comes after the title and stands over the link: the project a row
+   is from. On a phone the column is
+   the row's width and the rest wraps under it, so the link is the whole
+   row there (it is placed in the head), with the glyphs and the faces
+   over it. */
+.room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
+.room-row :is(.room-in-project, .paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
+/* The mark keeps its place: the column is at the middle of the head, as
+   the mark is, and starts at the head's left edge. */
+@media (min-width: 641px) {
+  .room-row-text, .room-row-lead { position: relative; }
+  .room-row-lead > .room-row-text { position: static; }
+  .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
+  .room-row-lead { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; }
+}
 /* In a project's lounge a thread or a dig opens under its own row: the row
    stays as its heading, and the two read as one tinted band of the card. */
 .room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
@@ -6622,25 +6786,44 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
 .room-digs-said { color: var(--ink-soft); font-weight: 600; }
-/* A paper's row or a board's unfolded from its title: its digs, then its
-   jacket, each a card of its own inside the band. */
+/* What a dig's row is on, in its line of small words: the paper or the
+   board, a little darker than the rest of the line. */
+.room-dig-on { color: var(--ink-soft); }
+.room-digs-said:empty { display: none; }
+/* A paper's row or a board's unfolded from its title. A board's jacket is
+   a card of its own inside the band, then its digs. A paper's ways in
+   stand on its row, so only its digs are under it. */
 .room-row-open.is-unfolded { display: grid; gap: var(--space-3); }
-.room-jacket { min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.room-jacket { min-width: 0; }
 /* With digs under it the jacket and their list are one card. */
-.room-row-open.is-unfolded:has(> .room-digs) { gap: 0; }
-.room-row-open.is-unfolded > .room-jacket:has(+ .room-digs) { border-radius: var(--radius) var(--radius) 0 0; }
+.room-row-open.is-unfolded:has(> .room-jacket + .room-digs) { gap: 0; }
 .room-row-open.is-unfolded > .room-jacket.is-board:has(+ .room-digs) .panel { border-radius: var(--radius) var(--radius) 0 0; }
 .room-row-open.is-unfolded > .room-jacket + .room-digs { border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .room-row-open.is-unfolded > .room-jacket + .room-digs > .room-row:first-child { border-radius: 0; }
-/* The row just above already says where the paper appeared and when. */
-.room-jacket .paper-brief-cite { display: none; }
-.room-jacket .paper-brief-actions { margin-top: 0; }
-/* Who added the paper is said beside the ways in, not across the card. */
-.room-jacket .paper-brief-actions .project-paper-added { margin-left: var(--space-2); }
-.room-jacket.is-board { padding: 0; border: 0; background: none; }
+/* A paper's ways in, on its unfolded row: straight after its words, at the
+   left, without adding to its height. The words then take only their own
+   width, and the room left over is at the right of the ways. Who added the
+   paper is said beside them. */
+.room-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
+.room-row-text:has(+ .room-ways) { flex: 0 1 auto; }
+.room-ways .project-paper-added { margin: 0 var(--space-2); white-space: nowrap; }
+/* A paper with no digs has nothing under its row, so the row keeps its rule. */
+.room-row.is-open.is-paper:not(:has(+ .room-row-open)) { border-bottom-color: var(--line); }
+@media (max-width: 1100px) { .room-ways .project-paper-added { display: none; } }
+/* On a phone they have a line of their own in the row, under its words. */
+@media (max-width: 640px) {
+  .room-ways { order: 5; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+  .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
+}
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }
 .room-row.is-paper .room-title, .room-row.is-board .room-title { cursor: pointer; }
 .room-row.is-paper .room-title:hover, .room-row.is-board .room-title:hover { color: var(--accent); text-decoration: underline; }
+/* The whole row is pressed, past the title's column too (rowOpen.js): its
+   title is underlined wherever a press opens it, which is anywhere but on
+   what answers for itself (a glyph, the hearts, a face, a project's name). */
+.room-row:has(a.room-title, a.room-thread-open) { cursor: pointer; }
+.room-row :is(.hint-pop, .fondness-group-pop) { cursor: auto; }
+.room-row:hover:not(:has(:is(a:not(.room-title, .room-thread-open), button, .hint-pop, .fondness-group-pop):hover)) .room-title { color: var(--accent); text-decoration: underline; }
 /* An opened dig has no row over it: its own ground folds it. */
 .room-row-open .project-talk-panel.is-folding { cursor: pointer; }
 .room-row-open .project-talk-panel.is-folding { position: relative; top: auto; }
@@ -6660,6 +6843,21 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .room-digs .room-row-open { padding: 6px var(--space-3); }
 .room-digs .room-row-open .project-talk-panel { border: 0; padding: 0; background: none; }
+/* A dig opened in a project's lounge is read at the size a thread is
+   (.thread-jacket-said): its words, its names and dates, the faces, the
+   step its posts hang in by, and the boxes that edit and answer. */
+.room-row-open .project-talk-panel { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
+.room-row-open .project-talk-panel .talk-post-head { font-size: var(--fs-sm); }
+.room-row-open .project-talk-panel .talk-post-head b { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post-body { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+.room-row-open .project-talk-panel .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
+.room-row-open .project-talk-panel .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr); }
+.room-row-open .project-talk-panel .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr) auto; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
 /* Who did something with the row: faces only, and what each did comes
    out under the row when a face is rested on, pressed or tabbed to. */
@@ -6682,7 +6880,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .room-who:hover .room-pop, .room-who:focus-within .room-pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .room-who:hover .room-pop { z-index: 21; }
 @media (prefers-reduced-motion: reduce) { .room-pop { transition: none; } }
-.room-row-text { flex: 1; min-width: 0; }
+/* Every row starts with its mark, in a gutter of its own at the middle of
+   the whole row's height (it is placed in .room-row-head, faces and all), so the marks stand in one column down the card and
+   the words start on one edge. */
+.room-row-text { flex: 1; min-width: 0; padding-left: 36px; }
+.room-mark { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 24px; height: 24px; translate: 0 -50%; color: var(--ink-faint); }
+.room-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
 .room-title { overflow-wrap: anywhere; }
@@ -6757,26 +6960,34 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
-/* The starter's words are the thread's subject, not one message among
-   many: a larger face and name, the words at the size a passage is quoted
-   at, and the replies under a counted rule. A reply is drawn as before. */
-/* The page's spaces keep one scale: 8px between what belongs together (the
-   passage and its paper, words and their reactions), 12px between the
-   parts of one post, 16px between replies, and 20px over the line that
-   counts them. The first and last things said stand on the panel's own
-   padding. */
+/* A thread reads as one conversation: its starter's words and every reply
+   are set at one size and one leading, with one size of name and date.
+   The starter's words are still the thread's subject, so they stand at
+   the panel's edge under a larger face, and the replies hang a step in
+   under a counted rule, each with its face in the margin and its words
+   under its writer's name. */
+/* The page's spaces keep one scale, close enough that a thread is read
+   as one piece: 6px between words and their reactions, 8px between the
+   parts of one post, 12px between replies and over the box that answers,
+   and 16px over the line that counts them. The first and last things said
+   stand on the panel's own padding. */
+.thread-jacket-said { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
+.thread-jacket-said .talk-post-head { font-size: var(--fs-sm); }
+.thread-jacket-said .talk-post-head b { font-size: var(--fs-base); }
+.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: 1.45; }
+.thread-jacket-said .talk-post-body :is(p, ol, ul) { margin-bottom: .35em; }
+.thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
+.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+.thread-jacket-said .reactions { margin-top: 6px; }
 .thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
-.thread-jacket-replies .talk-post + .talk-post { margin-top: var(--space-1); }
+.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; font-size: 13px; }
+.thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-2); }
+.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: 1.45; }
+.thread-jacket-replies .talk-post { padding-top: 6px; padding-bottom: 6px; padding-left: calc(var(--space-2) + var(--thread-step)); }
 .thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
-.thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-3); font-size: var(--fs-sm); }
-.thread-jacket-opening .talk-post-head .mini-avatar { width: 32px; height: 32px; font-size: 14px; }
-.thread-jacket-opening .talk-post-head b { font-size: var(--fs-base); }
-.thread-jacket-opening .talk-post-body { font-size: var(--fs-lg); line-height: 1.5; }
-.thread-jacket-opening .talk-post-body :is(p, ol, ul) { margin-bottom: .45em; }
-.thread-jacket-opening .talk-post-body > :last-child { margin-bottom: 0; }
-.thread-jacket-opening .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-lg); line-height: 1.5; }
-.thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-3); }
-.thread-jacket-opening .reactions { margin-top: var(--space-2); }
+.thread-jacket-replies .talk-post-head { margin: 0 0 0 calc(-1 * var(--thread-step)); }
+.thread-jacket-replies .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
 /* What a thread started from, behind one rule: the passage or the clip,
    and under it the paper it is from. */
 .thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
@@ -6795,12 +7006,22 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .dig-shown-piece canvas { display: block; width: 100%; height: auto; }
 .dig-shown-piece:hover { border-color: var(--accent); }
 .dig-shown-piece:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: 20px 0 6px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+.thread-jacket-replies-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 2px; color: var(--ink-faint); font: 600 var(--fs-xs)/1.4 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 .thread-jacket-replies-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .thread-jacket-replies:empty + .error { margin-top: var(--space-3); }
 /* The box a reply is written in: the Lounge's own, quieter at rest since
    it follows a conversation and does not open a page. */
-.thread-composer.thread-jacket-reply { margin: var(--space-4) 0 0; }
+.thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
+/* Its face stands under the replies' faces, and its line is set at the
+   size the thread is read at. */
+.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: 1.45; }
+.thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-1) var(--space-2); }
+.thread-composer.thread-jacket-reply .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr); }
+.thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.thread-composer.thread-jacket-reply .mini-avatar, .thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 24px; height: 24px; font-size: 11px; }
+.thread-composer.thread-jacket-reply.is-open .mini-avatar { margin-top: 3px; }
+.thread-composer.thread-jacket-reply :is(.thread-composer-files, .error) { margin-left: 0; padding-left: calc(24px + var(--space-2)); }
+.thread-composer.thread-jacket-reply .thread-composer-bar-row { padding-left: calc(24px + var(--space-2) - 6px); }
 /* Rewording what was said: the page's buttons are a size too big for a line under a box. */
 .thread-jacket-said .talk-post-edit-foot button { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--fs-sm); }
 
@@ -6861,8 +7082,10 @@ a.friend-dig-focus-on:hover { text-decoration: underline; text-underline-offset:
 .paper-dig .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-2) 0 0 26px; }
 @media (max-width: 640px) {
   .room { gap: var(--space-4); }
-  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
-  .room-row-text { flex-basis: 100%; }
+  /* The faces and whatever else wraps under the words start on the words'
+     edge, after the mark's gutter. */
+  .room-row-head { flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding-left: 36px; }
+  .room-row-text { flex-basis: calc(100% + 36px); margin-left: -36px; }
   .room-who { position: static; }
   .room-head, .room-when { display: none; }
   .room-faces { width: auto; justify-content: flex-start; }

@@ -107,6 +107,8 @@ ${fileDropStyles}
 /* With a project on, each pin wears its member's colour, as their ink does. */
 .pin.worn { color: var(--who); }
 .pin.theirs { cursor: pointer; }
+/* Stood for a visit to a friend's dig: looked at, and nothing to press. */
+.pin.visiting { pointer-events: none; }
 /* The bar every picked thing wears — an anchor, ink, a clip: whose it is
    (another member's, with a project on), its dig as the spade, then the
    rest of what can be done to it, all in one pill. The actions come from
@@ -118,7 +120,6 @@ ${fileDropStyles}
 .thing-face { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 32px; padding: 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-2xs) var(--font-ui); cursor: pointer; }
 .thing-face .mini-avatar { width: 24px; height: 24px; font-size: 11px; box-shadow: 0 0 0 2px var(--who); }
 .thing-face:hover:not(:disabled), .thing-face:focus-visible, .thing-face.is-open { background: var(--accent-soft); outline: none; }
-.thing-face .news-dot { position: absolute; top: 2px; right: 2px; box-sizing: content-box; border: 2px solid var(--card); }
 .thing-dig { display: inline-grid; min-width: 32px; height: 32px; padding: 0 2px; place-items: center; box-sizing: border-box; }
 .thing-dig .talk-pin { padding: 0 4px; }
 .thing-dig .talk-pin.is-empty { opacity: 1; }
@@ -206,10 +207,11 @@ ${fileDropStyles}
    under its gear (barHidden.js) the dock keeps the bar's place and none of
    its height, so the pages have the whole window, and the bar hangs from it
    over them, drawn up out of sight. A notch is left at the top centre. The
-   bar comes back down while the pointer is on the notch, and then on the
-   bar or on anything hanging from it; while a tool's sheet, a menu or the
-   search box is open; while the keyboard is in it; and after a press on the
-   notch, which is how a finger asks (.peek). It leaves a moment after the
+   bar comes back down while a mouse is near the window's top edge, anywhere
+   along it (.peek, App.jsx), and then on the bar or on anything hanging
+   from it; while a tool's sheet, a menu or the search box is open; while
+   the keyboard is in it; and after a press on the notch, which is how a
+   finger asks (.peek again). It leaves a moment after the
    pointer does, so a pointer that strays over the edge does not lose it.
    A phone's bar has no gear to bring it back with, so there it stays. */
 .bar-dock { display: contents; }
@@ -1410,6 +1412,8 @@ ${fileDropStyles}
 /* The offer a link opens with can be closed from its corner as well as
    declined, so its title keeps clear of the ×. */
 .sign-in-offer strong { padding-right: 22px; }
+.sign-in-offer p { margin: 0; }
+.paper-info-pop.sign-in-offer { width: max-content; max-width: calc(100vw - 24px); }
 .tip-opt-out { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-sm); cursor: pointer; }
 .tip-opt-out input { margin: 0; }
 /* The wait under the button while the paper is added (docs/waiting.md). */
@@ -1418,6 +1422,17 @@ ${fileDropStyles}
    its point under the gear's middle. */
 .learn-papol.dark-pages-tip { left: auto; right: 0; z-index: 2000; width: max-content; white-space: nowrap; }
 .learn-papol.dark-pages-tip::before { left: auto; right: 10px; }
+/* The aids' card stands to the left of the gear's choices, level with their
+   Aids section, its point aimed at the section's name. */
+.navigator-aids { position: relative; }
+.learn-papol.aids-tip { top: -6px; left: auto; right: calc(100% + 18px); z-index: 2001; width: 250px; white-space: normal; }
+.learn-papol.aids-tip::before {
+  top: 14px;
+  left: auto;
+  right: -7px;
+  border-left: 0;
+  border-right: 1px solid var(--accent);
+}
 /* The project pill is last in the bar, so its card hangs leftward from it. */
 .learn-papol.project-visibility-tip, .learn-papol.project-view-tip { left: auto; right: 0; }
 .learn-papol.project-visibility-tip::before, .learn-papol.project-view-tip::before { left: auto; right: 14px; }
@@ -2015,7 +2030,6 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-line { transition: opacity var(--motion-fast) var(--ease-out); }
 .pages:has(.dig-margin-line.is-picked) .dig-margin-line:not(.is-picked) { opacity: 0.35; }
 .dig-margin-line.is-picked .dig-margin-face { background: var(--card); box-shadow: 0 0 0 2px var(--who, var(--ink)); }
-.dig-margin-face .news-dot { position: absolute; top: 2px; right: 2px; box-sizing: content-box; border: 2px solid var(--paper-sunken); }
 /* The dig a face opens: beside the faces, over the page's edge when the
    window has no room past them. */
 /* Over everything else on the page: anchors, ink, clips and their bars. */
@@ -2025,6 +2039,12 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 .dig-margin-card { position: absolute; z-index: 20; }
 .dig-margin-card > .talk-card.is-inline.is-conversation { box-sizing: border-box; padding: 8px 12px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow-md); }
 .dig-margin-card > .talk-card[data-blank] { visibility: hidden; }
+/* It comes in once its words have: a short rise out of the margin, the
+   same from a face as from the thing itself. */
+.dig-margin-card > .talk-card:not([data-blank]) { animation: dig-margin-in var(--motion-base) var(--ease-out); }
+@keyframes dig-margin-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .dig-margin-card > .talk-card:not([data-blank]) { animation: none; } }
+.dig-margin-face { transition: background-color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out); }
 /* Inside, the card keeps the margin's one column: owners, posts and the
    box all start where the line's name did. */
 .dig-margin-card .talk-card.is-inline .talk-card-owners { flex-wrap: wrap; margin: 0 0 6px; padding: 0; }
