@@ -5881,7 +5881,7 @@ ${talkStyles}
 .project-board-open { padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { padding: 0 var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); background: var(--paper); }
+.project-paper-open { padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 
 /* The open row and what it opens are the only raised white surfaces on
    the page, alike in tone, corners and shadow, so the eye pairs them, and
