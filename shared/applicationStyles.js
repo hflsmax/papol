@@ -6778,9 +6778,10 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
   .room-row-lead { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; }
 }
 /* In a project's lounge a thread or a dig opens under its own row: the row
-   stays as its heading, and the two read as one tinted band of the card. */
-.room-row.is-open, .room-row.is-open:hover, .room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
-.room-row.is-open { border-bottom-color: transparent; }
+   stays as its heading, tinted as an open row of the Library is, so the
+   row to press to fold it again is told from what is under it. */
+.room-row.is-open, .room-row.is-open:hover { background: var(--accent-soft); }
+.room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
 .room-row-open { min-width: 0; padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); }
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
