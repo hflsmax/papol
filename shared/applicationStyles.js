@@ -5754,14 +5754,30 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 /* Papers as rows: a bibliography with the project's facts beside each entry.
    No rules between them: each row is a soft tile that shows only on hover,
    or when open, where it takes the pane's white; news is the dot. */
-.project-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.project-row { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+/* A project's two tables, its Library and its Lounge (and the Lounge of
+   every project, which is the same table), are one table drawn twice: one
+   card, one line of column names, one row with one resting tint, one
+   tint on the row that is open and one ground under it. What each keeps
+   of its own is its columns and what stands in them. */
+.project-table, .room-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.project-table-head, .room-head { display: grid; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+:is(.project-table-head, .room-head) span:nth-child(n+2) { text-align: right; }
+.project-rows, .room-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.project-row, .room-row { display: grid; min-height: 52px; box-sizing: border-box; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; transition: background-color var(--motion-fast) var(--ease-out); }
+.project-row:hover, .room-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
+:is(.project-rows, .room-rows) > li:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
+/* The open row is tinted and what it opens is not, so the row to press
+   to fold it again is told from what is under it. */
+.project-row.is-selected, .project-row.is-selected:hover, .room-row.is-open, .room-row.is-open:hover { background: var(--accent-soft); }
+.project-paper-open, .project-board-open, .room-row-open { min-width: 0; padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
+.project-row { grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; cursor: pointer; }
 /* A paper's row says what the paper is; who added it and when is in its
    brief, so the row has no column for it. */
-.project-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .project-row-text { min-width: 0; }
 .project-row .project-card-title { display: block; font: 400 var(--fs-md)/1.3 var(--font-serif); -webkit-line-clamp: unset; }
-.project-row:hover .project-card-title, .project-row:focus-within .project-card-title { color: var(--accent); }
+/* The whole row is pressed, so its title is underlined wherever a press
+   opens or folds it: anywhere but on what answers for itself. */
+.project-row:hover:not(:has(:is(a, button:not(.project-row-open), .hint-pop, .fondness-group-pop):hover)) .project-card-title, .project-row:has(.project-row-open:focus-visible) .project-card-title { color: var(--accent); text-decoration: underline; }
 .project-row .project-card-authors { margin-top: 2px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
 .project-row-cite { display: -webkit-box; overflow: hidden; color: var(--ink-soft); font: var(--fs-sm)/1.3 var(--font-ui); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .project-row-facts { display: contents; }
@@ -5864,10 +5880,6 @@ ${talkStyles}
 /* The list reads its own width, so its rows fold as they do on a phone. */
 .project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
-/* The open row is tinted and what it opens is not, so the row to press
-   to fold it again is told from what is under it. */
-.project-row.is-selected, .project-row.is-selected:hover { background: var(--accent-soft); }
-.project-row.is-selected .project-card-title { color: var(--ink); }
 /* Two scrollers, and the page still: the list and what is open beside it
    are each held to the room the window has under the tabs (usePanes) and
    scroll on their own, so neither moves the other and a brief longer than
@@ -5878,10 +5890,8 @@ ${talkStyles}
 /* A board picked in the Boards tab: its jacket on the pane, or under its
    row, with the pane's own sheet and no panel of its own. */
 .project-boards-panel { padding: 0; }
-.project-board-open { padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 .project-boards-view .board-jacket > .panel { margin: 0; border: 0; background: transparent; box-shadow: none; }
 .project-boards-view .board-jacket-papers li, .project-boards-view .board-jacket-papers li:last-child { border: 0; }
-.project-paper-open { padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--paper); }
 
 /* The open row and what it opens are the only raised white surfaces on
    the page, alike in tone, corners and shadow, so the eye pairs them, and
@@ -6546,15 +6556,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .app:has(.project-page.is-desk) .way-room-anchor { display: none; }
 /* The table a project's papers and boards are rows of: the nook's card
    and its head (.desk-table). */
-.project-table { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.project-table-head { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; column-gap: var(--space-3); align-items: center; height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.project-table-head { grid-template-columns: minmax(0, 1fr) 3rem 6.5rem 7.5rem; }
 .project-table-head.is-boards { grid-template-columns: minmax(0, 1fr) 3rem; }
-.project-table-head span:nth-child(n+2) { text-align: right; }
 /* Digs and fondness stand in the middle of their columns, under their
    headings; who added a paper stays at the right edge. */
 .project-table-head:not(.is-boards) span:is(:nth-child(2), :nth-child(3)) { text-align: center; }
 .project-paper .project-row-end { justify-content: center; }
-.project-rows > li:last-child { border-bottom: 0; }
 .project-row .project-row-open > .news-dot { margin-left: var(--space-2); }
 .project-row-digs { color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
 /* The faces stand in one line down the column and the dates start in
@@ -6741,16 +6748,11 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 @media (max-width: 900px) { .room-suggestions { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
 .room-nook-link { margin-left: var(--space-4); color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); letter-spacing: 0; text-decoration: none; }
 .room-nook-link:hover, .room-nook-link:focus-visible { color: var(--accent); }
-/* The card and its head are the nook's table and its column names. */
-.room-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.room-head { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 4.5rem; align-items: center; gap: var(--space-3); height: 32px; padding: 0 var(--space-3); box-shadow: inset 0 -1px var(--line); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
-.room-head span:nth-child(n+2) { text-align: right; }
+.room-head { grid-template-columns: minmax(0, 1fr) 6rem 4.5rem; }
 /* The Lounge's rows are the nook's rows: the same card, the same title and
    authors line (.desk-title, .desk-meta), the same rule and resting tint.
    What is the Lounge's own sits at the right: faces, and what to press. */
-.room-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
-.room-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
-.room-row:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
+.room-row { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .room-row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .room-row:last-child { border-bottom: 0; }
 .room-row-head { position: relative; display: flex; align-items: center; gap: var(--space-3); }
@@ -6777,12 +6779,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
   .room-row-text > :is(a.room-title, a.room-thread-open)::after { right: 0; }
   .room-row-lead { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; }
 }
-/* In a project's lounge a thread or a dig opens under its own row: the row
-   stays as its heading, tinted as an open row of the Library is, so the
-   row to press to fold it again is told from what is under it. */
-.room-row.is-open, .room-row.is-open:hover { background: var(--accent-soft); }
-.room-row-open { background: color-mix(in srgb, var(--card) 96%, var(--ink)); }
-.room-row-open { min-width: 0; padding: 0 var(--space-3) var(--space-3); border-bottom: 1px solid var(--line); }
+/* In a project's lounge a thread or a dig opens under its own row, which
+   stays as its heading. */
 .room-row-open:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
 /* The digs gathered under a paper's row or a board's: said in the row's
    own line, and unfolded as a list of their own inside the band. */
@@ -6808,8 +6806,6 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
 .room-row-text:has(+ .room-ways) { flex: 0 1 auto; }
 .room-ways .project-paper-added { margin: 0 var(--space-2); white-space: nowrap; }
-/* A paper with no digs has nothing under its row, so the row keeps its rule. */
-.room-row.is-open.is-paper:not(:has(+ .room-row-open)) { border-bottom-color: var(--line); }
 @media (max-width: 1100px) { .room-ways .project-paper-added { display: none; } }
 /* On a phone they have a line of their own in the row, under its words. */
 @media (max-width: 640px) {
