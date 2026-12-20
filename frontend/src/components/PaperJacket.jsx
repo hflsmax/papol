@@ -33,6 +33,7 @@ import { confirmAction } from '../../../shared/confirmAction';
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
 import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
 import { useHintsKnown } from '../../../shared/useHintsKnown.js';
+import { setJacketShelf } from '../openShelf.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
@@ -276,6 +277,14 @@ export default function PaperJacket({
   useEffect(() => {
     if (filed && paper?.copy_uuid && paper.shelf_uuid !== filed) loadPaper();
   }, [filed]);
+
+  // A paper brought in while this jacket is open starts on the shelf its
+  // paper is kept on (openShelf.js).
+  const keptOn = currentUser != null && paper?.copy_uuid != null ? paper.shelf_uuid || null : null;
+  useEffect(() => {
+    setJacketShelf(keptOn);
+    return () => setJacketShelf(null);
+  }, [keptOn]);
 
   // Asked for from the pencil on the paper's row in the nook
   // (editAsked.js): once the paper is read, a kept one opens on its details.
@@ -910,8 +919,7 @@ export default function PaperJacket({
     </div>
   );
   return (
-    // A PDF dropped on the jacket starts on this paper's shelf (openShelf.js).
-    <div className="paper-jacket" data-shelf={hasEntry ? paper.shelf_uuid || undefined : undefined}>
+    <div className="paper-jacket">
       {/* Editing the details takes over the page, and its Cancel is the
           way out: a Back beside it would leave with the edit half made. */}
       {!hideBack && editMode !== 'metadata' && (

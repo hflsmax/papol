@@ -57,7 +57,7 @@ import { DESKTOP, openDesktopDocumentWindow } from '../../shared/desktopShell';
 import { confirmAction } from '../../shared/confirmAction';
 import DeskFileDropFeedback from '../../shared/ui/FileDropFeedback.jsx';
 import { dropTarget } from './dropTarget.js';
-import { shelfDroppedOn } from './openShelf.js';
+import { openShelf } from './openShelf.js';
 import { handOverDroppedPdfs, takeDroppedPdfs } from '../../shared/droppedPapers.js';
 import { carriesFiles, isPdfFile, deskFileDragState } from '../../shared/fileDrop.js';
 import { droppedFolder, severalPdfs } from './agentFolder.js';
@@ -396,10 +396,10 @@ export default function App({ startupUser = null, startupError = null }) {
         else showNotice('Sign in to add papers.');
         return;
       }
-      // Read now: the shelf of the jacket the files were let go over, or
-      // the one open then, not whatever the nook shows once they have
-      // been read.
-      const shelf = shelfDroppedOn(event.target);
+      // Read now: the shelf of the jacket open when the files were let go,
+      // or the shelf open then, not whatever the nook shows once they
+      // have been read.
+      const shelf = openShelf();
       const folder = droppedFolder(event.dataTransfer);
       if (folder) {
         if (openInViewer) {
