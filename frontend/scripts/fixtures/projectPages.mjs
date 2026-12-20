@@ -359,8 +359,9 @@ function theirNook(owner) {
     { uuid: 'ad100000-0000-4000-8000-000000000002', name: 'Thesis reading map', description: null, item_count: 31, shelf_uuid: THEIR_SHELVES[0].uuid, updated_at: daysAgo(15), owner, can_edit: false, items: [] },
   ] : [];
   return {
-    user: owner, shelves, tags: [], stats: { papers: all.length, displayed: all.length, notes: 0 },
-    papers: all, boards, projects: owner.uuid === ANA ? [summary, closed] : [],
+    // A visitor is not told their shelves, or what is on which.
+    user: owner, shelves: [], tags: [], stats: { papers: all.length, displayed: all.length, notes: 0 },
+    papers: all.map((p) => ({ ...p, shelf_uuid: null })), boards: boards.map((b) => ({ ...b, shelf_uuid: null })), projects: owner.uuid === ANA ? [summary, closed] : [],
   };
 }
 

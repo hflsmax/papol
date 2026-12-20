@@ -42,8 +42,6 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   const waited = useRef(lastSeen(userUuid) == null);
   const [error, setError] = useState(null);
   const [selectedTag, setSelectedTag] = useState(null);
-  // The shelf someone else's nook is narrowed to; none is all of them.
-  const [theirShelf, setTheirShelf] = useState(null);
   const [reviewingUpload, setReviewingUpload] = useState(false);
   // Turned to start the upload afresh: the one put away lets go of its PDF.
   const [uploadTurn, setUploadTurn] = useState(0);
@@ -234,15 +232,12 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
 
   // Someone else's nook on the web: who they are and how much they keep,
   // the projects they are in as cards, then what they keep, newest first,
-  // each paper with why it matters to them, and their boards. With more
-  // than one shelf on display, the papers narrow to one of them.
+  // each paper with why it matters to them, and their boards. Which
+  // shelf a paper is on is theirs alone, so nothing here says it.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
     const projects = nook.projects ?? [];
-    const shelves = nook.shelves.filter((s) => s.paper_count > 0);
-    const shelfOf = new Map(nook.shelves.map((s) => [s.uuid, s]));
-    const shown = shelves.some((s) => s.uuid === theirShelf) ? theirShelf : null;
-    const papers = [...nook.papers].filter((p) => !shown || p.shelf_uuid === shown).sort(newestFirst);
+    const papers = [...nook.papers].sort(newestFirst);
     const counted = (n, one, many) => n > 0 && `${n} ${n === 1 ? one : many}`;
     const counts = [counted(nook.papers.length, 'paper', 'papers'), counted(nook.boards.length, 'board', 'boards'), counted(projects.length, 'project', 'projects')].filter(Boolean);
     return (
@@ -288,25 +283,10 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
         )}
         {nook.papers.length > 0 && (
           <section className="their-part" aria-labelledby="their-papers">
-            <div className="their-part-head">
-              <h2 className="their-label" id="their-papers">Papers</h2>
-              {shelves.length > 1 && (
-                <ul className="their-shelves" aria-label="Shelves">
-                  {[{ uuid: null, name: 'All', paper_count: nook.papers.length }, ...shelves].map((shelf) => (
-                    <li key={shelf.uuid ?? 'all'}>
-                      <button type="button" className="their-shelf" aria-pressed={shown === shelf.uuid} onClick={() => setTheirShelf(shelf.uuid)}>
-                        {shelf.color && <span className="their-shelf-dot" style={{ background: shelf.color }} aria-hidden="true" />}
-                        <span>{shelf.name}</span>
-                        <span className="their-shelf-count">{shelf.paper_count}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <h2 className="their-label" id="their-papers">Papers</h2>
             <ul className="their-list" aria-labelledby="their-papers">
               {papers.map((paper) => (
-                <li key={paper.sha256} style={{ '--shelf-color': shelfOf.get(paper.shelf_uuid)?.color }}>
+                <li key={paper.sha256}>
                   <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
                   <span className="desk-meta their-meta">
                     {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
