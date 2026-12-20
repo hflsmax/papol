@@ -42,6 +42,7 @@ import { addPdfToProject } from '../projectDrop.js';
 import { sendProjectAids } from '../shelfAids.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
+import { useRowStays } from '../rowStays.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 
 // Where the date a project's Library shows is kept: added, or last active.
@@ -1258,6 +1259,8 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     for (const d of briefed) onReadDig?.(d);
   }, [unreadBriefed]);
   const chosen = papers.find((p) => p.sha256 === picked) ?? null;
+  // A row pressed stays where it is as the brief unfolded above it folds.
+  const keepRow = useRowStays(chosen?.sha256 ?? '');
   // Which date the table's last column says, kept from one visit to the next.
   const [dateBy, setDateBy] = useState(() => {
     try { return localStorage.getItem(DATE_BY) === 'added' ? 'added' : 'active'; } catch { return 'active'; }
@@ -1300,7 +1303,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
             <option value="active">Last active</option>
           </select>
         </div>
-        <ul className="project-papers project-rows">
+        <ul className="project-papers project-rows" onClickCapture={keepRow}>
         {papersBy(project, dateBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
@@ -1451,6 +1454,8 @@ function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOp
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board) ?? null;
+  // A row pressed stays where it is as the jacket unfolded above it folds.
+  const keepRow = useRowStays(chosen?.uuid ?? '');
   useEffect(() => {
     if (board && loaded.current.has(board) && chosen?.uuid === board) onViewed(chosen);
   }, [board, chosen?.uuid, chosen?.news_through]);
@@ -1463,7 +1468,7 @@ function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOp
       <div className="project-table-head is-boards" aria-hidden="true">
         <span>Title</span><span>Cards</span>
       </div>
-      <ul className="project-papers project-boards project-rows">
+      <ul className="project-papers project-boards project-rows" onClickCapture={keepRow}>
         {boards.map((b) => {
           const selected = chosen?.uuid === b.uuid;
           const choose = () => (selected ? onOpenBoard(null, { replace: true }) : pick(b.uuid));
