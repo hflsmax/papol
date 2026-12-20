@@ -6105,27 +6105,47 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    left edge throughout; the only fill is the soft accent of the place
    being shown, and what is new says so in gold words, not paint. */
 .app:has(.nook.is-desk) { max-width: 1180px; }
-/* Someone else's nook: who they are, then a plain list of what they keep. */
+/* Someone else's nook: who they are, the projects they are in, then what
+   they keep, each part under a small label. */
 .their-nook { max-width: 46rem; }
-.their-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0 var(--space-6); }
-.their-face { flex: none; width: 48px; height: 48px; font-size: var(--fs-lg); }
-.their-name { margin: 0; font: 600 var(--fs-xl)/1.2 var(--font-serif); }
+.their-head { display: flex; align-items: center; gap: var(--space-4); margin: var(--space-2) 0 var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+.their-face { flex: none; width: 72px; height: 72px; font-size: var(--fs-2xl); }
+.their-who { min-width: 0; }
+.their-name { margin: 0; font: 600 var(--fs-2xl)/1.2 var(--font-serif); }
 .their-line { margin: 2px 0 0; color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); }
 .their-line a { color: inherit; }
+.their-counts { margin-top: var(--space-2); color: var(--ink-soft); }
+.their-part { margin-top: var(--space-6); }
+.their-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.their-label { margin: 0 0 var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
+.their-part-head .their-label { margin: 0; }
+/* The projects they are in: the cards a member's own nook shows theirs as. */
+.their-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.their-projects .nook-projects-faces { margin: 0 0 0 var(--space-1); }
+.their-projects .nook-projects-avatar { width: 24px; height: 24px; }
+.their-members { margin-left: auto; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
+/* The shelves they show, each narrowing the papers to its own. */
+.their-shelves { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.their-shelf {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-pill); background: none; box-shadow: none;
+  color: var(--ink-soft); font: var(--fs-xs) var(--font-ui); cursor: pointer;
+}
+.their-shelf:hover { background: rgba(var(--ink-rgb), .06); }
+.their-shelf[aria-pressed="true"] { border-color: var(--line-strong); background: var(--card); color: var(--ink); }
+.their-shelf-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.their-shelf-count { color: var(--ink-faint); }
 /* A visitor's view of a nook lists its papers as my own nook does: the
    same card, title and authors line (.desk-title, .desk-meta), rule and
-   tint under the pointer. */
+   tint under the pointer; a paper's row wears its shelf's colour on its
+   left edge. */
 .their-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.their-list li { display: grid; align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); line-height: 1.3; }
+.their-list li { display: grid; align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--shelf, transparent); line-height: 1.3; }
 .their-list li:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .their-list li:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .their-list li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .their-list li:last-child { border-bottom: 0; }
-.their-boards { margin-top: var(--space-6); }
-/* The projects they are in come first, with the faces of who else is. */
-.their-projects { margin-bottom: var(--space-6); }
-.their-projects .their-end { gap: 0; margin-right: 0; }
-.their-projects .nook-projects-avatar { width: 24px; height: 24px; }
+.their-thought { margin-top: var(--space-1); color: var(--ink-soft); font: italic var(--fs-sm)/1.4 var(--font-serif); }
 .their-title { display: block; }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .desk-rail { position: sticky; top: var(--space-4); }

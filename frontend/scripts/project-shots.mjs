@@ -383,6 +383,8 @@ const SHOTS = {
   'phone-nook-whole': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", size: { ...phone, height: 2400 } },
   // Someone else's nook, as a visitor sees it.
   'their-nook': { path: '/u/a1b2c3d4-0000-4000-8000-000000000002?shell=web', ready: "document.body.innerText.includes('Ana Reyes')", size: wide },
+  // Their papers narrowed to one of the shelves they show.
+  'their-nook-shelf': { path: '/u/a1b2c3d4-0000-4000-8000-000000000002?shell=web', ready: "document.querySelector('.their-shelf')", then: "document.querySelector('.their-shelves li:nth-child(3) .their-shelf').click(); return true;", settled: "document.querySelector('.their-shelves li:nth-child(3) [aria-pressed=true]') && (document.activeElement.blur(), true)", size: wide },
   'phone-their-nook': { path: '/u/a1b2c3d4-0000-4000-8000-000000000002?shell=web', ready: "document.body.innerText.includes('Ana Reyes')", size: phone },
   'mac-their-nook': { path: '/u/a1b2c3d4-0000-4000-8000-000000000002?shell=desktop', ready: "document.body.innerText.includes('Ana Reyes')", size: wide },
   // A project started from the rail: its name, then the project open.

@@ -42,6 +42,8 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
   const waited = useRef(lastSeen(userUuid) == null);
   const [error, setError] = useState(null);
   const [selectedTag, setSelectedTag] = useState(null);
+  // The shelf someone else's nook is narrowed to; none is all of them.
+  const [theirShelf, setTheirShelf] = useState(null);
   const [reviewingUpload, setReviewingUpload] = useState(false);
   // Turned to start the upload afresh: the one put away lets go of its PDF.
   const [uploadTurn, setUploadTurn] = useState(0);
@@ -230,76 +232,114 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     );
   }
 
-  // Someone else's nook on the web: who they are, the projects they are
-  // in, then a plain list of what they keep, newest first.
+  // Someone else's nook on the web: who they are and how much they keep,
+  // the projects they are in as cards, then what they keep, newest first,
+  // each paper with why it matters to them, and their boards. With more
+  // than one shelf on display, the papers narrow to one of them.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
+    const projects = nook.projects ?? [];
+    const shelves = nook.shelves.filter((s) => s.paper_count > 0);
+    const shelfOf = new Map(nook.shelves.map((s) => [s.uuid, s]));
+    const shown = shelves.some((s) => s.uuid === theirShelf) ? theirShelf : null;
+    const papers = [...nook.papers].filter((p) => !shown || p.shelf_uuid === shown).sort(newestFirst);
+    const counted = (n, one, many) => n > 0 && `${n} ${n === 1 ? one : many}`;
+    const counts = [counted(nook.papers.length, 'paper', 'papers'), counted(nook.boards.length, 'board', 'boards'), counted(projects.length, 'project', 'projects')].filter(Boolean);
     return (
       <div className="nook their-nook">
         <header className="their-head">
           <Avatar user={owner} className="their-face" />
-          <div>
+          <div className="their-who">
             <h1 className="their-name">{owner.display_name}</h1>
             {owner.affiliation && <p className="their-line">{owner.affiliation}</p>}
             {/* Only there when they chose to show it. */}
             {owner.email && <p className="their-line"><a href={`mailto:${owner.email}`}>{owner.email}</a></p>}
+            {counts.length > 0 && <p className="their-line their-counts">{counts.join(' · ')}</p>}
           </div>
           <FriendButton user={owner} currentUser={currentUser} className="their-friend" />
         </header>
         {/* The projects they are in, each leading to it and showing who else is. */}
-        {nook.projects?.length > 0 && (
-          <ul className="their-list their-projects" aria-label="Projects">
-            {nook.projects.map((project) => {
-              const members = project.members ?? [];
-              const others = members.filter((m) => m.user.uuid !== owner.uuid);
-              return (
-                <li key={project.uuid}>
-                  <a className="desk-title their-title" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-                  <span className="desk-meta their-meta">Project · {members.length} {members.length === 1 ? 'member' : 'members'}</span>
-                  {others.length > 0 && (
-                    <span className="their-end nook-projects-faces" aria-label={`with ${others.length} more`}>
-                      {others.slice(0, 5).map((m) => (
-                        <Avatar key={m.user.uuid} user={m.user} className="nook-projects-avatar" />
-                      ))}
-                      {others.length > 5 && <span className="nook-projects-more">+{others.length - 5}</span>}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+        {projects.length > 0 && (
+          <section className="their-part" aria-labelledby="their-projects">
+            <h2 className="their-label" id="their-projects">Projects</h2>
+            <ul className="their-projects">
+              {projects.map((project) => {
+                const members = project.members ?? [];
+                const others = members.filter((m) => m.user.uuid !== owner.uuid);
+                return (
+                  <li key={project.uuid}>
+                    <a className="nook-project-card" href={appPath(`/project/${project.uuid}`)}>
+                      <span className="nook-project-card-name">{project.name}</span>
+                      <span className="nook-project-card-foot">
+                        <span className="nook-projects-faces">
+                          {others.slice(0, 4).map((m) => (
+                            <Avatar key={m.user.uuid} user={m.user} className="nook-projects-avatar" />
+                          ))}
+                          {others.length > 4 && <span className="nook-projects-more">+{others.length - 4}</span>}
+                        </span>
+                        <span className="their-members">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
         {nook.papers.length > 0 && (
-          <ul className="their-list" aria-label="Papers">
-            {[...nook.papers].sort(newestFirst).map((paper) => (
-              <li key={paper.sha256}>
-                <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
-                <span className="desk-meta their-meta">
-                  {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
-                  {paper.journal && ` · ${paper.journal}`}
-                </span>
-                {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
-                <span className="their-end">
-                  <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
-                  <FondnessSaid fondness={paper.fondness} className="their-fondness" />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <section className="their-part" aria-labelledby="their-papers">
+            <div className="their-part-head">
+              <h2 className="their-label" id="their-papers">Papers</h2>
+              {shelves.length > 1 && (
+                <ul className="their-shelves" aria-label="Shelves">
+                  {[{ uuid: null, name: 'All', paper_count: nook.papers.length }, ...shelves].map((shelf) => (
+                    <li key={shelf.uuid ?? 'all'}>
+                      <button type="button" className="their-shelf" aria-pressed={shown === shelf.uuid} onClick={() => setTheirShelf(shelf.uuid)}>
+                        {shelf.color && <span className="their-shelf-dot" style={{ background: shelf.color }} aria-hidden="true" />}
+                        <span>{shelf.name}</span>
+                        <span className="their-shelf-count">{shelf.paper_count}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <ul className="their-list" aria-labelledby="their-papers">
+              {papers.map((paper) => (
+                <li key={paper.sha256} style={{ '--shelf': shelfOf.get(paper.shelf_uuid)?.color }}>
+                  <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
+                  <span className="desk-meta their-meta">
+                    {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
+                    {paper.journal && ` · ${paper.journal}`}
+                  </span>
+                  {/* Why it matters to them, where they let it be seen. */}
+                  {paper.thought && <span className="their-thought">{paper.thought}</span>}
+                  {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
+                  <span className="their-end">
+                    <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
+                    <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {nook.boards.length > 0 && (
-          <ul className="their-list their-boards" aria-label="Boards">
-            {nook.boards.map((board) => (
-              <li key={board.uuid}>
-                <a
-                  className="desk-title their-title"
-                  href={appPath(`/boards/${board.uuid}`)}
-                  onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onSelectBoard(board.uuid); } }}
-                >{board.name}</a>
-                <span className="desk-meta their-meta">Board · {board.item_count}</span>
-              </li>
-            ))}
-          </ul>
+          <section className="their-part" aria-labelledby="their-boards">
+            <h2 className="their-label" id="their-boards">Boards</h2>
+            <ul className="their-list" aria-labelledby="their-boards">
+              {nook.boards.map((board) => (
+                <li key={board.uuid}>
+                  <a
+                    className="desk-title their-title"
+                    href={appPath(`/boards/${board.uuid}`)}
+                    onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onSelectBoard(board.uuid); } }}
+                  >{board.name}</a>
+                  <span className="desk-meta their-meta">{board.item_count} {board.item_count === 1 ? 'card' : 'cards'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     );
