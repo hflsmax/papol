@@ -4872,6 +4872,25 @@ a.button:hover {
   margin-top: var(--space-2);
 }
 
+/* A chosen project's Auto aids: a tick and its name, before Remove. */
+.aids-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.aids-auto input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .aids-find {
   margin-top: var(--space-3);
   max-width: 520px;

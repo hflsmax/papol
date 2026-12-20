@@ -1,4 +1,4 @@
-// Reading aids for the papers a shelf asked them for.
+// Reading aids for the papers a shelf, or a project, asked them for.
 //
 // A user chosen to have reading aids prepared may say of a shelf that
 // every paper put on it has its aids prepared unasked ("Auto aids" in
@@ -7,6 +7,10 @@
 // service names the papers that wait (`aids.wanted` on the user's own
 // nook), and their text is read and sent from here, behind the page, one
 // paper at a time. The viewer does the same for a waiting paper it opens.
+//
+// A project the admin said so of asks the same of every paper put in it
+// (migration 0085): the answer to putting one in says it waits
+// (`aids_wanted`), and its text is sent then, by whoever put it there.
 
 import { fileHeaders, forgetWantedAids, paperAids, pdfHref, preparePaperAids } from '../../shared/api/papers.js';
 import { paperText } from '../../shared/paperText.js';
@@ -69,4 +73,10 @@ export function sendWantedAids(nook, send = sendOne) {
     }
   });
   return sending;
+}
+
+/** After a paper is put in a project: send its text if the project asked for its aids. */
+export function sendProjectAids(answer, sha256, send = sendOne) {
+  if (!answer?.aids_wanted) return sending;
+  return sendWantedAids({ aids: { wanted: [sha256] }, papers: [] }, send);
 }

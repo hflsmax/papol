@@ -33,7 +33,7 @@ describe("the admin pages", () => {
     // Nobody and no project until the admin says so; an admin is not listed for being one.
     expect(await ok("GET", "/api/admin/aids", { headers: boss.headers })).toEqual({
       configured: false, people: [],
-      projects: [{ uuid: birds.uuid, name: "Birds", keeper: "Zed", members: 1, papers: 1, can_prepare_aids: false }, { uuid: loops.uuid, name: "Loops", keeper: "Amy", members: 1, papers: 0, can_prepare_aids: false }],
+      projects: [{ uuid: birds.uuid, name: "Birds", keeper: "Zed", members: 1, papers: 1, can_prepare_aids: false, aids_auto: false }, { uuid: loops.uuid, name: "Loops", keeper: "Amy", members: 1, papers: 0, can_prepare_aids: false, aids_auto: false }],
     });
     for (const user of [zed, amy]) await ok("PUT", `/api/admin/aids/users/${user.uuid}`, { headers: boss.headers, json: { can_prepare_aids: true } });
     await ok("PUT", `/api/admin/aids/projects/${loops.uuid}`, { headers: boss.headers, json: { can_prepare_aids: true } });

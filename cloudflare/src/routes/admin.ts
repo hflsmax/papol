@@ -280,7 +280,7 @@ export async function aidsChoices(env: Env) {
   const [people, projects] = await Promise.all([
     all<Row>(env.DB, `SELECT uuid, display_name, email, affiliation, avatar_path FROM users
       WHERE deleted_at IS NULL AND can_prepare_aids = 1 ORDER BY display_name COLLATE NOCASE, email, uuid`),
-    all<Row>(env.DB, `SELECT p.uuid, p.name, p.can_prepare_aids,
+    all<Row>(env.DB, `SELECT p.uuid, p.name, p.can_prepare_aids, p.aids_auto,
         (SELECT u.display_name FROM project_members k JOIN users u ON u.uuid = k.user_uuid WHERE k.project_uuid = p.uuid AND k.is_keeper = 1) AS keeper,
         (SELECT count(*) FROM project_members m WHERE m.project_uuid = p.uuid) AS members,
         (SELECT count(*) FROM project_papers pp WHERE pp.project_uuid = p.uuid) AS papers
@@ -289,21 +289,42 @@ export async function aidsChoices(env: Env) {
   return {
     configured: aidsConfigured(env),
     people,
-    projects: projects.map(({ can_prepare_aids: chosen, ...project }) => ({ ...project, can_prepare_aids: Boolean(chosen) })),
+    projects: projects.map(({ can_prepare_aids: chosen, aids_auto: auto, ...project }) => ({ ...project, can_prepare_aids: Boolean(chosen), aids_auto: Boolean(chosen && auto) })),
   };
 }
 
-// Choose a person or a project, or take the choice back. `where` keeps
-// it to what is still there: an open account, a project not deleted.
-async function chooseForAids(request: Request, env: Env, table: "users" | "projects", uuid: string): Promise<Response> {
+// Choose a person, or take the choice back. `where` keeps it to what is
+// still there: an open account.
+async function choosePersonForAids(request: Request, env: Env, uuid: string): Promise<Response> {
   await requireAdmin(request, env);
   const data = await readJson<{ can_prepare_aids?: unknown }>(request);
   const check = validate.checking();
   const chosen = check.boolean("can_prepare_aids", data.can_prepare_aids);
   check.done();
-  const result = await env.DB.prepare(`UPDATE ${table} SET can_prepare_aids = ? WHERE uuid = ? AND deleted_at IS NULL`).bind(chosen ? 1 : 0, uuid).run();
-  if (!result.meta.changes) refuse(404, table === "users" ? "User not found" : "Project not found");
+  const result = await env.DB.prepare("UPDATE users SET can_prepare_aids = ? WHERE uuid = ? AND deleted_at IS NULL").bind(chosen ? 1 : 0, uuid).run();
+  if (!result.meta.changes) refuse(404, "User not found");
   return json({ uuid, can_prepare_aids: Boolean(chosen) });
+}
+
+// Choose a project or take the choice back (`can_prepare_aids`), or say
+// of a chosen one whether a paper put in it has its aids prepared unasked
+// (`aids_auto`, migration 0085). Only a chosen project asks: taken off
+// the list, it stops asking, and chosen again it starts out not asking.
+async function chooseProjectForAids(request: Request, env: Env, uuid: string): Promise<Response> {
+  await requireAdmin(request, env);
+  const data = await readJson<{ can_prepare_aids?: unknown; aids_auto?: unknown }>(request);
+  const check = validate.checking();
+  const chosen = data.can_prepare_aids === undefined ? null : check.boolean("can_prepare_aids", data.can_prepare_aids);
+  const auto = data.aids_auto === undefined ? null : check.boolean("aids_auto", data.aids_auto);
+  if (data.can_prepare_aids === undefined && data.aids_auto === undefined) check.fail("can_prepare_aids or aids_auto is required");
+  check.done();
+  const project = await one<{ can_prepare_aids: number; aids_auto: number }>(env.DB, "SELECT can_prepare_aids, aids_auto FROM projects WHERE uuid = ? AND deleted_at IS NULL", uuid);
+  if (!project) refuse(404, "Project not found");
+  const isChosen = chosen ?? Boolean(project.can_prepare_aids);
+  if (auto && !isChosen) refuse(409, "Choose the project to have aids prepared first");
+  const asks = isChosen && (auto ?? (Boolean(project.can_prepare_aids) && Boolean(project.aids_auto)));
+  await env.DB.prepare("UPDATE projects SET can_prepare_aids = ?, aids_auto = ? WHERE uuid = ?").bind(isChosen ? 1 : 0, asks ? 1 : 0, uuid).run();
+  return json({ uuid, can_prepare_aids: isChosen, aids_auto: asks });
 }
 
 export function adminRoutes(router: Router) {
@@ -313,9 +334,9 @@ export function adminRoutes(router: Router) {
     return json(await aidsChoices(env));
   });
 
-  router.on("PUT", "/api/admin/aids/users/:uuid", ({ request, env, params }) => chooseForAids(request, env, "users", params.uuid));
+  router.on("PUT", "/api/admin/aids/users/:uuid", ({ request, env, params }) => choosePersonForAids(request, env, params.uuid));
 
-  router.on("PUT", "/api/admin/aids/projects/:uuid", ({ request, env, params }) => chooseForAids(request, env, "projects", params.uuid));
+  router.on("PUT", "/api/admin/aids/projects/:uuid", ({ request, env, params }) => chooseProjectForAids(request, env, params.uuid));
 
   // What was asked of the paid and the rate-limited services, by user.
   router.on("GET", "/api/admin/usage", async ({ request, env, url }) => {

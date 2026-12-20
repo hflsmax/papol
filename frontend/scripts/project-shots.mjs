@@ -750,6 +750,8 @@ const SHOTS = {
   // then somebody looked for by name, to be added.
   'admin-users': { path: '/admin?shell=web', ready: "document.querySelector('.admin-users-table')", size: wide },
   'admin-aids': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", size: wide },
+  // A chosen project that has aids prepared for every paper put in it.
+  'admin-aids-auto': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-auto input')", then: "document.querySelector('.aids-auto input').click(); return true;", settled: "document.querySelector('.aids-auto input:checked:not(:disabled)')", size: wide },
   'admin-aids-find': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", then: "const box = document.querySelector('#aids-find'); box.scrollIntoView({ block: 'center' }); box.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'an'); box.dispatchEvent(new Event('input', { bubbles: true })); return true;", settled: "document.querySelector('.aids-found li')", size: wide },
   'phone-admin-aids': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", size: phone },
   // An admin's bar, with Admin beside the Lounge (run with PAPOL_ADMIN=1).

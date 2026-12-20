@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { paperText, runningText } from '../../shared/paperText.js';
-import { sendOne, sendWantedAids } from './shelfAids.js';
+import { sendOne, sendProjectAids, sendWantedAids } from './shelfAids.js';
 
 test("a paper's text is its pages' running text, each with its number", async () => {
   const pages = [[{ str: 'The stags lined', hasEOL: true }, { str: 'the walls.' }], [{ str: 'terrify-', hasEOL: true }, { str: 'ing' }]];
@@ -43,3 +43,14 @@ test('the papers a nook says wait are each tried once, in turn, until no more ca
   await sendWantedAids({ papers: [] }, send);
   assert.equal(sent.length, 4);
 });
+
+test('a paper put in a project that asks has its text sent then, and in no other project', async () => {
+  const sent = [];
+  const send = async (sha256) => { sent.push(sha256); return true; };
+  await sendProjectAids({ uuid: 'p1' }, 'plain', send);
+  await sendProjectAids(null, 'failed', send);
+  assert.deepEqual(sent, []);
+  await sendProjectAids({ uuid: 'p1', aids_wanted: true }, 'asked', send);
+  assert.deepEqual(sent, ['asked']);
+});
+

@@ -22,6 +22,7 @@ import {
   adminGetAids,
   adminSetAidsUser,
   adminSetAidsProject,
+  adminSetAidsProjectAuto,
 } from '../../../shared/api/admin.js';
 import appLimits from '../../../shared/appLimits.js';
 import { nextSort, sortIndicator, sortRows } from '../adminSort.js';
@@ -770,7 +771,7 @@ const projectDetail = (project) => [
 // One list of the Aids section: who is on it, each with a way off, and
 // a box that finds somebody else among `all` to add. `fields` are what
 // the box searches a row by.
-function AidsList({ id, label, addLabel, placeholder, empty, none, chosen, all, loading, fields, detail, nameOf, busy, onAdd, onRemove }) {
+function AidsList({ id, label, addLabel, placeholder, empty, none, chosen, all, loading, fields, detail, nameOf, busy, onAdd, onRemove, onAuto }) {
   const [search, setSearch] = useState('');
   const wanted = search.trim().toLowerCase();
   const listed = new Set(chosen.map((row) => row.uuid));
@@ -787,6 +788,18 @@ function AidsList({ id, label, addLabel, placeholder, empty, none, chosen, all, 
                 <strong>{nameOf(row)}</strong>
                 <span>{detail(row)}</span>
               </div>
+              {onAuto && (
+                <label className="aids-auto" title="Prepare reading aids for every paper added to this project">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(row.aids_auto)}
+                    disabled={busy.has(row.uuid)}
+                    aria-label={`Prepare reading aids for every paper added to ${nameOf(row)}`}
+                    onChange={(event) => onAuto(row, event.target.checked)}
+                  />
+                  <span>Auto aids</span>
+                </label>
+              )}
               <button className="link-button danger" disabled={busy.has(row.uuid)} aria-label={`Remove ${nameOf(row)}`} onClick={() => onRemove(row)}>
                 Remove
               </button>
@@ -850,6 +863,20 @@ function AidsPanel() {
     }
   };
 
+  // Whether a chosen project has aids prepared for every paper put in it.
+  const setAuto = async (project, auto) => {
+    setError(null);
+    setBusy((current) => new Set(current).add(project.uuid));
+    try {
+      const saved = await adminSetAidsProjectAuto(project.uuid, auto);
+      setData((current) => ({ ...current, projects: current.projects.map((each) => (each.uuid === project.uuid ? { ...each, aids_auto: saved.aids_auto } : each)) }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy((current) => { const next = new Set(current); next.delete(project.uuid); return next; });
+    }
+  };
+
   if (!data) return error ? <div className="error" role="alert">{error}</div> : <div className="loading"><Working label="Loading…" /></div>;
 
   return (
@@ -887,8 +914,9 @@ function AidsPanel() {
         chosen={data.projects} all={data.allProjects} loading={false} busy={busy}
         fields={(project) => [project.name, project.keeper]}
         nameOf={(project) => project.name} detail={projectDetail}
-        onAdd={(project) => choose('projects', project, true, adminSetAidsProject)}
+        onAdd={(project) => choose('projects', { ...project, aids_auto: false }, true, adminSetAidsProject)}
         onRemove={(project) => choose('projects', project, false, adminSetAidsProject)}
+        onAuto={setAuto}
       />
     </>
   );

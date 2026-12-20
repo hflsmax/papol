@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { useDismiss } from '../../../shared/useDismiss.js';
 import { addPaperToProject, createProject, listProjects } from '../../../shared/api/projects.js';
 import { updatePaper } from '../../../shared/api/papers.js';
+import { sendProjectAids } from '../shelfAids.js';
 import appLimits from '../../../shared/appLimits.js';
 
 const membersLabel = (project) => {
@@ -45,7 +46,7 @@ export default function ProjectPicker({ paper, onThought }) {
         onThought?.(saved?.thought ?? why.trim());
         setWhy('');
       }
-      await addPaperToProject(project.uuid, paper.sha256);
+      sendProjectAids(await addPaperToProject(project.uuid, paper.sha256), paper.sha256);
       setProjects((list) => list.map((p) => (p.uuid === project.uuid ? { ...p, has_paper: true } : p)));
     } catch (err) {
       setError(err.message);
