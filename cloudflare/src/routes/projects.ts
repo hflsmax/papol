@@ -1218,7 +1218,9 @@ export async function projectsOfUser(env: Env, userUuid: string, me: User) {
   const [members, counts] = await Promise.all([membersOf(env, projects.map((p) => p.uuid)), newCounts(env, me)]);
   return projects.map((p) => {
     const summary = summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me);
-    return { ...summary, new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
+    // What the project is about is for its members: on someone's nook the
+    // reader is told it of the projects they are in too, and of no other.
+    return { ...summary, ...(summary.is_member ? { description: p.description } : {}), new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
   });
 }
 

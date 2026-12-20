@@ -6114,14 +6114,13 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-name { margin: 0; font: 600 var(--fs-2xl)/1.2 var(--font-serif); }
 .their-line { margin: 2px 0 0; color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); }
 .their-line a { color: inherit; }
-.their-counts { margin-top: var(--space-2); color: var(--ink-soft); }
 .their-part { margin-top: var(--space-6); }
 .their-label { margin: 0 0 var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
-/* The projects they are in: the cards a member's own nook shows theirs as. */
+/* The projects they are in: the cards a member's own nook shows theirs as,
+   each with what the project is about, up to three lines of it. */
 .their-projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.their-projects .nook-projects-faces { margin: 0 0 0 var(--space-1); }
-.their-projects .nook-projects-avatar { width: 24px; height: 24px; }
-.their-members { margin-left: auto; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
+.their-projects .nook-project-card { justify-content: flex-start; gap: var(--space-1); }
+.their-project-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; color: var(--ink-soft); font: 400 var(--fs-sm)/1.4 var(--font-ui); }
 /* A visitor's view of a nook lists its papers as my own nook does: the
    same card, title and authors line (.desk-title, .desk-meta), rule and
    tint under the pointer. */

@@ -69,6 +69,10 @@ describe("a project of one", () => {
     expect(await call("PUT", `/api/projects/${project.uuid}`, { headers: ana.headers, json: { description: "Mine now" } })).toMatchObject({ status: 403 });
     expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: stranger.headers })).description).toBeUndefined();
     expect((await ok("GET", "/api/projects", { headers: stranger.headers })).find((p: any) => p.uuid === project.uuid).description).toBeUndefined();
+    // On a member's nook, the project says what it is about to another member and to no one else.
+    const onNook = async (reader: any) => (await ok("GET", `/api/users/${dana.uuid}/nook`, { headers: reader.headers })).projects.find((p: any) => p.uuid === project.uuid);
+    expect((await onNook(ana)).description).toBe("Why the loop rings.");
+    expect(await onNook(stranger)).not.toHaveProperty("description");
   });
 
   it("is listed to everyone by name and members, keepers marked, and opens only for members", async () => {

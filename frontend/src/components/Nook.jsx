@@ -249,16 +249,14 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     );
   }
 
-  // Someone else's nook on the web: who they are and how much they keep,
-  // the projects they are in as cards, then what they keep, newest first,
+  // Someone else's nook on the web: who they are, the projects they are
+  // in as cards, each saying what it is about, then what they keep, newest first,
   // each paper with why it matters to them, and their boards. Which
   // shelf a paper is on is theirs alone, so nothing here says it.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
     const projects = nook.projects ?? [];
     const papers = [...nook.papers].sort(newestFirst);
-    const counted = (n, one, many) => n > 0 && `${n} ${n === 1 ? one : many}`;
-    const counts = [counted(nook.papers.length, 'paper', 'papers'), counted(nook.boards.length, 'board', 'boards'), counted(projects.length, 'project', 'projects')].filter(Boolean);
     return (
       <div className="nook their-nook">
         <header className="their-head">
@@ -268,35 +266,22 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
             {owner.affiliation && <p className="their-line">{owner.affiliation}</p>}
             {/* Only there when they chose to show it. */}
             {owner.email && <p className="their-line"><a href={`mailto:${owner.email}`}>{owner.email}</a></p>}
-            {counts.length > 0 && <p className="their-line their-counts">{counts.join(' · ')}</p>}
           </div>
           <FriendButton user={owner} currentUser={currentUser} className="their-friend" />
         </header>
-        {/* The projects they are in, each leading to it and showing who else is. */}
+        {/* The projects they are in, each leading to it and saying what it is about. */}
         {projects.length > 0 && (
           <section className="their-part" aria-labelledby="their-projects">
             <h2 className="their-label" id="their-projects">Projects</h2>
             <ul className="their-projects">
-              {projects.map((project) => {
-                const members = project.members ?? [];
-                const others = members.filter((m) => m.user.uuid !== owner.uuid);
-                return (
-                  <li key={project.uuid}>
-                    <a className="nook-project-card" href={appPath(`/project/${project.uuid}`)}>
-                      <span className="nook-project-card-name">{project.name}</span>
-                      <span className="nook-project-card-foot">
-                        <span className="nook-projects-faces">
-                          {others.slice(0, 4).map((m) => (
-                            <Avatar key={m.user.uuid} user={m.user} className="nook-projects-avatar" />
-                          ))}
-                          {others.length > 4 && <span className="nook-projects-more">+{others.length - 4}</span>}
-                        </span>
-                        <span className="their-members">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
+              {projects.map((project) => (
+                <li key={project.uuid}>
+                  <a className="nook-project-card" href={appPath(`/project/${project.uuid}`)}>
+                    <span className="nook-project-card-name">{project.name}</span>
+                    {project.description && <span className="their-project-about">{project.description}</span>}
+                  </a>
+                </li>
+              ))}
             </ul>
           </section>
         )}

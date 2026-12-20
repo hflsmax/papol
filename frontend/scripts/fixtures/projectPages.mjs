@@ -252,6 +252,7 @@ const threadsSeen = new Set();
 const summary = {
   uuid: PROJECT, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, color: '#c0623f',
   get name() { return project.name; },
+  get description() { return project.description; },
   get new_count() { return [...papers, ...boards, ...digs, ...project.threads].filter((x) => x.is_new).length; },
 };
 const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
