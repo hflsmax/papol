@@ -114,6 +114,8 @@ const chooseUser = (boss: Account, account: Account, chosen = true) =>
   ok("PUT", `/api/admin/aids/users/${account.uuid}`, { headers: boss.headers, json: { can_prepare_aids: chosen } });
 const chooseProject = (boss: Account, project: string, chosen = true) =>
   ok("PUT", `/api/admin/aids/projects/${project}`, { headers: boss.headers, json: { can_prepare_aids: chosen } });
+const projectAsks = (boss: Account, project: string, aids_auto = true) =>
+  call("PUT", `/api/admin/aids/projects/${project}`, { headers: boss.headers, json: { aids_auto } });
 
 describe("a paper's reading aids", () => {
   it("are prepared by nobody the admin has not chosen: anyone else has none prepared, and reads what is kept", async () => {
@@ -171,7 +173,7 @@ describe("a paper's reading aids", () => {
     Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
     try {
       expect(await standing(keeper, held)).toEqual({ status: "off" });
-      expect(await chooseProject(boss, project.uuid)).toEqual({ uuid: project.uuid, can_prepare_aids: true });
+      expect(await chooseProject(boss, project.uuid)).toEqual({ uuid: project.uuid, can_prepare_aids: true, aids_auto: false });
       // A member, and somebody signed in who is in no project and has no copy; nobody signed out.
       expect(await standing(keeper, held)).toEqual({ status: "none", can_prepare: true });
       expect(await standing(passer, held)).toEqual({ status: "none", can_prepare: true });
@@ -455,5 +457,82 @@ describe("a shelf that asks for reading aids", () => {
     } finally {
       Object.assign(env, { ANTHROPIC_API_KEY: undefined });
     }
+  });
+});
+
+// A project that asks for the aids of whatever is put in it (migration 0085).
+describe("a project that asks for reading aids", () => {
+  const nook = (account: Account): Promise<Json> => ok("GET", `/api/users/${account.uuid}/nook`, { headers: account.headers });
+  const waiting = async (account: Account): Promise<string[]> =>
+    (await rows<{ paper_sha256: string }>("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY paper_sha256", account.uuid)).map((w) => w.paper_sha256);
+  const put = (account: Account, project: string, digest: string): Promise<Json> =>
+    ok("POST", `/api/projects/${project}/papers`, { headers: account.headers, json: { paper_sha256: digest } });
+
+  it("is the admin's to say, of a project chosen to have aids prepared", async () => {
+    const boss = await admin();
+    const keeper = await register();
+    const project = await ok("POST", "/api/projects", { headers: keeper.headers, json: { name: "Stories" } });
+    expect((await projectAsks(keeper, project.uuid)).status).toBe(403);
+    // Not chosen: it cannot ask.
+    expect((await projectAsks(boss, project.uuid)).status).toBe(409);
+    expect((await projectAsks(boss, project.uuid, "yes" as never)).status).toBe(422);
+    expect((await call("PUT", `/api/admin/aids/projects/${project.uuid}`, { headers: boss.headers, json: {} })).status).toBe(422);
+    expect((await projectAsks(boss, "no-such-project")).status).toBe(404);
+    await chooseProject(boss, project.uuid);
+    expect(await (await projectAsks(boss, project.uuid)).json()).toEqual({ uuid: project.uuid, can_prepare_aids: true, aids_auto: true });
+    const listed = async () => (await ok("GET", "/api/admin/aids", { headers: boss.headers })).projects.find((p: Json) => p.uuid === project.uuid);
+    expect(await listed()).toMatchObject({ can_prepare_aids: true, aids_auto: true });
+    // Chosen again, it asks still; taken off the list, it stops, and starts out not asking.
+    expect(await chooseProject(boss, project.uuid)).toEqual({ uuid: project.uuid, can_prepare_aids: true, aids_auto: true });
+    expect(await chooseProject(boss, project.uuid, false)).toEqual({ uuid: project.uuid, can_prepare_aids: false, aids_auto: false });
+    expect(await chooseProject(boss, project.uuid)).toEqual({ uuid: project.uuid, can_prepare_aids: true, aids_auto: false });
+    await projectAsks(boss, project.uuid);
+    expect(await (await projectAsks(boss, project.uuid, false)).json()).toEqual({ uuid: project.uuid, can_prepare_aids: true, aids_auto: false });
+    expect(await listed()).toMatchObject({ can_prepare_aids: true, aids_auto: false });
+  });
+
+  it("marks a paper put in it as waiting for whoever put it there, and nothing that was there before", async () => {
+    const boss = await admin();
+    // Nobody here is chosen for their own nook.
+    const keeper = await register(), passer = await register();
+    const project = await ok("POST", "/api/projects", { headers: keeper.headers, json: { name: "Stories" } });
+    const before = await story(keeper), added = await story(keeper), later = await story(keeper);
+    Object.assign(env, { ANTHROPIC_API_KEY: "sk-test" });
+    try {
+      // Chosen, and not yet asking: a paper put in waits for nobody.
+      await chooseProject(boss, project.uuid);
+      expect(await put(keeper, project.uuid, before)).not.toHaveProperty("aids_wanted");
+      await projectAsks(boss, project.uuid);
+      expect(await waiting(keeper)).toEqual([]);
+
+      expect(await put(keeper, project.uuid, added)).toMatchObject({ uuid: project.uuid, aids_wanted: true });
+      expect(await waiting(keeper)).toEqual([added]);
+      expect(await nook(keeper)).toMatchObject({ aids: { shelves_may_ask: false, wanted: [added] } });
+      expect(await standing(keeper, added)).toEqual({ status: "none", can_prepare: true, auto: true });
+      expect(await standing(keeper, before)).toEqual({ status: "none", can_prepare: true });
+      // It waits for the member who put it there only; put in again, it is not marked again.
+      expect(await standing(passer, added)).toEqual({ status: "none", can_prepare: true });
+      expect(await put(keeper, project.uuid, added)).not.toHaveProperty("aids_wanted");
+
+      // Its text sent, it waits no longer.
+      expect(await (await prepare(keeper, added, PAGES)).json()).toEqual({ status: "pending" });
+      expect(await waiting(keeper)).toEqual([]);
+
+      // No longer asking: what waits is not sent, and nothing more is marked.
+      await put(keeper, project.uuid, later);
+      expect((await nook(keeper)).aids.wanted).toEqual([later]);
+      await projectAsks(boss, project.uuid, false);
+      expect((await nook(keeper)).aids.wanted).toEqual([]);
+      expect(await standing(keeper, later)).toEqual({ status: "none", can_prepare: true });
+      const after = await story(keeper);
+      expect(await put(keeper, project.uuid, after)).not.toHaveProperty("aids_wanted");
+      expect(await waiting(keeper)).toEqual([later]);
+    } finally {
+      Object.assign(env, { ANTHROPIC_API_KEY: undefined });
+    }
+    // Without a Claude to ask, no project asks.
+    await projectAsks(boss, project.uuid);
+    expect(await put(keeper, project.uuid, await story(keeper))).not.toHaveProperty("aids_wanted");
+    expect((await nook(keeper)).aids.wanted).toEqual([]);
   });
 });

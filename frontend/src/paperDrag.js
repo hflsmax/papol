@@ -2,13 +2,14 @@ import { updatePaper } from '../../shared/api/papers.js';
 import { addPaperToProject, listProjects } from '../../shared/api/projects.js';
 import { plainTitle } from '../../shared/texTitle.js';
 import { PAPER_DRAG_TYPE } from './desktopListings.js';
+import { sendProjectAids } from './shelfAids.js';
 
 // A paper of the member's own nook, carried from its row to a shelf or a
 // project in the rail (the sidebar, in the Mac app). On a shelf the paper
 // moves there; on a project it is added, and stays on its shelf. Either
 // way the member is told what happened.
 
-const defaultApi = { updatePaper, addPaperToProject, listProjects };
+const defaultApi = { updatePaper, addPaperToProject, listProjects, sendProjectAids };
 
 export function carriesPaper(dataTransfer) {
   return Array.from(dataTransfer?.types ?? []).includes(PAPER_DRAG_TYPE);
@@ -47,7 +48,9 @@ export async function placePaper(carried, place, api = defaultApi) {
     // rather than that it was added. If the asking fails, the add answers.
     const mine = await api.listProjects({ paperSha256: carried.sha256 }).catch(() => []);
     if (mine.some((p) => p.uuid === place.uuid && p.has_paper)) return { changed: false, text: `Already in ${place.name}` };
-    await api.addPaperToProject(place.uuid, carried.sha256);
+    const answer = await api.addPaperToProject(place.uuid, carried.sha256);
+    // A project that asks for reading aids: the paper's text is sent now.
+    api.sendProjectAids?.(answer, carried.sha256);
     return { changed: true, text: `Added to ${place.name}` };
   }
   if (carried.shelfUuid === place.uuid) return { changed: false, text: `Already on ${place.name}` };

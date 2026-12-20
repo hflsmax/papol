@@ -39,6 +39,7 @@ import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
 import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
+import { sendProjectAids } from '../shelfAids.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
@@ -196,6 +197,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       const set = (patch) => setArriving((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
       try {
         const { project: next, sha256, already } = await addPdfToProject(projectUuid, file, { nookShas, projectShas, onState: (state) => set({ state }) });
+        sendProjectAids(next, sha256);
         if (already) {
           setArriving((current) => current.filter((row) => row.key !== key));
           pick(sha256);
@@ -479,7 +481,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               <>
                 <ProjectAddPapers
                   project={project} currentUser={currentUser}
-                  onAdd={async (sha256) => Boolean(await act(() => addPaperToProject(project.uuid, sha256)))}
+                  onAdd={async (sha256) => {
+                    const next = await act(() => addPaperToProject(project.uuid, sha256));
+                    sendProjectAids(next, sha256);
+                    return Boolean(next);
+                  }}
                   onFiles={(files) => { void takeFiles.current(files); }}
                 />
                 <ArrivingPapers rows={arriving} onDismiss={(key) => setArriving((current) => current.filter((row) => row.key !== key))} />

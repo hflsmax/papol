@@ -824,13 +824,14 @@ function answer(method, path, search, sent = {}) {
     return {
       configured: true,
       people: ADMIN_ACCOUNTS.filter((account) => aidsChosen.has(account.uuid)),
-      projects: ADMIN_PROJECTS.map((project) => ({ ...project, can_prepare_aids: aidsChosen.has(project.uuid) })).sort((a, b) => b.can_prepare_aids - a.can_prepare_aids || a.name.localeCompare(b.name)),
+      projects: ADMIN_PROJECTS.map((project) => ({ ...project, can_prepare_aids: aidsChosen.has(project.uuid), aids_auto: aidsChosen.has(project.uuid) && aidsAuto.has(project.uuid) })).sort((a, b) => b.can_prepare_aids - a.can_prepare_aids || a.name.localeCompare(b.name)),
     };
   }
   const choosing = path.match(/^\/admin\/aids\/(?:users|projects)\/([^/]+)$/);
   if (choosing && method === 'PUT') {
-    if (sent.can_prepare_aids) aidsChosen.add(choosing[1]); else aidsChosen.delete(choosing[1]);
-    return { uuid: choosing[1], can_prepare_aids: Boolean(sent.can_prepare_aids) };
+    if ('can_prepare_aids' in sent) { if (sent.can_prepare_aids) aidsChosen.add(choosing[1]); else { aidsChosen.delete(choosing[1]); aidsAuto.delete(choosing[1]); } }
+    if ('aids_auto' in sent) { if (sent.aids_auto) aidsAuto.add(choosing[1]); else aidsAuto.delete(choosing[1]); }
+    return { uuid: choosing[1], can_prepare_aids: aidsChosen.has(choosing[1]), aids_auto: aidsAuto.has(choosing[1]) };
   }
   if (path === '/admin/tables') return { tables: [] };
   if (path === '/admin/emails') return { configured: true, sends: [] };
@@ -1157,6 +1158,8 @@ const ADMIN_PROJECTS = [
   { uuid: 'ad000000-0000-4000-8000-0000000000a3', name: 'Reading group, spring', keeper: 'Ingrid Solheim', members: 9, papers: 7 },
 ];
 const aidsChosen = new Set([ADMIN_ACCOUNTS[1].uuid, ADMIN_ACCOUNTS[3].uuid, ADMIN_PROJECTS[0].uuid]);
+// The chosen projects that have aids prepared for every paper put in them.
+const aidsAuto = new Set();
 
 // The Lounge's email as the admin page lists it before its run.
 const LOUNGE_EMAIL = {

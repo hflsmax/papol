@@ -1,0 +1,14 @@
+-- A project that asks for the reading aids of whatever is put in it.
+--
+-- Of a project chosen to have aids prepared (migration 0075) the admin
+-- may also say that a paper put in it has its aids prepared without
+-- anyone asking: `aids_auto`. It holds only while the project is chosen;
+-- taking the project off the list takes this back with it.
+--
+-- As with a shelf that asks (migration 0082), the Worker never opens a
+-- PDF: the paper waits (`aids_wanted`) for the member who put it in, and
+-- that member's browser sends its text. Only papers put in after the
+-- project says so are marked.
+--
+-- `projects` is not synchronized, so the schema version stays.
+ALTER TABLE projects ADD COLUMN aids_auto BOOLEAN DEFAULT '0' NOT NULL;

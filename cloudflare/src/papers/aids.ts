@@ -113,8 +113,9 @@ export type Asked =
   | { status: "off" }
   // None kept. `can_prepare` says whether asking with the pages would set
   // the writing going; `why` says why not, in words for the reader.
-  // `auto` says the reader need not ask: the paper was put on a shelf of
-  // theirs that asks for it (wantsAids), and waits only for its text.
+  // `auto` says the reader need not ask: they put the paper on a shelf of
+  // theirs that asks for it, or in a project that does, and it waits only
+  // for its text.
   | { status: "none"; can_prepare: boolean; why?: string; auto?: true };
 
 // Whether a reader may have this paper's aids prepared. The admin chooses
@@ -137,9 +138,26 @@ async function mayPrepare(env: Env, sha256: string, user: User | null): Promise<
 // prepared for their own nook, and while there is a Claude to ask.
 export const shelvesMayAsk = (env: Env, user: User): boolean => configured(env) && Boolean(user.is_admin || user.can_prepare_aids);
 
+// Whether a project that holds this paper asks for the aids of what is
+// put in it (migration 0085): the admin's to say, of a project chosen to
+// have aids prepared.
+const projectAsks = async (env: Env, sha256: string): Promise<boolean> =>
+  Boolean(await one(env.DB, `SELECT 1 FROM project_papers pp JOIN projects p ON p.uuid = pp.project_uuid
+    WHERE pp.paper_sha256 = ? AND p.deleted_at IS NULL AND p.can_prepare_aids = 1 AND p.aids_auto = 1 LIMIT 1`, sha256));
+
+// The statement that makes a paper wait for its aids when the project it
+// was just put in asks for them, for the member who put it there; none
+// when the project does not ask. Their browser sends the text.
+export async function wantedByProject(env: Env, project: { uuid: string }, sha256: string, user: User, at: string): Promise<D1PreparedStatement[]> {
+  if (!configured(env)) return [];
+  if (!(await one(env.DB, "SELECT 1 FROM projects WHERE uuid = ? AND deleted_at IS NULL AND can_prepare_aids = 1 AND aids_auto = 1", project.uuid))) return [];
+  return [env.DB.prepare("INSERT OR IGNORE INTO aids_wanted (user_uuid, paper_sha256, created_at) VALUES (?, ?, ?)").bind(user.uuid, sha256, at)];
+}
+
 // A paper waits for its aids when it was put on such a shelf
-// (sync/write.ts, aidsWanted). It stops waiting when the writing is set
-// going, or when whoever it waits for says there is nothing to prepare.
+// (sync/write.ts, aidsWanted) or in such a project (wantedByProject). It
+// stops waiting when the writing is set going, or when whoever it waits
+// for says there is nothing to prepare.
 const waits = async (env: Env, sha256: string, user: User): Promise<boolean> =>
   Boolean(await one(env.DB, "SELECT 1 FROM aids_wanted WHERE user_uuid = ? AND paper_sha256 = ?", user.uuid, sha256));
 
@@ -157,7 +175,7 @@ export async function aidsFor(env: Env, sha256: string, user: User | null): Prom
   const last = await one<{ status: string; created_at: string }>(env.DB, 'SELECT status, created_at FROM jobs WHERE "key" = ? ORDER BY created_at DESC LIMIT 1', `${KIND}:${sha256}`);
   if (last && (last.status === "queued" || last.status === "running")) return { status: "pending" };
   if (last?.status === "failed" && Date.parse(last.created_at) > Date.now() - 10 * 60 * 1000) return { status: "failed" };
-  return { status: "none", can_prepare: true, ...(user && shelvesMayAsk(env, user) && await waits(env, sha256, user) ? { auto: true as const } : {}) };
+  return { status: "none", can_prepare: true, ...(user && await waits(env, sha256, user) && (shelvesMayAsk(env, user) || await projectAsks(env, sha256)) ? { auto: true as const } : {}) };
 }
 
 // Set the writing going, from the pages a reader sent. Says how the
