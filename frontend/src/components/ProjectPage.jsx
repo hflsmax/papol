@@ -160,6 +160,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     try {
       const next = await work();
       if (next?.uuid === projectUuid) setProject(show(next));
+      // Its name, its colour, who is in it: the lists that show the
+      // project elsewhere are told.
+      onChanged?.();
       return next;
     } catch (err) {
       setNotice(err.message);
@@ -254,7 +257,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     onAnswered={(joined) => { setProject((p) => joined ?? { ...p, invitation: null }); onChanged?.(); }} />;
 
   // How a dig card or a brief tells the page it changed something.
-  const reload = () => getProject(project.uuid).then((next) => setProject(show(next)));
+  const reload = () => getProject(project.uuid).then((next) => { setProject(show(next)); onChanged?.(); });
   const talked = () => { reload().catch(() => {}); };
   const openPaper = (sha256) => {
     pick(sha256);
@@ -498,7 +501,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             onRename={(name) => act(() => renameProject(project.uuid, name))}
             onDescribe={(text) => act(() => describeProject(project.uuid, text))}
             onLeft={onLeft}
-            onDeleted={() => { onChanged?.(); onLeft?.(); }}
+            onDeleted={() => onLeft?.()}
           />
         )}
         {view === 'lounge' && (
