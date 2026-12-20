@@ -306,7 +306,7 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
             </div>
             <ul className="their-list" aria-labelledby="their-papers">
               {papers.map((paper) => (
-                <li key={paper.sha256} style={{ '--shelf': shelfOf.get(paper.shelf_uuid)?.color }}>
+                <li key={paper.sha256} style={{ '--shelf-color': shelfOf.get(paper.shelf_uuid)?.color }}>
                   <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
                   <span className="desk-meta their-meta">
                     {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}

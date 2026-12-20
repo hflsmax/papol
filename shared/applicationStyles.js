@@ -6140,7 +6140,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    tint under the pointer; a paper's row wears its shelf's colour on its
    left edge. */
 .their-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.their-list li { display: grid; align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--shelf, transparent); line-height: 1.3; }
+.their-list li { display: grid; align-content: center; min-height: 52px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--shelf-color, transparent); line-height: 1.3; }
 .their-list li:hover { background: color-mix(in srgb, var(--card) 94%, var(--ink)); }
 .their-list li:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .their-list li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
