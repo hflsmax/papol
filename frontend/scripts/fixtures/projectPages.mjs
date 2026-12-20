@@ -252,13 +252,14 @@ const threadsSeen = new Set();
 const summary = {
   uuid: PROJECT, created_at: project.created_at, members: project.members, is_member: true, is_keeper: true, color: '#c0623f',
   get name() { return project.name; },
+  get description() { return project.description; },
   get new_count() { return [...papers, ...boards, ...digs, ...project.threads].filter((x) => x.is_new).length; },
 };
 const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
 // A project the member is not in, as the Projects page lists it.
 // One I am not in: its name and who is in it are on show, and its keeper
 // is whom an ask to join goes to.
-const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront sensing', created_at: daysAgo(40), members: [{ user: mia, is_keeper: true, joined_at: daysAgo(40) }, { user: ana, is_keeper: false, joined_at: daysAgo(11) }, { user: leo, is_keeper: false, joined_at: daysAgo(9) }], is_member: false, is_keeper: false, new_count: 0, asked: false };
+const closed = { uuid: 'b1b2c3d4-0000-4000-8000-000000000012', name: 'Wavefront sensing', description: 'Pyramid and Shack-Hartmann sensors compared under strong scintillation.', created_at: daysAgo(40), members: [{ user: mia, is_keeper: true, joined_at: daysAgo(40) }, { user: ana, is_keeper: false, joined_at: daysAgo(11) }, { user: leo, is_keeper: false, joined_at: daysAgo(9) }], is_member: false, is_keeper: false, new_count: 0, asked: false };
 // A project its keeper invited the member to, waiting for their answer:
 // in their nook's rail, their inbox, the Projects page and at its door.
 export const INVITED = 'b1b2c3d4-0000-4000-8000-000000000013';
@@ -368,8 +369,9 @@ function theirNook(owner) {
     { uuid: 'ad100000-0000-4000-8000-000000000002', name: 'Thesis reading map', description: null, item_count: 31, shelf_uuid: THEIR_SHELVES[0].uuid, updated_at: daysAgo(15), owner, can_edit: false, items: [] },
   ] : [];
   return {
-    user: owner, shelves, tags: [], stats: { papers: all.length, displayed: all.length, notes: 0 },
-    papers: all, boards, projects: owner.uuid === ANA ? [summary] : [],
+    // A visitor is not told their shelves, or what is on which.
+    user: owner, shelves: [], tags: [], stats: { papers: all.length, displayed: all.length, notes: 0 },
+    papers: all.map((p) => ({ ...p, shelf_uuid: null })), boards: boards.map((b) => ({ ...b, shelf_uuid: null })), projects: owner.uuid === ANA ? [summary, closed] : [],
   };
 }
 

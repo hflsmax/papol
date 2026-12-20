@@ -357,7 +357,7 @@ describe("a shelf that asks for reading aids", () => {
       expect(await (await asks(reader, shelf)).json()).toMatchObject({ uuid: shelf, aids_auto: true });
       expect((await nook(reader)).shelves.map((s: Json) => s.aids_auto)).toEqual([true, false]);
       // Nobody else is told which shelves ask.
-      expect((await ok("GET", `/api/users/${reader.uuid}/nook`, { headers: boss.headers })).shelves[0]).not.toHaveProperty("aids_auto");
+      expect((await ok("GET", `/api/users/${reader.uuid}/nook`, { headers: boss.headers })).shelves).toEqual([]);
       // Somebody else's shelf is not theirs to set.
       expect((await asks(boss, shelf)).status).toBe(404);
       expect(await (await asks(reader, shelf, false)).json()).toMatchObject({ aids_auto: false });

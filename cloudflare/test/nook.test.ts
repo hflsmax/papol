@@ -38,7 +38,10 @@ describe("a nook", () => {
     expect(theirs.papers[0]).toMatchObject({ summary: null, thought: "Worth it", tags: [] });
     expect(theirs.stats).toBeNull();
     expect(theirs.tags).toEqual([]);
-    expect(theirs.shelves.map((s: any) => s.name)).toEqual(["Display"]);
+    // Their shelves, and which one a paper or a board is on, are theirs alone.
+    expect(theirs.shelves).toEqual([]);
+    expect(theirs.papers[0].shelf_uuid).toBeNull();
+    expect(theirs.boards[0].shelf_uuid).toBeNull();
     expect(theirs.boards.map((b: any) => [b.name, b.can_edit])).toEqual([["Public board", false]]);
     expect(theirs.user).toMatchObject({ uuid: keeper.uuid, display_name: "Ada" });
   });

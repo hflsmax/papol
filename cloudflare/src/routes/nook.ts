@@ -94,8 +94,8 @@ export function nookRoutes(router: Router) {
            AND b.uuid NOT IN (SELECT board_uuid FROM project_boards) ORDER BY b.updated_at DESC, b.uuid DESC`),
       own(`SELECT s.*,
              (SELECT count(*) FROM copies c WHERE c.shelf_uuid = s.uuid AND c.deleted_at IS NULL) AS paper_count,
-             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count${hidePrivate ? "" : `,
-             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto`}
+             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count,
+             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto
            FROM shelves s WHERE s.user_uuid = ? AND s.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY s.position, s.created_at`),
       ...(hidePrivate ? [] : [
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
@@ -168,12 +168,15 @@ export function nookRoutes(router: Router) {
       user: owner,
       papers: entries.map((p) => ({
         ...p, effort: effort?.get(p.sha256 as string) ?? null,
+        // Which shelf they put it on is theirs alone: a visitor learns that
+        // it is on display, not where.
+        ...(hidePrivate ? { shelf_uuid: null } : {}),
         // Which of their projects hold a paper they keep; nobody else is told.
         ...(hidePrivate ? { in_my_nook: inMine.has(p.sha256 as string) } : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
       })),
       boards: boards.map((b) => ({
         uuid: b.uuid, revision: b.revision, user_uuid: b.user_uuid, owner, project: null, digs: {},
-        shelf_uuid: b.shelf_uuid, can_edit: !hidePrivate, name: b.name, description: b.description,
+        shelf_uuid: hidePrivate ? null : b.shelf_uuid, can_edit: !hidePrivate, name: b.name, description: b.description,
         created_at: b.created_at, updated_at: b.updated_at, item_count: b.item_count,
         items: [], staged_items: [], papers: [], groups: [],
       })),
@@ -209,10 +212,11 @@ export function nookRoutes(router: Router) {
           uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: b.project_uuid,
         })),
       }),
-      shelves: shelves.map((s) => ({
+      // Their shelves, and what is on which, are theirs alone.
+      shelves: (hidePrivate ? [] : shelves).map((s) => ({
         uuid: s.uuid, name: s.name, color: s.color, is_public: Boolean(s.is_public),
         is_default: Boolean(s.is_default), position: s.position, paper_count: s.paper_count, board_count: s.board_count,
-        ...(hidePrivate ? {} : { aids_auto: Boolean(s.aids_auto) }),
+        aids_auto: Boolean(s.aids_auto),
       })),
     });
   });
