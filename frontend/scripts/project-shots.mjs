@@ -345,6 +345,15 @@ const SHOTS = {
   // The pointer on a row of the nook, away from its title, and that row
   // pressed there: its paper opens.
   'nook-row-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  // The pointer on one of a row's glyphs: that glyph alone is on a ground
+  // darker than its row's.
+  'nook-tool-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool:not(.is-read):not(.is-danger)']], size: wide },
+  'nook-read-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
+  'nook-remove-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-danger']], size: wide },
+  'nook-pin-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-pin']], size: wide },
+  'nook-fondness-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-fondness .fondness-mark']], size: wide },
+  'room-quick-glyph-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['move', '.room-row:has(.paper-quick button.row-tool) .paper-quick .row-tool.is-read']], size: wide },
+  'room-quick-add-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['move', '.room-row:has(.paper-quick button.row-tool) .paper-quick button.row-tool']], size: wide },
   'nook-row-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['click', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
   'nook-row-date-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-col-date']], size: wide },
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
