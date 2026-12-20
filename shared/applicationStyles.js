@@ -6339,7 +6339,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    there for a row under the pointer or holding focus. Where nothing
    hovers the pin alone is there, faint, and the rest are on the jacket. */
 .pin-button, .desk-tool, .row-tool { display: inline-flex; align-items: center; justify-content: center; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
-.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible, .row-tool:hover:not(:disabled), .row-tool:focus-visible { border: 0; background: var(--paper-sunken); color: var(--ink); }
+/* The glyph under the pointer is on a wash of the text colour, which
+   darkens whatever its row is on: the card, a hovered row, a picked or an
+   open one. A flat grey here was the hovered row's own. */
+.pin-button:hover:not(:disabled), .pin-button:focus-visible, .desk-tool:hover:not(:disabled), .desk-tool:focus-visible, .row-tool:hover:not(:disabled), .row-tool:focus-visible { border: 0; background: rgba(var(--ink-rgb), .12); color: var(--ink); }
+.desk-tool.is-read:is(:hover, :focus-visible), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible), .pin-button.is-on:is(:hover, :focus-visible) { background: rgba(var(--accent-rgb), .16); }
+.desk-tool.is-danger:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--red) 14%, transparent); }
 .pin-button.is-on, .pin-button.is-on:hover:not(:disabled) { color: var(--accent); }
 .desk-tool.is-read, .desk-tool.is-read:hover, .desk-tool.is-read:focus-visible { color: var(--accent); }
 .desk-tool.is-danger:hover:not(:disabled), .desk-tool.is-danger:focus-visible { color: var(--red); }
@@ -6437,7 +6442,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .fondness { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
 .fondness-mark { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 0; padding: 4px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-faint); line-height: 0; cursor: pointer; }
 .fondness.is-said .fondness-mark { color: var(--accent); }
-.fondness-mark:hover:not(:disabled), .fondness-mark:focus-visible, .fondness.is-open .fondness-mark { border: 0; background: var(--paper-sunken); color: var(--accent-strong); }
+.fondness-mark:hover:not(:disabled), .fondness-mark:focus-visible, .fondness.is-open .fondness-mark { border: 0; background: rgba(var(--ink-rgb), .12); color: var(--accent-strong); }
 .fondness-pop { position: absolute; top: calc(100% + 6px); right: -4px; z-index: 40; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); line-height: 1.3; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; cursor: default; }
 .fondness-steps { display: flex; gap: 2px; }
 .fondness-step { display: grid; justify-items: center; gap: 4px; width: 52px; min-height: 0; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--accent); font: 400 var(--fs-2xs) var(--font-ui); line-height: 1; cursor: pointer; }
@@ -6456,7 +6461,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    keyboard in it, or a press. */
 .fondness-group { position: relative; display: inline-flex; align-items: center; }
 .fondness-group-mark { display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 3px 5px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
-.fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: var(--paper-sunken); color: var(--ink); }
+.fondness-group-mark:hover:not(:disabled), .fondness-group-mark:focus-visible, .fondness-group.is-open .fondness-group-mark { border: 0; background: rgba(var(--ink-rgb), .12); color: var(--ink); }
 /* The heart's own middle is a little under its box's, and a digit's a little over its line's: the glyph is raised to meet the digits. */
 .fondness-group-mark .fondness-glyph { flex: none; color: var(--accent); }
 /* Who said it, in the heart's place: their faces lapped, in a slot of one
