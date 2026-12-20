@@ -81,7 +81,9 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   // writer's. One on a paper they do not keep is read on the paper by a
   // friend who opens it (friendSees), and is not put before anyone here,
   // but for a post in it, before whoever is in that dig: a reply to them
-  // is theirs to read wherever the paper is kept.
+  // is theirs to read wherever the paper is kept. What the reader posted
+  // themselves is no reply to them, and is in the room only as their
+  // friends see it.
   const shelved = onPublicShelf("d.user_uuid", "d.paper_sha256");
   const involved = `(d.user_uuid = ${mine} OR EXISTS (SELECT 1 FROM dig_posts x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine})
     OR EXISTS (SELECT 1 FROM dig_reactions x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine}))`;
@@ -107,7 +109,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
       `SELECT ${digOn}, dp.body, dp.created_at AS posted_at,
               ${involved} AS involved, ${PERSON}
        FROM dig_posts dp JOIN digs d ON d.uuid = dp.dig_uuid LEFT JOIN annotations an ON an.uuid = d.annotation_uuid JOIN users u ON u.uuid = dp.user_uuid
-       WHERE dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (${shelved} OR ${involved}) AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
+       WHERE dp.created_at > ?${own ? "" : ` AND dp.user_uuid != ${mine}`} AND d.project_uuid IS NULL AND d.paper_sha256 IS NOT NULL AND (${shelved} OR (${involved} AND dp.user_uuid != ${mine})) AND (d.user_uuid = ${mine} OR ${friendSees(mine)})
        ORDER BY dp.created_at`, since),
     // A board put on a public shelf.
     statement(env.DB,
