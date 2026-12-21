@@ -1825,25 +1825,10 @@ ${inDark([[
   font-style: normal;
 }
 
-.visibility-badge.public {
-  color: var(--green-ink);
-  border-color: var(--green-line);
-  background: var(--green-soft);
-}
-
 .visibility-badge.private {
   color: var(--accent);
   border-color: var(--accent-line);
   background: var(--accent-soft);
-}
-
-/* On a paper's jacket the chip beside a copy's field is also its switch.
-   It stays a badge to look at; the pointer and the ring on hover and focus
-   are what say it can be pressed. */
-.visibility-toggle {
-  line-height: inherit;
-  box-shadow: none;
-  cursor: pointer;
 }
 
 /* Beside a jacket's heading the chip is centred on the heading's capitals,
@@ -1863,15 +1848,12 @@ ${inDark([[
   .paper-jacket h4 .visibility-badge > .badge-label { text-box: trim-both cap alphabetic; }
 }
 
-/* The once-only card saying a copy's parts can each be private or public,
-   hung from the first chip. It sits in a kicker heading, so it puts back
-   plain text. */
-.visibility-lesson-anchor { position: relative; display: inline-block; }
+/* A once-only card. It may sit in a kicker heading, so it puts back plain
+   text. */
 .learn-papol {
   position: absolute;
   z-index: 42;
   top: calc(100% + 12px);
-  /* Centred on the chip, which sits 8px into the anchor. */
   left: calc(50% + 4px);
   transform: translateX(-50%);
   display: flex;
@@ -1962,33 +1944,8 @@ ${inDark([[
   .learn-papol.no-download-tip { left: auto; right: 0; width: min(300px, calc(100vw - 72px)); }
 }
 
-/* Keeps its own colours on hover, where every other button turns blue:
-   a public chip that went blue would be saying private. */
-.visibility-toggle.public:hover:not(:disabled),
-.visibility-toggle.public:focus-visible {
-  color: var(--green-ink);
-  background: var(--green-soft);
-  border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
-}
-
-.visibility-toggle.private:hover:not(:disabled),
-.visibility-toggle.private:focus-visible {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor;
-}
-
-/* A field's tint follows its chip: green where others see it, blue where
-   only its user does. The blocks below read these, and fall back to what
-   the field was before it had a say. */
-.vis-public {
-  --vis-soft: var(--green-soft);
-  --vis-line: var(--green-line);
-  --vis-ink: var(--green-ink);
-}
-
+/* A field that is kept from others is tinted blue. The blocks below read
+   these, and fall back to what the field was before it had a say. */
 .vis-private {
   --vis-soft: var(--accent-soft);
   --vis-line: var(--accent-line);
@@ -3091,19 +3048,6 @@ ${inDark([[
 .inline-edit-actions {
   display: flex;
   gap: 8px;
-}
-
-/* A reader's summary, when they share it: a few lines of it, since the
-   pop is a glance and not the place to read it. */
-.chip-pop-summary {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-  margin-top: 4px;
-  font-size: var(--fs-sm);
-  color: var(--ink-soft);
-  white-space: pre-wrap;
 }
 
 .chip-pop-tags {

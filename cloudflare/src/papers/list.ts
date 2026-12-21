@@ -5,7 +5,7 @@
 
 import { allIn, BOUND_VALUES_MAX, type Row } from "../db";
 import { userPublic } from "../routes/boards";
-import { shownFields } from "./visibility";
+import { fondnessSaid } from "./visibility";
 
 export interface UserEntry {
   user: ReturnType<typeof userPublic>;
@@ -13,7 +13,6 @@ export interface UserEntry {
   // Why the paper matters to them: said to the members of a project that
   // holds it, and to nobody else.
   thought: string | null;
-  summary: string | null;
   // How fond they are of the paper, 1 to 5, when they said so in the open.
   fondness: number | null;
   tags: { uuid: string; name: string }[];
@@ -69,8 +68,8 @@ async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOI
   // order is made here, where it costs no reading.
   const rows = (await allIn<Row>(
     db, digests,
-    (marks) => `SELECT c.uuid, c.paper_sha256, c.user_uuid, c.created_at, c.is_author, c.thought, c.summary,
-            c.summary_public, c.tags_public, c.rating_liking, c.ratings_public,
+    (marks) => `SELECT c.uuid, c.paper_sha256, c.user_uuid, c.created_at, c.is_author, c.thought,
+            c.rating_liking,
             CASE WHEN s.deleted_at IS NULL THEN s.is_public END AS shelf_public
      FROM copies c ${join}
      WHERE c.deleted_at IS NULL AND c.kept ${where} ${known ? "AND c.user_uuid != ?" : ""} AND c.paper_sha256 IN (${marks})`,
@@ -86,7 +85,7 @@ async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOI
     const entries = shown.get(row.paper_sha256 as string) ?? [];
     entries.push({
       user: userPublic(users.get(row.user_uuid as string)!),
-      is_author: Boolean(row.is_author), thought: thought ? (row.thought as string | null) ?? null : null, ...shownFields(row), ...(fond(row) ? {} : { fondness: null }), tags: [],
+      is_author: Boolean(row.is_author), thought: thought ? (row.thought as string | null) ?? null : null, fondness: fond(row) ? fondnessSaid(row) : null, tags: [],
     });
     shown.set(row.paper_sha256 as string, entries);
   }
@@ -125,12 +124,12 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
     tagsOf(db, owner?.uuid as string | undefined, hidePrivate ? [] : theirs.map((c) => c.uuid as string)),
   ]);
   return listed.map(({ paper, copy }) => {
-    const personal = copy && hidePrivate ? shownFields(copy) : copy;
     return {
       doi: paper.doi, title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year,
       file_path: paper.file_path, sha256: paper.sha256,
       created_at: copy ? copy.created_at : paper.created_at,
-      summary: personal?.summary ?? null,
+      // Their summary is theirs alone.
+      summary: hidePrivate ? null : (copy?.summary as string | null | undefined) ?? null,
       // Why it matters to them is for their projects, not for a visitor.
       thought: hidePrivate ? null : (copy?.thought as string | null | undefined) ?? null,
       is_public: copy ? copy.is_public : null,
@@ -144,7 +143,7 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       // How fond the nook's user is of the paper: to a visitor, what they
       // said in the open; to themselves, whatever they said, and whether
       // others are shown it.
-      fondness: copy ? (hidePrivate ? shownFields(copy).fondness : copy.rating_liking ?? null) : null,
+      fondness: copy ? (hidePrivate ? fondnessSaid(copy) : copy.rating_liking ?? null) : null,
     };
   });
 }

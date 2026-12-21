@@ -95,7 +95,6 @@ try {
   }
 
   // A paper of theirs: why it matters.
-  await browser.evaluate("localStorage.setItem('papol_learn_visibility', 'seen'); return true;");
   await browser.navigate(`${origin}/paper/${P_ERROR.slice(0, 32)}?shell=web`);
   await browser.waitFor("document.querySelector('.paper-jacket .inline-thought-text')", { timeout: 40_000, what: "the paper's jacket" });
   await pause(1200);

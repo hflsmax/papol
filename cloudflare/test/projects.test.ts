@@ -294,16 +294,19 @@ describe("what members see of each other", () => {
     await invite(dana, project, ana);
     await copyOf(dana, A_PAPER, "Loss Curves");
     const anasCopy = await copyOf(ana, A_PAPER, "Loss Curves");
-    // Ana keeps it on a private shelf, with a public thought and a private summary.
+    // Ana keeps it on a private shelf, with a thought and a summary, which a replica once marked as shown.
     await exec("UPDATE shelves SET is_public = 0 WHERE user_uuid = ?", ana.uuid);
-    await exec("UPDATE copies SET thought = ?, summary = ?, thought_public = 1, summary_public = 0 WHERE uuid = ?", "The dip is the schedule", "My private summary", anasCopy);
+    await exec("UPDATE copies SET thought = ?, summary = ?, thought_public = 1, summary_public = 1 WHERE uuid = ?", "The dip is the schedule", "My private summary", anasCopy);
     const outsider = await register();
     await copyOf(outsider, A_PAPER, "Loss Curves");
 
     const opened = await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
     const users = opened.papers[0].users;
     expect(users.map((u: any) => u.user.uuid).sort()).toEqual([dana.uuid, ana.uuid].sort());
-    expect(users.find((u: any) => u.user.uuid === ana.uuid)).toMatchObject({ thought: "The dip is the schedule", summary: null });
+    const anas = users.find((u: any) => u.user.uuid === ana.uuid);
+    expect(anas).toMatchObject({ thought: "The dip is the schedule" });
+    // Her summary is hers alone, even among the members.
+    expect(anas).not.toHaveProperty("summary");
 
     // The list of every paper still names nobody for a copy on a private shelf.
     const library = await ok("GET", `/api/papers/${A_PAPER.slice(0, 32)}`, { headers: outsider.headers });

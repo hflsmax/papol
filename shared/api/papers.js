@@ -1,6 +1,6 @@
 import { appPath, backendPath } from '../appUrls.js';
 import {
-  discardNativeBlob, FIELD_VISIBILITY, importNativeSharedPaper, nativeBlobImport, nativeDataActive,
+  discardNativeBlob, importNativeSharedPaper, nativeBlobImport, nativeDataActive,
   nativeRepository, paperView, scheduleNativeSync, shelfView, newUuid,
 } from '../nativeData.js';
 import { inOfflineMode, runtimeFetch } from '../connectivity.js';
@@ -422,7 +422,6 @@ export async function getPaper(name) {
         // read from; a copy on no shelf has nothing standing behind it.
         is_public: nook.shelves.some((shelf) => shelf.uuid === copy.shelf_uuid && shelf.is_public),
         is_author: Boolean(copy.is_author),
-        ...Object.fromEntries(FIELD_VISIBILITY.map((field) => [field, Boolean(copy[field])])),
         tags: nook.copy_tags.filter((link) => link.copy_uuid === copy.uuid)
           .map((link) => nook.tags.find((tag) => tag.uuid === link.tag_uuid)).filter(Boolean),
       });
@@ -492,7 +491,7 @@ async function localCopyUuid(uuid) {
 export async function updatePaper(uuid, data) {
   const localFields = new Set([
     'summary', 'shelf_uuid', 'tag_uuids',
-    'pinned', 'rating_liking', ...FIELD_VISIBILITY,
+    'pinned', 'rating_liking',
   ]);
   // The replica is written by column, and a copy keeps fondness in
   // `rating_liking`; the service is told `fondness`.

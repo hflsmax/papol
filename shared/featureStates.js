@@ -53,15 +53,6 @@ export const LINK_CLIP_TIP = {
   unsetLabel: 'Not shown',
 };
 
-export const VISIBILITY_TIP = {
-  key: 'papol_learn_visibility',
-  value: 'seen',
-  name: 'Visibility tip',
-  description: 'The Learn Papol card that says each part of a paper in the nook can be private or public, shown the first time a user opens one of their own papers.',
-  setLabel: 'Shown',
-  unsetLabel: 'Not shown',
-};
-
 export const PROJECT_VISIBILITY_TIP = {
   key: 'papol_learn_project_visibility',
   value: 'seen',
@@ -173,7 +164,6 @@ export const MACOS_DOWNLOAD_BANNER_DISMISSED = {
 export const FEATURE_STATES = [
   LINK_NAVIGATION_TIP,
   LINK_CLIP_TIP,
-  VISIBILITY_TIP,
   PROJECT_VISIBILITY_TIP,
   PROJECT_VIEW_TIP,
   DARK_PAGES_TIP,

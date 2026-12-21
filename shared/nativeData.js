@@ -620,8 +620,6 @@ export function shelfView(row) {
 // every list — what the replica cannot know starts empty, and a caller
 // that knows better fills it in.
 const PAPER_LISTS = [...new Set([...apiShapes.views.paper, ...apiShapes.views.paper_list])];
-// Whether others see a copy's thought, summary and tags.
-export const FIELD_VISIBILITY = ['thought_public', 'summary_public', 'tags_public'];
 
 export function paperView(row) {
   const paper = {
@@ -632,7 +630,6 @@ export function paperView(row) {
     // that nobody leave with it. A row from before the column says yes.
     can_download: row.can_download === undefined || row.can_download === null ? true : Boolean(row.can_download),
   };
-  for (const field of FIELD_VISIBILITY) if (field in row) paper[field] = Boolean(row[field]);
   // Pinned by its user to the top of their nook.
   paper.pinned = Boolean(row.pinned);
   // How much its user likes it, 1 to 5, kept in the copy's `rating_liking`.

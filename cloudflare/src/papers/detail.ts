@@ -12,7 +12,7 @@ import { userPublic } from "../routes/boards";
 import { paperFileUrl } from "../files";
 import { writeSynced } from "../sync/write";
 import { displayedCopies } from "./list";
-import { NEW_COPY_VISIBILITY, visibilityOut } from "./visibility";
+import { NEW_COPY_VISIBILITY } from "./visibility";
 import { liveReadingLink } from "./sharables";
 
 export const PAPER_NAME_LENGTH = 32;
@@ -191,7 +191,6 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
     ...downloadSay(paper, viewer),
     summary: null, thought: null, is_public: null, is_author: null,
-    summary_public: null, tags_public: null,
     // Whether the viewer pinned their copy to the top of their nook.
     pinned: null,
     // How much the viewer likes the paper, 1 to 5; null until they say.
@@ -218,7 +217,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     Object.assign(detail, {
       shelf_uuid: copy.shelf_uuid, copy_uuid: copy.uuid, summary: copy.summary, thought: copy.thought,
       is_public: Boolean(shelf?.is_public), digs_shown: Boolean(shelf?.is_public), is_author: Boolean(copy.is_author),
-      ...visibilityOut(copy), pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null,
+      pinned: Boolean(copy.pinned), fondness: copy.rating_liking ?? null,
       tags, anchors: anchors.map(annotationOut),
     });
     // The link this user already has out on this paper, so their share

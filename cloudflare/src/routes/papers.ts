@@ -14,7 +14,7 @@ import type { HeaderMetadata } from "../papers/reading";
 import { Unavailable } from "../papers/bibliography";
 import { ARXIV_ID_FORM, DOI_FORM } from "../papers/identifiers";
 import { keptPaper, openSharable, paperReading, viewerPaper } from "../papers/sharables";
-import { FIELD_VISIBILITY, NEW_COPY_VISIBILITY } from "../papers/visibility";
+import { NEW_COPY_VISIBILITY } from "../papers/visibility";
 import { paperKey, served, UPLOADS } from "../files";
 import { writeDig, writePaper, writeSynced } from "../sync/write";
 import * as validate from "../validate";
@@ -127,7 +127,7 @@ async function ownShelf(env: Env, user: User, shelfUuid: unknown): Promise<Row |
 }
 
 const METADATA_FIELDS = ["title", "authors", "journal", "year", "doi"] as const;
-const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", "fondness", ...FIELD_VISIBILITY] as const;
+const PERSONAL_FIELDS = ["summary", "thought", "is_public", "is_author", "pinned", "fondness"] as const;
 
 // The files a paper has in the bucket that a reader is handed: its PDF,
 // its better words (papers/ocr.ts) and its reading aids (papers/aids.ts).
@@ -387,7 +387,7 @@ export function paperRoutes(router: Router) {
         // Fondness is kept in the column the copy has had from the start.
         // Said here, it is said in the open: others are shown it from now.
         if (key === "fondness") { mine.rating_liking = (value ?? null) as number | null; continue; }
-        mine[key] = key === "is_author" || key === "pinned" || (FIELD_VISIBILITY as readonly string[]).includes(key) ? (value ? 1 : 0) : value;
+        mine[key] = key === "is_author" || key === "pinned" ? (value ? 1 : 0) : value;
       }
     }
     if (data.tag_uuids !== undefined && data.tag_uuids !== null) {
