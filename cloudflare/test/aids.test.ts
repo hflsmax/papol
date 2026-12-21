@@ -287,6 +287,16 @@ describe("a paper's reading aids", () => {
       // The text is not kept past the writing.
       expect(await env.FILES.head(sourceKey(digest))).toBeNull();
 
+      // A list is told which of its papers have aids kept, whoever asks; and what is asked must be digests.
+      const plainPaper = await story(account);
+      expect(await (await call("POST", "/api/papers/aided", { json: { sha256s: [plainPaper, digest, digest] } })).json()).toEqual({ sha256s: [digest] });
+      expect((await call("POST", "/api/papers/aided", { json: { sha256s: ["x"] } })).status).toBe(422);
+      // Aids kept before they were noted are noted when a reader is told they are ready.
+      await exec("DELETE FROM paper_aids");
+      expect(await (await call("POST", "/api/papers/aided", { json: { sha256s: [digest] } })).json()).toEqual({ sha256s: [] });
+      await standing(null, digest);
+      expect(await (await call("POST", "/api/papers/aided", { json: { sha256s: [digest] } })).json()).toEqual({ sha256s: [digest] });
+
       // Kept aids are anyone's who can open the paper: where they are is told to all, and the file asks who is asking, as the PDF does.
       const ready = await standing(null, digest);
       expect(ready).toEqual({ status: "ready", url: `/${aidsKey(digest)}` });

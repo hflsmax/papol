@@ -6354,6 +6354,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .paper-quick .hint-anchor { display: inline-flex; }
 .row-tool:is(.is-read, .is-kept), .row-tool:is(.is-read, .is-kept):is(:hover, :focus-visible) { color: var(--accent); }
 .row-tool:disabled { opacity: .45; cursor: default; }
+/* Read, of a paper with reading aids: gold, in the nook and in every
+   other list. */
+:is(.desk-tool, .row-tool).is-read.has-aids, :is(.desk-tool, .row-tool).is-read.has-aids:is(:hover, :focus-visible) { color: var(--gold); }
+:is(.desk-tool, .row-tool).is-read.has-aids:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--gold) 18%, transparent); }
 .room-quick { margin: -4px -1px -4px 0; }
 /* Where no heart follows them, the faces do, at that same step however
    few they are: the faces then take only their own width, at the same

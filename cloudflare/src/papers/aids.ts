@@ -42,7 +42,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import limits from "../../../config/app_limits.json";
 import type { User } from "../auth";
-import { batch, one, type Row } from "../db";
+import { allIn, batch, one, type Row } from "../db";
 import { UPLOADS } from "../files";
 import { enqueue, JobError, wake } from "../jobs/queue";
 import { meter, tokenCost } from "../usage";
@@ -73,6 +73,26 @@ export const sourceKey = (sha256: string): string => `${UPLOADS}${sha256}.aids-s
 export async function dropAids(env: Env, sha256: string): Promise<void> {
   const listed = await env.FILES.list({ prefix: `${UPLOADS}${sha256}.aid` });
   if (listed.objects.length) await env.FILES.delete(listed.objects.map((object) => object.key));
+  await env.DB.prepare("DELETE FROM paper_aids WHERE paper_sha256 = ?").bind(sha256).run();
+}
+
+// That a paper's aids are kept, said where a list can read it (migration
+// 0086): the file is in the bucket, which a list cannot ask row by row.
+const noteKept = (env: Env, sha256: string): Promise<unknown> =>
+  env.DB.prepare(`INSERT INTO paper_aids (paper_sha256, version, created_at) VALUES (?, ?, ?)
+    ON CONFLICT (paper_sha256) DO UPDATE SET version = excluded.version, created_at = excluded.created_at WHERE version != excluded.version`)
+    .bind(sha256, VERSION, new Date().toISOString()).run();
+
+// Of these papers, the ones whose aids are kept: what a list of papers
+// asks, to mark the rows that have them. Kept aids are anyone's to read,
+// so that a paper has them is anyone's to know who can name it.
+export const AIDED_MAX = 2000;
+export async function aided(env: Env, given: unknown): Promise<string[] | null> {
+  if (!Array.isArray(given) || given.length > AIDED_MAX || given.some((digest) => typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest))) return null;
+  const digests = [...new Set(given as string[])];
+  const rows = await allIn<{ paper_sha256: string }>(env.DB, digests,
+    (marks) => `SELECT paper_sha256 FROM paper_aids WHERE version = ? AND paper_sha256 IN (${marks})`, (part) => [VERSION, ...part]);
+  return rows.map((row) => row.paper_sha256);
 }
 
 export function configured(env: Env): boolean {
@@ -170,7 +190,11 @@ export async function forgetWanted(env: Env, sha256: string, user: User): Promis
 
 // How a paper's aids stand, without starting anything.
 export async function aidsFor(env: Env, sha256: string, user: User | null): Promise<Asked> {
-  if (await env.FILES.head(aidsKey(sha256))) return { status: "ready", url: `/${aidsKey(sha256)}` };
+  if (await env.FILES.head(aidsKey(sha256))) {
+    // Aids kept before the table was are noted when a reader opens them.
+    await noteKept(env, sha256);
+    return { status: "ready", url: `/${aidsKey(sha256)}` };
+  }
   const may = await mayPrepare(env, sha256, user);
   if (may === "no") return { status: "off" };
   if (!configured(env)) return { status: "none", can_prepare: false, why: "Reading aids are not set up on this Papol." };
@@ -493,6 +517,7 @@ export async function readingAidsJob(env: Env, payload: Row): Promise<{ glosses:
   const { glosses, cards, characters, structure } = kept(await ask(env, pages), pages);
   const aids: Aids = { version: VERSION, model: MODEL, glosses, cards, characters, structure };
   await env.FILES.put(aidsKey(sha256), JSON.stringify(aids), { httpMetadata: { contentType: "application/json" } });
+  await noteKept(env, sha256);
   await env.FILES.delete(sourceKey(sha256));
   return { glosses: glosses.length, cards: cards.length, characters: characters.length, parts: structure.parts.length };
 }

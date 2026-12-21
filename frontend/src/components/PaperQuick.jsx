@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { addToNook } from '../../../shared/api/papers.js';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
+import { useAided } from '../aided.js';
 import { appPath } from '../base';
 import HintPop from './HintPop';
 import RowGlyph from './RowGlyph';
@@ -18,7 +19,7 @@ import RowGlyph from './RowGlyph';
  *
  * A paper I already keep says so in the same place: a tick over the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
- * offers only Read.
+ * offers only Read. Read is gold for a paper with reading aids (aided.js).
  */
 export default function PaperQuick({ paper, inNook = null, read, onAdded, className = '' }) {
   // Added from here, the row says so at once, before its list is read again.
@@ -27,6 +28,7 @@ export default function PaperQuick({ paper, inNook = null, read, onAdded, classN
   const [refused, setRefused] = useState(null);
   useEffect(() => { setAdded(false); }, [paper.sha256]);
   const name = plainTitle(paper.title);
+  const aided = useAided([paper.sha256]).has(paper.sha256);
   const kept = inNook || added;
   const add = async () => {
     if (busy) return;
@@ -44,7 +46,7 @@ export default function PaperQuick({ paper, inNook = null, read, onAdded, classN
   };
   return (
     <span className={`paper-quick${className ? ` ${className}` : ''}`} role="group" aria-label="Paper actions">
-      <a className="row-tool is-read" data-document aria-label={`Read ${name}`} title="Read" {...read}><RowGlyph name="read" /></a>
+      <a className={`row-tool is-read${aided ? ' has-aids' : ''}`} data-document aria-label={`Read ${name}`} title="Read" {...read}><RowGlyph name="read" /></a>
       {inNook != null && (kept ? (
         <a className="row-tool is-kept" href={appPath(`/paper/${paperName(paper.sha256)}`)} aria-label={`${name} is in my nook: show it there`} title="In my nook"><RowGlyph name="kept" /></a>
       ) : (
