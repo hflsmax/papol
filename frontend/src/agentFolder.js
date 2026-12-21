@@ -256,10 +256,12 @@ export function folderRows(files, manifest) {
   return rows;
 }
 
-// The title a row shows and saves: the one the user typed, else the one
-// the PDF was read for, else the manifest's, else the filename's.
+// The title a row shows and saves: the one the user typed, else the
+// manifest's, else the one the PDF was read for, else the filename's.
+// What the agent wrote down is taken over what a reading made out: it
+// knew the work, and a story's PDF or a scan often reads badly.
 export function rowTitle(row) {
-  return row.editedTitle?.trim() || row.reading?.title || row.entry?.title || titleFromFilename(row.path || '');
+  return row.editedTitle?.trim() || row.entry?.title || row.reading?.title || titleFromFilename(row.path || '');
 }
 
 // Why the paper matters, as a row shows and saves it: the line the user
@@ -272,9 +274,10 @@ export function rowWhy(row) {
 // The details a row shows under its title, as the one-paper form shows
 // them: text in every field, authors as one comma-separated line. A PDF
 // Papol already holds shows the details Papol has. Otherwise what the
-// user typed in a field, else what the PDF was read for, with the
-// manifest's authors, publication, year and identifier where the reading
-// found none. A work with no PDF shows the manifest's alone.
+// user typed in a field, else the manifest's authors, publication and
+// year, else what the PDF was read for. The identifier is the one the PDF
+// prints, else the manifest's. A work with no PDF shows the manifest's
+// alone.
 export const ROW_FIELDS = ['authors', 'journal', 'year', 'doi'];
 export function rowFields(row) {
   if (row.library) {
@@ -284,9 +287,9 @@ export function rowFields(row) {
   const read = reviewFields(row.reading);
   const { entry } = row;
   const fields = {
-    authors: read.authors || (entry?.authors || []).join(', '),
-    journal: read.journal || entry?.publication || '',
-    year: String(read.year || entry?.year || ''),
+    authors: (entry?.authors || []).join(', ') || read.authors,
+    journal: entry?.publication || read.journal,
+    year: String(entry?.year || read.year || ''),
     doi: read.doi || entry?.doi || '',
   };
   for (const field of ROW_FIELDS) {
@@ -306,8 +309,7 @@ export function rowFieldsEditable(row) {
 // metadata it has, since metadata is shared (US-2.4) and nobody reviewed
 // this batch's reading against it — unless the user retyped the title.
 // Otherwise the row's details as the review shows them: what the user
-// typed, else what the PDF was read for, with the manifest's details
-// filling what the reading did not find.
+// typed, else the manifest's, else what the PDF was read for.
 export function rowMetadata(row) {
   const held = row.library;
   if (held) {
@@ -320,12 +322,11 @@ export function rowMetadata(row) {
     };
   }
   const fields = rowFields(row);
-  // Authors the user left alone are saved as they were read, or as the
-  // manifest lists them, not as the line they were shown on.
-  const read = authorList(row.reading?.authors);
+  // Authors the user left alone are saved as the manifest lists them, or
+  // as they were read, not as the line they were shown on.
   const authors = row.edited?.authors != null
     ? fields.authors.split(',').map((author) => author.trim()).filter(Boolean)
-    : read.length ? read : row.entry?.authors || [];
+    : row.entry?.authors || authorList(row.reading?.authors);
   const year = parseInt(fields.year, 10);
   return {
     title: rowTitle(row),

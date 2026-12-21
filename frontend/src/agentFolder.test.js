@@ -87,11 +87,12 @@ test('a folder with no manifest lists every PDF, and a PDF too large says so', (
   assert.match(rowStatus(rows[0]), /Larger than/);
 });
 
-test('a row is titled by what the user typed, the reading, the manifest, the filename', () => {
+test('a row is titled by what the user typed, the manifest, the reading, the filename', () => {
   const row = { path: 'attention_is-all.pdf', entry: { title: 'From the manifest' } };
   assert.equal(rowTitle({ path: row.path }), 'Attention Is All');
   assert.equal(rowTitle(row), 'From the manifest');
-  assert.equal(rowTitle({ ...row, reading: { title: 'Read' } }), 'Read');
+  assert.equal(rowTitle({ ...row, reading: { title: 'Read' } }), 'From the manifest');
+  assert.equal(rowTitle({ path: row.path, reading: { title: 'Read' } }), 'Read');
   assert.equal(rowTitle({ ...row, reading: { title: 'Read' }, editedTitle: ' Typed ' }), 'Typed');
   assert.equal(rowTitle({ ...row, editedTitle: '   ' }), 'From the manifest');
 });
@@ -104,7 +105,7 @@ test('why a paper matters is the manifest\'s, whole however long, until the user
   assert.equal(rowWhy({ entry: null }), '');
 });
 
-test('the manifest fills what the reading did not find, and never a paper Papol holds', () => {
+test('the manifest\'s details are taken over the reading\'s, and never over a paper Papol holds', () => {
   const entry = { doi: '10.1000/manifest', title: 'Manifest title' };
   assert.deepEqual(rowMetadata({ path: 'x.pdf', entry, reading: null }), {
     title: 'Manifest title', authors: '[]', journal: null, year: null, doi: '10.1000/manifest',
@@ -112,14 +113,14 @@ test('the manifest fills what the reading did not find, and never a paper Papol 
   assert.deepEqual(rowMetadata({
     path: 'x.pdf', entry,
     reading: { title: 'Read', authors: '["A. Author"]', journal: 'J', year: '2020', doi: '10.1000/printed' },
-  }), { title: 'Read', authors: '["A. Author"]', journal: 'J', year: 2020, doi: '10.1000/printed' });
-  // A story's PDF prints no journal and no year: the manifest's stand in, and the reading's win where it has them.
+  }), { title: 'Manifest title', authors: '["A. Author"]', journal: 'J', year: 2020, doi: '10.1000/printed' });
+  // What the agent wrote down stands, whatever the reading made of the PDF; the reading fills the rest.
   const story = { title: 'Yesterday', authors: ['Haruki Murakami'], year: 2014, publication: 'The New Yorker' };
   assert.deepEqual(rowFields({ path: 'x.pdf', entry: story, reading: null }), {
     authors: 'Haruki Murakami', journal: 'The New Yorker', year: '2014', doi: '',
   });
-  assert.deepEqual(rowMetadata({ path: 'x.pdf', entry: story, reading: { title: 'Yesterday', authors: '[]', year: 2015 } }), {
-    title: 'Yesterday', authors: '["Haruki Murakami"]', journal: 'The New Yorker', year: 2015, doi: null,
+  assert.deepEqual(rowMetadata({ path: 'x.pdf', entry: story, reading: { title: 'THE NEW YORKER FICTION', authors: '["Condé Nast"]', journal: 'J', year: 2015, doi: '10.1000/printed' } }), {
+    title: 'Yesterday', authors: '["Haruki Murakami"]', journal: 'The New Yorker', year: 2014, doi: '10.1000/printed',
   });
   const library = { title: 'Corrected by a reader', authors: '["B"]', journal: null, year: 2019, doi: '10.1000/held' };
   assert.deepEqual(rowMetadata({ path: 'x.pdf', entry, library, reading: { title: 'Read' } }), {
