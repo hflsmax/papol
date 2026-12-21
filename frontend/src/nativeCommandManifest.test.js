@@ -23,7 +23,8 @@ test('every native command is registered, permitted, and granted to a window', a
 
   const commands = sorted(names(
     rust,
-    /#\[tauri::command\]\s*(?:async\s+)?fn\s+([a-z_]+)/g,
+    // `(async)` marks a command that is run on the thread pool.
+    /#\[tauri::command(?:\(async\))?\]\s*(?:async\s+)?fn\s+([a-z_]+)/g,
   ));
   const handlerBody = rust.match(/generate_handler!\[([\s\S]*?)\]/)?.[1] || '';
   const registered = sorted(names(handlerBody, /\b([a-z_]+)\s*,?/g));

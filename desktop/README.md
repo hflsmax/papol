@@ -26,8 +26,11 @@ transaction; one process-wide coordinator uploads blobs, pushes mutations,
 refreshes bounded paper dependencies, then pulls the server cursor. Remote PDFs
 download lazily when opened. A browser handoff whose PDF is not present uses a
 direct one-file download, reports byte progress in the viewer, and opens as
-soon as that verified blob is stored. Unsynchronized files are durable; only the
-replaceable cache has no automatic size limit and can be removed with Clear cache.
+soon as that verified blob is stored, without waiting for a synchronization
+that is already running. A file the server answers it does not hold is passed
+over, so one lost file fails neither the synchronization nor the files after
+it. Unsynchronized files are durable and the replaceable cache has no automatic
+size limit; **Clear data** in Settings removes both, after saying so.
 
 Offline writes are deliberately limited to data owned by that user: adding
 or removing a personal PDF, private paper fields, anchors, ink, clips, tags, and

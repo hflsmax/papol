@@ -54,6 +54,8 @@ pub struct SyncResult {
     pub pushed: usize,
     pub pulled: usize,
     pub cursor: i64,
+    /// Files the account names that the server answered it does not hold.
+    pub unavailable_files: usize,
 }
 
 /// Which way a sync goes. A push alone publishes what a server action is
@@ -470,6 +472,7 @@ impl Coordinator {
                 pushed,
                 pulled: 0,
                 cursor: store.pull_cursor(account_uuid)?,
+                unavailable_files: 0,
             });
         }
 
@@ -545,9 +548,21 @@ impl Coordinator {
         // and board file referenced by the account before reporting success.
         let missing = store.missing_blob_digests(account_uuid)?;
         meter.begin(SyncPhase::Downloading, Some(missing.len()));
+        let mut unavailable_files = 0;
         for blob in missing {
-            self.download_blob(store, &backend, token, &blob.sha256, &mut meter)
-                .await?;
+            match self
+                .download_blob(store, &backend, token, &blob.sha256, &mut meter)
+                .await
+            {
+                Ok(()) => {}
+                // The server has answered that it will not give this file,
+                // and asking again gets the same answer. Stopping here made
+                // every later sync fail at the same file, and left each file
+                // after it unfetched for good; so it is counted and passed
+                // over, and opening it says what is wrong with it.
+                Err(failure) if failure.kind == FailureKind::Permanent => unavailable_files += 1,
+                Err(failure) => return Err(failure.message),
+            }
             meter.item_done();
         }
         meter.finish();
@@ -555,6 +570,7 @@ impl Coordinator {
             pushed,
             pulled,
             cursor,
+            unavailable_files,
         })
     }
 
@@ -566,7 +582,10 @@ impl Coordinator {
         sha256: &str,
         report: &(dyn Fn(SyncProgress) + Send + Sync),
     ) -> Result<(), String> {
-        let _guard = self.gate.lock().await;
+        // Not behind the gate: a reader waiting for one paper would otherwise
+        // wait for a whole sync to finish fetching every other one first.
+        // Files are stored under their digest by an atomic rename, so this
+        // and a sync fetching the same file cannot spoil each other's copy.
         if token.trim().is_empty() {
             return Err("Downloading a file requires a signed-in account".into());
         }
@@ -574,7 +593,8 @@ impl Coordinator {
         let mut meter = Meter::new(report);
         meter.begin(SyncPhase::Downloading, Some(1));
         self.download_blob(store, &backend, token, sha256, &mut meter)
-            .await?;
+            .await
+            .map_err(|failure| failure.message)?;
         meter.item_done();
         meter.finish();
         Ok(())
@@ -669,15 +689,14 @@ impl Coordinator {
         token: &str,
         sha256: &str,
         meter: &mut Meter<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), SyncFailure> {
         let url = backend
             .join(&format!("api/sync/blobs/{sha256}"))
-            .map_err(|error| error.to_string())?;
-        let (mime, bytes) = self
-            .fetch(&url, Some(token), meter)
-            .await
-            .map_err(|failure| failure.message)?;
-        store.import_remote_blob(sha256, &bytes, mime)
+            .map_err(SyncFailure::transient)?;
+        let (mime, bytes) = self.fetch(&url, Some(token), meter).await?;
+        store
+            .import_remote_blob(sha256, &bytes, mime)
+            .map_err(SyncFailure::transient)
     }
 }
 
@@ -1312,6 +1331,130 @@ mod tests {
             assert_eq!(status["pending"], 1);
             assert_eq!(status["attempts"], 1);
             assert!(status["outbox_error"].as_str().unwrap().contains("500"));
+        })
+        .await
+    }
+
+    fn digest(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        hex::encode(Sha256::digest(bytes))
+    }
+
+    /// A snapshot of one board holding a file card for each digest.
+    fn snapshot_with_files(digests: &[&str]) -> Reply {
+        let board_uuid = Uuid::new_v4().to_string();
+        let mut rows = vec![board_row(&board_uuid, "Files")];
+        for sha256 in digests {
+            rows.push(json!({
+                "table": "board_items", "uuid": Uuid::new_v4().to_string(),
+                "board_uuid": board_uuid, "kind": "file", "sha256": sha256,
+                "created_at": "2026-09-12T00:00:00Z",
+                "updated_at": "2026-09-12T00:00:00Z",
+                "revision": 1, "deleted_at": null
+            }));
+        }
+        Reply::ok(json!({"rows": rows, "cursor": 1}))
+    }
+
+    #[tokio::test]
+    async fn a_file_the_server_does_not_hold_costs_neither_the_sync_nor_the_files_after_it() {
+        bounded(async {
+            // Files are fetched in the order of their digests, so the one
+            // the server lacks is given the lowest and is asked for first.
+            let held = b"a picture the bucket still has";
+            let held_sha256 = digest(held);
+            let lost_sha256 = "0".repeat(64);
+            let server = FakeServer::start();
+            server
+                .reply(
+                    "GET",
+                    "/api/sync/snapshot",
+                    snapshot_with_files(&[&lost_sha256, &held_sha256]),
+                )
+                .reply("GET", "/api/sync/pull", empty_pull())
+                .reply(
+                    "GET",
+                    &format!("/api/sync/blobs/{lost_sha256}"),
+                    Reply::json(404, json!({"detail": "Blob not found"})),
+                )
+                .reply(
+                    "GET",
+                    &format!("/api/sync/blobs/{held_sha256}"),
+                    Reply::Respond {
+                        status: 200,
+                        body: held.to_vec(),
+                    },
+                );
+
+            let directory = tempfile::tempdir().unwrap();
+            let store = open_store(&directory);
+            let coordinator = Coordinator::new().unwrap();
+            let result = coordinator
+                .synchronize(&store, "7", &server.url(), "token")
+                .await
+                .unwrap();
+
+            assert_eq!(result.unavailable_files, 1);
+            assert_eq!(store.read_blob(&held_sha256).unwrap(), held);
+            assert!(!store.has_blob(&lost_sha256));
+        })
+        .await
+    }
+
+    #[tokio::test]
+    async fn a_file_that_cannot_be_reached_still_fails_the_sync() {
+        bounded(async {
+            let sha256 = "0".repeat(64);
+            let server = FakeServer::start();
+            server
+                .reply("GET", "/api/sync/snapshot", snapshot_with_files(&[&sha256]))
+                .reply("GET", "/api/sync/pull", empty_pull())
+                .reply(
+                    "GET",
+                    &format!("/api/sync/blobs/{sha256}"),
+                    Reply::json(503, json!({"detail": "bucket unavailable"})),
+                );
+
+            let directory = tempfile::tempdir().unwrap();
+            let store = open_store(&directory);
+            let coordinator = Coordinator::new().unwrap();
+            let error = coordinator
+                .synchronize(&store, "7", &server.url(), "token")
+                .await
+                .unwrap_err();
+
+            assert!(error.contains("503"), "{error}");
+        })
+        .await
+    }
+
+    #[tokio::test]
+    async fn one_file_is_fetched_without_waiting_for_a_sync_to_finish() {
+        bounded(async {
+            let bytes = b"the paper a reader is waiting for";
+            let sha256 = digest(bytes);
+            let server = FakeServer::start();
+            server.reply(
+                "GET",
+                &format!("/api/sync/blobs/{sha256}"),
+                Reply::Respond {
+                    status: 200,
+                    body: bytes.to_vec(),
+                },
+            );
+
+            let directory = tempfile::tempdir().unwrap();
+            let store = open_store(&directory);
+            let coordinator = Coordinator::new().unwrap();
+            // A sync holds the gate for as long as it runs.
+            let _syncing = coordinator.gate.lock().await;
+            let report = |_: SyncProgress| {};
+            coordinator
+                .ensure_blob(&store, &server.url(), "token", &sha256, &report)
+                .await
+                .unwrap();
+
+            assert_eq!(store.read_blob(&sha256).unwrap(), bytes);
         })
         .await
     }
