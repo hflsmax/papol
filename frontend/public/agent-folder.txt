@@ -69,14 +69,9 @@ Each entry:
                  "NeurIPS", "Men Without Women").
   "why"    Why this work is in the folder, for this reader: how it
            answers what they asked you for, and what its
-           significance or value is. Tie it to their request, not
-           to the work in general: "A story of friendship and
-           regret" describes the story; "You wanted stories close
-           to Norwegian Wood: the same narrator's voice, looking
-           back on a friendship at twenty" says why it is here.
-           One or two sentences, at most 500 characters. It fills
-           "Why it matters" on the reader's copy; they can change
-           or clear it in the review.
+           significance or value is. Keep it short. It fills "Why
+           it matters" on the reader's copy; they can change or
+           clear it in the review.
 
 Fill in "authors", "year" and "publication" whenever you know them,
 and "title" always, for the works with no PDF as much as the others.
