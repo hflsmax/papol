@@ -90,9 +90,8 @@ const opens = (onRead, href) => (e) => {
 // A paper's brief: the paper as one project sees it, shown in the Papers
 // tab beside the list (or under its row on a narrow window). Where the
 // Library's jacket says what the paper is, the brief says what this group
-// makes of it: why it matters to each member who said so, then its digs,
-// one per member who wrote about it, each on its own, with yours, or the
-// line to write it, first.
+// makes of it: its digs, one per member who wrote about it, each on its
+// own, with yours, or the line to write it, first.
 export default function PaperBrief({ project, paper, currentUser, unread = {}, onChanged, onRead }) {
   const subject = `paper:${paper.sha256}`;
   // Every dig shown here, whole, read in one go for all its cards: null
@@ -143,24 +142,8 @@ export default function PaperBrief({ project, paper, currentUser, unread = {}, o
     onChanged().catch(() => {});
   };
   const mine = digs.find((d) => d.is_mine);
-  // Why the paper matters to each member who said so: told here, to the
-  // project's members, and nowhere else.
-  const whys = (paper.users ?? []).filter((entry) => entry.thought);
   return (
     <article className="paper-brief" aria-label="Brief">
-      {whys.length > 0 && (
-        <section className="paper-brief-whys" aria-label="Why it matters">
-          <h4 className="paper-brief-whys-label">Why it matters</h4>
-          <ul>
-            {whys.map((entry) => (
-              <li key={entry.user.uuid}>
-                <Avatar user={entry.user} className="mini-avatar" />
-                <span className="paper-brief-why"><span className="paper-brief-why-who">{entry.user.display_name}</span> {entry.thought}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {read !== null && (
         <section className="paper-brief-digs" aria-label="Digs">

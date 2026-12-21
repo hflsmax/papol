@@ -5935,16 +5935,14 @@ ${talkStyles}
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 .paper-brief-actions .hint-anchor { display: inline-flex; }
 /* Why the paper matters to each member who said so, over its digs. */
-.paper-brief-whys { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
-.paper-brief-whys-label { margin: 0 0 var(--space-1); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
-.paper-brief-whys ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.paper-brief-whys li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-.paper-brief-whys .mini-avatar { width: 24px; height: 24px; font-size: var(--fs-xs); }
-.paper-brief-why { padding-top: 2px; color: var(--ink); font: var(--fs-md)/1.4 var(--font-serif); }
-.paper-brief-why-who { margin-right: var(--space-1); color: var(--ink-soft); font: 600 var(--fs-sm) var(--font-ui); }
+.project-row-whys { grid-column: 1 / -1; display: grid; gap: var(--space-1); margin: var(--space-2) 0 var(--space-1); padding: 0; list-style: none; }
+.project-row-whys li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.project-row-whys .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-row-why { color: var(--ink); font: var(--fs-md)/1.4 var(--font-serif); }
+.project-row-why-who { margin-right: var(--space-1); color: var(--ink-soft); font: 600 var(--fs-xs) var(--font-ui); }
 .paper-brief-digs { display: grid; }
 .paper-brief-dig { min-width: 0; padding: 6px var(--space-3); border-bottom: 1px solid var(--line); }
-.paper-brief > section:last-child > .paper-brief-dig:last-child, .paper-brief > .paper-brief-whys:last-child { border-bottom: 0; }
+.paper-brief > section:last-child > .paper-brief-dig:last-child { border-bottom: 0; }
 /* Yours, not yet written: your face and a line to write in. */
 .paper-brief-dig.is-yours .talk-dig-new { padding: 0; }
 /* Your face in the column of the owners' faces below, the line where
