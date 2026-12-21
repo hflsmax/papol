@@ -19,13 +19,13 @@ describe("user preferences", () => {
   it("keeps a hint dismissed, and says whose the hints are", async () => {
     const ada = await register();
     expect(await preferencesOf(ada)).toEqual({ user_uuid: ada.uuid, preferences: [] });
-    const sent = [change("papol_learn_visibility", true, MINUTE), change("papol.handoff.retired", true, MINUTE)];
+    const sent = [change("papol_learn_lounge", true, MINUTE), change("papol.handoff.retired", true, MINUTE)];
     expect(await send(ada, sent)).toEqual({ recorded: 2, skipped: 0 });
     expect(await preferencesOf(ada)).toEqual({
       user_uuid: ada.uuid,
       preferences: [
         { name: "papol.handoff.retired", value: true, at: sent[1].at },
-        { name: "papol_learn_visibility", value: true, at: sent[0].at },
+        { name: "papol_learn_lounge", value: true, at: sent[0].at },
       ],
     });
   });
@@ -49,7 +49,7 @@ describe("user preferences", () => {
 
   it("is each user's own", async () => {
     const ada = await register(), grace = await register();
-    await send(ada, [change("papol_learn_visibility", true, MINUTE)]);
+    await send(ada, [change("papol_learn_lounge", true, MINUTE)]);
     expect((await preferencesOf(grace)).preferences).toEqual([]);
   });
 

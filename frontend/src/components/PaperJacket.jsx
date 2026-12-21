@@ -18,7 +18,6 @@ import HintPop from './HintPop';
 import Avatar from './Avatar';
 import ReaderPop from './ReaderPop';
 import ProjectPicker from './ProjectPicker';
-import VisibilityChip from './VisibilityChip';
 import Markdown, { MarkdownHint } from './Markdown';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
@@ -31,8 +30,6 @@ import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { DOWNLOAD_FORBIDDEN, ORIGINAL, WITH_OCR, confirmNoDownload, hasOcrWords, whichPdfCopy } from '../../../shared/pdfCopy.js';
-import { VISIBILITY_TIP, isHintDue, setFeatureState } from '../../../shared/featureStates.js';
-import { useHintsKnown } from '../../../shared/useHintsKnown.js';
 import { setJacketShelf } from '../openShelf.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
@@ -198,22 +195,6 @@ export default function PaperJacket({
   const readingUrlRef = useRef(null);
   const menuReadingUrlRef = useRef(null);
 
-  // Shown once, the first time one of the user's own papers opens: each
-  // part of it can be kept private or made public. Remembered as soon as it
-  // appears, so leaving the page any way at all still counts as seen.
-  const [learnVisibility, setLearnVisibility] = useState(false);
-  const learnVisibilityRef = useRef(null);
-  const ownPaperOpen = Boolean(currentUser && paper?.copy_uuid);
-  // Not before it is known whether they have seen it on another device.
-  const hintsAreKnown = useHintsKnown();
-  useEffect(() => {
-    if (!ownPaperOpen || !hintsAreKnown || !isHintDue(VISIBILITY_TIP)) return;
-    setFeatureState(VISIBILITY_TIP, true);
-    setLearnVisibility(true);
-  }, [ownPaperOpen, hintsAreKnown]);
-  useDismiss(learnVisibility, learnVisibilityRef, () => setLearnVisibility(false));
-
-
   useDismiss(shareOpen, shareControlRef, () => {
     setPaperLink(null);
     setShareOpen(false);
@@ -332,19 +313,6 @@ export default function PaperJacket({
       setError(err.message);
     }
   };
-
-  // The summary is public or private as its user says; the chip beside
-  // its heading turns it the other way. The thought is read in a project
-  // that holds the paper and nowhere else, and the tags are always
-  // private: neither has a chip to press.
-  const visibilityChip = (field) => (
-    <VisibilityChip
-      shown={paper[field]}
-      onDisplay={paper.is_public}
-      onToggle={() => handleInlineField(field, !paper[field])}
-    />
-  );
-  const tint = (field) => (paper[field] ? 'vis-public' : 'vis-private');
 
   const handleShelfChange = async (shelfUuid) => {
     setError(null);
@@ -1433,26 +1401,14 @@ export default function PaperJacket({
       )}
 
       {/* Next, what the user keeps of the paper: summary,
-          tags and their dig. The dig is theirs alone; the summary is
-          whichever its chip says. */}
+          tags and their dig. The summary and the dig are theirs alone. */}
       {hasEntry && editMode !== 'metadata' && (
         <div className="paper-notes">
-          <div className={`summary-block ${tint('summary_public')}`}>
+          <div className="summary-block vis-private">
             <h4>
               Summary
-              <span className="visibility-lesson-anchor">
-                {visibilityChip('summary_public')}
-                {learnVisibility && (
-                  <span ref={learnVisibilityRef} className="learn-papol" role="dialog" aria-labelledby="learn-visibility-title">
-                    <span className="learn-papol-kicker">Tip</span>
-                    <strong id="learn-visibility-title">Private or public</strong>
-                    <span>Your summary can be kept to yourself or shown to others. Press its badge to switch.</span>
-                    <button type="button" className="learn-papol-close" onClick={() => setLearnVisibility(false)}>
-                      Got it
-                    </button>
-                  </span>
-                )}
-              </span>
+              {/* Its user's alone, always: the badge says so and turns nothing. */}
+              <span className="badge visibility-badge private" title="Only you see this."><span className="badge-label">private</span></span>
               {!editingSummary && paper.summary && (
                 <button
                   className="link-button summary-edit"

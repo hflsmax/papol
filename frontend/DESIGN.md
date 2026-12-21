@@ -552,9 +552,8 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Panel** — `.panel`: white card, `--line` border, `--radius`.
 - **Tinted card** — `--radius`, compact padding, tinted by visibility:
   `--green-soft` for public fields and `--accent-soft` for private ones.
-  Thought and summary are either, by the user's choice, and
-  take the tint through `.vis-public` / `.vis-private` on their block;
-  notes are always private. The tint matches the field's visibility badge,
+  Thought and summary are kept from others and take the tint through
+  `.vis-private` on their block; notes are always private. The tint matches the field's visibility badge,
   so a user can tell at a glance who sees what without reading the badges.
 - **Visibility fields in forms** — tint the container, never the text box:
   `--green-soft` surrounds public fields and `--accent-soft` surrounds
@@ -566,10 +565,8 @@ is a dig: one person's writing about one thing, under the one spade pin.
 - **Visibility badge** — `public` (green-soft) / `private` (accent-soft)
   chip beside a *heading* ("My thought", "Summary"). A control that states
   its own meaning in a full sentence takes the tint alone — appending a
-  badge to a sentence reads as if the word belongs to it. Where the user
-  chooses, the badge is the switch (`VisibilityChip.jsx`, `.visibility-toggle`):
-  pressing it turns the field the other way, and it keeps its colours on
-  hover so it never reads as the state it is not in.
+  badge to a sentence reads as if the word belongs to it. The badge states
+  and turns nothing: who sees a copy is the shelf's to say.
 - **User chip** — a circular avatar in a ring, used wherever users are
   listed. A user who authored the paper gets `.author`: squared off and
   gold, so the role reads by shape as well as colour and never depends on

@@ -74,7 +74,6 @@ const REMOVED = "location.pathname.includes('/paper/') && !document.querySelecto
 // private and public already seen, so the jacket is shown plain.
 const OPEN_PAPER = "const go = () => { const t = document.querySelector('.is-paper a.room-title'); if (t) t.click(); else setTimeout(go, 100); }; go(); return true;";
 const PAPER_OPEN = "location.pathname.startsWith('/paper/') && document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')";
-const NO_LESSON = "localStorage.setItem('papol_learn_visibility', 'seen');";
 // A reply written in the open thread: its box opened and words typed, an
 // "@" and the start of a friend's name; that friend picked from the list;
 // and a picture and a file dropped on the box.
@@ -292,7 +291,7 @@ const SHOTS = {
   'digs-tag': { path: '/digs?tag=loop-delay&shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words') && document.querySelector('.desk-tag.is-on')", size: wide },
   'phone-digs': { path: '/digs?shell=web', ready: "document.querySelector('.desk-digs-table .desk-dig-words')", then: "document.querySelector('.desk-digs').scrollIntoView(); return true;", size: phone },
   'mac-digs': { path: '/digs?shell=desktop', ready: "document.querySelector('.desktop-dig-row')", then: `${PROD_CHROME} return true;`, size: wide },
-  'mac-digs-tag': { path: '/digs?tag=loop-delay&shell=desktop', ready: "document.querySelector('.desktop-dig-row')", then: `${NO_LESSON} ${PROD_CHROME} document.querySelector('.desktop-dig-row').click(); return true;`, settled: "document.querySelector('.desktop-detail-pane .md-tag') && document.querySelector('.desktop-dig-row.selected')", size: wide },
+  'mac-digs-tag': { path: '/digs?tag=loop-delay&shell=desktop', ready: "document.querySelector('.desktop-dig-row')", then: `${PROD_CHROME} document.querySelector('.desktop-dig-row').click(); return true;`, settled: "document.querySelector('.desktop-detail-pane .md-tag') && document.querySelector('.desktop-dig-row.selected')", size: wide },
   // A tag in a dig: "#" typed in the box a dig is written in offers the
   // member's tags; one picked is tinted in the box, with the line that says
   // readers see it as plain text; and the member's own digs on a paper's
@@ -368,10 +367,10 @@ const SHOTS = {
   'nook-placed-picked': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: `return (async () => { ${PICK([2, 3, 5])} await new Promise((done) => setTimeout(done, 200)); ${CARRY('.desk-table tbody tr:nth-child(3) .desk-grip', `.desk-row[href$="${DRAFTS}"]`)} })();`, settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
   // A paper's jacket in the nook: at rest, its handle under the pointer,
   // and the paper taken by it and dropped on a shelf.
-  'nook-jacket': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, size: wide },
-  'nook-jacket-grip': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, pointer: [['move', '.jacket-grip']], size: wide },
-  'nook-jacket-carry': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`, false)}`, settled: "document.querySelector('.desk-row.is-drop')", size: wide },
-  'nook-jacket-placed': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `${NO_LESSON} [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`)}`, settled: "document.querySelector('.desk-file-drop-notice.is-done') && document.querySelector('.paper-shelf-picker')?.textContent.includes('Drafts')", size: wide },
+  'nook-jacket': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, size: wide },
+  'nook-jacket-grip': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); return true;`, pointer: [['move', '.jacket-grip']], size: wide },
+  'nook-jacket-carry': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`, false)}`, settled: "document.querySelector('.desk-row.is-drop')", size: wide },
+  'nook-jacket-placed': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions') && document.querySelector('.paper-way-head h2')", then: `[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Got it')?.click(); ${CARRY('.jacket-grip', `.desk-row[href$="${DRAFTS}"]`)}`, settled: "document.querySelector('.desk-file-drop-notice.is-done') && document.querySelector('.paper-shelf-picker')?.textContent.includes('Drafts')", size: wide },
   'nook-carry-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`, false), settled: "document.querySelector('.desk-row.is-drop')", size: wide },
   'nook-carry-project': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', '.desk-project', false), settled: "document.querySelector('.desk-project.is-drop')", size: wide },
   'nook-placed-shelf': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", then: CARRY('.desk-table tbody tr:nth-child(2) .desk-grip', `.desk-row[href$="${DRAFTS}"]`), settled: "document.querySelector('.desk-file-drop-notice.is-done')", size: wide },
@@ -437,9 +436,9 @@ const SHOTS = {
   // A paper's jacket on a phone, opened from the Lounge with every card
   // already seen: its shelf row and its actions; its Share menu open under
   // them; and its foot, where Feedback is on a phone.
-  'phone-jacket': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${NO_LESSON} ${OPEN_PAPER}`, settled: PAPER_OPEN, size: phone },
-  'phone-jacket-share': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${NO_LESSON} ${OPEN_PAPER}`, settled: PAPER_OPEN, pointer: [['click', '.paper-actions .share-control > button']], size: phone },
-  'phone-jacket-foot': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${NO_LESSON} ${OPEN_PAPER}`, settled: `${PAPER_OPEN} && (window.scrollTo(0, document.documentElement.scrollHeight), true)`, size: phone },
+  'phone-jacket': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${OPEN_PAPER}`, settled: PAPER_OPEN, size: phone },
+  'phone-jacket-share': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${OPEN_PAPER}`, settled: PAPER_OPEN, pointer: [['click', '.paper-actions .share-control > button']], size: phone },
+  'phone-jacket-foot': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `${OPEN_PAPER}`, settled: `${PAPER_OPEN} && (window.scrollTo(0, document.documentElement.scrollHeight), true)`, size: phone },
   'phone-lounge-tip': { path: '/?shell=web&tip=lounge', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.lounge-tip')", size: phone },
   // Two papers pinned: they lead the list, each with its pin; the pointer
   // rests on a paper that is not, whose pin shows while it does.
@@ -450,7 +449,7 @@ const SHOTS = {
   // opens the jacket on its details; and the paper gone once the bin is
   // pressed and the browser's own dialog answered Remove.
   'nook-row-tools': { path: '/?shell=web', pins: PINNED, ready: "document.querySelector('.nook .desk-pin.is-on')", pointer: [['move', '.desk-table tbody tr:nth-child(4) .desk-tool.is-danger']], size: wide },
-  'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `${NO_LESSON} document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
+  'nook-row-edit': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-tool')", then: `document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool[title="Edit details"]').click(); return true;`, settled: "document.querySelector('.desk-paper-view .paper-jacket input')", size: wide },
   'nook-row-removed': { path: '/?shell=web', ready: "document.querySelectorAll('.nook .desk-title').length === 7", then: "window.confirm = () => true; document.querySelector('.desk-table tbody tr:nth-child(2) .desk-tool.is-danger').click(); return true;", settled: "document.querySelectorAll('.nook .desk-title').length === 6", size: wide },
   // How fond the member is of their papers: a glyph on the rows that say,
   // and the pointer on a row that does not yet, whose faint heart shows.
@@ -482,7 +481,7 @@ const SHOTS = {
   // The jacket's glyph pressed: the five, the one said marked.
   'nook-paper-fondness-open': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-title').click(); const go = () => { const b = document.querySelector('.jacket-fondness .fondness-mark'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.jacket-fondness .fondness-pop')", size: wide },
   // The pointer on the jacket's glyph, not pressed: the same five.
-  'nook-paper-fondness-pointer': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: `${NO_LESSON} document.querySelector('.desk-title').click(); return true;`, settled: "document.querySelector('.jacket-fondness.is-said')", pointer: [['move', '.jacket-fondness .fondness-mark']], size: wide },
+  'nook-paper-fondness-pointer': { path: '/shelf/ab000000-0000-4000-8000-000000000001?shell=web', pins: PINNED, fond: FOND, ready: "document.querySelector('.nook .desk-title')", then: `document.querySelector('.desk-title').click(); return true;`, settled: "document.querySelector('.jacket-fondness.is-said')", pointer: [['move', '.jacket-fondness .fondness-mark']], size: wide },
   'mac-nook-fondness': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); return true;", settled: "document.querySelector('.jacket-fondness.is-said')", size: wide },
   // The same in the Mac shell, its glyph pressed: the five.
   'mac-nook-fondness-open': { path: '/?shell=desktop', pins: PINNED, fond: FOND, ready: "document.querySelector('.desktop-row-pin')", then: "document.querySelector('.desktop-row').click(); const go = () => { const b = document.querySelector('.jacket-fondness .fondness-mark'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", settled: "document.querySelector('.jacket-fondness .fondness-pop')", size: wide },
@@ -757,7 +756,7 @@ const SHOTS = {
   // A PDF let go on the window while the jacket of a paper kept on Drafts
   // is open, away from the jacket itself: the form starts on Drafts, the
   // paper's shelf, with no shelf open.
-  'jacket-drop-form': { shelved: [[P_ERROR, DRAFTS]], path: `/paper/${paper}?shell=web`, ready: `document.querySelector('.paper-jacket .paper-actions') && document.querySelector('#paper-shelf')?.textContent.includes('Drafts') && document.querySelector('.paper-way-head h2')`, then: `${NO_LESSON} localStorage.setItem('papol_learn_forbid_download', 'seen'); ${DROP}`, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
+  'jacket-drop-form': { shelved: [[P_ERROR, DRAFTS]], path: `/paper/${paper}?shell=web`, ready: `document.querySelector('.paper-jacket .paper-actions') && document.querySelector('#paper-shelf')?.textContent.includes('Drafts') && document.querySelector('.paper-way-head h2')`, then: `localStorage.setItem('papol_learn_forbid_download', 'seen'); ${DROP}`, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'mac-shelf-drop-form': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DROP, settled: "document.querySelector('#upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // Who may have reading aids prepared, on the admin page (run with
