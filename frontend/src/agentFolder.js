@@ -36,8 +36,7 @@ export function formatAddress() {
 // on the page it points to, and a prompt saved long ago still works.
 export function agentInstructions(address = formatAddress()) {
   return 'Gather the PDFs of the works you found for me in this conversation into one folder, with a papol.json'
-    + ` beside them as described at ${address} — then tell me the folder's path, so I can drop it into Papol.`
-    + ' For each work, say why it answers what I asked for, and give its authors, year and publication where you know them.';
+    + ` beside them as described at ${address} — then tell me the folder's path, so I can drop it into Papol.`;
 }
 
 // ---------------------------------------------------------------- the manifest
