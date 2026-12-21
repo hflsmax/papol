@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -349,6 +349,11 @@ const SHOTS = {
   // darker than its row's.
   'nook-tool-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool:not(.is-read):not(.is-danger)']], size: wide },
   'nook-read-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
+  // Read on the row of a paper with reading aids: gold, in the nook and
+  // on a row of the Lounge, at rest under the pointer's row and under the pointer itself.
+  'nook-read-aids': { path: '/?shell=web', aided: ['all'], ready: "document.querySelector('.nook .desk-tool.has-aids')", pointer: [['move', '.desk-table tbody tr:nth-child(2) td:nth-child(2)']], size: wide },
+  'nook-read-aids-hover': { path: '/?shell=web', aided: ['all'], ready: "document.querySelector('.nook .desk-tool.has-aids')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
+  'room-read-aids': { path: '/lounge?shell=web', aided: ['all'], ready: "document.querySelector('.room-row .row-tool.has-aids') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta']], size: wide },
   'nook-remove-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-danger']], size: wide },
   'nook-pin-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-pin']], size: wide },
   'nook-fondness-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-fondness .fondness-mark']], size: wide },
@@ -806,6 +811,8 @@ try {
     const shot = SHOTS[name];
     held.clear();
     pinnedNow.clear();
+    aidedNow.clear();
+    for (const sha256 of shot.aided ?? []) aidedNow.add(sha256);
     fondnessNow.clear();
     projectChoice.fondness = !shot.fondOff;
     joinedAsks.yes = Boolean(shot.asksJoined);

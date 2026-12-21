@@ -570,6 +570,12 @@ export function paperAids(sha256) {
   return request(`/papers/${paperName(sha256)}/aids`);
 }
 
+// Of these papers, the ones with reading aids kept: a list of papers
+// asks, and lights the Read glyph of the rows that have them.
+export function aidedPapers(sha256s) {
+  return jsonRequest('/papers/aided', 'POST', { sha256s });
+}
+
 export function preparePaperAids(sha256, pages) {
   return jsonRequest(`/papers/${paperName(sha256)}/aids`, 'POST', { pages });
 }

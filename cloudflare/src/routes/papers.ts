@@ -162,6 +162,14 @@ export function paperRoutes(router: Router) {
     }
   });
 
+  // Of the papers a list shows, the ones with reading aids kept
+  // (papers/aids.ts, aided): asked by the list, which marks their rows.
+  router.on("POST", "/api/papers/aided", async ({ request, env }) => {
+    const sha256s = await aids.aided(env, (await readJson<Row>(request).catch(() => ({} as Row))).sha256s);
+    if (!sha256s) refuse(422, `sha256s must be at most ${aids.AIDED_MAX} papers' digests`);
+    return json({ sha256s });
+  });
+
   // The PDF is in the bucket, by the uploader's own hand (routes/files.ts):
   // queue the reading of it. What it says about itself is a job, and the
   // form polls /api/jobs/{job} for the fields to review; nothing is saved

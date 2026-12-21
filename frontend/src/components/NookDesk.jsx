@@ -12,6 +12,7 @@ import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
 import Fondness from './Fondness';
+import { useAided } from '../aided.js';
 import { appPath } from '../base';
 import { formatAuthors } from '../paperFormat';
 import { Select } from '../../../shared/ui/Select.jsx';
@@ -264,6 +265,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
   // Only a paper the member keeps has a handle, and only one in sight is
   // picked: a paper the filter took away does not go along unseen.
   const kept = useMemo(() => papers.filter((p) => p.kept), [papers]);
+  // The papers with reading aids, whose Read glyph is gold.
+  const aided = useAided(useMemo(() => kept.map((p) => p.sha256), [kept]));
   const picked = useMemo(() => new Set(kept.filter((p) => selection.picked.has(p.sha256)).map((p) => p.sha256)), [kept, selection]);
 
   // The bin on a row: asked first, in the words the jacket's bin asks in,
@@ -657,7 +660,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         the pointer or with focus. */}
                     {paper.kept && (
                       <span className="desk-tools">
-                        <a className="desk-tool is-read" href={appPath(`/viewer/?pdf=${paper.sha256}`)} data-document aria-label={`Read ${plainTitle(paper.title)}`} title="Read"><RowGlyph name="read" /></a>
+                        <a className={`desk-tool is-read${aided.has(paper.sha256) ? ' has-aids' : ''}`} href={appPath(`/viewer/?pdf=${paper.sha256}`)} data-document aria-label={`Read ${plainTitle(paper.title)}`} title="Read"><RowGlyph name="read" /></a>
                         <a className="desk-tool" href={paperPlace(paper.sha256, { shelf })} aria-label={`Edit details of ${plainTitle(paper.title)}`} title="Edit details" onClick={() => askEdit(paper.sha256)}><RowGlyph name="edit" /></a>
                         <button type="button" className="desk-tool is-danger" aria-label={`Remove ${plainTitle(paper.title)} from my nook`} title="Remove this paper from my nook — my annotations go with it" onClick={() => removePaper(paper)}><RowGlyph name="remove" /></button>
                         {/* How fond the member is of it: its glyph stays

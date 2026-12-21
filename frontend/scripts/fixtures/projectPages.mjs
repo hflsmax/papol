@@ -323,6 +323,8 @@ export const listedInNook = { yes: false };
 // Whether the member is someone chosen to have reading aids prepared, so
 // that their shelves may ask for them; and the shelves that do.
 export const shelvesAsk = { yes: false, shelves: new Set() };
+// The papers that have reading aids kept, in the pictures that show any.
+export const aidedNow = new Set();
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -1010,6 +1012,7 @@ function answer(method, path, search, sent = {}) {
   // their public shelves, with their own takes, and their boards.
   const someone = [ana, ben, mia, ...outsiders].find((u) => path === `/users/${u.uuid}/nook`);
   if (someone) return theirNook(someone);
+  if (path === '/papers/aided') return { sha256s: aidedNow.has('all') ? sent.sha256s ?? [] : [...aidedNow] };
   if (path === '/papers') return papers.map((p) => listed(p));
   // A paper added to the nook from its row (PaperQuick.jsx): the paper, as
   // the server answers. Nothing is kept; the row says it was added.
