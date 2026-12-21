@@ -333,9 +333,10 @@ export default function PaperJacket({
     }
   };
 
-  // Each of thought and summary is public or private on its own; the
-  // chip beside its heading turns it the other way. Tags are always
-  // private and have no chip.
+  // The summary is public or private as its user says; the chip beside
+  // its heading turns it the other way. The thought is read in a project
+  // that holds the paper and nowhere else, and the tags are always
+  // private: neither has a chip to press.
   const visibilityChip = (field) => (
     <VisibilityChip
       shown={paper[field]}
@@ -1283,7 +1284,7 @@ export default function PaperJacket({
                 </div>
               )}
               {hasEntry && (
-                <ProjectPicker paper={paper} onThought={(thought) => loadPaper({ thought })} />
+                <ProjectPicker paper={paper} />
               )}
             </div>
             {hasEntry && <div className="detail-toggle paper-filing">{shelfPicker}{toolsByShelf && titleTools}</div>}
@@ -1366,22 +1367,12 @@ export default function PaperJacket({
           {nooksRow}
 
           {hasEntry && (
-            <div className={`inline-thought ${tint('thought_public')}`}>
+            <div className="inline-thought vis-private">
               <h4>
                 Why it matters
-                <span className="visibility-lesson-anchor">
-                  {visibilityChip('thought_public')}
-                  {learnVisibility && (
-                    <span ref={learnVisibilityRef} className="learn-papol" role="dialog" aria-labelledby="learn-visibility-title">
-                      <span className="learn-papol-kicker">Tip</span>
-                      <strong id="learn-visibility-title">Private or public</strong>
-                      <span>Each part of this paper can be kept to yourself or shown to others. Press its badge to switch.</span>
-                      <button type="button" className="learn-papol-close" onClick={() => setLearnVisibility(false)}>
-                        Got it
-                      </button>
-                    </span>
-                  )}
-                </span>
+                {/* Read by the members of a project that holds the paper, and by
+                    nobody else: the badge says so and turns nothing. */}
+                <span className="badge visibility-badge private" title="Members of a project that holds this paper read this. Nobody else does."><span className="badge-label">projects</span></span>
                 {!editingThought && paper.thought && (
                   <button
                     className="link-button summary-edit"
@@ -1442,14 +1433,26 @@ export default function PaperJacket({
       )}
 
       {/* Next, what the user keeps of the paper: summary,
-          tags and their dig. The dig is theirs alone; summary and tags, like
-          the thought above, are whichever their chip says. */}
+          tags and their dig. The dig is theirs alone; the summary is
+          whichever its chip says. */}
       {hasEntry && editMode !== 'metadata' && (
         <div className="paper-notes">
           <div className={`summary-block ${tint('summary_public')}`}>
             <h4>
               Summary
-              {visibilityChip('summary_public')}
+              <span className="visibility-lesson-anchor">
+                {visibilityChip('summary_public')}
+                {learnVisibility && (
+                  <span ref={learnVisibilityRef} className="learn-papol" role="dialog" aria-labelledby="learn-visibility-title">
+                    <span className="learn-papol-kicker">Tip</span>
+                    <strong id="learn-visibility-title">Private or public</strong>
+                    <span>Your summary can be kept to yourself or shown to others. Press its badge to switch.</span>
+                    <button type="button" className="learn-papol-close" onClick={() => setLearnVisibility(false)}>
+                      Got it
+                    </button>
+                  </span>
+                )}
+              </span>
               {!editingSummary && paper.summary && (
                 <button
                   className="link-button summary-edit"

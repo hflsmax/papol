@@ -15,9 +15,6 @@ export default function ReaderPop({ entry, isYou = false, isFriend = false }) {
       {entry.user.affiliation && (
         <span className="chip-pop-aff">{entry.user.affiliation}</span>
       )}
-      {entry.thought && (
-        <span className="chip-pop-thought">“{entry.thought}”</span>
-      )}
       {entry.summary && (
         <span className="chip-pop-summary">{entry.summary}</span>
       )}

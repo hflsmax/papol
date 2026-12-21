@@ -1307,6 +1307,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
         {papersBy(project, dateBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
+          const whys = (paper.users ?? []).filter((entry) => entry.thought);
           const choose = () => onPick(selected ? null : paper.sha256);
           const digs = digsInBrief(project, paper.sha256).length;
           const dated = dateBy === 'active' ? paperLastActive(project, paper) : paper.added_at;
@@ -1352,6 +1353,17 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   {dateBy === 'added' && paper.added_by && <Face user={paper.added_by} />}
                   <time dateTime={dated} title={when(dated, { time: true })}>{when(dated)}</time>
                 </span>
+                {/* Unfolded, why the paper matters to each member who said so. */}
+                {selected && whys.length > 0 && (
+                  <ul className="project-row-whys" aria-label="Why it matters">
+                    {whys.map((entry) => (
+                      <li key={entry.user.uuid}>
+                        <Face user={entry.user} />
+                        <span className="project-row-why"><span className="project-row-why-who">{entry.user.uuid === currentUser?.uuid ? 'You' : entry.user.display_name}</span> {entry.thought}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
               {selected && (
                 <li className="project-paper-open">

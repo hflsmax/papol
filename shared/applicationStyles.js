@@ -1298,8 +1298,7 @@ button.full-width {
 .upload-review-form .form-group .papol-select { width: 100%; }
 
 .upload-review-form .tag-editor-card,
-.upload-review-form .upload-private-card,
-.upload-review-form .upload-public-card {
+.upload-review-form .upload-private-card {
   padding: 6px;
 }
 
@@ -1495,12 +1494,10 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .upload-private-card { padding: 8px 12px; background: var(--accent-soft); border-radius: var(--radius); }
 .upload-private-field > label { color: var(--accent); }
 .upload-shelf-select { position: relative; padding: 6px; border-radius: var(--radius); background: var(--accent-soft); }
+/* Why it matters: a plain field on the private tint. */
+.upload-thought input { background: var(--card); }
 /* The shelf and the tags share a row: the shelf's name is short, the tags take the rest. */
 .upload-shelf-tags { grid-template-columns: minmax(200px, 1fr) 2fr; align-items: start; }
-.upload-public-field > label { color: var(--green-ink); }
-.upload-public-card { padding: 8px 12px; background: var(--green-soft); border-radius: var(--radius); }
-.upload-public-thought input { background: var(--card); border-color: var(--green-line); }
-.upload-public-thought input:focus { border-color: var(--green); }
 .tag-picker { position: relative; font-family: var(--font-ui); }
 .tag-editor { min-height: 34px; padding: 2px 6px; gap: 5px; background: var(--card); border: 1px solid var(--accent-line); border-radius: var(--radius); }
 .tag-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -3094,14 +3091,6 @@ ${inDark([[
 .inline-edit-actions {
   display: flex;
   gap: 8px;
-}
-
-.chip-pop-thought {
-  display: block;
-  font-style: italic;
-  font-size: var(--fs-sm);
-  margin-top: 3px;
-  color: var(--ink-soft);
 }
 
 /* A reader's summary, when they share it: a few lines of it, since the
@@ -5945,6 +5934,12 @@ ${talkStyles}
 .paper-brief-take-out:hover:not(:disabled) { border-color: var(--red-line); background: var(--red-soft); color: var(--red); }
 .paper-brief-actions .project-paper-added { margin-left: auto; }
 .paper-brief-actions .hint-anchor { display: inline-flex; }
+/* Why the paper matters to each member who said so, over its digs. */
+.project-row-whys { grid-column: 1 / -1; display: grid; gap: var(--space-1); margin: var(--space-2) 0 var(--space-1); padding: 0; list-style: none; }
+.project-row-whys li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.project-row-whys .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-row-why { color: var(--ink); font: var(--fs-md)/1.4 var(--font-serif); }
+.project-row-why-who { margin-right: var(--space-1); color: var(--ink-soft); font: 600 var(--fs-xs) var(--font-ui); }
 .paper-brief-digs { display: grid; }
 .paper-brief-dig { min-width: 0; padding: 6px var(--space-3); border-bottom: 1px solid var(--line); }
 .paper-brief > section:last-child > .paper-brief-dig:last-child { border-bottom: 0; }
@@ -6149,7 +6144,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 .their-list li:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 .their-list li:last-child { border-bottom: 0; }
-.their-thought { margin-top: var(--space-1); color: var(--ink-soft); font: italic var(--fs-sm)/1.4 var(--font-serif); }
 .their-title { display: block; }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .desk-rail { position: sticky; top: var(--space-4); }

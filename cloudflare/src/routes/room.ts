@@ -2,8 +2,7 @@
 // paper to a row.
 //
 // Nothing is kept for it. The room is read off what is already there: a
-// copy put on a public shelf, with the thought written as it was
-// added (copy_news says when a thought was written), a dig on such a paper and the posts in it, a board, a project
+// copy put on a public shelf, a dig on such a paper and the posts in it, a board, a project
 // joined, a friendship made. So nothing private can make news, and taking
 // something private again takes its line out: every line is asked of the
 // same shelf and the same field that shows it anywhere else.
@@ -20,7 +19,6 @@
 import { currentUser, type User } from "../auth";
 import { all, allIn, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
-import { shownFields } from "../papers/visibility";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
 import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
@@ -89,16 +87,11 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     OR EXISTS (SELECT 1 FROM dig_reactions x WHERE x.dig_uuid = d.uuid AND x.user_uuid = ${mine}))`;
   const digOn = "d.uuid AS dig_uuid, d.user_uuid AS owner_uuid, d.paper_sha256, d.created_at AS dug_at, d.text, an.page AS on_page, an.kind AS on_kind";
 
-  const [added, changed, dug, posted, boards, joined] = (await env.DB.batch<Row>([
+  const [added, dug, posted, boards, joined] = (await env.DB.batch<Row>([
     // A paper put on a public shelf.
     statement(env.DB,
       `SELECT c.*, ${PERSON} FROM copies c ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
        WHERE c.deleted_at IS NULL AND c.created_at > ? AND c.user_uuid IN ${people}`, since),
-    // When a thought was written after its copy was added, to tell one
-    // written with the adding from one written later.
-    statement(env.DB,
-      `SELECT c.*, n.thought_at, ${PERSON} FROM copy_news n JOIN copies c ON c.uuid = n.copy_uuid ${PUBLIC_SHELF} JOIN users u ON u.uuid = c.user_uuid
-       WHERE c.deleted_at IS NULL AND n.thought_at > ? AND c.user_uuid IN ${people}`, since),
     // A friend's dig.
     statement(env.DB,
       `SELECT ${digOn}, (SELECT count(*) FROM dig_posts dp WHERE dp.dig_uuid = d.uuid) AS post_count, ${PERSON}
@@ -130,20 +123,9 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   const lines = new Map<string, Line[]>();
   const say = (digest: unknown, line: Line) => lines.set(String(digest), [...(lines.get(String(digest)) ?? []), line]);
   const who = (row: Row) => userPublic(row);
-  // A thought ("Why it matters") written within a day of the adding is
-  // part of it: the words under the line, at the time of the adding. One
-  // written after that is not in the room at all.
-  const SOON = DAY;
-  const soon = (c: Row, at: unknown) => typeof at === "string" && Date.parse(at) - Date.parse(c.created_at as string) <= SOON;
-  const later = new Map(changed.map((c) => [`${c.user_uuid}:${c.paper_sha256}`, c]));
+  // Adding says only that: why the paper matters to them is for their projects.
   for (const c of added) {
-    const shown = shownFields(c);
-    const after = later.get(`${c.user_uuid}:${c.paper_sha256}`);
-    const thoughtLater = after?.thought_at && !soon(c, after.thought_at);
-    say(c.paper_sha256, {
-      user: userPublic({ ...c, uuid: c.user_uuid }), did: "added", at: c.created_at as string,
-      words: thoughtLater ? null : shown.thought,
-    });
+    say(c.paper_sha256, { user: userPublic({ ...c, uuid: c.user_uuid }), did: "added", at: c.created_at as string, words: null });
   }
   const owners = new Map<string, unknown>();
   for (const d of dug) {

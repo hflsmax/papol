@@ -10,6 +10,8 @@ import { shownFields } from "./visibility";
 export interface UserEntry {
   user: ReturnType<typeof userPublic>;
   is_author: boolean;
+  // Why the paper matters to them: said to the members of a project that
+  // holds it, and to nobody else.
   thought: string | null;
   summary: string | null;
   // How fond they are of the paper, 1 to 5, when they said so in the open.
@@ -26,7 +28,8 @@ export function displayedCopies(db: D1Database, digests: string[], known?: Known
 
 // Every copy these users keep of these papers, on whatever shelf: the
 // members of a project, who joined it trusting each other. Of each copy,
-// still only what its user lets be seen. Their fondness is said here as
+// why it matters to its user, which a project's members alone are told,
+// and otherwise still only what its user lets be seen. Their fondness is said here as
 // their writing on the paper is (shownIn): from a public shelf, or from
 // any shelf by a member who chose to show the project their private ones
 // (`open`), so that it never tells of a paper kept in private. A project
@@ -42,6 +45,7 @@ export function membersCopies(db: D1Database, digests: string[], userUuids: stri
   return shownCopies(db, digests, {
     ...(named ? { where: `AND c.user_uuid IN (${userUuids.map(() => "?").join(",")})`, binds: userUuids } : {}),
     only: (row) => members.has(row.user_uuid as string),
+    thought: true,
     fond: (row) => Boolean(row.shelf_public) || open.has(row.user_uuid as string),
   });
 }
@@ -55,7 +59,7 @@ interface Known {
   copies: Row[];
 }
 
-async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOIN shelves s ON s.uuid = c.shelf_uuid", where = "", binds = [] as string[], only = (_row: Row) => true, fond = (_row: Row) => true, known = undefined as Known | undefined }): Promise<Map<string, UserEntry[]>> {
+async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOIN shelves s ON s.uuid = c.shelf_uuid", where = "", binds = [] as string[], only = (_row: Row) => true, fond = (_row: Row) => true, thought = false, known = undefined as Known | undefined }): Promise<Map<string, UserEntry[]>> {
   const shown = new Map<string, UserEntry[]>();
   if (!digests.length) return shown;
   // A copy's shelf is read once, beside it, and says both whether the
@@ -66,7 +70,7 @@ async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOI
   const rows = (await allIn<Row>(
     db, digests,
     (marks) => `SELECT c.uuid, c.paper_sha256, c.user_uuid, c.created_at, c.is_author, c.thought, c.summary,
-            c.thought_public, c.summary_public, c.tags_public, c.rating_liking, c.ratings_public,
+            c.summary_public, c.tags_public, c.rating_liking, c.ratings_public,
             CASE WHEN s.deleted_at IS NULL THEN s.is_public END AS shelf_public
      FROM copies c ${join}
      WHERE c.deleted_at IS NULL AND c.kept ${where} ${known ? "AND c.user_uuid != ?" : ""} AND c.paper_sha256 IN (${marks})`,
@@ -82,7 +86,7 @@ async function shownCopies(db: D1Database, digests: string[], { join = "LEFT JOI
     const entries = shown.get(row.paper_sha256 as string) ?? [];
     entries.push({
       user: userPublic(users.get(row.user_uuid as string)!),
-      is_author: Boolean(row.is_author), ...shownFields(row), ...(fond(row) ? {} : { fondness: null }), tags: [],
+      is_author: Boolean(row.is_author), thought: thought ? (row.thought as string | null) ?? null : null, ...shownFields(row), ...(fond(row) ? {} : { fondness: null }), tags: [],
     });
     shown.set(row.paper_sha256 as string, entries);
   }
@@ -127,7 +131,8 @@ export async function paperListEntries(db: D1Database, listed: Listed[], hidePri
       file_path: paper.file_path, sha256: paper.sha256,
       created_at: copy ? copy.created_at : paper.created_at,
       summary: personal?.summary ?? null,
-      thought: personal?.thought ?? null,
+      // Why it matters to them is for their projects, not for a visitor.
+      thought: hidePrivate ? null : (copy?.thought as string | null | undefined) ?? null,
       is_public: copy ? copy.is_public : null,
       is_author: copy ? Boolean(copy.is_author) : null,
       users: shown.get(paper.sha256 as string) ?? [],
