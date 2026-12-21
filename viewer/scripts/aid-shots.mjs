@@ -74,6 +74,10 @@ const SHOTS = {
   // A gloss's word under the pointer, and pressed on a phone: its note.
   gloss: { hover: ['stags', 0], settled: '.aid-note' },
   'gloss-long': { hover: ['high color', 0], settled: '.aid-note' },
+  // Further down the page, where the glosses are of plain vocabulary and
+  // of expressions; and an expression under the pointer: its note.
+  'gloss-many': { hover: ['looked across', 0], story: 'off', bare: true },
+  'gloss-expression': { hover: ['stuck with', 0], settled: '.aid-note', story: 'off', bare: true },
   'gloss-dark': { hover: ['stags', 0], settled: '.aid-note', dark: true },
   'gloss-phone': { press: ['stags', 0], settled: '.aid-note', size: phone },
   'gloss-long-phone': { press: ['high color', 0], settled: '.aid-note', size: phone },
@@ -164,7 +168,7 @@ try {
     await browser.waitFor(ready, { timeout: 60_000, what: `${name} to be ready` });
     await browser.evaluate(`return ${settled};`);
     // A tip of the bar's would stand over the right margin, where the story's pointers are.
-    if (name.startsWith('story')) await browser.evaluate("document.querySelectorAll('.learn-papol .learn-papol-close').forEach((close) => close.click()); return true;");
+    if (name.startsWith('story') || shot.bare) await browser.evaluate("document.querySelectorAll('.learn-papol .learn-papol-close').forEach((close) => close.click()); return true;");
     if (shot.before) await browser.evaluate(shot.before);
     if (shot.then) await browser.evaluate(shot.then);
     for (const [kind, type] of [['hover', ['mouseMoved']], ['press', ['mouseMoved', 'mousePressed', 'mouseReleased']]]) {
