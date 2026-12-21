@@ -20,9 +20,9 @@ const SHOTS = {
   'folder-review': {
     page: '/__folder_test?styled',
     ready: "document.body.innerText.includes('Already in your nook')",
-    // The reading comes in, so the first row shows the paper's own title.
+    // The reading comes in, so the first row shows the paper's details.
     then: 'window.readingDone = true; return true;',
-    settled: 'document.querySelector(".folder-row-title").value === "Attention Is All You Need"',
+    settled: 'document.querySelector(".folder-row-fields")',
     crop: '.library-page',
   },
 };

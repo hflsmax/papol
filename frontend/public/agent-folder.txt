@@ -1,71 +1,50 @@
 Papol agent folder, format 1
 ============================
 
-You are gathering papers for someone who reads them in Papol
-(https://papol.io). They will drag the folder you make into Papol,
-review the list there, and choose where the papers go. You never
-talk to Papol yourself.
+Make a folder the reader can drop into Papol (https://papol.io).
 
-WHAT TO MAKE
+1. Take the works this conversation has been about: the ones the
+   reader asked for and you found. Any written work counts (papers,
+   stories, essays, chapters). Do not ask which works; start.
 
-One folder holding:
+2. Put the PDF of each work in one folder. Real PDFs only, not a
+   saved web page or an "access denied" page. Prefer an open version.
 
-  - the PDF of each paper, one file per paper, with any file name;
-    subfolders are fine;
-  - a file named papol.json, directly in the folder, describing the
-    papers.
-
-Only real PDFs of the papers belong in the folder: an HTML landing
-page saved as .pdf, or a publisher's "access denied" page, is not a
-paper. Prefer an open version (arXiv, the author's page, the
-publisher's open-access PDF) when there is one.
-
-PAPOL.JSON
+3. Write papol.json directly in the folder:
 
 {
   "papol": 1,
   "papers": [
     {
-      "file": "chi2023-diffusion-policy.pdf",
+      "file": "diffusion-policy.pdf",
+      "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+      "authors": ["Cheng Chi", "Siyuan Feng", "Yilun Du", "Zhenjia Xu", "Eric Cousineau", "Benjamin Burchfiel", "Shuran Song"],
+      "year": 2023,
+      "publication": "Robotics: Science and Systems",
       "doi": "10.15607/RSS.2023.XIX.026",
       "arxiv": "2303.04137",
-      "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
-      "why": "First to model robot action sequences with diffusion.",
-      "dig": "Foundational: first to model action sequences with diffusion; the baseline for section 3."
+      "why": "The first policy to generate robot action sequences by diffusion, and the baseline most later work on learning manipulation from demonstrations compares against."
     }
   ]
 }
 
-"papol"   Always 1.
-"papers"  One entry per paper, in the order you want them listed.
+   One entry per work, in the order to list them.
 
-Each entry:
+   "file"         The PDF's path inside the folder. Leave it out for
+                  a work you could not get a PDF of.
+   "title"        Always.
+   "authors"      A list of names.
+   "year"         A number.
+   "publication"  The journal, conference, magazine or book.
+   "doi"          If it has one.
+   "arxiv"        The arXiv id, if it has one.
+   "why"          Why this work is here: how it bears on what the
+                  reader asked for, and its significance or value.
+                  Objective, about the work, not addressed to the
+                  reader. Short.
 
-  "file"   The PDF's path inside the folder, with forward slashes.
-           Leave it out for a paper you could not get a PDF of
-           (paywalled, say): it is listed for the reader to find
-           themselves, and nothing is added for it.
-  "doi"    The DOI, bare ("10.1000/xyz") or as a doi.org link.
-  "arxiv"  The arXiv id ("2303.04137"), if it is on arXiv.
-  "title"  The paper's title.
-  "why"    Why the paper matters: the reader's reason for keeping
-           it. It fills "Why it matters" on their copy, which the
-           members of a project holding the paper read, and nobody
-           else. Write it about the paper. The reader can change or
-           clear it in the review.
-  "dig"    Why this paper is in the review. It
-           becomes the reader's own dig on the paper, private to them,
-           so write it for them: what is particular to their review goes
-           here, not in "why".
+   Fill in every field you know. Leave out what you are unsure of;
+   do not guess. Keep authors, year, publication and links out of
+   "why".
 
-Every field but "papol" and "papers" is optional. Papol reads each PDF
-for its details itself; the DOI, arXiv id and title here are used only
-where the PDF says nothing, and never replace what Papol already knows
-about a paper.
-
-Do not put shelves, tags or anything else in papol.json: the
-reader decides where papers go, and anything else is ignored.
-
-A folder with no papol.json works too: every PDF in it is listed.
-Dropping the same folder again is safe; papers already in the reader's
-nook are skipped, so you may add to a folder and have it dropped again.
+4. Tell the reader the folder's path.

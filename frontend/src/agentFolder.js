@@ -35,8 +35,8 @@ export function formatAddress() {
 // What the user pastes into their agent: short, because the format is
 // on the page it points to, and a prompt saved long ago still works.
 export function agentInstructions(address = formatAddress()) {
-  return 'Gather the PDFs of the papers in this review into one folder, with a papol.json beside them'
-    + ` as described at ${address} — then tell me the folder's path, so I can drop it into Papol.`;
+  return 'Gather the PDFs of the works you found for me in this conversation into one folder, with a papol.json'
+    + ` beside them as described at ${address} — then tell me the folder's path, so I can drop it into Papol.`;
 }
 
 // ---------------------------------------------------------------- the manifest
@@ -68,11 +68,25 @@ function text(value, max) {
   return trimmed ? trimmed.slice(0, max) : null;
 }
 
+// Authors as the manifest gives them, a list of names or one line of
+// them: the list, or null when it names nobody.
+function names(value) {
+  const list = (Array.isArray(value) ? value : typeof value === 'string' ? value.split(/[,;]/) : [])
+    .map((name) => text(name, appLimits.text.paper_title)).filter(Boolean);
+  return list.length ? list : null;
+}
+
+function yearOf(value) {
+  const year = typeof value === 'number' ? value : /^\s*\d{4}\s*$/.test(value ?? '') ? Number(value) : null;
+  return Number.isInteger(year) && year > 0 && year < 10000 ? year : null;
+}
+
 // `papol.json`, read: `{ papers }`, one entry per work it lists, or
 // `{ error }` saying why it could not be. An entry is `{ file, doi,
-// arxiv_id, title, why, dig }`, each null when not given; one with no
-// file is a work the agent could not get a PDF of. `why` is the line
-// for the copy's thought ("Why it matters"), `dig` the private note.
+// arxiv_id, title, authors, year, publication, why }`, each null when
+// not given; one with no file is a work the agent could not get a PDF
+// of. `why` is the line for the copy's thought ("Why it matters"): why
+// the work answers what the user asked their agent for.
 export function parseManifest(source) {
   let data;
   try {
@@ -96,8 +110,10 @@ export function parseManifest(source) {
       doi: bareDoi(entry.doi),
       arxiv_id: bareArxiv(entry.arxiv ?? entry.arxiv_id),
       title: text(entry.title, appLimits.text.paper_title),
-      why: text(entry.why ?? entry.thought, appLimits.text.paper_thought),
-      dig: text(entry.dig, appLimits.text.dig_post),
+      authors: names(entry.authors),
+      year: yearOf(entry.year),
+      publication: text(entry.publication, appLimits.text.paper_title),
+      why: text(entry.why, appLimits.text.paper_thought),
     }))
     .filter((entry) => entry.file || entry.doi || entry.arxiv_id || entry.title);
   return { papers };
@@ -240,10 +256,12 @@ export function folderRows(files, manifest) {
   return rows;
 }
 
-// The title a row shows and saves: the one the user typed, else the one
-// the PDF was read for, else the manifest's, else the filename's.
+// The title a row shows and saves: the one the user typed, else the
+// manifest's, else the one the PDF was read for, else the filename's.
+// What the agent wrote down is taken over what a reading made out: it
+// knew the work, and a story's PDF or a scan often reads badly.
 export function rowTitle(row) {
-  return row.editedTitle?.trim() || row.reading?.title || row.entry?.title || titleFromFilename(row.path || '');
+  return row.editedTitle?.trim() || row.entry?.title || row.reading?.title || titleFromFilename(row.path || '');
 }
 
 // Why the paper matters, as a row shows and saves it: the line the user
@@ -256,8 +274,10 @@ export function rowWhy(row) {
 // The details a row shows under its title, as the one-paper form shows
 // them: text in every field, authors as one comma-separated line. A PDF
 // Papol already holds shows the details Papol has. Otherwise what the
-// user typed in a field, else what the PDF was read for, with the
-// manifest's identifier where the reading found none.
+// user typed in a field, else the manifest's authors, publication and
+// year, else what the PDF was read for. The identifier is the one the PDF
+// prints, else the manifest's. A work with no PDF shows the manifest's
+// alone.
 export const ROW_FIELDS = ['authors', 'journal', 'year', 'doi'];
 export function rowFields(row) {
   if (row.library) {
@@ -265,7 +285,13 @@ export function rowFields(row) {
     return { authors, journal, year: String(year), doi };
   }
   const read = reviewFields(row.reading);
-  const fields = { authors: read.authors, journal: read.journal, year: String(read.year), doi: read.doi || row.entry?.doi || '' };
+  const { entry } = row;
+  const fields = {
+    authors: (entry?.authors || []).join(', ') || read.authors,
+    journal: entry?.publication || read.journal,
+    year: String(entry?.year || read.year || ''),
+    doi: read.doi || entry?.doi || '',
+  };
   for (const field of ROW_FIELDS) {
     if (row.edited?.[field] != null) fields[field] = row.edited[field];
   }
@@ -283,8 +309,7 @@ export function rowFieldsEditable(row) {
 // metadata it has, since metadata is shared (US-2.4) and nobody reviewed
 // this batch's reading against it — unless the user retyped the title.
 // Otherwise the row's details as the review shows them: what the user
-// typed, else what the PDF was read for, with the manifest's identifier
-// and title filling what the reading did not find.
+// typed, else the manifest's, else what the PDF was read for.
 export function rowMetadata(row) {
   const held = row.library;
   if (held) {
@@ -297,11 +322,11 @@ export function rowMetadata(row) {
     };
   }
   const fields = rowFields(row);
-  // Authors the user left alone are saved as they were read, not as the
-  // line they were shown on.
+  // Authors the user left alone are saved as the manifest lists them, or
+  // as they were read, not as the line they were shown on.
   const authors = row.edited?.authors != null
     ? fields.authors.split(',').map((author) => author.trim()).filter(Boolean)
-    : authorList(row.reading?.authors);
+    : row.entry?.authors || authorList(row.reading?.authors);
   const year = parseInt(fields.year, 10);
   return {
     title: rowTitle(row),
