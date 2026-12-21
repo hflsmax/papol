@@ -85,9 +85,6 @@ for its details itself; the details here are used where the PDF says
 nothing, which is often for a story or a scan, and never replace what
 Papol already knows about a paper.
 
-Do not put shelves, tags or anything else in papol.json: the
-reader decides where papers go, and anything else is ignored.
-
 A folder with no papol.json works too: every PDF in it is listed.
 Dropping the same folder again is safe; papers already in the reader's
 nook are skipped, so you may add to a folder and have it dropped again.
