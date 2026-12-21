@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { digMatches, insertTag, tagCounts, tagKey, tagPieces, tagQuery, tagsIn } from '../../shared/digTags.js';
-import { styledMarkdown } from '../../shared/markdownStyled.js';
+import { styledMarkdown } from '../../shared/testing/styledMarkdown.js';
 
 const mine = [{ key: 'loop-delay', name: 'loop-delay', count: 3 }, { key: 'todo', name: 'todo', count: 2 }, { key: 'to-cite', name: 'to-cite', count: 1 }];
 

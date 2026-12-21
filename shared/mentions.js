@@ -66,8 +66,8 @@ export function mentionPattern(names) {
 // which is all anyone needs to read it: no list is kept beside the words,
 // and the service is told nothing. Whoever reads the words is shown the
 // title, tinted as a name is, leading to the paper (ui/Markdown.jsx); the
-// box they are written in shows the title alone, the address kept out of
-// sight, and treats the whole as one thing (ui/MarkdownField.jsx).
+// box they are written in shows the title alone, standing for the whole
+// link, and treats it as one thing (ui/MarkdownField.jsx).
 
 const PAPER_ADDRESS = '/paper/[0-9a-f]{32}';
 // 1: the title with its "@", 2: the paper's address.
@@ -142,66 +142,4 @@ export function insertPaperMention({ text, end }, at, paper) {
   const named = `[@${mentionTitle(paper.title)}](/paper/${String(paper.sha256).slice(0, 32).toLowerCase()}) `;
   const next = text.slice(0, at) + named + text.slice(end).replace(/^ /, '');
   return { text: next, start: at + named.length, end: at + named.length };
-}
-
-// Where papers are named in the words: for each, where it starts, where
-// its title starts ("@") and ends, and where it ends. Between `start` and
-// `title`, and between `titleEnd` and `end`, is what the writing box keeps
-// out of sight.
-export function paperMentionsIn(text) {
-  const found = [];
-  if (!text.includes('[@')) return found;
-  for (const m of text.matchAll(new RegExp(PAPER_MENTION, 'g'))) {
-    found.push({ start: m.index, title: m.index + 1, titleEnd: m.index + 1 + m[1].length, end: m.index + m[0].length });
-  }
-  return found;
-}
-
-// The writing box treats a paper named as one thing, since half of it
-// cannot be seen. Each of these is asked with the caret, and answers null
-// where the caret is at no paper's edge and the browser does as it would.
-
-// Where something typed or pasted goes: never into what is out of sight,
-// and after the title, not onto its end.
-export function mentionInsertAt(text, caret) {
-  for (const m of paperMentionsIn(text)) {
-    if (caret === m.title) return m.start;
-    if (caret >= m.titleEnd && caret < m.end) return m.end;
-  }
-  return caret;
-}
-
-// What Backspace (or, forward, Delete) takes away, as [from, to]: the
-// whole paper from either end of its title; from just outside it, the
-// character beyond, as it would were the hidden part not there.
-export function mentionDeletion(text, caret, backward) {
-  const whole = (from, to) => [from, to];
-  // One character, a pair where it is written as two.
-  const before = (at) => (at <= 0 ? [0, 0] : [at - (/[\uDC00-\uDFFF]/.test(text[at - 1]) && at > 1 ? 2 : 1), at]);
-  const after = (at) => (at >= text.length ? [at, at] : [at, at + (/[\uD800-\uDBFF]/.test(text[at]) && at + 1 < text.length ? 2 : 1)]);
-  for (const m of paperMentionsIn(text)) {
-    if (backward) {
-      if (caret === m.title) return before(m.start);
-      if (caret === m.title + 1 || (caret >= m.titleEnd && caret <= m.end)) return whole(m.start, m.end);
-    } else {
-      if (caret === m.start || caret === m.title) return whole(m.start, m.end);
-      if (caret >= m.titleEnd && caret < m.end) return after(m.end);
-    }
-  }
-  return null;
-}
-
-// Where the caret is put before an arrow key moves it one step, so the
-// step crosses what is out of sight in one.
-export function mentionStep(text, caret, forward) {
-  for (const m of paperMentionsIn(text)) {
-    if (forward) {
-      if (caret === m.start) return m.title;
-      if (caret >= m.titleEnd && caret < m.end - 1) return m.end - 1;
-    } else {
-      if (caret === m.title) return m.start;
-      if (caret > m.titleEnd + 1 && caret <= m.end) return m.titleEnd + 1;
-    }
-  }
-  return null;
 }

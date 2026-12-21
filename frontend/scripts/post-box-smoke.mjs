@@ -16,7 +16,7 @@ const press = async (x, y) => {
   }
   await pause(150);
 };
-const active = () => browser.evaluate("return document.activeElement.classList.contains('md-field');");
+const active = () => browser.evaluate("return Boolean(document.activeElement.closest('.md-field'));");
 try {
   await server.listen();
   await browser.start();

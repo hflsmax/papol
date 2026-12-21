@@ -123,7 +123,7 @@ export const talkStyles = `
 @media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
-.talk-post-edit :is(textarea, .md-field):focus { outline: none; }
+.talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* A dig's own words reworded: what they carry is listed under the box,
    and the button that attaches stands at the start of its foot. */
@@ -137,7 +137,7 @@ export const talkStyles = `
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
    the hand, and nothing shrinks from under a press on Dig. */
-.talk-dig-new :is(textarea, .md-field):focus { border-color: var(--accent); box-shadow: none; outline: none; }
+.talk-dig-new :is(textarea:focus, .md-field:focus-within) { border-color: var(--accent); box-shadow: none; outline: none; }
 /* Dig stands beside the box, level with its first line. */
 .talk-dig-new-foot { display: flex; align-items: center; gap: var(--space-1); }
 /* The button that attaches stands before Dig; what is attached is
@@ -178,8 +178,9 @@ export const talkStyles = `
 .thread-composer:not(.is-open):hover { border-color: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
 .thread-composer:not(.is-open) .thread-composer-write { grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
 .thread-composer:not(.is-open) .mini-avatar { width: 30px; height: 30px; margin-top: 0; font-size: 13px; }
-.thread-composer:not(.is-open) .md-field { font-size: var(--fs-lg); overflow: hidden; white-space: nowrap; }
-.thread-composer:not(.is-open) .md-field[data-empty]::before { color: var(--ink-soft); }
+.thread-composer:not(.is-open) .md-field { font-size: var(--fs-lg); overflow: hidden; }
+.thread-composer:not(.is-open) .md-field .cm-content { white-space: nowrap; }
+.thread-composer:not(.is-open) .md-field .cm-placeholder { color: var(--ink-soft); }
 .thread-composer-cue { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); cursor: pointer; }
 .thread-composer-cue svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .thread-composer.is-open .md-field { min-height: 3.2em; }
@@ -229,7 +230,7 @@ export const talkStyles = `
 .thread-composer.is-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }
 .thread-composer.is-reply:not(.is-open) .mini-avatar { width: 22px; height: 22px; font-size: 11px; }
 .thread-composer.is-reply:not(.is-open) .md-field { font-size: var(--fs-md); }
-.thread-composer.is-reply:not(.is-open) .md-field[data-empty]::before { color: var(--ink-faint); }
+.thread-composer.is-reply:not(.is-open) .md-field .cm-placeholder { color: var(--ink-faint); }
 .thread-composer.is-reply .thread-composer-cue { width: 22px; height: 22px; color: var(--ink-faint); }
 .thread-composer.is-reply .thread-composer-cue svg { width: 16px; height: 16px; }
 /* Under a dig: in its card over the page, the box stands at the card's

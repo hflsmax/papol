@@ -86,7 +86,7 @@ try {
   await shot('thread-reply');
   if (expectEdit) {
     assert.equal(await count('.thread-jacket .talk-post.is-mine .talk-post-edit'), 1, 'a double-click on their own reply opens it to be reworded');
-    assert.equal(await browser.evaluate("return document.activeElement.classList.contains('md-field') && Boolean(document.activeElement.closest('.talk-post.is-mine'));"), true, 'with the caret in its box');
+    assert.equal(await browser.evaluate("return Boolean(document.activeElement.closest('.md-field')) && Boolean(document.activeElement.closest('.talk-post.is-mine'));"), true, 'with the caret in its box');
     assert.equal(await browser.evaluate("return document.activeElement.innerText.trim().length > 0;"), true, 'and its words in the box');
     // Escape leaves the words as they were.
     await browser.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
