@@ -408,7 +408,7 @@ describe("the Lounge", () => {
     expect(mine).not.toHaveProperty("view");
     expect(papers(mine)[0].in_my_nook).toBe(false);
     expect(papers(mine).map((r: any) => r.paper.title)).toEqual(["Grace's paper"]);
-    expect(papers(mine)[0].lines.map((l: any) => [l.did, l.words])).toEqual(expect.arrayContaining([["added", "A classic"], ["dug", "Section 2 is the heart of it"]]));
+    expect(papers(mine)[0].lines.map((l: any) => [l.did, l.words])).toEqual(expect.arrayContaining([["added", null], ["dug", "Section 2 is the heart of it"]]));
     expect(papers(mine)[0].lines.find((l: any) => l.did === "dug").dig).toMatchObject({ uuid: dig.uuid, page: null, post_count: 0 });
     // The room is papers, boards and projects: a friendship is not a row.
     expect(mine.rows.every((r: any) => ["paper", "board", "project"].includes(r.kind))).toBe(true);
@@ -417,8 +417,7 @@ describe("the Lounge", () => {
     expect(alone.map((r: any) => r.paper.title).sort()).toEqual(["Alan's paper", "Grace's paper"]);
     expect(alone.flatMap((r: any) => r.lines.map((l: any) => l.user.uuid)).every((who: string) => who === alan.uuid)).toBe(true);
 
-    // A thought kept private says nothing; a paper moved to a private shelf leaves the room.
-    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought_public: false } });
+    // Why it matters to her is never said here; a paper moved to a private shelf leaves the room.
     expect(papers(await room(ada))[0].lines.find((l: any) => l.did === "added").words).toBeNull();
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { shelf_uuid: await privateShelf(grace) } });
     expect(papers(await room(ada))).toEqual([]);

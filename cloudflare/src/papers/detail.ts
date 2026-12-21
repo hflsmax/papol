@@ -191,7 +191,7 @@ export async function paperDetail(env: Env, paper: Paper, viewer: User) {
     file_path: paper.file_path, file_url: paperFileUrl(paper.file_path), sha256: paper.sha256, created_at: paper.created_at,
     ...downloadSay(paper, viewer),
     summary: null, thought: null, is_public: null, is_author: null,
-    thought_public: null, summary_public: null, tags_public: null,
+    summary_public: null, tags_public: null,
     // Whether the viewer pinned their copy to the top of their nook.
     pinned: null,
     // How much the viewer likes the paper, 1 to 5; null until they say.

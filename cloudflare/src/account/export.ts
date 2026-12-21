@@ -87,7 +87,7 @@ export async function gather(db: D1Database, user: User) {
       ratings: { expertise: c.rating_expertise, reading: c.rating_reading, liking: c.rating_liking },
       tags: tagsByCopy.get(c.uuid as string) ?? [], added: c.created_at,
       // What of it others see while it is on display.
-      shown: { thought: Boolean(c.thought_public), ratings: Boolean(c.ratings_public), summary: Boolean(c.summary_public), tags: Boolean(c.tags_public) },
+      shown: { ratings: Boolean(c.ratings_public), summary: Boolean(c.summary_public), tags: Boolean(c.tags_public) },
     })),
     // Places on the page, as fractions of it, y from the bottom.
     anchors: annotations.filter((a) => a.kind === "anchor").map((n) => ({

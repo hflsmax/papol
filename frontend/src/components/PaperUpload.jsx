@@ -433,9 +433,9 @@ export default function PaperUpload({
             </div>
           </div>
 
-          {serverFields && <div className="form-group upload-public-field upload-public-thought">
+          {serverFields && <div className="form-group upload-private-field upload-thought">
             <label htmlFor="upload-paper-thought">Why it matters</label>
-            <div className="upload-public-card">
+            <div className="upload-private-card">
               <input
                 id="upload-paper-thought"
                 type="text"
@@ -443,7 +443,7 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your public reason for keeping this paper"
+                placeholder="Your reason for keeping this paper"
               />
             </div>
           </div>}
