@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { followTheme } from '../../shared/theme.js'
 import { keepPageSteady } from '../../shared/steadyPage.js'
+import { keepSwipesFromHistory } from '../../shared/swipeBack.js'
 import './configurePlatform.js'
 import '../../shared/desktopShell'
 import { startFeedbackTrail } from '../../shared/feedbackTrail.js'
@@ -21,6 +22,9 @@ followTheme()
 
 // On iOS, no zoom into a field being typed in.
 keepPageSteady()
+
+// Two fingers moved sideways scroll what can scroll, and never leave the page.
+keepSwipesFromHistory()
 
 // The application's stylesheet, before React mounts, as a constructed sheet.
 // The page's HTML carries an inline <style> (the dark background until this

@@ -3,11 +3,11 @@
 // Two fingers moved sideways scroll what can scroll sideways, and where
 // nothing can the browser takes them for back or forward: a reader moving
 // across a zoomed paper, or reaching a clip at its side, is thrown out of
-// the paper as the scroll meets its edge. In the viewer a sideways swipe
+// the paper as the scroll meets its edge. Anywhere in Papol a sideways swipe
 // only ever scrolls.
 //
 // Chrome, Edge and Firefox keep to `overscroll-behavior-x: none` on the page
-// (styles.js). Safari swipes through it, and gives way only to a wheel event
+// (commonStyles.js). Safari swipes through it, and gives way only to a wheel event
 // whose default is prevented as the gesture begins, so the sideways wheel
 // that nothing under the pointer can take is prevented here.
 
