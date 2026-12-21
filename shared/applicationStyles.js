@@ -1422,7 +1422,7 @@ input.folder-row-title:hover, input.folder-row-title:focus { border-color: var(-
 .folder-row-why { display: flex; align-items: baseline; gap: 6px; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
 .folder-row-why-label { flex: none; color: var(--ink-faint); font-size: var(--fs-xs); }
 .folder-row-why .folder-row-field { flex: 1; }
-.folder-row-dig { color: var(--ink-soft); font-size: var(--fs-sm); font-style: italic; }
+textarea.folder-row-field { min-height: 0; resize: none; field-sizing: content; line-height: 1.4; }
 .folder-row-known { margin-top: 2px; font: var(--fs-xs) var(--font-ui); color: var(--ink-soft); }
 .folder-row-status { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); white-space: nowrap; text-align: right; padding-top: 4px; }
 .folder-row-status.trouble { color: var(--red); white-space: normal; max-width: 180px; }

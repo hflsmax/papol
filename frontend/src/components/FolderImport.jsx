@@ -198,7 +198,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
             shelf_uuid: shelf,
             tag_uuids: selectedTags.map((tag) => tag.uuid),
             thought: rowWhy(row).trim() || null,
-            initial_comment: row.entry?.dig || null,
           });
           if (useKnown) await discardPaperImport(row.uploaded).catch(() => {});
           update(row.key, { state: 'added' });
@@ -308,8 +307,9 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
           const locked = done || saving || settled;
           // What the PDF was read for, once the reading is in: fields to
           // correct while the review is open, a line of text after.
-          const fields = !trouble && row.file && ['ready', 'saving', 'added'].includes(row.state)
-            ? rowFields(row) : null;
+          // A work with no PDF shows what the manifest says of it, to find it by.
+          const fields = (!trouble && row.file && ['ready', 'saving', 'added'].includes(row.state))
+            || row.problem === 'no-pdf' ? rowFields(row) : null;
           const editable = fields && !locked && rowFieldsEditable(row);
           const edit = (field) => (event) => {
             const { value } = event.target;
@@ -362,17 +362,18 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                   <span className="folder-row-unread" role="status">Papol could not read this PDF; fill in the details.</span>
                 )}
                 <span className="folder-row-meta">
-                  {[row.path, fields ? null : identifier].filter(Boolean).join(' · ')}
+                  {[row.path, fields?.doi ? null : identifier].filter(Boolean).join(' · ')}
                 </span>
                 {/* The manifest's line on why the paper matters: named, and the
                     user's to change or clear. Read in their projects once saved. */}
-                {row.entry?.why && !trouble && row.state !== 'yours' && (locked || !row.file ? (
+                {row.entry?.why && (!trouble || row.problem === 'no-pdf') && row.state !== 'yours' && (locked || !row.file ? (
                   rowWhy(row).trim() && <span className="folder-row-why"><span className="folder-row-why-label">Why it matters</span>{rowWhy(row)}</span>
                 ) : (
                   <label className="folder-row-why">
                     <span className="folder-row-why-label">Why it matters</span>
-                    <input
+                    <textarea
                       className="folder-row-field"
+                      rows={1}
                       maxLength={appLimits.text.paper_thought}
                       placeholder="Your reason for keeping this paper"
                       value={rowWhy(row)}
@@ -380,7 +381,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                     />
                   </label>
                 ))}
-                {row.entry?.dig && <span className="folder-row-dig">{row.entry.dig}</span>}
                 {row.known && !done && row.state !== 'added' && (
                   <label className="checkbox-row inline folder-row-known">
                     <input type="checkbox" checked={row.useKnown} disabled={saving} onChange={(event) => update(row.key, { useKnown: event.target.checked })} />

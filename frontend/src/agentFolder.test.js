@@ -16,13 +16,14 @@ test('the manifest describes papers, and says nothing about where they go', () =
     shelf: 'Thesis review',
     papers: [{
       file: './sub\\diffusion.pdf', doi: 'https://doi.org/10.15607/RSS.2023.XIX.026',
-      arxiv: 'arXiv:2303.04137v2', title: '  Diffusion Policy ', why: ' Diffusion for actions. ', dig: 'The baseline for section 3.', tags: ['x'],
+      arxiv: 'arXiv:2303.04137v2', title: '  Diffusion Policy ', authors: [' Cheng Chi ', '', 'Shuran Song'], year: '2023', publication: ' RSS ',
+      why: ' Diffusion for actions. ', dig: 'Not read.', tags: ['x'],
     }],
   }));
   assert.equal(error, undefined);
   assert.deepEqual(papers, [{
     file: 'sub/diffusion.pdf', doi: '10.15607/RSS.2023.XIX.026', arxiv_id: '2303.04137v2',
-    title: 'Diffusion Policy', why: 'Diffusion for actions.', dig: 'The baseline for section 3.',
+    title: 'Diffusion Policy', authors: ['Cheng Chi', 'Shuran Song'], year: 2023, publication: 'RSS', why: 'Diffusion for actions.',
   }]);
 });
 
@@ -38,10 +39,10 @@ test('a manifest that cannot be read says why', () => {
 test('an identifier that is not one is dropped, and an empty entry with it', () => {
   const { papers } = parseManifest(JSON.stringify({ papers: [
     { file: 'a.pdf', doi: 'not a doi', arxiv: 'hello' },
-    { dig: 'nothing to find this by' },
+    { why: 'nothing to find this by', authors: 'A. Author; B. Author', year: 'last year' },
     'a string',
   ] }));
-  assert.deepEqual(papers, [{ file: 'a.pdf', doi: null, arxiv_id: null, title: null, why: null, dig: null }]);
+  assert.deepEqual(papers, [{ file: 'a.pdf', doi: null, arxiv_id: null, title: null, authors: null, year: null, publication: null, why: null }]);
 });
 
 test('the review lists the manifest in its order, then the other PDFs', () => {
@@ -51,14 +52,14 @@ test('the review lists the manifest in its order, then the other PDFs', () => {
     { path: 'notes.txt', file: { name: 'notes.txt', type: 'text/plain', size: 10 } },
   ];
   const manifest = parseManifest(JSON.stringify({ papers: [
-    { file: 'b.pdf', dig: 'b' },
-    { file: 'sub/a.pdf', dig: 'a, matched ignoring case' },
+    { file: 'b.pdf', why: 'b' },
+    { file: 'sub/a.pdf', why: 'a, matched ignoring case' },
     { file: 'gone.pdf', title: 'Missing' },
     { doi: '10.1000/paywalled', title: 'Paywalled' },
-    { file: 'b.pdf', dig: 'a second entry for b is not a second paper' },
+    { file: 'b.pdf', why: 'a second entry for b is not a second paper' },
   ] }));
   const rows = folderRows(files, manifest);
-  assert.deepEqual(rows.map((row) => [row.path, row.problem, row.entry?.dig ?? null]), [
+  assert.deepEqual(rows.map((row) => [row.path, row.problem, row.entry?.why ?? null]), [
     ['b.pdf', null, 'b'],
     ['Sub/A.PDF', null, 'a, matched ignoring case'],
     ['gone.pdf', 'missing', null],
@@ -96,10 +97,9 @@ test('a row is titled by what the user typed, the reading, the manifest, the fil
 });
 
 test('why a paper matters is the manifest\'s, whole however long, until the user types over it', () => {
-  const { papers } = parseManifest(JSON.stringify({ papers: [{ file: 'a.pdf', why: 'x'.repeat(500) }, { file: 'b.pdf', thought: 'By its other name.' }] }));
+  const { papers } = parseManifest(JSON.stringify({ papers: [{ file: 'a.pdf', why: 'x'.repeat(500) }, { file: 'b.pdf', why: 'Short.' }] }));
   assert.equal(papers[0].why.length, 500);
-  assert.equal(papers[1].why, 'By its other name.');
-  assert.equal(rowWhy({ entry: papers[1] }), 'By its other name.');
+  assert.equal(rowWhy({ entry: papers[1] }), 'Short.');
   assert.equal(rowWhy({ entry: papers[1], editedWhy: '' }), '');
   assert.equal(rowWhy({ entry: null }), '');
 });
@@ -113,6 +113,14 @@ test('the manifest fills what the reading did not find, and never a paper Papol 
     path: 'x.pdf', entry,
     reading: { title: 'Read', authors: '["A. Author"]', journal: 'J', year: '2020', doi: '10.1000/printed' },
   }), { title: 'Read', authors: '["A. Author"]', journal: 'J', year: 2020, doi: '10.1000/printed' });
+  // A story's PDF prints no journal and no year: the manifest's stand in, and the reading's win where it has them.
+  const story = { title: 'Yesterday', authors: ['Haruki Murakami'], year: 2014, publication: 'The New Yorker' };
+  assert.deepEqual(rowFields({ path: 'x.pdf', entry: story, reading: null }), {
+    authors: 'Haruki Murakami', journal: 'The New Yorker', year: '2014', doi: '',
+  });
+  assert.deepEqual(rowMetadata({ path: 'x.pdf', entry: story, reading: { title: 'Yesterday', authors: '[]', year: 2015 } }), {
+    title: 'Yesterday', authors: '["Haruki Murakami"]', journal: 'The New Yorker', year: 2015, doi: null,
+  });
   const library = { title: 'Corrected by a reader', authors: '["B"]', journal: null, year: 2019, doi: '10.1000/held' };
   assert.deepEqual(rowMetadata({ path: 'x.pdf', entry, library, reading: { title: 'Read' } }), {
     title: 'Corrected by a reader', authors: '["B"]', journal: null, year: 2019, doi: '10.1000/held',
@@ -203,8 +211,9 @@ test('the instructions point the agent at the format, and the format says what t
   const example = JSON.parse(format.slice(format.indexOf('{\n  "papol"'), format.indexOf('\n}\n') + 2));
   const { papers, error } = parseManifest(JSON.stringify(example));
   assert.equal(error, undefined);
-  assert.deepEqual(Object.keys(example.papers[0]).sort(), ['arxiv', 'dig', 'doi', 'file', 'title', 'why']);
-  assert.ok(papers[0].file && papers[0].doi && papers[0].arxiv_id && papers[0].title && papers[0].why && papers[0].dig);
+  assert.deepEqual(Object.keys(example.papers[0]).sort(), ['arxiv', 'authors', 'doi', 'file', 'publication', 'title', 'why', 'year']);
+  assert.ok(papers[0].file && papers[0].doi && papers[0].arxiv_id && papers[0].title && papers[0].authors && papers[0].year && papers[0].publication && papers[0].why);
+  assert.doesNotMatch(format, /"dig"/);
 });
 
 test('several PDFs dropped together are a batch; one is the one-paper upload\'s', () => {

@@ -1,10 +1,20 @@
 Papol agent folder, format 1
 ============================
 
-You are gathering papers for someone who reads them in Papol
+You are gathering works for someone who reads them in Papol
 (https://papol.io). They will drag the folder you make into Papol,
-review the list there, and choose where the papers go. You never
+review the list there, and choose where the works go. You never
 talk to Papol yourself.
+
+WHICH WORKS
+
+The ones this conversation has already been about: what the reader
+asked you to find, and you found. They may be research papers, short
+stories, essays, book chapters, or anything else read as a PDF;
+"paper" below means any of them. The reader's request, in their own
+words earlier in the conversation, is what "why" below answers. Do not
+ask which works are meant unless the conversation names none: start
+gathering.
 
 WHAT TO MAKE
 
@@ -30,8 +40,10 @@ PAPOL.JSON
       "doi": "10.15607/RSS.2023.XIX.026",
       "arxiv": "2303.04137",
       "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
-      "why": "First to model robot action sequences with diffusion.",
-      "dig": "Foundational: first to model action sequences with diffusion; the baseline for section 3."
+      "authors": ["Cheng Chi", "Siyuan Feng", "Yilun Du", "Zhenjia Xu", "Eric Cousineau", "Benjamin Burchfiel", "Shuran Song"],
+      "year": 2023,
+      "publication": "Robotics: Science and Systems",
+      "why": "You asked how robots learn manipulation from demonstrations: this is the first policy to generate action sequences by diffusion, and the baseline most later work compares against."
     }
   ]
 }
@@ -47,21 +59,34 @@ Each entry:
            themselves, and nothing is added for it.
   "doi"    The DOI, bare ("10.1000/xyz") or as a doi.org link.
   "arxiv"  The arXiv id ("2303.04137"), if it is on arXiv.
-  "title"  The paper's title.
-  "why"    Why the paper matters: the reader's reason for keeping
-           it. It fills "Why it matters" on their copy, which the
-           members of a project holding the paper read, and nobody
-           else. Write it about the paper. The reader can change or
-           clear it in the review.
-  "dig"    Why this paper is in the review. It
-           becomes the reader's own dig on the paper, private to them,
-           so write it for them: what is particular to their review goes
-           here, not in "why".
+  "title"  The work's title.
+  "authors"      Who wrote it, a list of names, each as it is
+                 printed: ["Haruki Murakami"].
+  "year"         The year it was published, a number. For a
+                 translation, the year of the edition in the folder.
+  "publication"  Where it was published: the journal, conference,
+                 magazine or book, by name ("The New Yorker",
+                 "NeurIPS", "Men Without Women").
+  "why"    Why this work is in the folder, for this reader: how it
+           answers what they asked you for, and what its
+           significance or value is. Tie it to their request, not
+           to the work in general: "A story of friendship and
+           regret" describes the story; "You wanted stories close
+           to Norwegian Wood: the same narrator's voice, looking
+           back on a friendship at twenty" says why it is here.
+           One or two sentences, at most 500 characters. It fills
+           "Why it matters" on the reader's copy; they can change
+           or clear it in the review.
+
+Fill in "authors", "year" and "publication" whenever you know them,
+and "title" always, for the works with no PDF as much as the others.
+Leave out one you are unsure of, never guess it. They belong in
+their own fields: do not put them, or links, in "why".
 
 Every field but "papol" and "papers" is optional. Papol reads each PDF
-for its details itself; the DOI, arXiv id and title here are used only
-where the PDF says nothing, and never replace what Papol already knows
-about a paper.
+for its details itself; the details here are used where the PDF says
+nothing, which is often for a story or a scan, and never replace what
+Papol already knows about a paper.
 
 Do not put shelves, tags or anything else in papol.json: the
 reader decides where papers go, and anything else is ignored.

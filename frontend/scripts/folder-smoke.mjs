@@ -26,7 +26,8 @@ try {
   assert.deepEqual(listed.map((row) => row.status.replace('…', '')).slice(1), ['Not in the folder', 'No PDF: find it yourself', 'Already in your nook']);
   assert.deepEqual(listed.map((row) => row.checked), [true, false, false, false]);
   assert.equal(listed[0].title, 'Manifest title', 'the manifest\'s title stands in until the PDF is read');
-  assert.match(await browser.text(), /Where transformers start\./);
+  assert.doesNotMatch(await browser.text(), /Not read\./, 'a manifest leaves no note');
+  assert.match(await browser.text(), /P\. Wall · Journal of Walls, 2020/, 'a work with no PDF shows the manifest\'s details');
   const sent = await browser.evaluate('return window.seen.filter((step) => step.step === "address").map((step) => step.sha256);');
   assert.deepEqual(sent, [newDigest], 'only the new PDF went up');
 
@@ -43,7 +44,7 @@ try {
   );
   assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-fields").length;'), 1);
   // Why it matters, from the manifest, is shown by name on its row.
-  assert.equal(await browser.evaluate('return document.querySelector(".folder-row-why input").value;'), 'Attention is enough.');
+  assert.equal(await browser.evaluate('return document.querySelector(".folder-row-why textarea").value;'), 'Attention is enough.');
   assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-why").length;'), 1);
 
   // The user files the batch: a new private shelf named after the folder,
@@ -75,7 +76,7 @@ try {
   assert.equal(saves[0].shelf_uuid, 's-new');
   assert.deepEqual(saves[0].tag_uuids, ['t-1']);
   assert.equal(saves[0].thought, 'Attention is enough.');
-  assert.equal(saves[0].initial_comment, 'Where transformers start.');
+  assert.equal(saves[0].initial_comment, undefined, 'and no dig');
   assert.equal(await browser.evaluate('return window.added === true && !window.reported;'), true);
   listed = await rows();
   assert.equal(listed[0].status, 'Added');
