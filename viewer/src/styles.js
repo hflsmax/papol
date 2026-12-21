@@ -1994,10 +1994,6 @@ ${fileDropStyles}
 }
 
 
-/* A sideways swipe scrolls the paper and never goes back through the
-   browser's history (swipeBack.js). */
-html, body { overscroll-behavior-x: none; }
-
 .pages {
   position: relative;
   overflow: auto;

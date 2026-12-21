@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrollsAcross, sidewaysWheel, swipesPastEdge } from './swipeBack.js';
+import { scrollsAcross, sidewaysWheel, swipesPastEdge } from '../../shared/swipeBack.js';
 
 const el = (scrollLeft, scrollWidth, clientWidth, overflow = 'auto') => (
   { nodeType: 1, scrollLeft, scrollWidth, clientWidth, overflow }

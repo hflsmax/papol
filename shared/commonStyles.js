@@ -12,6 +12,10 @@ body {
   line-height: 1.65;
 }
 
+/* A sideways swipe scrolls what can scroll and never goes back through the
+   browser's history (swipeBack.js). */
+html, body { overscroll-behavior-x: none; }
+
 ::selection {
   background: var(--accent-line);
   color: var(--ink);

@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { followTheme } from '../../shared/theme.js';
+import { keepSwipesFromHistory } from '../../shared/swipeBack.js';
 import { keepPageSteady } from '../../shared/steadyPage.js';
 import './configurePlatform.js';
 import '../../shared/desktopShell';
@@ -11,7 +12,6 @@ import ErrorBoundary from '../../shared/ui/ErrorBoundary.jsx';
 import { hydrateCredential } from '../../shared/credentials.js';
 import { startSharingUserState } from '../../shared/featureStates.js';
 import { markViewerPerformance } from './performance.js';
-import { keepSwipesFromHistory } from './swipeBack.js';
 import { styles } from './styles.js';
 
 // Light or dark, as chosen on this device, before anything is drawn.
