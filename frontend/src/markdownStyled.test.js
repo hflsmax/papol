@@ -1,9 +1,10 @@
-// The Markdown box's styled copy of what is typed (shared/markdownStyled.js):
-// every character stays, in order, and each mark wears its look.
+// The looks the Markdown box draws over what is typed
+// (shared/markdownStyled.js): every character stays, in order, and each mark
+// wears its look.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { styledMarkdown } from '../../shared/markdownStyled.js';
+import { styledMarkdown } from '../../shared/testing/styledMarkdown.js';
 
 const textOf = (html) => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 

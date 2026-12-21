@@ -1,7 +1,8 @@
 // What a formatting button does to Markdown being written: the words and
 // the selection before, the words and the selection after. Pure, so the
 // buttons of a writing box (frontend ThreadComposer.jsx) can be tested
-// without a browser. A button pressed again takes its mark back off.
+// without a browser. A button pressed again takes its mark back off. And
+// what Return and Backspace do in a list or a quote.
 
 // Wrap the selection in a mark (`**`, `*`, `` ` ``, `~~`), or take the
 // mark off when it is already there. With nothing selected, the mark goes
@@ -37,6 +38,56 @@ export function prefixLines({ text, start, end }, kind) {
     return `${kind === 'bullet' ? '- ' : kind === 'number' ? `${at + 1}. ` : '> '}${bare}`;
   }).join('\n');
   return { text: text.slice(0, from) + next + text.slice(to), start: from, end: from + next.length };
+}
+
+// What Return does in a list or a quote, as a writing box does anywhere:
+// the next line starts with the same mark, a number counted up and the
+// numbers under it with it; on an item with nothing in it, the mark is
+// taken off and the list is left. Null where the caret is in no list or
+// quote, and Return is a new line and no more.
+const LEAD = /^(\s*)(?:([-*+])(\s+)|(\d+)([.)])(\s+)|(>)( ?))/;
+const NUMBERED = /^(\s*)(\d+)([.)])(\s+)/;
+const leadAt = (text, start) => {
+  const from = text.lastIndexOf('\n', start - 1) + 1;
+  const stop = text.indexOf('\n', from);
+  const to = stop === -1 ? text.length : stop;
+  const line = text.slice(from, to);
+  // In a fence the words are code, and a line of dashes is a rule.
+  const fenced = text.slice(0, from).split('\n').filter((l) => /^\s*```/.test(l)).length % 2 === 1;
+  const m = fenced || /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line) ? null : LEAD.exec(line);
+  return m && { m, from, to, line };
+};
+
+export function continueLine({ text, start, end }) {
+  const at = leadAt(text, start);
+  if (!at || start < at.from + at.m[0].length || end > at.to) return null;
+  const { m, from, to, line } = at;
+  if (start === end && !line.slice(m[0].length).trim()) return { text: text.slice(0, from) + text.slice(to), start: from, end: from };
+  const mark = m[2] ? `${m[1]}${m[2]}${m[3]}` : m[4] ? `${m[1]}${Number(m[4]) + 1}${m[5]}${m[6]}` : `${m[1]}> `;
+  let rest = text.slice(end);
+  if (m[4]) {
+    // The items under it, as far as they run, each one more.
+    const [here, ...under] = rest.split('\n');
+    let count = Number(m[4]) + 1;
+    for (let i = 0; i < under.length; i += 1) {
+      const n = NUMBERED.exec(under[i]);
+      if (!n || n[1] !== m[1]) break;
+      count += 1;
+      under[i] = `${n[1]}${count}${n[3]}${n[4]}${under[i].slice(n[0].length)}`;
+    }
+    rest = [here, ...under].join('\n');
+  }
+  const caret = start + 1 + mark.length;
+  return { text: `${text.slice(0, start)}\n${mark}${rest}`, start: caret, end: caret };
+}
+
+// What Backspace does just after the mark that opens a line: the mark
+// goes whole, and the line is plain again. Null anywhere else.
+export function unmarkLine({ text, start, end }) {
+  const at = leadAt(text, start);
+  if (!at || start !== end || start !== at.from + at.m[0].length) return null;
+  const from = at.from + at.m[1].length;
+  return { text: text.slice(0, from) + text.slice(start), start: from, end: from };
 }
 
 // Make the selection a link, the address left selected to write over.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linkSelection, plainWords, prefixLines, shortLink, wrapSelection } from '../../shared/markdownFormat.js';
+import { continueLine, linkSelection, plainWords, prefixLines, shortLink, unmarkLine, wrapSelection } from '../../shared/markdownFormat.js';
 
 test('a mark wraps the selection, and comes off when pressed again', () => {
   const bold = wrapSelection({ text: 'the gain halves', start: 4, end: 8 }, '**');
@@ -48,4 +48,41 @@ test('a link with a card is written as its site, marked as cut short where it go
   // Nothing was cut from a site's own address.
   assert.equal(shortLink('https://example.org/'), 'example.org');
   assert.equal(shortLink('not a link'), 'not a link');
+});
+
+const at = (text) => ({ text: text.replace('|', ''), start: text.indexOf('|'), end: text.indexOf('|') });
+const shown = (next) => next && `${next.text.slice(0, next.start)}|${next.text.slice(next.end)}`;
+
+test('Return goes on with the list or the quote it is in', () => {
+  assert.equal(shown(continueLine(at('- one|'))), '- one\n- |');
+  assert.equal(shown(continueLine(at('  * one|'))), '  * one\n  * |');
+  assert.equal(shown(continueLine(at('- one| two'))), '- one\n- | two');
+  assert.equal(shown(continueLine(at('> said|'))), '> said\n> |');
+  // A number is counted up, and the numbers under it with it.
+  assert.equal(shown(continueLine(at('1. one|\n2. two\n3. three\nafter'))), '1. one\n2. |\n3. two\n4. three\nafter');
+  assert.equal(shown(continueLine(at('9) nine|'))), '9) nine\n10) |');
+});
+
+test('Return on an item with nothing in it leaves the list', () => {
+  assert.equal(shown(continueLine(at('- one\n- |'))), '- one\n|');
+  assert.equal(shown(continueLine(at('1. one\n2. |'))), '1. one\n|');
+  assert.equal(shown(continueLine(at('> said\n> |'))), '> said\n|');
+});
+
+test('Return anywhere else is a new line and no more', () => {
+  assert.equal(continueLine(at('plain words|')), null);
+  assert.equal(continueLine(at('|- one')), null);
+  assert.equal(continueLine(at('*bold* words|')), null);
+  assert.equal(continueLine(at('---|')), null);
+  assert.equal(continueLine(at('```\n- in code|\n```')), null);
+  // A selection that runs past the line is typed over as anywhere.
+  assert.equal(continueLine({ text: '- one\n- two', start: 3, end: 9 }), null);
+});
+
+test('Backspace just after the mark that opens a line takes the mark', () => {
+  assert.equal(shown(unmarkLine(at('- |one'))), '|one');
+  assert.equal(shown(unmarkLine(at('a\n  2. |two'))), 'a\n  |two');
+  assert.equal(shown(unmarkLine(at('> |said'))), '|said');
+  assert.equal(unmarkLine(at('- o|ne')), null);
+  assert.equal(unmarkLine(at('|plain')), null);
 });

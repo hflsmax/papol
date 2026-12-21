@@ -763,7 +763,7 @@ button:disabled {
   font-family: inherit;
 }
 
-.form-group input:focus, .form-group textarea:focus, .form-group .md-field:focus,
+.form-group input:focus, .form-group textarea:focus, .form-group .md-field:focus-within,
 .feedback-field input:focus, .feedback-field textarea:focus,
 .send-selection-field textarea:focus {
   outline: none;
@@ -832,7 +832,8 @@ button:disabled {
 
 /* A box for writing Markdown (shared/ui/MarkdownField.jsx): the words as
    typed, with what each mark does shown on them and the marks kept faint.
-   It stands where a textarea would and takes the same rules. */
+   It stands where a textarea would and takes the same rules; the words
+   in it are CodeMirror's to lay out. */
 .md-field {
   display: block;
   box-sizing: border-box;
@@ -841,13 +842,6 @@ button:disabled {
   overflow-y: auto;
   cursor: text;
   text-align: left;
-}
-.md-field[data-empty]::before {
-  content: attr(data-placeholder);
-  float: left;
-  height: 0;
-  color: var(--ink-faint);
-  pointer-events: none;
 }
 .md-field .mdf-mark { color: var(--ink-faint); font-weight: 400; font-style: normal; }
 .md-field .mdf-code {
@@ -879,10 +873,9 @@ button:disabled {
 }
 /* A paper named the same way: its title, which is long where a name is
    short, so it is set in the line and breaks with it, tinted on each line
-   it runs to. In the writing box the rest of its link (mentions.js) is in
-   the words and takes no room. */
+   it runs to. In the writing box the title stands for the whole of its
+   link (mentions.js). */
 .md-field .mdf-mention.is-paper, .md .md-mention.is-paper { display: inline; padding: 1px 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-box-trim: none; vertical-align: baseline; }
-.md-field .mdf-hid { font-size: 0; }
 .md .md-mention { text-decoration: none; }
 .md .md-mention:hover, .md .md-mention:focus-visible { color: var(--accent); text-decoration: underline; }
 .mention-list { position: fixed; z-index: 400; box-sizing: border-box; max-height: 250px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: var(--radius-lg, 10px); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink); font: 400 var(--fs-sm)/1.3 var(--font-ui); list-style: none; }

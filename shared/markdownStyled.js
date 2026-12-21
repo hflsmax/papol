@@ -1,14 +1,10 @@
-// The styled copy of Markdown as it is typed, for the writing box
-// (ui/MarkdownField.jsx): the words exactly as written, each mark wrapped in
-// a span that shows what it does, the marks themselves kept faint. Only
-// these spans are added; everything typed is escaped.
+// What the marks of Markdown do, as it is typed, for the writing box
+// (ui/MarkdownField.jsx): where each mark's look begins and ends in the
+// words, the marks themselves kept faint. The words are left as written;
+// the box draws these over them.
 
 import { isTag, TAG_SOURCE } from './digTags.js';
 import { isPaperMention, mentionPattern } from './mentions.js';
-
-const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const span = (cls, s) => (s ? `<span class="${cls}">${escape(s)}</span>` : '');
-const mark = (s) => span('mdf-mark', s);
 
 // The same inline marks as Markdown.jsx renders, in the same order.
 const INLINE = new RegExp([
@@ -23,11 +19,11 @@ const INLINE = new RegExp([
 
 // `named` is the pattern of the people named in the words (mentions.js),
 // each drawn as a mention. With `tags`, a "#word" is drawn as a tag
-// (digTags.js): in the words of a dig being written by its writer.
-function inline(text, depth = 0, named = null, tags = false) {
-  let out = '';
-  let last = 0;
+// (digTags.js): in the words of a dig being written by its writer. `at` is
+// where `text` starts in the words, and `out` takes what is found.
+function inline(out, text, at, depth = 0, named = null, tags = false) {
   const re = new RegExp(`${INLINE.source}|(${named ?? '(?!)'})${tags ? `|(${TAG_SOURCE})` : ''}`, 'gu');
+  const put = (from, length, cls, more) => { if (length) out.push({ from: at + from, to: at + from + length, cls, ...more }); };
   let m;
   while ((m = re.exec(text)) !== null) {
     if (m[25] && !isTag(text, m.index, m[25])) {
@@ -39,21 +35,25 @@ function inline(text, depth = 0, named = null, tags = false) {
       re.lastIndex = m.index + 1;
       continue;
     }
-    out += escape(text.slice(last, m.index));
-    const inner = (s) => (depth < 3 ? inline(s, depth + 1, named, tags) : escape(s));
-    if (m[25]) out += span('mdf-tag', m[25]);
-    else if (m[24]) out += span('mdf-mention', m[24]);
-    else if (m[1]) out += mark(m[1]) + span('mdf-code', m[2]) + mark(m[3]);
-    else if (m[4] || m[7]) out += mark(m[4] ?? m[7]) + `<span class="mdf-b">${inner(m[5] ?? m[8])}</span>` + mark(m[6] ?? m[9]);
-    else if (m[10] || m[13]) out += mark(m[10] ?? m[13]) + `<span class="mdf-i">${inner(m[11] ?? m[14])}</span>` + mark(m[12] ?? m[15]);
-    else if (m[16]) out += mark(m[16]) + `<span class="mdf-s">${inner(m[17])}</span>` + mark(m[18]);
-    // A paper named with "@": its title drawn as a mention, the rest of the
-    // link kept in the words and out of sight.
-    else if (isPaperMention(m[20], m[22])) out += span('mdf-hid', m[19]) + span('mdf-mention is-paper', m[20]) + span('mdf-hid', m[21] + m[22] + m[23]);
-    else out += mark(m[19]) + `<span class="mdf-link">${depth < 3 ? inline(m[20], depth + 1, named) : escape(m[20])}</span>` + mark(m[21] + m[22] + m[23]);
-    last = m.index + m[0].length;
+    const i = m.index;
+    // An opening mark, what it holds (read for marks of its own), a closing mark.
+    const around = (open, held, close, cls, deep = true) => {
+      put(i, open.length, 'mdf-mark');
+      put(i + open.length, held.length, cls);
+      if (deep && depth < 3) inline(out, held, at + i + open.length, depth + 1, named, cls === 'mdf-link' ? false : tags);
+      put(i + open.length + held.length, close.length, 'mdf-mark');
+    };
+    if (m[25]) put(i, m[25].length, 'mdf-tag');
+    else if (m[24]) put(i, m[24].length, 'mdf-mention');
+    else if (m[1]) around(m[1], m[2], m[3], 'mdf-code', false);
+    else if (m[4] || m[7]) around(m[4] ?? m[7], m[5] ?? m[8], m[6] ?? m[9], 'mdf-b');
+    else if (m[10] || m[13]) around(m[10] ?? m[13], m[11] ?? m[14], m[12] ?? m[15], 'mdf-i');
+    else if (m[16]) around(m[16], m[17], m[18], 'mdf-s');
+    // A paper named with "@": its title stands for the whole of its link,
+    // the rest kept in the words and out of sight.
+    else if (isPaperMention(m[20], m[22])) put(i, m[0].length, 'mdf-mention is-paper', { show: m[20] });
+    else around(m[19], m[20], m[21] + m[22] + m[23], 'mdf-link');
   }
-  return out + escape(text.slice(last));
 }
 
 const HEADING = /^(\s*#{1,6}\s+)(.*)$/;
@@ -62,25 +62,31 @@ const ITEM = /^(\s*(?:[-*+]|\d+[.)])\s+)(.*)$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const FENCE = /^\s*```/;
 
-// The styled copy of the words, line by line. Every character typed is in
-// it once, in order, so its text is the text.
-export function styledMarkdown(text, names = [], { tags = false } = {}) {
+// Each look in the words, as { from, to, cls }, in the order they begin,
+// one that holds another before it. One with `show` is drawn as that alone,
+// in place of what it covers.
+export function markdownMarks(text, names = [], { tags = false } = {}) {
   const named = mentionPattern(names);
+  const out = [];
   let fenced = false;
-  return text.split('\n').map((line) => {
-    if (FENCE.test(line)) {
-      fenced = !fenced;
-      return mark(line);
-    }
-    if (fenced) return span('mdf-code mdf-block', line);
-    if (RULE.test(line)) return mark(line);
-    let m = HEADING.exec(line);
-    if (m) return mark(m[1]) + `<span class="mdf-h">${inline(m[2], 0, named, tags)}</span>`;
-    m = QUOTE.exec(line);
-    if (m) return mark(m[1]) + `<span class="mdf-q">${inline(m[2], 0, named, tags)}</span>`;
-    m = ITEM.exec(line);
-    if (m) return mark(m[1]) + inline(m[2], 0, named, tags);
-    return inline(line, 0, named, tags);
-  }).join('\n');
+  let at = 0;
+  for (const line of text.split('\n')) {
+    const whole = (cls) => { if (line) out.push({ from: at, to: at + line.length, cls }); };
+    // A mark that opens the line, and the rest of it, in the mark's look.
+    const led = (m, cls) => {
+      out.push({ from: at, to: at + m[1].length, cls: 'mdf-mark' });
+      if (cls && m[2]) out.push({ from: at + m[1].length, to: at + line.length, cls });
+      inline(out, m[2], at + m[1].length, 0, named, tags);
+    };
+    let m;
+    if (FENCE.test(line)) { fenced = !fenced; whole('mdf-mark'); }
+    else if (fenced) whole('mdf-code mdf-block');
+    else if (RULE.test(line)) whole('mdf-mark');
+    else if ((m = HEADING.exec(line))) led(m, 'mdf-h');
+    else if ((m = QUOTE.exec(line))) led(m, 'mdf-q');
+    else if ((m = ITEM.exec(line))) led(m, null);
+    else inline(out, line, at, 0, named, tags);
+    at += line.length + 1;
+  }
+  return out.sort((a, b) => a.from - b.from || b.to - a.to);
 }
-

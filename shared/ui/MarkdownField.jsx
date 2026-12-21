@@ -1,6 +1,9 @@
-import React, { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import { styledMarkdown } from '../markdownStyled.js';
-import { mentionDeletion, mentionInsertAt, mentionStep } from '../mentions.js';
+import React, { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { Annotation, Compartment, EditorSelection, EditorState, Prec, Transaction } from '@codemirror/state';
+import { Decoration, EditorView, keymap, placeholder as emptyWords, ViewPlugin, WidgetType } from '@codemirror/view';
+import { continueLine, unmarkLine } from '../markdownFormat.js';
+import { markdownMarks } from '../markdownStyled.js';
 
 // A box for writing Markdown that shows what the marks do as they are
 // typed: `code` turns to code type at once, **bold** to bold, a # line to a
@@ -8,213 +11,223 @@ import { mentionDeletion, mentionInsertAt, mentionStep } from '../mentions.js';
 // what is saved; only its look changes. It stands where a <textarea> would
 // and answers the same calls (value, focus, setSelectionRange).
 //
-// A textarea can only show plain text, so this is an editable element that
-// is given its words back, styled, after every change, with the caret put
-// back where it was. Because the page's own undo cannot follow that, the
-// box keeps its own.
+// The writing itself is CodeMirror's: the caret, undo, composing in
+// another script, and Return going on with the list or quote it is in, as
+// a writing box does anywhere. The looks are this app's own
+// (markdownStyled.js), drawn over the words.
 
-// The words in the box, whatever the browser has done to it: text as it
-// stands, a line break for each <br> it added (not the one kept at the end
-// so a last empty line shows), and a break before each block it split off.
-function textOf(root) {
-  let out = '';
-  const walk = (node) => {
-    node.childNodes.forEach((child, i) => {
-      if (child.nodeType === Node.TEXT_NODE) out += child.data;
-      else if (child.nodeName === 'BR') { if (!child.dataset.end) out += '\n'; }
-      else {
-        const block = /^(DIV|P)$/.test(child.nodeName);
-        if (block && i > 0 && !out.endsWith('\n')) out += '\n';
-        walk(child);
-      }
-    });
-  };
-  walk(root);
-  return out;
-}
-
-// Where a point in the box falls in its words, and back.
-function offsetOf(root, node, offset) {
-  const range = document.createRange();
-  range.selectNodeContents(root);
-  try { range.setEnd(node, offset); } catch { return 0; }
-  const holder = document.createElement('div');
-  holder.appendChild(range.cloneContents());
-  return textOf(holder).length;
-}
-
-function pointAt(root, target) {
-  let left = target;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let node = walker.nextNode();
-  let lastNode = null;
-  while (node) {
-    if (left <= node.data.length) return [node, left];
-    left -= node.data.length;
-    lastNode = node;
-    node = walker.nextNode();
+// A paper named with "@": its title alone, in place of its link.
+class Shown extends WidgetType {
+  constructor(words, cls) { super(); this.words = words; this.cls = cls; }
+  eq(other) { return other.words === this.words && other.cls === this.cls; }
+  toDOM() {
+    const span = document.createElement('span');
+    span.className = this.cls;
+    span.textContent = this.words;
+    return span;
   }
-  return lastNode ? [lastNode, lastNode.data.length] : [root, 0];
+  ignoreEvent() { return false; }
 }
 
-function selectionIn(root) {
-  const sel = window.getSelection();
-  if (!sel?.rangeCount || !root.contains(sel.anchorNode)) return null;
-  const a = offsetOf(root, sel.anchorNode, sel.anchorOffset);
-  const f = offsetOf(root, sel.focusNode, sel.focusOffset);
-  return [Math.min(a, f), Math.max(a, f)];
+// The looks over the words, and of them those that stand for what they
+// cover, which the caret passes and Backspace takes as one thing.
+function looksOf(text, names, tags) {
+  const looks = [];
+  const whole = [];
+  for (const { from, to, cls, show } of markdownMarks(text, names, { tags })) {
+    if (show == null) { looks.push(Decoration.mark({ class: cls }).range(from, to)); continue; }
+    const shown = Decoration.replace({ widget: new Shown(show, cls) }).range(from, to);
+    looks.push(shown);
+    whole.push(shown);
+  }
+  return { looks: Decoration.set(looks, true), whole: Decoration.set(whole, true) };
 }
 
-function select(root, start, end = start) {
-  const sel = window.getSelection();
-  if (!sel) return;
-  const range = document.createRange();
-  const [sNode, sOff] = pointAt(root, start);
-  const [eNode, eOff] = pointAt(root, end);
-  range.setStart(sNode, sOff);
-  range.setEnd(eNode, eOff);
-  sel.removeAllRanges();
-  sel.addRange(range);
-}
+// A change from outside the box (its value set, a look that changed) and
+// not the writer's: nobody is told of it.
+const fromOutside = Annotation.define();
 
-const paint = (root, text, names, tags) => {
-  root.innerHTML = `${styledMarkdown(text, names, { tags })}<br data-end="1">`;
-  if (text) root.removeAttribute('data-empty');
-  else root.setAttribute('data-empty', '');
+// Return goes on with the list or the quote it is in, and leaves it from
+// an empty item; Backspace on a mark that opens a line takes the mark
+// (markdownFormat.js). Only what differs is changed, so the rest keeps its
+// place.
+function put(view, before, next, userEvent) {
+  let head = 0;
+  while (head < before.length && head < next.text.length && before[head] === next.text[head]) head += 1;
+  let tail = 0;
+  while (tail < before.length - head && tail < next.text.length - head && before[before.length - 1 - tail] === next.text[next.text.length - 1 - tail]) tail += 1;
+  view.dispatch({
+    changes: { from: head, to: before.length - tail, insert: next.text.slice(head, next.text.length - tail) },
+    selection: EditorSelection.range(next.start, next.end),
+    userEvent,
+    scrollIntoView: true,
+  });
+}
+const inList = (change, userEvent) => (view) => {
+  const { main } = view.state.selection;
+  const before = view.state.doc.toString();
+  const next = change({ text: before, start: main.from, end: main.to });
+  if (!next) return false;
+  put(view, before, next, userEvent);
+  return true;
 };
+// The app's own keys, and a browser's, are not the editor's to take.
+const KEYS = defaultKeymap.filter((binding) => !['Mod-Enter', 'Mod-i', 'Mod-/', 'Alt-A', 'Mod-[', 'Mod-]', 'Escape'].includes(binding.key));
+
+// The box as it is laid out: the room, type and line are those of the
+// element it stands in (.md-field), as they were a textarea's.
+const LAYOUT = EditorView.theme({
+  '&': { font: 'inherit', color: 'inherit', background: 'none' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { font: 'inherit', lineHeight: 'inherit', overflow: 'visible' },
+  '.cm-content': { padding: '0', caretColor: 'currentColor' },
+  '.cm-line': { padding: '0' },
+  '.cm-placeholder': { color: 'var(--ink-faint)' },
+});
 
 const MarkdownField = forwardRef(function MarkdownField({
-  value = '', onChange, onKeyDown, onFocus, onBlur, onPointerDown, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, mentionNames, tags = false, ...rest
+  value = '', onChange, onKeyDown, onFocus, onBlur, onPaste, placeholder, rows = 1, maxLength, autoFocus = false, className = '', name, id, style, mentionNames, tags = false,
+  'aria-label': label, ...rest
 }, ref) {
   const box = useRef(null);
+  const editor = useRef(null);
   const text = useRef(value);
-  const history = useRef({ past: [], future: [], at: 0 });
-  const composing = useRef(false);
-  const editable = useRef('true');
-  // The people the words may name (mentions.js), each drawn as a mention.
-  const names = useRef(mentionNames);
-  names.current = mentionNames;
+  // What the box is asked to do changes as its owner draws again; the
+  // editor is made once, and reads these as they stand.
+  const now = useRef({});
+  now.current = { onChange, onKeyDown, onFocus, onBlur, onPaste, name, maxLength, mentionNames, tags };
   const namesKey = (mentionNames ?? []).join('\n');
-  // With `tags`, a "#word" is drawn as a tag: the box writes a dig's own words.
-  const tagged = useRef(tags);
-  tagged.current = tags;
-  const draw = (root, words) => paint(root, words, names.current, tagged.current);
+  const said = useRef(new Compartment());
 
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const tell = useCallback((next) => { onChange?.({ target: { name, value: next }, currentTarget: { name, value: next } }); }, [onChange, name]);
-
-  // Records the words before a change, so undo can bring them back.
-  // Typing in one run is one step.
-  const remember = (kind) => {
-    const h = history.current;
-    const now = Date.now();
-    const run = kind === 'type' && h.kind === 'type' && now - h.at < 1000;
-    if (!run) h.past.push({ text: text.current, caret: selectionIn(box.current) ?? [text.current.length, text.current.length] });
-    if (h.past.length > 200) h.past.shift();
-    h.future = [];
-    h.at = now;
-    h.kind = kind;
-  };
-
-  const settle = (next, caret) => {
-    const root = box.current;
-    text.current = next;
-    draw(root, next);
-    if (caret) select(root, caret[0], caret[1]);
-    tell(next);
-  };
-
-  // Puts `insert` in place of the selection, as typing or pasting would.
-  const replace = (insert, kind) => {
-    const root = box.current;
-    let [start, end] = selectionIn(root) ?? [text.current.length, text.current.length];
-    // Beside a paper named with "@", past the part of it that is out of sight.
-    if (start === end) start = end = mentionInsertAt(text.current, start);
-    let next = text.current.slice(0, start) + insert + text.current.slice(end);
-    if (maxLength && next.length > maxLength) {
-      const room = Math.max(0, maxLength - (text.current.length - (end - start)));
-      next = text.current.slice(0, start) + insert.slice(0, room) + text.current.slice(end);
-      insert = insert.slice(0, room);
-    }
-    remember(kind);
-    settle(next, [start + insert.length, start + insert.length]);
-  };
-
-  const step = (from, to) => {
-    const h = history.current;
-    const entry = h[from].pop();
-    if (!entry) return;
-    h[to].push({ text: text.current, caret: selectionIn(box.current) ?? [0, 0] });
-    h.kind = null;
-    settle(entry.text, entry.caret);
-  };
-
-  // React's onBeforeInput is its own stand-in and hides inputType, so the
-  // browser's event is listened to directly.
-  const before = useRef(null);
+  // The editor lasts as long as the box. React, developing, ends every
+  // effect once and starts it again; an editor ended with the caret in it
+  // would lose the caret, and the box would be told it was left. So it is
+  // ended a moment after it is let go, unless it is taken up again first.
+  const ending = useRef(null);
   useLayoutEffect(() => {
+    const letGo = () => { ending.current = setTimeout(() => { editor.current?.destroy(); editor.current = null; }); };
+    clearTimeout(ending.current);
+    if (editor.current) return letGo;
     const root = box.current;
-    const listen = (event) => before.current(event);
-    root.addEventListener('beforeinput', listen);
-    return () => root.removeEventListener('beforeinput', listen);
+    const drawn = ViewPlugin.fromClass(class {
+      constructor(view) { this.draw(view); }
+      update(update) { if (update.docChanged || update.transactions.some((tr) => tr.annotation(fromOutside) === 'look')) this.draw(update.view); }
+      draw(view) { Object.assign(this, looksOf(view.state.doc.toString(), now.current.mentionNames, now.current.tags)); }
+    }, {
+      decorations: (plugin) => plugin.looks,
+      provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.whole ?? Decoration.none),
+    });
+    // No more than the box may hold: what would overfill it is cut to fit
+    // where it is one piece typed or pasted, and otherwise not taken.
+    const fits = EditorState.transactionFilter.of((tr) => {
+      const most = now.current.maxLength;
+      if (!tr.docChanged || !most || tr.newDoc.length <= most) return tr;
+      const over = tr.newDoc.length - most;
+      const pieces = [];
+      tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => pieces.push({ from: fromA, to: toA, insert: inserted.toString() }));
+      if (pieces.length !== 1 || pieces[0].insert.length <= over) return [];
+      const [{ from, to, insert }] = pieces;
+      const kept = insert.slice(0, insert.length - over);
+      return [{ changes: { from, to, insert: kept }, selection: { anchor: from + kept.length }, userEvent: tr.annotation(Transaction.userEvent) }];
+    });
+    const told = EditorView.updateListener.of((update) => {
+      if (update.docChanged) {
+        const next = update.state.doc.toString();
+        text.current = next;
+        root.toggleAttribute('data-empty', !next);
+        if (!update.transactions.every((tr) => tr.annotation(fromOutside))) {
+          const { name: named, onChange: tell } = now.current;
+          tell?.({ target: { name: named, value: next }, currentTarget: { name: named, value: next } });
+        }
+      }
+    });
+    // The box's owner hears a key before the editor does, as it did when
+    // the box was the element typed in: the list under the caret takes its
+    // arrows and Return, and ⌘↩ sends.
+    const heard = Prec.highest(EditorView.domEventHandlers({
+      keydown: (event) => {
+        if (!('nativeEvent' in event)) event.nativeEvent = event;
+        now.current.onKeyDown?.(event);
+        return event.defaultPrevented;
+      },
+      paste: (event) => {
+        now.current.onPaste?.(event);
+        return event.defaultPrevented;
+      },
+      // A file dropped on the box is its owner's to attach, not words to write in.
+      drop: (event) => [...(event.dataTransfer?.types ?? [])].includes('Files'),
+      focus: (event) => { now.current.onFocus?.(event); },
+      blur: (event) => { now.current.onBlur?.(event); },
+    }));
+    const view = new EditorView({
+      parent: root,
+      state: EditorState.create({
+        doc: text.current,
+        selection: { anchor: text.current.length },
+        extensions: [
+          heard,
+          history(),
+          Prec.high(keymap.of([{ key: 'Enter', run: inList(continueLine, 'input') }, { key: 'Backspace', run: inList(unmarkLine, 'delete.backward') }])),
+          keymap.of([...historyKeymap, ...KEYS]),
+          EditorView.lineWrapping,
+          drawn,
+          fits,
+          told,
+          LAYOUT,
+          said.current.of([]),
+        ],
+      }),
+    });
+    editor.current = view;
+    root.toggleAttribute('data-empty', !text.current);
+    if (autoFocus) view.focus();
+    return letGo;
   }, []);
 
+  // What the box says of itself: its name to a reader, and its words when empty.
   useLayoutEffect(() => {
-    const root = box.current;
-    try { root.contentEditable = 'plaintext-only'; } catch { root.contentEditable = 'true'; }
-    editable.current = root.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true';
-    root.contentEditable = 'false';
-    draw(root, text.current);
-    if (autoFocus) { root.focus(); select(root, text.current.length); }
-  }, []);
-
-  // The box is editable only while it has the caret. An editable box at
-  // rest lets the browser put the caret in it for a press anywhere near it,
-  // on blank page around it, so it opens without being pressed.
-  const wake = () => { if (box.current.contentEditable !== editable.current) box.current.contentEditable = editable.current; };
-  const focused = (event) => {
-    const root = box.current;
-    wake();
-    // Reached by Tab or from code, the caret goes to the end.
-    if (!root.contains(window.getSelection()?.anchorNode)) select(root, text.current.length);
-    onFocus?.(event);
-  };
-  const blurred = (event) => {
-    box.current.contentEditable = 'false';
-    onBlur?.(event);
-  };
+    editor.current.dispatch({
+      effects: said.current.reconfigure([
+        EditorView.contentAttributes.of({
+          role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences',
+          ...(label ? { 'aria-label': label } : {}), ...(id ? { id } : {}),
+        }),
+        placeholder ? emptyWords(placeholder) : [],
+      ]),
+    });
+  }, [label, id, placeholder]);
 
   // Its label, pressed, puts the caret in it, as it would in a textarea.
   useLayoutEffect(() => {
     if (!id) return undefined;
-    const label = document.querySelector(`label[for="${CSS.escape(id)}"]`);
-    const go = () => box.current?.focus();
-    label?.addEventListener('click', go);
-    return () => label?.removeEventListener('click', go);
+    const named = document.querySelector(`label[for="${CSS.escape(id)}"]`);
+    const go = () => editor.current?.focus();
+    named?.addEventListener('click', go);
+    return () => named?.removeEventListener('click', go);
   }, [id]);
 
   // A value set from outside (the box emptied once a post is sent) is
   // drawn; the box's own changes are already there.
   useLayoutEffect(() => {
     if (value === text.current) return;
-    const focused = document.activeElement === box.current;
-    const caret = focused ? selectionIn(box.current) : null;
-    text.current = value;
-    draw(box.current, value);
-    if (caret) select(box.current, Math.min(caret[0], value.length), Math.min(caret[1], value.length));
+    const view = editor.current;
+    const { main } = view.state.selection;
+    const at = view.hasFocus ? [Math.min(main.anchor, value.length), Math.min(main.head, value.length)] : [value.length, value.length];
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: value },
+      selection: { anchor: at[0], head: at[1] },
+      annotations: fromOutside.of('value'),
+      filter: false,
+    });
   }, [value]);
 
   // Someone newly named is drawn so, the caret left where it is.
-  const drawnFor = useRef(namesKey);
+  const drawnFor = useRef(`${namesKey}\n${tags}`);
   useLayoutEffect(() => {
-    if (drawnFor.current === namesKey) return;
-    drawnFor.current = namesKey;
-    const root = box.current;
-    const caret = document.activeElement === root ? selectionIn(root) : null;
-    draw(root, text.current);
-    if (caret) select(root, caret[0], caret[1]);
-  }, [namesKey]);
+    if (drawnFor.current === `${namesKey}\n${tags}`) return;
+    drawnFor.current = `${namesKey}\n${tags}`;
+    editor.current.dispatch({ annotations: fromOutside.of('look') });
+  }, [namesKey, tags]);
 
   useLayoutEffect(() => {
     const root = box.current;
@@ -227,40 +240,32 @@ const MarkdownField = forwardRef(function MarkdownField({
 
   useImperativeHandle(ref, () => {
     const root = box.current;
+    const span = () => { const { main } = editor.current.state.selection; return [main.from, main.to]; };
     return {
       element: root,
       get value() { return text.current; },
       // Where the caret is in the words, and on the screen; null without it.
-      get selection() { return selectionIn(root); },
+      get selection() { return editor.current?.hasFocus ? span() : null; },
       caretRect: () => {
-        const sel = window.getSelection();
-        if (!sel?.rangeCount || !root.contains(sel.anchorNode)) return null;
-        const range = sel.getRangeAt(0).cloneRange();
-        range.collapse(false);
-        const [rect] = range.getClientRects();
-        return rect ?? root.getBoundingClientRect();
+        const view = editor.current;
+        if (!view?.hasFocus) return null;
+        return view.coordsAtPos(view.state.selection.main.head) ?? root.getBoundingClientRect();
       },
-      // Asked for the caret while it already has it, no focus comes to wake it.
-      focus: (options) => { wake(); root.focus(options); },
-      blur: () => root.blur(),
+      focus: (options) => editor.current?.contentDOM.focus(options),
+      blur: () => editor.current?.contentDOM.blur(),
       // A formatting button's change: `change` is told the words and the
       // selection and answers with both as they should now be. One step
       // of undo. With the caret elsewhere, the selection is the end.
       edit: (change) => {
-        const [start, end] = selectionIn(root) ?? [text.current.length, text.current.length];
-        const next = change({ text: text.current, start, end });
-        if (!next || (maxLength && next.text.length > maxLength)) return;
-        root.focus();
-        history.current.kind = null;
-        const h = history.current;
-        h.past.push({ text: text.current, caret: [start, end] });
-        h.future = [];
-        text.current = next.text;
-        draw(root, next.text);
-        select(root, next.start, next.end);
-        onChangeRef.current?.({ target: { name, value: next.text }, currentTarget: { name, value: next.text } });
+        const view = editor.current;
+        const before = text.current;
+        const [start, end] = view.hasFocus ? span() : [before.length, before.length];
+        const next = change({ text: before, start, end });
+        if (!next || (now.current.maxLength && next.text.length > now.current.maxLength)) return;
+        view.focus();
+        put(view, before, next, 'input.format');
       },
-      setSelectionRange: (start, end) => { if (document.activeElement === root) select(root, start, end); },
+      setSelectionRange: (start, end = start) => { if (editor.current?.hasFocus) editor.current.dispatch({ selection: EditorSelection.range(start, end) }); },
       scrollIntoView: (options) => root.scrollIntoView(options),
       getBoundingClientRect: () => root.getBoundingClientRect(),
       closest: (selector) => root.closest(selector),
@@ -270,82 +275,16 @@ const MarkdownField = forwardRef(function MarkdownField({
     };
   }, []);
 
-  const beforeInput = (event) => {
-    if (composing.current || event.isComposing) return;
-    const type = event.inputType;
-    if (type === 'historyUndo') { event.preventDefault(); step('past', 'future'); return; }
-    if (type === 'historyRedo') { event.preventDefault(); step('future', 'past'); return; }
-    if (type === 'insertParagraph' || type === 'insertLineBreak') { event.preventDefault(); replace('\n', 'break'); return; }
-    if (type === 'insertText' && event.data != null) { event.preventDefault(); replace(event.data, 'type'); return; }
-    if (type === 'insertFromPaste' || type === 'insertFromDrop' || type === 'insertReplacementText') {
-      const data = event.dataTransfer?.getData('text/plain') ?? event.data;
-      if (data != null) { event.preventDefault(); replace(data.replace(/\r\n?/g, '\n'), 'paste'); }
-      return;
-    }
-    // A paper named with "@" goes whole, from either end of its title.
-    if (type === 'deleteContentBackward' || type === 'deleteContentForward') {
-      const caret = selectionIn(box.current);
-      const cut = caret && caret[0] === caret[1] ? mentionDeletion(text.current, caret[0], type === 'deleteContentBackward') : null;
-      if (cut) {
-        event.preventDefault();
-        if (cut[0] === cut[1]) return;
-        remember('delete');
-        settle(text.current.slice(0, cut[0]) + text.current.slice(cut[1]), [cut[0], cut[0]]);
-        return;
-      }
-    }
-    // Deleting, cutting and the like are left to the browser, then read back.
-    remember(type.startsWith('delete') ? 'delete' : 'other');
-  };
-
-  const input = () => {
-    if (composing.current) return;
-    const root = box.current;
-    const caret = selectionIn(root);
-    let next = textOf(root);
-    if (maxLength && next.length > maxLength) next = next.slice(0, maxLength);
-    settle(next, caret);
-  };
-
-  before.current = beforeInput;
-
-  const keyDown = (event) => {
-    onKeyDown?.(event);
-    if (event.defaultPrevented) return;
-    const mod = event.metaKey || event.ctrlKey;
-    if (mod && !event.altKey && event.key.toLowerCase() === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) step('future', 'past'); else step('past', 'future');
-    } else if (mod && event.key.toLowerCase() === 'y') {
-      event.preventDefault();
-      step('future', 'past');
-    } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !mod && !event.altKey && !event.shiftKey) {
-      // An arrow steps over the part of a paper named that is out of sight.
-      const caret = selectionIn(box.current);
-      const from = caret && caret[0] === caret[1] ? mentionStep(text.current, caret[0], event.key === 'ArrowRight') : null;
-      if (from != null) select(box.current, from);
-    }
-  };
-
   return (
     <div
       ref={box}
-      id={id}
-      role="textbox"
-      aria-multiline="true"
-      tabIndex={0}
-      spellCheck
-      suppressContentEditableWarning
+      // Pressed on the room around its words, or asked for from code, the
+      // box gives the caret to the words.
+      tabIndex={-1}
       className={`md-field${className ? ` ${className}` : ''}`}
       style={style}
-      data-placeholder={placeholder}
-      onKeyDown={keyDown}
-      onPointerDown={(event) => { wake(); onPointerDown?.(event); }}
-      onFocus={focused}
-      onBlur={blurred}
-      onInput={input}
-      onCompositionStart={() => { composing.current = true; remember('other'); }}
-      onCompositionEnd={() => { composing.current = false; input(); }}
+      onFocus={(event) => { if (event.target === box.current) editor.current?.focus(); }}
+      onMouseDown={(event) => { if (event.target === box.current) { event.preventDefault(); editor.current?.focus(); } }}
       {...rest}
     />
   );

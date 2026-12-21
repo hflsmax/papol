@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { insertMention, mentionPattern, mentionQuery, mentionedIn } from '../../shared/mentions.js';
-import { styledMarkdown } from '../../shared/markdownStyled.js';
+import { markdownMarks } from '../../shared/markdownStyled.js';
+import { styledMarkdown } from '../../shared/testing/styledMarkdown.js';
 
 const ana = { uuid: 'a', display_name: 'Ana Reyes' };
 const ben = { uuid: 'b', display_name: 'Ben Hall' };
@@ -49,7 +50,7 @@ test('a name is found whole, the longest first, and drawn as a mention as it is 
 // ------------------------------------------------------------------ papers
 
 import {
-  insertPaperMention, isPaperMention, mentionDeletion, mentionInsertAt, mentionStep, mentionTitle, paperByline, paperMentionsIn, paperQuery,
+  insertPaperMention, isPaperMention, mentionTitle, paperByline, paperQuery,
 } from '../../shared/mentions.js';
 import { plainWords } from '../../shared/markdownFormat.js';
 
@@ -102,38 +103,11 @@ test('a title is carried on one line, without what would end the link, its math 
   assert.equal(paperByline(need), '');
 });
 
-test('a paper named is drawn as its title, the rest of its link out of sight', () => {
+test('a paper named is drawn as its title, standing for the whole of its link', () => {
   const address = `/paper/${sha(1).slice(0, 32)}`;
-  assert.equal(styledMarkdown(`[@Attention](${address})`),
-    `<span class="mdf-hid">[</span><span class="mdf-mention is-paper">@Attention</span><span class="mdf-hid">](${address})</span>`);
+  const text = `[@Attention](${address})`;
+  assert.deepEqual(markdownMarks(`a ${text}`), [{ from: 2, to: 2 + text.length, cls: 'mdf-mention is-paper', show: '@Attention' }]);
+  assert.equal(styledMarkdown(text), '<span class="mdf-mention is-paper">@Attention</span>');
   // Any other link keeps its marks in sight.
   assert.match(styledMarkdown('[@Attention](https://example.org)'), /mdf-link/);
-});
-
-test('the writing box treats a paper named as one thing', () => {
-  const text = `ab[@T](/paper/${sha(1).slice(0, 32)})cd`;
-  const [m] = paperMentionsIn(text);
-  assert.deepEqual(m, { start: 2, title: 3, titleEnd: 5, end: text.length - 2 });
-  // Typed at its edges, the words go outside it.
-  assert.equal(mentionInsertAt(text, 3), 2);
-  assert.equal(mentionInsertAt(text, 5), m.end);
-  assert.equal(mentionInsertAt(text, 20), m.end);
-  assert.equal(mentionInsertAt(text, 4), 4);
-  assert.equal(mentionInsertAt(text, 1), 1);
-  // Backspace after it, or on its sign, takes it whole; before it, the letter before.
-  assert.deepEqual(mentionDeletion(text, m.end, true), [2, m.end]);
-  assert.deepEqual(mentionDeletion(text, 5, true), [2, m.end]);
-  assert.deepEqual(mentionDeletion(text, 4, true), [2, m.end]);
-  assert.deepEqual(mentionDeletion(text, 3, true), [1, 2]);
-  assert.equal(mentionDeletion(text, 2, true), null);
-  // Delete before it takes it whole; at its end, the letter after.
-  assert.deepEqual(mentionDeletion(text, 2, false), [2, m.end]);
-  assert.deepEqual(mentionDeletion(text, 5, false), [m.end, m.end + 1]);
-  assert.equal(mentionDeletion(text, m.end, false), null);
-  // An arrow is one step from being past what is out of sight.
-  assert.equal(mentionStep(text, 2, true), 3);
-  assert.equal(mentionStep(text, 5, true), m.end - 1);
-  assert.equal(mentionStep(text, m.end, false), 6);
-  assert.equal(mentionStep(text, 3, false), 2);
-  assert.equal(mentionStep(text, 4, true), null);
 });
