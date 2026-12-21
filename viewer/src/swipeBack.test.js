@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepSwipesFromHistory, scrollsAcross, scrollsDown, scrollsOf, sidewaysWheel, swipesPastEdge } from './swipeBack.js';
+import { keepSwipesFromHistory, scrollsAcross, scrollsDown, scrollsOf, sidewaysWheel, swipesPastEdge } from '../../shared/swipeBack.js';
 
 const el = (scrollLeft, scrollWidth, clientWidth, overflow = 'auto') => (
   { nodeType: 1, scrollLeft, scrollWidth, clientWidth, overflow }
@@ -82,6 +82,12 @@ test('a wheel scrolls the nearest thing with further to go each way', () => {
   assert.deepEqual(scrollsOf({ deltaX: 0, deltaY: -30 }, [inner, outer], styleOf), [{ element: inner, left: 0, top: -30 }]);
   assert.deepEqual(scrollsOf({ deltaX: -5, deltaY: 0 }, [inner, outer], styleOf), []);
   assert.deepEqual(scrollsOf({ deltaX: 0, deltaY: 3, deltaMode: 1 }, [outer], styleOf), [{ element: outer, left: 0, top: 48 }]);
+  // The page scrolls with no overflow of its own named.
+  const page = { ...tall(100), overflowX: 'visible', overflowY: 'visible' };
+  page.ownerDocument = { scrollingElement: page };
+  assert.deepEqual(scrollsOf({ deltaX: 0, deltaY: 30 }, [inner, page], styleOf), [{ element: page, left: 0, top: 30 }]);
+  const box = { ...tall(100), overflowX: 'visible', overflowY: 'visible', ownerDocument: { scrollingElement: page } };
+  assert.deepEqual(scrollsOf({ deltaX: 0, deltaY: 30 }, [box], styleOf), []);
 });
 
 // A window that keeps the listener, and wheel events as a browser sends them.

@@ -122,3 +122,19 @@ export function visitingAnchors(dig) {
   if (!mark || dig.is_mine || !point || !page) return [];
   return [{ uuid: `visiting:${mark}`, kind: 'anchor', page, anchor: { type: 'point', x: point.x, y: 1 - point.y }, theirs: true, visiting: true }];
 }
+
+// Where a friend's dig stands open on the page it is on, for that visit:
+// at their anchor, or under the left end of the lowest stroke of their
+// ink. Across and down the page as fractions, measured from the top;
+// `under` is how far the mark reaches below that, as a fraction of the
+// page's width (half the nib), which the card keeps clear of.
+export function visitingDigAt(dig) {
+  const { point, page, shows, annotation_uuid: mark } = dig?.subject ?? {};
+  if (!mark || dig.is_mine) return null;
+  if (point && page) return { page, x: point.x, y: point.y, under: 0, pin: true };
+  const strokes = (shows?.ink ?? []).filter((stroke) => stroke.points.length);
+  if (!strokes.length) return null;
+  const low = (stroke) => Math.max(...stroke.points.map((p) => p[1]));
+  const lowest = strokes.reduce((a, b) => (low(b) > low(a) ? b : a));
+  return { page: shows.page, x: Math.min(...lowest.points.map((p) => p[0])), y: low(lowest), under: lowest.width / 2, pin: false };
+}

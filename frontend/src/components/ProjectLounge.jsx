@@ -12,6 +12,7 @@ import { loungeRows } from '../projectLounge.js';
 import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
 import ThreadJacket from './ThreadJacket';
 import { openRow } from '../rowOpen.js';
+import { useRowStays } from '../rowStays.js';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -224,6 +225,8 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
   const shownTo = Math.max(upTo, at + 1);
   const arrived = useRef(thread);
   const list = useRef(null);
+  // A row pressed stays where it is as the one unfolded above it folds.
+  const keepRow = useRowStays(`${group ?? ''} ${thread ?? ''} ${dig?.uuid ?? ''}`);
   useEffect(() => {
     if (!arrived.current) return;
     list.current?.querySelector('.room-row.is-open')?.scrollIntoView({ block: 'nearest' });
@@ -241,7 +244,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
           {/* With nothing done in the project yet there is only the box above. */}
           {rows.length > 0 && <div className="room-card">
             <div className="room-head" aria-hidden="true"><span>Title</span><span>Members</span><span>Latest</span></div>
-            <ul className="room-rows" ref={list}>
+            <ul className="room-rows" ref={list} onClickCapture={keepRow}>
               {rows.slice(0, shownTo).map((row) => {
                 const Row = ROWS[row.kind];
                 if (!Row) return null;

@@ -57,7 +57,7 @@ import { DESKTOP, openDesktopDocumentWindow } from '../../shared/desktopShell';
 import { confirmAction } from '../../shared/confirmAction';
 import DeskFileDropFeedback from '../../shared/ui/FileDropFeedback.jsx';
 import { dropTarget } from './dropTarget.js';
-import { shelfDroppedOn } from './openShelf.js';
+import { openShelf } from './openShelf.js';
 import { handOverDroppedPdfs, takeDroppedPdfs } from '../../shared/droppedPapers.js';
 import { carriesFiles, isPdfFile, deskFileDragState } from '../../shared/fileDrop.js';
 import { droppedFolder, severalPdfs } from './agentFolder.js';
@@ -396,10 +396,10 @@ export default function App({ startupUser = null, startupError = null }) {
         else showNotice('Sign in to add papers.');
         return;
       }
-      // Read now: the shelf of the jacket the files were let go over, or
-      // the one open then, not whatever the nook shows once they have
-      // been read.
-      const shelf = shelfDroppedOn(event.target);
+      // Read now: the shelf of the jacket open when the files were let go,
+      // or the shelf open then, not whatever the nook shows once they
+      // have been read.
+      const shelf = openShelf();
       const folder = droppedFolder(event.dataTransfer);
       if (folder) {
         if (openInViewer) {
@@ -711,6 +711,13 @@ export default function App({ startupUser = null, startupError = null }) {
   // The desktop sidebar lists the user's shelves and tags, so the desktop
   // app keeps their nook loaded beside whatever is open.
   const nookState = useNook(DESKTOP && user ? user.uuid : null, route);
+  // Something about a project changed on its page: every list that names
+  // it or counts what is new in it asks again, the Mac sidebar's and the
+  // nook's beside it.
+  const projectsChanged = () => {
+    setProjectsRevision((r) => r + 1);
+    nookState.reload();
+  };
   const desktopListing = resolveListing(route, user, {
     search: window.location.search,
     lastShown: lastShownListing(),
@@ -1004,7 +1011,9 @@ export default function App({ startupUser = null, startupError = null }) {
                 thread={route.thread ?? null}
                 onOpenThread={openProjectThread(uuid)}
                 currentUser={user}
-                onChanged={() => setProjectsRevision((r) => r + 1)}
+                // The nook under it names the project and wears its news
+                // dot: what is renamed or read here is told to it.
+                onChanged={() => { projectsChanged(); refreshNook?.(); }}
                 // The nook lists the projects its member is in: asked again
                 // on leaving, so the one just left is not still a card there.
                 onLeft={() => { refreshNook?.(); navigate('/', { replace: true }); }}
@@ -1125,7 +1134,7 @@ export default function App({ startupUser = null, startupError = null }) {
         <ProjectsPage
           currentUser={user}
           onOpenProject={(uuid) => navigate(`/project/${uuid}`)}
-          onChanged={() => setProjectsRevision((r) => r + 1)}
+          onChanged={projectsChanged}
         />
       )}
       {!inNook && route.page === 'project' && (
@@ -1139,7 +1148,7 @@ export default function App({ startupUser = null, startupError = null }) {
           currentUser={user}
           onBack={goBack}
           backHref={backHref}
-          onChanged={() => setProjectsRevision((r) => r + 1)}
+          onChanged={projectsChanged}
           onLeft={() => navigate('/projects', { replace: true })}
           onOpenBoard={openProjectBoard(route.uuid)}
           onOpenPaper={openProjectPaper(route.uuid)}
@@ -1152,7 +1161,7 @@ export default function App({ startupUser = null, startupError = null }) {
           code={route.code}
           currentUser={user}
           onOpenProject={(uuid, options) => navigate(`/project/${uuid}`, options)}
-          onChanged={() => setProjectsRevision((r) => r + 1)}
+          onChanged={projectsChanged}
         />
       )}
       {!hasWay && route.page === 'inbox' && (

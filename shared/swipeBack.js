@@ -3,11 +3,11 @@
 // Two fingers moved sideways scroll what can scroll sideways, and where
 // nothing can the browser takes them for back or forward: a reader moving
 // across a zoomed paper, or reaching a clip at its side, is thrown out of
-// the paper as the scroll meets its edge. In the viewer a sideways swipe
+// the paper as the scroll meets its edge. Anywhere in Papol a sideways swipe
 // only ever scrolls.
 //
 // Chrome, Edge and Firefox keep to `overscroll-behavior-x: none` on the page
-// (styles.js). Safari swipes through it, and gives way only to a wheel event
+// (commonStyles.js). Safari swipes through it, and gives way only to a wheel event
 // whose default is prevented as the gesture begins, so the sideways wheel
 // that nothing under the pointer can take is prevented here.
 
@@ -68,8 +68,11 @@ export function scrollsOf(event, path, styleOf) {
     if (!wantAcross && !wantDown) break;
     if (!element || element.nodeType !== 1) continue;
     const style = styleOf(element);
-    const left = wantAcross && scrollsAcross(element, across, style.overflowX) ? across : 0;
-    const top = wantDown && scrollsDown(element, down, style.overflowY) ? down : 0;
+    // The page itself scrolls though its overflow says only `visible`.
+    const page = element === element.ownerDocument?.scrollingElement;
+    const overflow = (value) => (page && value === 'visible' ? 'auto' : value);
+    const left = wantAcross && scrollsAcross(element, across, overflow(style.overflowX)) ? across : 0;
+    const top = wantDown && scrollsDown(element, down, overflow(style.overflowY)) ? down : 0;
     if (left) wantAcross = false;
     if (top) wantDown = false;
     if (left || top) found.push({ element, left, top });

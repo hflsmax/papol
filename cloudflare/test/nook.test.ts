@@ -35,10 +35,14 @@ describe("a nook", () => {
 
     const theirs = await ok("GET", `/api/users/${keeper.uuid}/nook`, { headers: other.headers });
     expect(theirs.papers.map((p: any) => p.sha256)).toEqual([shown]);
-    expect(theirs.papers[0]).toMatchObject({ summary: null, thought: "Worth it", tags: [] });
+    // Why it matters to them is for their projects: a visitor is not told.
+    expect(theirs.papers[0]).toMatchObject({ summary: null, thought: null, tags: [] });
     expect(theirs.stats).toBeNull();
     expect(theirs.tags).toEqual([]);
-    expect(theirs.shelves.map((s: any) => s.name)).toEqual(["Display"]);
+    // Their shelves, and which one a paper or a board is on, are theirs alone.
+    expect(theirs.shelves).toEqual([]);
+    expect(theirs.papers[0].shelf_uuid).toBeNull();
+    expect(theirs.boards[0].shelf_uuid).toBeNull();
     expect(theirs.boards.map((b: any) => [b.name, b.can_edit])).toEqual([["Public board", false]]);
     expect(theirs.user).toMatchObject({ uuid: keeper.uuid, display_name: "Ada" });
   });
@@ -156,12 +160,12 @@ describe("the list of every paper", () => {
       uuid(), digest, grace.uuid, await privateShelf(grace), new Date().toISOString(), new Date().toISOString());
     const entry = (await ok("GET", "/api/papers", { headers: grace.headers }))[0];
     expect(entry.users).toEqual([{ user: { uuid: ada.uuid, display_name: "Ada", affiliation: null, avatar_path: null, email: "ada@example.test" },
-      is_author: true, thought: "Brilliant", summary: null, fondness: 5, tags: [] }]);
+      is_author: true, thought: null, summary: null, fondness: 5, tags: [] }]);
   });
 });
 
 describe("a copy's fields", () => {
-  it("each say for themselves whether others see them, on a paper's page and in a nook", async () => {
+  it("say for themselves whether others see them, on a paper's page and in a nook, but for the thought", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     const digest = "e".repeat(64), name = digest.slice(0, 32);
     const copy = await paperWithCopy(ada, digest, "Read in the open", { shelfUuid: await defaultShelf(ada) });
@@ -170,16 +174,18 @@ describe("a copy's fields", () => {
     const readerOf = async () => (await ok("GET", `/api/papers/${name}`, { headers: grace.headers })).also_read_by[0];
     const nookRow = async () => (await ok("GET", `/api/users/${ada.uuid}/nook`, { headers: grace.headers })).papers[0];
 
-    // As every copy was: thought seen, summary and tags kept.
-    expect(await ok("GET", `/api/papers/${name}`, { headers: ada.headers })).toMatchObject({
-      thought_public: true, summary_public: false, tags_public: false });
-    expect(await readerOf()).toMatchObject({ thought: "Brilliant", summary: null, tags: [] });
-    expect(await nookRow()).toMatchObject({ thought: "Brilliant", summary: null, tags: [] });
+    // As every copy begins: summary and tags kept. The thought has no
+    // say of its own: it is never told on a paper's page or in a nook.
+    const first = await ok("GET", `/api/papers/${name}`, { headers: ada.headers });
+    expect(first).toMatchObject({ summary_public: false, tags_public: false });
+    expect(first).not.toHaveProperty("thought_public");
+    expect(await readerOf()).toMatchObject({ thought: null, summary: null, tags: [] });
+    expect(await nookRow()).toMatchObject({ thought: null, summary: null, tags: [] });
 
-    // Turned the other way, each of the three.
+    // Turned the other way, each of the two.
     const turned = await ok("PUT", `/api/papers/${name}`, { headers: ada.headers, json: {
-      thought_public: false, summary_public: true, tags_public: true } });
-    expect(turned).toMatchObject({ thought_public: false, summary_public: true, tags_public: true,
+      summary_public: true, tags_public: true } });
+    expect(turned).toMatchObject({ summary_public: true, tags_public: true,
       thought: "Brilliant", summary: "Proves it twice" });
     const methods = [{ uuid: tag.uuid, name: "methods" }];
     expect(await readerOf()).toMatchObject({ thought: null, summary: "Proves it twice", tags: [] });
@@ -189,7 +195,7 @@ describe("a copy's fields", () => {
       thought: "Brilliant", summary: "Proves it twice", tags: methods });
     // Every change is a version the replicas hear of.
     const logged = await row<{ row_json: string }>("SELECT row_json FROM _server_change_log WHERE row_uuid = ? ORDER BY sequence DESC LIMIT 1", copy);
-    expect(JSON.parse(logged!.row_json)).toMatchObject({ thought_public: false, summary_public: true, tags_public: true });
+    expect(JSON.parse(logged!.row_json)).toMatchObject({ summary_public: true, tags_public: true });
   });
 
   it("keeps how fond a user is of a paper, shows it with their copy, and tells the replicas", async () => {

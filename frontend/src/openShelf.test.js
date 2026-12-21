@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { openShelf, setOpenShelf, shelfDroppedOn, startingShelf } from './openShelf.js';
+import { openShelf, setJacketShelf, setOpenShelf, startingShelf } from './openShelf.js';
 
 const shelves = [
   { uuid: 'a', name: 'Reading', is_default: false },
@@ -29,13 +29,15 @@ test('the open shelf is kept as its uuid and name, and cleared', () => {
   assert.equal(openShelf(), null);
 });
 
-test('a PDF dropped on a jacket starts on its paper\'s shelf', () => {
-  const within = (shelf) => ({ closest: (selector) => (selector === '[data-shelf]' && shelf ? { dataset: { shelf } } : null) });
+test('a paper brought in while a jacket is open starts on its paper\'s shelf', () => {
   setOpenShelf({ uuid: 'a', name: 'Reading' });
-  assert.deepEqual(shelfDroppedOn(within('b')), { uuid: 'b' });
-  assert.deepEqual(shelfDroppedOn(within(null)), { uuid: 'a', name: 'Reading' });
-  assert.deepEqual(shelfDroppedOn(null), { uuid: 'a', name: 'Reading' });
+  setJacketShelf('b');
+  assert.deepEqual(openShelf(), { uuid: 'b' });
+  setJacketShelf(null);
+  assert.deepEqual(openShelf(), { uuid: 'a', name: 'Reading' });
   setOpenShelf(null);
-  assert.equal(shelfDroppedOn(within(null)), null);
-  assert.deepEqual(shelfDroppedOn(within('b')), { uuid: 'b' });
+  setJacketShelf('b');
+  assert.deepEqual(openShelf(), { uuid: 'b' });
+  setJacketShelf(null);
+  assert.equal(openShelf(), null);
 });

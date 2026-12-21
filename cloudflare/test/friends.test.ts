@@ -408,7 +408,7 @@ describe("the Lounge", () => {
     expect(mine).not.toHaveProperty("view");
     expect(papers(mine)[0].in_my_nook).toBe(false);
     expect(papers(mine).map((r: any) => r.paper.title)).toEqual(["Grace's paper"]);
-    expect(papers(mine)[0].lines.map((l: any) => [l.did, l.words])).toEqual(expect.arrayContaining([["added", "A classic"], ["dug", "Section 2 is the heart of it"]]));
+    expect(papers(mine)[0].lines.map((l: any) => [l.did, l.words])).toEqual(expect.arrayContaining([["added", null], ["dug", "Section 2 is the heart of it"]]));
     expect(papers(mine)[0].lines.find((l: any) => l.did === "dug").dig).toMatchObject({ uuid: dig.uuid, page: null, post_count: 0 });
     // The room is papers, boards and projects: a friendship is not a row.
     expect(mine.rows.every((r: any) => ["paper", "board", "project"].includes(r.kind))).toBe(true);
@@ -417,8 +417,7 @@ describe("the Lounge", () => {
     expect(alone.map((r: any) => r.paper.title).sort()).toEqual(["Alan's paper", "Grace's paper"]);
     expect(alone.flatMap((r: any) => r.lines.map((l: any) => l.user.uuid)).every((who: string) => who === alan.uuid)).toBe(true);
 
-    // A thought kept private says nothing; a paper moved to a private shelf leaves the room.
-    await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { thought_public: false } });
+    // Why it matters to her is never said here; a paper moved to a private shelf leaves the room.
     expect(papers(await room(ada))[0].lines.find((l: any) => l.did === "added").words).toBeNull();
     await ok("PUT", `/api/papers/${name("a")}`, { headers: grace.headers, json: { shelf_uuid: await privateShelf(grace) } });
     expect(papers(await room(ada))).toEqual([]);
@@ -462,6 +461,14 @@ describe("the Lounge", () => {
     const mine = (await room(ada)).rows.filter((r: any) => r.kind === "paper");
     expect(mine.map((r: any) => [r.paper.title, r.is_new, r.lines.map((l: any) => l.user.uuid)])).toEqual([["Shown", false, [ada.uuid]]]);
     expect((await ok("GET", "/api/room/news", { headers: ada.headers })).news).toBe(false);
+    // What she posts in her own dig on the hidden one is hers alone too, until a friend could read it.
+    const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${digest("b")}`, text: "Why this ending?" } });
+    await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "An essay on it" } });
+    expect((await room(ada)).rows.filter((r: any) => r.kind === "paper").map((r: any) => r.paper.title)).toEqual(["Shown"]);
+    await ok("PUT", `/api/papers/${name("b")}`, { headers: ada.headers, json: { shelf_uuid: await defaultShelf(ada) } });
+    expect((await room(ada)).rows.find((r: any) => r.paper?.title === "Hidden").lines.map((l: any) => l.did)).toEqual(["posted", "dug", "added"]);
+    expect((await room(grace)).rows.find((r: any) => r.paper?.title === "Hidden").lines.map((l: any) => l.did)).toEqual(["posted", "dug", "added"]);
+    await ok("PUT", `/api/papers/${name("b")}`, { headers: ada.headers, json: { shelf_uuid: await privateShelf(ada) } });
     // Grace sees the same row, and to her it is news once she has been in the room.
     expect((await room(grace)).rows.filter((r: any) => r.kind === "paper").map((r: any) => r.paper.title)).toEqual(["Shown"]);
     // Grace keeps it too: one row with both of them, new to Ada for what Grace did.

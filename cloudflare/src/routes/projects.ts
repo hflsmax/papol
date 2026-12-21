@@ -11,6 +11,7 @@
 import limits from "../../../config/app_limits.json";
 import { currentUser, optionalUser, type User } from "../auth";
 import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
+import { wantedByProject } from "../papers/aids";
 import { paperFileUrl } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl } from "../jobs/notifications";
@@ -1106,13 +1107,20 @@ export function projectRoutes(router: Router) {
     if (!(await one(env.DB, "SELECT 1 FROM copies WHERE user_uuid = ? AND paper_sha256 = ? AND deleted_at IS NULL AND kept", me.uuid, digest))) {
       refuse(400, "Add the paper to your nook first");
     }
+    // A project the admin said has aids prepared unasked: the paper waits
+    // for this member's browser to send its text (`aids_wanted`, which
+    // tells the page to send it now).
+    let wanted: D1PreparedStatement[] = [];
     if (!(await one(env.DB, "SELECT 1 FROM project_papers WHERE project_uuid = ? AND paper_sha256 = ?", project.uuid, digest))) {
+      const at = now();
+      wanted = await wantedByProject(env, project, digest!, me, at);
       await batch(env.DB, [
-        insert(env.DB, "project_papers", { uuid: newUuid(), project_uuid: project.uuid, paper_sha256: digest, added_by: me.uuid, added_at: now() }),
+        insert(env.DB, "project_papers", { uuid: newUuid(), project_uuid: project.uuid, paper_sha256: digest, added_by: me.uuid, added_at: at }),
         touched(env, project),
+        ...wanted,
       ]);
     }
-    return json(await projectOut(env, project, me, member));
+    return json({ ...await projectOut(env, project, me, member), ...(wanted.length ? { aids_wanted: true } : {}) });
   });
 
   // A paper with the project on: every member's anchors, ink and clips on
@@ -1218,7 +1226,10 @@ export async function projectsOfUser(env: Env, userUuid: string, me: User) {
   const [members, counts] = await Promise.all([membersOf(env, projects.map((p) => p.uuid)), newCounts(env, me)]);
   return projects.map((p) => {
     const summary = summaryOut(p, members.filter((m) => m.project_uuid === p.uuid), me);
-    return { ...summary, new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
+    // On someone's nook each of their projects says what it is about, to
+    // whoever reads the nook: the one place a project's description is
+    // told to someone who is not in it.
+    return { ...summary, description: p.description, new_count: summary.is_member ? counts.get(p.uuid) ?? 0 : 0 };
   });
 }
 

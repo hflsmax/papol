@@ -33,14 +33,16 @@ import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
-import { digsInBrief, paperLastActive, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, papersBy, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
 import { droppedFolder } from '../agentFolder.js';
 import { addPdfToProject } from '../projectDrop.js';
+import { sendProjectAids } from '../shelfAids.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
+import { useRowStays } from '../rowStays.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 
 // Where the date a project's Library shows is kept: added, or last active.
@@ -160,6 +162,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     try {
       const next = await work();
       if (next?.uuid === projectUuid) setProject(show(next));
+      // Its name, its colour, who is in it: the lists that show the
+      // project elsewhere are told.
+      onChanged?.();
       return next;
     } catch (err) {
       setNotice(err.message);
@@ -193,6 +198,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       const set = (patch) => setArriving((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
       try {
         const { project: next, sha256, already } = await addPdfToProject(projectUuid, file, { nookShas, projectShas, onState: (state) => set({ state }) });
+        sendProjectAids(next, sha256);
         if (already) {
           setArriving((current) => current.filter((row) => row.key !== key));
           pick(sha256);
@@ -254,7 +260,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     onAnswered={(joined) => { setProject((p) => joined ?? { ...p, invitation: null }); onChanged?.(); }} />;
 
   // How a dig card or a brief tells the page it changed something.
-  const reload = () => getProject(project.uuid).then((next) => setProject(show(next)));
+  const reload = () => getProject(project.uuid).then((next) => { setProject(show(next)); onChanged?.(); });
   const talked = () => { reload().catch(() => {}); };
   const openPaper = (sha256) => {
     pick(sha256);
@@ -476,7 +482,11 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
               <>
                 <ProjectAddPapers
                   project={project} currentUser={currentUser}
-                  onAdd={async (sha256) => Boolean(await act(() => addPaperToProject(project.uuid, sha256)))}
+                  onAdd={async (sha256) => {
+                    const next = await act(() => addPaperToProject(project.uuid, sha256));
+                    sendProjectAids(next, sha256);
+                    return Boolean(next);
+                  }}
                   onFiles={(files) => { void takeFiles.current(files); }}
                 />
                 <ArrivingPapers rows={arriving} onDismiss={(key) => setArriving((current) => current.filter((row) => row.key !== key))} />
@@ -498,7 +508,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             onRename={(name) => act(() => renameProject(project.uuid, name))}
             onDescribe={(text) => act(() => describeProject(project.uuid, text))}
             onLeft={onLeft}
-            onDeleted={() => { onChanged?.(); onLeft?.(); }}
+            onDeleted={() => onLeft?.()}
           />
         )}
         {view === 'lounge' && (
@@ -1249,9 +1259,11 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
     for (const d of briefed) onReadDig?.(d);
   }, [unreadBriefed]);
   const chosen = papers.find((p) => p.sha256 === picked) ?? null;
+  // A row pressed stays where it is as the brief unfolded above it folds.
+  const keepRow = useRowStays(chosen?.sha256 ?? '');
   // Which date the table's last column says, kept from one visit to the next.
   const [dateBy, setDateBy] = useState(() => {
-    try { return localStorage.getItem(DATE_BY) === 'active' ? 'active' : 'added'; } catch { return 'added'; }
+    try { return localStorage.getItem(DATE_BY) === 'added' ? 'added' : 'active'; } catch { return 'active'; }
   });
   const chooseDate = (next) => {
     setDateBy(next);
@@ -1291,10 +1303,11 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
             <option value="active">Last active</option>
           </select>
         </div>
-        <ul className="project-papers project-rows">
-        {papers.map((paper) => {
+        <ul className="project-papers project-rows" onClickCapture={keepRow}>
+        {papersBy(project, dateBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
+          const whys = (paper.users ?? []).filter((entry) => entry.thought);
           const choose = () => onPick(selected ? null : paper.sha256);
           const digs = digsInBrief(project, paper.sha256).length;
           const dated = dateBy === 'active' ? paperLastActive(project, paper) : paper.added_at;
@@ -1340,6 +1353,17 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                   {dateBy === 'added' && paper.added_by && <Face user={paper.added_by} />}
                   <time dateTime={dated} title={when(dated, { time: true })}>{when(dated)}</time>
                 </span>
+                {/* Unfolded, why the paper matters to each member who said so. */}
+                {selected && whys.length > 0 && (
+                  <ul className="project-row-whys" aria-label="Why it matters">
+                    {whys.map((entry) => (
+                      <li key={entry.user.uuid}>
+                        <Face user={entry.user} />
+                        <span className="project-row-why"><span className="project-row-why-who">{entry.user.uuid === currentUser?.uuid ? 'You' : entry.user.display_name}</span> {entry.thought}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
               {selected && (
                 <li className="project-paper-open">
@@ -1442,6 +1466,8 @@ function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOp
   const boards = project.boards ?? [];
   const loaded = useRef(new Set());
   const chosen = boards.find((b) => b.uuid === board) ?? null;
+  // A row pressed stays where it is as the jacket unfolded above it folds.
+  const keepRow = useRowStays(chosen?.uuid ?? '');
   useEffect(() => {
     if (board && loaded.current.has(board) && chosen?.uuid === board) onViewed(chosen);
   }, [board, chosen?.uuid, chosen?.news_through]);
@@ -1454,7 +1480,7 @@ function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOp
       <div className="project-table-head is-boards" aria-hidden="true">
         <span>Title</span><span>Cards</span>
       </div>
-      <ul className="project-papers project-boards project-rows">
+      <ul className="project-papers project-boards project-rows" onClickCapture={keepRow}>
         {boards.map((b) => {
           const selected = chosen?.uuid === b.uuid;
           const choose = () => (selected ? onOpenBoard(null, { replace: true }) : pick(b.uuid));

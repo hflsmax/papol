@@ -96,3 +96,8 @@ export function adminSetAidsUser(uuid, chosen) {
 export function adminSetAidsProject(uuid, chosen) {
   return jsonRequest(`/admin/aids/projects/${uuid}`, 'PUT', { can_prepare_aids: chosen });
 }
+
+// Whether a paper put in a chosen project has its aids prepared unasked.
+export function adminSetAidsProjectAuto(uuid, auto) {
+  return jsonRequest(`/admin/aids/projects/${uuid}`, 'PUT', { aids_auto: auto });
+}

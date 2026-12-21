@@ -84,8 +84,10 @@ describe("the email of the Lounge", () => {
     ].join("\n"));
     expect(hers.text).not.toContain("Ada replied");
     expect(hers.text).not.toContain("started it");
-    // The paper, in one sentence, with its short name under it.
-    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth: “Worth a *second* read”\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    // The paper, in one sentence, with its short name under it, and
+    // nothing of why it matters to her.
+    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth.\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    expect(hers.text).not.toContain("second");
     expect(hers.text).not.toContain("added it");
     // In the HTML the title is the link, and so are "Lounge" and "profile".
     expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/paper/${"d".repeat(32)}"`);

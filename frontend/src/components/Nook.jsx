@@ -64,24 +64,43 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     else setSection(storedSection(userUuid));
   }, [userUuid, initialSection]);
 
-  const loadNook = useCallback(() => {
-    let active = true;
-    setError(null);
+  // Asked for again from many places, and the answers can come back out
+  // of order: only the last one asked for is shown.
+  const asked = useRef(0);
+  const loadNook = useCallback((how) => {
+    // Handed about as a callback, so what it is given may be anything.
+    const quiet = how?.quiet === true;
+    const turn = ++asked.current;
+    const latest = () => asked.current === turn;
+    if (!quiet) setError(null);
     getNook(userUuid)
       .then((data) => {
-        if (active) setNook(data);
+        if (latest()) setNook(data);
         // The papers a shelf of theirs asked reading aids for: their text
         // is read and sent from here, behind the page.
         sendWantedAids(data);
       })
-      .catch((err) => { if (active) setError(err.message); });
-    return () => { active = false; };
+      .catch((err) => { if (latest() && !quiet) setError(err.message); });
+    return () => { if (latest()) asked.current += 1; };
   }, [userUuid]);
 
   useEffect(() => {
     setNook(lastSeen(userUuid));
     return loadNook();
   }, [loadNook]);
+
+  // The nook stays mounted under whatever is opened in it (a project, a
+  // paper, a board), and what is done there changes what it lists: a
+  // project's news read, a paper filed or removed. Moving from one to
+  // another, or back to the list, brings it up to date. One that cannot
+  // be read just now stays as it was.
+  const place = `${project ?? ''}|${paper ?? ''}|${board ?? ''}`;
+  const lastPlace = useRef(place);
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    if (isOwn) loadNook({ quiet: true });
+  }, [place, isOwn, loadNook]);
 
   // A paper can be added from a viewer in another tab or window while this
   // nook remains mounted. Bring its list up to date when the user returns;
@@ -230,15 +249,19 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
     );
   }
 
-  // Someone else's nook on the web: who they are, then a plain list of
-  // what they keep, newest first.
+  // Someone else's nook on the web: who they are, the projects they are
+  // in as cards, each saying what it is about, then what they keep, newest first,
+  // and their boards. Which
+  // shelf a paper is on is theirs alone, so nothing here says it.
   if (!isOwn && !DESKTOP) {
     const owner = nook.user;
+    const projects = nook.projects ?? [];
+    const papers = [...nook.papers].sort(newestFirst);
     return (
       <div className="nook their-nook">
         <header className="their-head">
           <Avatar user={owner} className="their-face" />
-          <div>
+          <div className="their-who">
             <h1 className="their-name">{owner.display_name}</h1>
             {owner.affiliation && <p className="their-line">{owner.affiliation}</p>}
             {/* Only there when they chose to show it. */}
@@ -246,37 +269,59 @@ export default function Nook({ userUuid, currentUser, onSelectPaper, onSelectBoa
           </div>
           <FriendButton user={owner} currentUser={currentUser} className="their-friend" />
         </header>
+        {/* The projects they are in, each leading to it and saying what it is about. */}
+        {projects.length > 0 && (
+          <section className="their-part" aria-labelledby="their-projects">
+            <h2 className="their-label" id="their-projects">Projects</h2>
+            <ul className="their-projects">
+              {projects.map((project) => (
+                <li key={project.uuid}>
+                  <a className="nook-project-card" href={appPath(`/project/${project.uuid}`)}>
+                    <span className="nook-project-card-name">{project.name}</span>
+                    {project.description && <span className="their-project-about">{project.description}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {nook.papers.length > 0 && (
-          <ul className="their-list" aria-label="Papers">
-            {[...nook.papers].sort(newestFirst).map((paper) => (
-              <li key={paper.sha256}>
-                <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
-                <span className="desk-meta their-meta">
-                  {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
-                  {paper.journal && ` · ${paper.journal}`}
-                </span>
-                {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
-                <span className="their-end">
-                  <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
-                  <FondnessSaid fondness={paper.fondness} className="their-fondness" />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <section className="their-part" aria-labelledby="their-papers">
+            <h2 className="their-label" id="their-papers">Papers</h2>
+            <ul className="their-list" aria-labelledby="their-papers">
+              {papers.map((paper) => (
+                <li key={paper.sha256}>
+                  <a className="desk-title their-title" href={appPath(`/paper/${paperName(paper.sha256)}`)}><PaperTitle title={paper.title} /></a>
+                  <span className="desk-meta their-meta">
+                    {[formatAuthors(paper.authors), paper.year].filter(Boolean).join(' · ')}
+                    {paper.journal && ` · ${paper.journal}`}
+                  </span>
+                  {/* Read it, and add it to my nook, from the row; then how fond they are of it. */}
+                  <span className="their-end">
+                    <PaperQuick paper={paper} inNook={paper.in_my_nook ?? null} read={{ href: appPath(`/viewer/?pdf=${paper.sha256}`) }} />
+                    <FondnessSaid fondness={paper.fondness} className="their-fondness" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {nook.boards.length > 0 && (
-          <ul className="their-list their-boards" aria-label="Boards">
-            {nook.boards.map((board) => (
-              <li key={board.uuid}>
-                <a
-                  className="desk-title their-title"
-                  href={appPath(`/boards/${board.uuid}`)}
-                  onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onSelectBoard(board.uuid); } }}
-                >{board.name}</a>
-                <span className="desk-meta their-meta">Board · {board.item_count}</span>
-              </li>
-            ))}
-          </ul>
+          <section className="their-part" aria-labelledby="their-boards">
+            <h2 className="their-label" id="their-boards">Boards</h2>
+            <ul className="their-list" aria-labelledby="their-boards">
+              {nook.boards.map((board) => (
+                <li key={board.uuid}>
+                  <a
+                    className="desk-title their-title"
+                    href={appPath(`/boards/${board.uuid}`)}
+                    onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onSelectBoard(board.uuid); } }}
+                  >{board.name}</a>
+                  <span className="desk-meta their-meta">{board.item_count} {board.item_count === 1 ? 'card' : 'cards'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     );

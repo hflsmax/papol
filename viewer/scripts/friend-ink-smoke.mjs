@@ -52,7 +52,17 @@ try {
   check("the friend's ink is drawn on its page", drawn.length === 1 && drawn[0].page === FRIEND_INK.page, JSON.stringify(drawn));
   check('and the paper opens with it in view', Boolean(drawn[0]) && drawn[0].top > 0 && drawn[0].bottom < drawn[0].tall, JSON.stringify(drawn));
   check('the arrow has nothing of it to take hold of', Boolean(drawn[0]) && !drawn[0].grab);
+  // The dig stands open under the ink, with its words.
+  const card = () => browser.evaluate(`const c = document.querySelector('.talk-card'); if (!c) return null; const box = c.getBoundingClientRect(); return { text: c.textContent, top: box.top, bottom: box.bottom, tall: window.innerHeight };`);
+  await browser.waitFor("document.querySelector('.talk-card')?.textContent.includes('typo?')", { timeout: 20_000, what: "the friend's dig open" });
+  const open1 = await card();
+  check("the friend's dig is open under their ink", Boolean(open1) && open1.top >= drawn[0].bottom - 2 && open1.bottom <= open1.tall, JSON.stringify({ open1, drawn }));
   await shoot('after');
+  // A press on the page puts it away, and leaves the ink.
+  await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 40, y: 500, button: 'left', clickCount: 1 });
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 40, y: 500, button: 'left', clickCount: 1 });
+  await new Promise((r) => setTimeout(r, 400));
+  check('a press elsewhere puts the dig away and leaves the ink', (await card()) === null && (await visiting()).length === 1);
 
   // The paper opened at the same place by any other link carries none of it.
   await open(`&page=${FRIEND_INK.page}&y=${1 - FRIEND_INK.down}`);
@@ -79,6 +89,9 @@ try {
   check('a press goes through it to the page', Boolean(stood[0]) && !stood[0].pressed);
   check('it is one pin more than the paper has without the dig', (await pins()).length === without + 1);
   check('and no ink comes with it', (await visiting()).length === 0);
+  await browser.waitFor("document.querySelector('.talk-card')?.textContent.includes('Which latter?')", { timeout: 20_000, what: "the friend's dig at the anchor open" });
+  const open2 = await card();
+  check("the friend's dig is open under their anchor", Boolean(open2) && open2.top >= stood[0].y && open2.bottom <= open2.tall, JSON.stringify({ open2, stood }));
   await shoot('anchor-after');
   await checks.settle();
 } finally {

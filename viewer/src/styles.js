@@ -109,6 +109,8 @@ ${fileDropStyles}
 .pin.theirs { cursor: pointer; }
 /* Stood for a visit to a friend's dig: looked at, and nothing to press. */
 .pin.visiting { pointer-events: none; }
+/* Where a friend's dig stands open for the visit: a place, with nothing drawn. */
+.visiting-dig-at { position: absolute; width: 0; height: 0; pointer-events: none; }
 /* The bar every picked thing wears — an anchor, ink, a clip: whose it is
    (another member's, with a project on), its dig as the spade, then the
    rest of what can be done to it, all in one pill. The actions come from
@@ -211,8 +213,7 @@ ${fileDropStyles}
    along it (.peek, App.jsx), and then on the bar or on anything hanging
    from it; while a tool's sheet, a menu or the search box is open; while
    the keyboard is in it; and after a press on the notch, which is how a
-   finger asks (.peek again). It leaves a moment after the
-   pointer does, so a pointer that strays over the edge does not lose it.
+   finger asks (.peek again). It leaves as soon as the pointer does.
    A phone's bar has no gear to bring it back with, so there it stays. */
 .bar-dock { display: contents; }
 .bar-notch { display: none; }
@@ -233,7 +234,7 @@ ${fileDropStyles}
     visibility: hidden;
     transform: translateY(-100%);
     box-shadow: var(--shadow-md);
-    transition: transform 0.18s ease 0.3s, visibility 0s linear 0.48s;
+    transition: transform 0.18s ease, visibility 0s linear 0.18s;
   }
   .bar-dock.away.peek .viewer-bar,
   .bar-dock.away .bar-notch:hover ~ .viewer-bar,
@@ -1992,10 +1993,6 @@ ${fileDropStyles}
   border-bottom: 1px solid var(--accent);
 }
 
-
-/* A sideways swipe scrolls the paper and never goes back through the
-   browser's history (swipeBack.js). */
-html, body { overscroll-behavior-x: none; }
 
 .pages {
   position: relative;

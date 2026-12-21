@@ -161,8 +161,8 @@ const SHOTS = {
   'forgot-password': { path: '/signin?shell=web', ready: "document.querySelector('.auth-card')", then: "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Forgot password?').click(); return true;", settled: "document.querySelector('.auth-card h2')?.textContent === 'Reset password'", size: wide },
   'reset-password': { path: `/reset-password/${'ab'.repeat(32)}?shell=web`, ready: "document.querySelector('#auth-password-confirmation')", size: wide },
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
-  // The Library's date column turned to when each paper was last active.
-  'desk-papers-active': { ...desk('papers', '.project-paper'), then: "const pick = document.querySelector('.project-table-date'); pick.value = 'active'; pick.dispatchEvent(new Event('change', { bubbles: true }));", size: wide },
+  // The Library's date column turned to who added each paper and when.
+  'desk-papers-added': { ...desk('papers', '.project-paper'), then: "const pick = document.querySelector('.project-table-date'); pick.value = 'added'; pick.dispatchEvent(new Event('change', { bubbles: true }));", size: wide },
   'desk-papers-fondness-off': { ...desk('papers', '.project-paper'), fondOff: true, size: wide },
   'desk-manage-fondness-off': { ...desk('manage', '.project-manage-danger'), fondOff: true, size: wide },
   // The project's lounge: what its members did in it and the threads they
@@ -345,6 +345,15 @@ const SHOTS = {
   // The pointer on a row of the nook, away from its title, and that row
   // pressed there: its paper opens.
   'nook-row-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
+  // The pointer on one of a row's glyphs: that glyph alone is on a ground
+  // darker than its row's.
+  'nook-tool-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool:not(.is-read):not(.is-danger)']], size: wide },
+  'nook-read-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
+  'nook-remove-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-danger']], size: wide },
+  'nook-pin-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-pin']], size: wide },
+  'nook-fondness-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-fondness .fondness-mark']], size: wide },
+  'room-quick-glyph-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['move', '.room-row:has(.paper-quick button.row-tool) .paper-quick .row-tool.is-read']], size: wide },
+  'room-quick-add-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .paper-quick') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['move', '.room-row:has(.paper-quick button.row-tool) .paper-quick button.row-tool']], size: wide },
   'nook-row-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['click', '.desk-table tbody tr:nth-child(2) .desk-meta']], size: wide },
   'nook-row-date-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-col-date']], size: wide },
   'nook-grip': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-grip')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-grip']], size: wide },
@@ -740,9 +749,10 @@ const SHOTS = {
   // the default one is open: the form opens with it chosen. On the web and in the Mac shell.
   'shelf-drop-over': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'shelf-drop-form': { path: `/shelf/${DRAFTS}?shell=web`, ready: "document.querySelector('.nook-desk .desk-filter') && document.body.innerText.includes('Drafts')", then: DROP, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
-  // A PDF let go over the jacket of a paper kept on Drafts: the form
-  // starts on Drafts, the paper's shelf, with no shelf open.
-  'jacket-drop-form': { shelved: [[P_ERROR, DRAFTS]], path: `/paper/${paper}?shell=web`, ready: `document.querySelector('.paper-jacket[data-shelf="${DRAFTS}"] .paper-actions') && document.querySelector('.paper-way-head h2')`, then: `${NO_LESSON} ${DROP.replace('document.body', "document.querySelector('.paper-jacket .paper-actions')")}`, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
+  // A PDF let go on the window while the jacket of a paper kept on Drafts
+  // is open, away from the jacket itself: the form starts on Drafts, the
+  // paper's shelf, with no shelf open.
+  'jacket-drop-form': { shelved: [[P_ERROR, DRAFTS]], path: `/paper/${paper}?shell=web`, ready: `document.querySelector('.paper-jacket .paper-actions') && document.querySelector('#paper-shelf')?.textContent.includes('Drafts') && document.querySelector('.paper-way-head h2')`, then: `${NO_LESSON} localStorage.setItem('papol_learn_forbid_download', 'seen'); ${DROP}`, settled: "document.querySelector('.nook-desk.is-reviewing #upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   'mac-shelf-drop-over': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DRAG_OVER, settled: "document.querySelector('.desk-file-drop-overlay')", size: wide },
   'mac-shelf-drop-form': { path: `/?listing=shelf:${DRAFTS}&shell=desktop`, ready: "document.querySelector('.desktop-sidebar') && document.body.innerText.includes('Nothing is on this shelf')", then: DROP, settled: "document.querySelector('#upload-paper-title')?.value === 'Attention Is All You Need'", size: wide },
   // Who may have reading aids prepared, on the admin page (run with
@@ -750,6 +760,8 @@ const SHOTS = {
   // then somebody looked for by name, to be added.
   'admin-users': { path: '/admin?shell=web', ready: "document.querySelector('.admin-users-table')", size: wide },
   'admin-aids': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", size: wide },
+  // A chosen project that has aids prepared for every paper put in it.
+  'admin-aids-auto': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-auto input')", then: "document.querySelector('.aids-auto input').click(); return true;", settled: "document.querySelector('.aids-auto input:checked:not(:disabled)')", size: wide },
   'admin-aids-find': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", then: "const box = document.querySelector('#aids-find'); box.scrollIntoView({ block: 'center' }); box.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'an'); box.dispatchEvent(new Event('input', { bubbles: true })); return true;", settled: "document.querySelector('.aids-found li')", size: wide },
   'phone-admin-aids': { path: '/admin?shell=web#aids', ready: "document.querySelector('.aids-choice')", size: phone },
   // An admin's bar, with Admin beside the Lounge (run with PAPOL_ADMIN=1).

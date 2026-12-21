@@ -6,7 +6,7 @@ import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, batch, newUuid, now, one, statement, type Row } from "../db";
 import { json, readJson, refuse, type Router } from "../http";
-import { shelvesMayAsk } from "../papers/aids";
+import { configured as aidsConfigured, shelvesMayAsk } from "../papers/aids";
 import { paperListEntries } from "../papers/list";
 import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
@@ -94,8 +94,8 @@ export function nookRoutes(router: Router) {
            AND b.uuid NOT IN (SELECT board_uuid FROM project_boards) ORDER BY b.updated_at DESC, b.uuid DESC`),
       own(`SELECT s.*,
              (SELECT count(*) FROM copies c WHERE c.shelf_uuid = s.uuid AND c.deleted_at IS NULL) AS paper_count,
-             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count${hidePrivate ? "" : `,
-             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto`}
+             (SELECT count(*) FROM boards b WHERE b.shelf_uuid = s.uuid AND b.deleted_at IS NULL) AS board_count,
+             EXISTS (SELECT 1 FROM shelf_aids a WHERE a.shelf_uuid = s.uuid) AS aids_auto
            FROM shelves s WHERE s.user_uuid = ? AND s.deleted_at IS NULL ${hidePrivate ? "AND s.is_public = 1" : ""} ORDER BY s.position, s.created_at`),
       ...(hidePrivate ? [] : [
         own("SELECT uuid, name FROM tags WHERE user_uuid = ? AND deleted_at IS NULL ORDER BY lower(name)"),
@@ -110,9 +110,12 @@ export function nookRoutes(router: Router) {
         // boards. Unless they chose so, a nook lists only what its user
         // keeps.
         ...projectHoldingsStatements(env, user.uuid),
-        // The papers a shelf of theirs asked reading aids for, which wait
-        // for this browser to send their text (migration 0082).
-        own("SELECT paper_sha256 FROM aids_wanted WHERE user_uuid = ? ORDER BY created_at"),
+        // The papers a shelf of theirs asked reading aids for, or a
+        // project they put them in (`by_project`), which wait for this
+        // browser to send their text (migrations 0082 and 0085).
+        own(`SELECT w.paper_sha256, EXISTS (SELECT 1 FROM project_papers pp JOIN projects p ON p.uuid = pp.project_uuid
+               WHERE pp.paper_sha256 = w.paper_sha256 AND p.deleted_at IS NULL AND p.can_prepare_aids = 1 AND p.aids_auto = 1) AS by_project
+             FROM aids_wanted w WHERE w.user_uuid = ? ORDER BY w.created_at`),
         // What they chose the last column of their papers to say
         // (routes/userPreferences.ts).
         own(`SELECT value FROM user_preferences WHERE user_uuid = ? AND name = '${NOOK_COLUMN}'`),
@@ -168,12 +171,15 @@ export function nookRoutes(router: Router) {
       user: owner,
       papers: entries.map((p) => ({
         ...p, effort: effort?.get(p.sha256 as string) ?? null,
+        // Which shelf they put it on is theirs alone: a visitor learns that
+        // it is on display, not where.
+        ...(hidePrivate ? { shelf_uuid: null } : {}),
         // Which of their projects hold a paper they keep; nobody else is told.
         ...(hidePrivate ? { in_my_nook: inMine.has(p.sha256 as string) } : { project_uuids: held.get(p.sha256 as string)?.projects ?? [] }),
       })),
       boards: boards.map((b) => ({
         uuid: b.uuid, revision: b.revision, user_uuid: b.user_uuid, owner, project: null, digs: {},
-        shelf_uuid: b.shelf_uuid, can_edit: !hidePrivate, name: b.name, description: b.description,
+        shelf_uuid: hidePrivate ? null : b.shelf_uuid, can_edit: !hidePrivate, name: b.name, description: b.description,
         created_at: b.created_at, updated_at: b.updated_at, item_count: b.item_count,
         items: [], staged_items: [], papers: [], groups: [],
       })),
@@ -192,9 +198,12 @@ export function nookRoutes(router: Router) {
         // Whether their shelves may ask for the reading aids of what is
         // put on them, and the papers that wait for this browser to send
         // their text (migration 0082; frontend/src/shelfAids.js).
-        aids: shelvesMayAsk(env, me)
-          ? { shelves_may_ask: true, wanted: (wantedRows ?? []).map((w) => w.paper_sha256) }
-          : { shelves_may_ask: false, wanted: [] },
+        // A paper also waits where a project it was put in asks
+        // (migration 0085), whether or not its user's shelves may.
+        aids: {
+          shelves_may_ask: shelvesMayAsk(env, me),
+          wanted: aidsConfigured(env) ? (wantedRows ?? []).filter((w) => shelvesMayAsk(env, me) || w.by_project).map((w) => w.paper_sha256) : [],
+        },
         // What the last column of their papers says, and lists them by.
         column: choiceOf(NOOK_COLUMN, columnRows?.[0]?.value),
         project_invitations: invitations,
@@ -209,10 +218,11 @@ export function nookRoutes(router: Router) {
           uuid: b.uuid, name: b.name, item_count: b.item_count, updated_at: b.updated_at, project_uuid: b.project_uuid,
         })),
       }),
-      shelves: shelves.map((s) => ({
+      // Their shelves, and what is on which, are theirs alone.
+      shelves: (hidePrivate ? [] : shelves).map((s) => ({
         uuid: s.uuid, name: s.name, color: s.color, is_public: Boolean(s.is_public),
         is_default: Boolean(s.is_default), position: s.position, paper_count: s.paper_count, board_count: s.board_count,
-        ...(hidePrivate ? {} : { aids_auto: Boolean(s.aids_auto) }),
+        aids_auto: Boolean(s.aids_auto),
       })),
     });
   });

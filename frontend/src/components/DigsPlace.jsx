@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { listMyDigs, onMyDigsChanged } from '../../../shared/api/projects.js';
+import { forgetMyDigs, listMyDigs, onMyDigsChanged } from '../../../shared/api/projects.js';
+import { oncePerReturn } from '../../../shared/onReturn.js';
 import { digMatches, tagCounts, tagPieces, tagsIn } from '../../../shared/digTags.js';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
@@ -32,7 +33,11 @@ export function useMyDigs(enabled = true) {
       .catch((err) => { if (active) setState((now) => ({ ...now, error: err.message })); });
     read();
     const stop = onMyDigsChanged(read);
-    return () => { active = false; stop(); };
+    // A dig is written in the viewer or on a board's canvas, each a tab or
+    // a window of its own: this one hears of it when it is come back to.
+    const back = oncePerReturn(() => { if (document.visibilityState === 'visible') forgetMyDigs(); });
+    window.addEventListener('focus', back);
+    return () => { active = false; stop(); window.removeEventListener('focus', back); };
   }, [enabled]);
   return state;
 }

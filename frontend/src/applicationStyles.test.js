@@ -20,7 +20,10 @@ test('textual chip families share one vertical-centering rule', () => {
 });
 
 test("a project's papers and boards are one squared table whose rows unfold in place", () => {
-  assert.match(applicationStyles, /\.project-table \{ border: 1px solid var\(--line\); border-radius: var\(--radius\); background: var\(--card\); \}/);
+  assert.match(applicationStyles, /\.project-table, \.room-card \{ border: 1px solid var\(--line\); border-radius: var\(--radius\); background: var\(--card\); \}/);
+  // The Library and the Lounge are one table: an open row is tinted and what it opens is on the page's ground.
+  assert.match(applicationStyles, /\.project-row\.is-selected, \.project-row\.is-selected:hover, \.room-row\.is-open, \.room-row\.is-open:hover \{ background: var\(--accent-soft\); \}/);
+  assert.match(applicationStyles, /\.project-paper-open, \.project-board-open, \.room-row-open \{[^}]*background: var\(--paper\); \}/);
   assert.doesNotMatch(applicationStyles, /\.project-papers-panel|--project-panes-height/);
   // Nothing in a project is a pill or a soft card.
   const project = applicationStyles.split('\n').filter((line) => /^\.project-(tab|row|manage|paper|board|table)/.test(line) && !line.startsWith('.project-tab-new')).join('\n');
