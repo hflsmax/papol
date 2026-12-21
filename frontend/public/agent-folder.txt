@@ -1,80 +1,50 @@
 Papol agent folder, format 1
 ============================
 
-You are gathering works for someone who reads them in Papol
-(https://papol.io). They will drag the folder you make into Papol,
-review the list there, and choose where the works go. You never
-talk to Papol yourself.
+Make a folder the reader can drop into Papol (https://papol.io).
 
-WHICH WORKS
+1. Take the works this conversation has been about: the ones the
+   reader asked for and you found. Any written work counts (papers,
+   stories, essays, chapters). Do not ask which works; start.
 
-The ones this conversation has already been about: what the reader
-asked you to find, and you found. They may be research papers, short
-stories, essays, book chapters, or anything else read as a PDF;
-"paper" below means any of them. The reader's request, in their own
-words earlier in the conversation, is what "why" below bears on. Do not
-ask which works are meant unless the conversation names none: start
-gathering.
+2. Put the PDF of each work in one folder. Real PDFs only, not a
+   saved web page or an "access denied" page. Prefer an open version.
 
-WHAT TO MAKE
-
-One folder holding:
-
-  - the PDF of each paper, one file per paper, with any file name;
-    subfolders are fine;
-  - a file named papol.json, directly in the folder, describing the
-    papers.
-
-Only real PDFs of the papers belong in the folder: an HTML landing
-page saved as .pdf, or a publisher's "access denied" page, is not a
-paper. Prefer an open version (arXiv, the author's page, the
-publisher's open-access PDF) when there is one.
-
-PAPOL.JSON
+3. Write papol.json directly in the folder:
 
 {
   "papol": 1,
   "papers": [
     {
-      "file": "chi2023-diffusion-policy.pdf",
-      "doi": "10.15607/RSS.2023.XIX.026",
-      "arxiv": "2303.04137",
+      "file": "diffusion-policy.pdf",
       "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
       "authors": ["Cheng Chi", "Siyuan Feng", "Yilun Du", "Zhenjia Xu", "Eric Cousineau", "Benjamin Burchfiel", "Shuran Song"],
       "year": 2023,
       "publication": "Robotics: Science and Systems",
+      "doi": "10.15607/RSS.2023.XIX.026",
+      "arxiv": "2303.04137",
       "why": "The first policy to generate robot action sequences by diffusion, and the baseline most later work on learning manipulation from demonstrations compares against."
     }
   ]
 }
 
-"papol"   Always 1.
-"papers"  One entry per paper, in the order you want them listed.
+   One entry per work, in the order to list them.
 
-Each entry:
+   "file"         The PDF's path inside the folder. Leave it out for
+                  a work you could not get a PDF of.
+   "title"        Always.
+   "authors"      A list of names.
+   "year"         A number.
+   "publication"  The journal, conference, magazine or book.
+   "doi"          If it has one.
+   "arxiv"        The arXiv id, if it has one.
+   "why"          Why this work is here: how it bears on what the
+                  reader asked for, and its significance or value.
+                  Objective, about the work, not addressed to the
+                  reader. Short.
 
-  "file"   The PDF's path inside the folder, with forward slashes.
-           Leave it out for a paper you could not get a PDF of
-           (paywalled, say).
-  "doi"    The DOI, bare ("10.1000/xyz") or as a doi.org link.
-  "arxiv"  The arXiv id ("2303.04137"), if it is on arXiv.
-  "title"  The work's title.
-  "authors"      Who wrote it, a list of names, each as it is
-                 printed: ["Haruki Murakami"].
-  "year"         The year it was published, a number. For a
-                 translation, the year of the edition in the folder.
-  "publication"  Where it was published: the journal, conference,
-                 magazine or book, by name ("The New Yorker",
-                 "NeurIPS", "Men Without Women").
-  "why"    Why this work is in the folder: how it bears on what
-           the reader asked you for, and what its significance or
-           value is. Write it objectively, as a statement about
-           the work, not addressed to the reader ("You asked...").
-           Keep it short.
+   Fill in every field you know. Leave out what you are unsure of;
+   do not guess. Keep authors, year, publication and links out of
+   "why".
 
-Fill in "authors", "year" and "publication" whenever you know them,
-and "title" always, for the works with no PDF as much as the others.
-Leave out one you are unsure of, never guess it. They belong in
-their own fields: do not put them, or links, in "why".
-
-Every field but "papol" and "papers" is optional.
+4. Tell the reader the folder's path.
