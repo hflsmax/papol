@@ -55,8 +55,7 @@ Each entry:
 
   "file"   The PDF's path inside the folder, with forward slashes.
            Leave it out for a paper you could not get a PDF of
-           (paywalled, say): it is listed for the reader to find
-           themselves, and nothing is added for it.
+           (paywalled, say).
   "doi"    The DOI, bare ("10.1000/xyz") or as a doi.org link.
   "arxiv"  The arXiv id ("2303.04137"), if it is on arXiv.
   "title"  The work's title.
@@ -71,20 +70,11 @@ Each entry:
            the reader asked you for, and what its significance or
            value is. Write it objectively, as a statement about
            the work, not addressed to the reader ("You asked...").
-           Keep it short. It fills "Why it matters" on the
-           reader's copy; they can change or clear it in the
-           review.
+           Keep it short.
 
 Fill in "authors", "year" and "publication" whenever you know them,
 and "title" always, for the works with no PDF as much as the others.
 Leave out one you are unsure of, never guess it. They belong in
 their own fields: do not put them, or links, in "why".
 
-Every field but "papol" and "papers" is optional. Papol reads each PDF
-for its details itself; the details here are used where the PDF says
-nothing, which is often for a story or a scan, and never replace what
-Papol already knows about a paper.
-
-A folder with no papol.json works too: every PDF in it is listed.
-Dropping the same folder again is safe; papers already in the reader's
-nook are skipped, so you may add to a folder and have it dropped again.
+Every field but "papol" and "papers" is optional.
