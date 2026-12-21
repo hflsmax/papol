@@ -96,9 +96,9 @@ function folderFixture(server) {
         // letter's pictures; the smoke's own rows stay as its checks expect.
         const letter = location.search.includes('letter');
         const manifest = new File([JSON.stringify({papol: 1, papers: letter ? [
-          {file: 'attention.pdf', title: 'Attention Is All You Need', why: 'You asked where transformers began: this is the paper that replaced recurrence with attention, and every later one here builds on it.'},
-          {doi: '10.1145/3530811', title: 'Efficient Transformers: A Survey', authors: ['Yi Tay', 'Mostafa Dehghani', 'Dara Bahri', 'Donald Metzler'], year: 2022, publication: 'ACM Computing Surveys', why: 'For your question on long inputs: maps the ways to make attention cheaper.'},
-          {file: 'language-models.pdf', title: 'Language Models are Unsupervised Multitask Learners', why: 'GPT-2: what scaling a decoder-only Transformer bought, which your review turns on.'},
+          {file: 'attention.pdf', title: 'Attention Is All You Need', why: 'Where transformers began: the paper that replaced recurrence with attention, and the one every later work on the list builds on.'},
+          {doi: '10.1145/3530811', title: 'Efficient Transformers: A Survey', authors: ['Yi Tay', 'Mostafa Dehghani', 'Dara Bahri', 'Donald Metzler'], year: 2022, publication: 'ACM Computing Surveys', why: 'Maps the ways to make attention cheaper on long inputs.'},
+          {file: 'language-models.pdf', title: 'Language Models are Unsupervised Multitask Learners', why: 'GPT-2: what scaling a decoder-only Transformer bought.'},
         ] : [
           {file: 'attention.pdf', why: 'Attention is enough.', dig: 'Not read.', title: 'Manifest title', tags: ['ignored']},
           {file: 'gone.pdf'},

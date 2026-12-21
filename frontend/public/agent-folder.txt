@@ -12,7 +12,7 @@ The ones this conversation has already been about: what the reader
 asked you to find, and you found. They may be research papers, short
 stories, essays, book chapters, or anything else read as a PDF;
 "paper" below means any of them. The reader's request, in their own
-words earlier in the conversation, is what "why" below answers. Do not
+words earlier in the conversation, is what "why" below bears on. Do not
 ask which works are meant unless the conversation names none: start
 gathering.
 
@@ -43,7 +43,7 @@ PAPOL.JSON
       "authors": ["Cheng Chi", "Siyuan Feng", "Yilun Du", "Zhenjia Xu", "Eric Cousineau", "Benjamin Burchfiel", "Shuran Song"],
       "year": 2023,
       "publication": "Robotics: Science and Systems",
-      "why": "You asked how robots learn manipulation from demonstrations: this is the first policy to generate action sequences by diffusion, and the baseline most later work compares against."
+      "why": "The first policy to generate robot action sequences by diffusion, and the baseline most later work on learning manipulation from demonstrations compares against."
     }
   ]
 }
@@ -67,11 +67,13 @@ Each entry:
   "publication"  Where it was published: the journal, conference,
                  magazine or book, by name ("The New Yorker",
                  "NeurIPS", "Men Without Women").
-  "why"    Why this work is in the folder, for this reader: how it
-           answers what they asked you for, and what its
-           significance or value is. Keep it short. It fills "Why
-           it matters" on the reader's copy; they can change or
-           clear it in the review.
+  "why"    Why this work is in the folder: how it bears on what
+           the reader asked you for, and what its significance or
+           value is. Write it objectively, as a statement about
+           the work, not addressed to the reader ("You asked...").
+           Keep it short. It fills "Why it matters" on the
+           reader's copy; they can change or clear it in the
+           review.
 
 Fill in "authors", "year" and "publication" whenever you know them,
 and "title" always, for the works with no PDF as much as the others.
