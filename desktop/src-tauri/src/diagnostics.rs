@@ -25,6 +25,7 @@ const ALLOWED_FIELDS: &[&str] = &[
     "status",
     "surface",
     "total",
+    "unavailable_files",
     "version",
 ];
 

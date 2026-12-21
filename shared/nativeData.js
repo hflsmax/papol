@@ -288,6 +288,7 @@ export async function nativeBlobCache(expectedSha256, blob, mimeType = blob.type
 export async function nativeBlobBytes(sha256) {
   // Keep the read itself strictly local. A viewer that deliberately wants to
   // recover a missing handed-off file uses ensureNativeBlob before retrying.
+  // The application answers with the bytes themselves (an ArrayBuffer).
   const bytes = await invoke('blob_read', { sha256 });
   return new Uint8Array(bytes);
 }

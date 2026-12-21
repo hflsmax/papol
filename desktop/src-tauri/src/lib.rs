@@ -133,6 +133,10 @@ fn open_handed_over_links(app: &tauri::AppHandle, links: Vec<tauri::Url>) {
     }
 }
 
+/// Opens each PDF in its viewer. A launch the system made for a file opens
+/// into that file rather than the Desk, but only once a window has actually
+/// been made for one: a file that cannot be read would otherwise leave
+/// Papol running with nothing on screen.
 fn open_pdf_files(app: &tauri::AppHandle, paths: Vec<PathBuf>) {
     let Some(state) = app.try_state::<OpenedFiles>() else {
         return;
@@ -165,7 +169,9 @@ fn open_pdf_files(app: &tauri::AppHandle, paths: Vec<PathBuf>) {
             // already-open viewer.
             files.insert(sha256, bytes);
         }
-        show_document_window(app, &origin, url);
+        if show_document_window(app, &origin, url) {
+            app.state::<WindowLaunch>().record_standalone_viewer();
+        }
     }
 }
 
@@ -200,7 +206,11 @@ fn opened_file_read(
 /// HTML file drops deliberately stay enabled for the Desk's import UI.
 /// Before sign-in, hand their bytes back to the native shell so WebKit never
 /// falls through to its own PDF renderer and the file gets Papol's viewer.
-#[tauri::command]
+///
+/// Run on the thread pool, as every command that handles a whole file is:
+/// a plain command runs on the main thread, and hashing or copying a large
+/// PDF there stops every window from answering until it is done.
+#[tauri::command(async)]
 fn opened_file_open(
     app: tauri::AppHandle,
     opened: tauri::State<'_, OpenedFiles>,
@@ -426,7 +436,7 @@ fn import_shared_paper(
     store.import_shared_paper(&account_uuid, row)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn blob_import(
     store: tauri::State<'_, data::LocalStore>,
     bytes: Vec<u8>,
@@ -435,7 +445,7 @@ fn blob_import(
     store.import_blob(&bytes, mime_type)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn blob_cache(
     store: tauri::State<'_, data::LocalStore>,
     expected_sha256: String,
@@ -461,9 +471,16 @@ async fn capture_webpage(
     capture::capture_into(&app, &store, &url).await
 }
 
-#[tauri::command]
-fn blob_read(store: tauri::State<'_, data::LocalStore>, sha256: String) -> Result<Vec<u8>, String> {
-    store.read_blob(&sha256)
+/// A stored file's bytes, as bytes. Answered as a `Vec<u8>` they would cross
+/// to the page as a JSON array with a number for every byte, several times
+/// the file's size to write here and to parse there, each time a paper is
+/// opened.
+#[tauri::command(async)]
+fn blob_read(
+    store: tauri::State<'_, data::LocalStore>,
+    sha256: String,
+) -> Result<tauri::ipc::Response, String> {
+    store.read_blob(&sha256).map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]
@@ -499,7 +516,7 @@ async fn blob_ensure(
         .await
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn local_clear_data(
     app: tauri::AppHandle,
     store: tauri::State<'_, data::LocalStore>,
@@ -578,7 +595,7 @@ fn local_account_remove(
     Ok(removed)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn local_recovery_export(
     app: tauri::AppHandle,
     store: tauri::State<'_, data::LocalStore>,
@@ -655,6 +672,10 @@ async fn sync_now(
                     ),
                     ("pushed".into(), serde_json::json!(status.pushed)),
                     ("pulled".into(), serde_json::json!(status.pulled)),
+                    (
+                        "unavailable_files".into(),
+                        serde_json::json!(status.unavailable_files),
+                    ),
                 ])),
             );
             let _ = app.emit(
@@ -1150,9 +1171,6 @@ fn handle_run_event(app: &tauri::AppHandle, event: tauri::RunEvent) {
                     .filter_map(|url| url.to_file_path().ok())
                     .map(|path| path.to_string_lossy().into_owned()),
             );
-            if !paths.is_empty() {
-                app.state::<WindowLaunch>().record_standalone_viewer();
-            }
             open_pdf_files(app, paths);
             return;
         }
@@ -1337,9 +1355,6 @@ pub fn run() {
             let handed = std::mem::take(&mut *opened.waiting_links.lock().expect("opened files"));
             *opened.origin.lock().expect("opened files") = opened_origin;
             files.extend(pdf_paths(std::env::args().skip(1)));
-            if !files.is_empty() {
-                app.state::<WindowLaunch>().record_standalone_viewer();
-            }
             open_pdf_files(app.handle(), files);
             // Addresses that arrived before there was a window to show them
             // in — which is every handoff that started Papol.
@@ -1381,10 +1396,12 @@ mod tests {
     /// these tests cannot vouch for, so add to it when you add one.
     const EVERY_QUERY: &[LocalDataQuery] = &[
         LocalDataQuery::Account,
+        LocalDataQuery::Annotation,
         LocalDataQuery::Annotations,
         LocalDataQuery::Board,
         LocalDataQuery::BoardGroup,
         LocalDataQuery::Boards,
+        LocalDataQuery::Digs,
         LocalDataQuery::HoldsBoardRow,
         LocalDataQuery::Nook,
         LocalDataQuery::Paper,

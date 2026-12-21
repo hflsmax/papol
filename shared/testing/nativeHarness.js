@@ -186,7 +186,8 @@ export async function installNativeHarness({
     blob_read: ({ sha256 }) => {
       const blob = blobs.get(sha256);
       if (!blob) throw 'Blob is not available offline';
-      return [...blob.bytes];
+      // Bytes, as the application answers them, not a JSON array.
+      return Uint8Array.from(blob.bytes).buffer;
     },
     blob_discard: ({ sha256 }) => { blobs.delete(sha256); return null; },
     // The Mac's picture of a page: a JPEG, kept in the store like any file,
