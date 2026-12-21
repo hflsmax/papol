@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "model": "fixture",
   "glosses": [
     {
@@ -16,6 +16,91 @@
       "page": 1,
       "phrase": "her card",
       "note": "A dance card: a small booklet in which a girl's partners wrote their names against each dance beforehand."
+    },
+    {
+      "page": 1,
+      "phrase": "country club",
+      "note": "A private club at the edge of a town, with grounds for golf and tennis and rooms for dances, which the well-off families belong to."
+    },
+    {
+      "page": 1,
+      "phrase": "stuck with",
+      "note": "Left with someone one does not want and cannot politely get away from."
+    },
+    {
+      "page": 1,
+      "phrase": "without joy",
+      "note": "Unwillingly; a dry way of saying he did not want to."
+    },
+    {
+      "page": 1,
+      "phrase": "veranda",
+      "note": "A roofed porch, open at the sides, along the outside of a building."
+    },
+    {
+      "page": 1,
+      "phrase": "go round the floor",
+      "note": "Dance a turn of the room."
+    },
+    {
+      "page": 2,
+      "phrase": "knew very well",
+      "note": "Was in no doubt at all; said of something one would rather not know."
+    },
+    {
+      "page": 2,
+      "phrase": "relieved of",
+      "note": "Freed from a burden or a duty. Said of a dancing partner, it is not kind."
+    },
+    {
+      "page": 2,
+      "phrase": "wrap",
+      "note": "A shawl or light cloak worn over the shoulders in the evening."
+    },
+    {
+      "page": 2,
+      "phrase": "elms",
+      "note": "Tall shade trees that lined the streets of American towns."
+    },
+    {
+      "page": 2,
+      "phrase": "in her stockings",
+      "note": "With no shoes on."
+    },
+    {
+      "page": 2,
+      "phrase": "sewing room",
+      "note": "A small room kept for needlework, where the women of a house sat and talked."
+    },
+    {
+      "page": 3,
+      "phrase": "Saturdays running",
+      "note": "Saturdays in a row, one after another."
+    },
+    {
+      "page": 3,
+      "phrase": "not unkindly",
+      "note": "Gently enough; saying a hard thing without meaning to hurt."
+    },
+    {
+      "page": 3,
+      "phrase": "on his rounds",
+      "note": "Out visiting his patients at their homes, as a doctor did each day."
+    },
+    {
+      "page": 3,
+      "phrase": "preserves",
+      "note": "Fruit boiled with sugar and sealed in jars to keep; jam."
+    },
+    {
+      "page": 3,
+      "phrase": "society page",
+      "note": "The part of a newspaper that reports the parties, engagements and visits of the local well-to-do."
+    },
+    {
+      "page": 3,
+      "phrase": "counted on",
+      "note": "Expected, and relied on happening."
     }
   ],
   "cards": [

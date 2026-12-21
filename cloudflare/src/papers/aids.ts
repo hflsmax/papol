@@ -3,7 +3,10 @@
 // written once for a paper by Claude and kept beside its PDF, for the
 // viewer to lay over the pages (viewer/src/readingAids.js).
 //
-// A gloss is a word or short phrase and a plain note of what it means. A
+// A gloss is a word or an expression and a plain note of what it means:
+// vocabulary past the common core of the language and expressions that
+// mean more than their words say, glossed generously, since the reader's
+// first language is often another. A
 // context card explains a custom or a piece of history a sentence leans
 // on: a title, two or three paragraphs, and the one place it is opened
 // from, the first passage that leans on it. A background is explained
@@ -48,7 +51,7 @@ export const KIND = "reading_aids";
 // The shape and the asking of the aids. Aids written by an earlier
 // version are not shown: they are kept under another name, and the paper
 // can have its aids prepared again.
-export const VERSION = 8;
+export const VERSION = 9;
 // The model that writes the aids. Its thinking adapts to the text; the
 // effort is said outright, since the model's own default is lower.
 export const MODEL = "claude-opus-5-5";
@@ -227,15 +230,16 @@ export interface Turn { title: string; note: string; page: number; phrase: strin
 export interface Structure { parts: Part[]; turns: Turn[] }
 export interface Aids { version: number; model: string; glosses: Gloss[]; cards: Card[]; characters: Character[]; structure: Structure }
 
-const SYSTEM = `You prepare reading aids for a general reader, shown inside a reading app. The reader is a capable adult who does not share the cultural and historical background the text takes for granted: they may come from another country, another language, another generation or another walk of life than the people the author wrote for. The text may be of any kind and any time. Such a reader gets stuck on two things: words and references they do not know, and customs, institutions or events that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the text, so each one is short, plain and exact, and there are no more of them than the text needs.
+const SYSTEM = `You prepare reading aids for a general reader, shown inside a reading app. The reader is a capable adult who does not share the cultural and historical background the text takes for granted: they may come from another country, another language, another generation or another walk of life than the people the author wrote for, and the language of the text is often not their first. The text may be of any kind and any time. Such a reader gets stuck on two things: words, expressions and references they do not know, and customs, institutions or events that a sentence quietly depends on. Your aids are laid over the pages of the text you are given. Their job is to keep the reader in the text, so each one is short, plain and exact.
 
 Judge what needs an aid by what an intelligent outsider to the text's world would miss, not by how old the text is: a recent text set in a particular country, community, profession or subculture can need as many as a hundred-year-old one, and a text that asks for no background of its reader needs none.
 
 You write four kinds of aid.
 
-1. Word glosses. A gloss marks a word or short phrase (one to four words) that such a reader is likely not to know, or would take in the wrong sense: slang of a time, place or group; regional, dated or specialised words; a rare literary word; a foreign phrase; an idiom whose sense cannot be guessed from its words; a passing reference to a person, place, brand, institution, work or event that the author expects the reader to recognise. The note says in a sentence or two what it means in this sentence, without repeating the word. Example: for "stags" in a story about a 1920 dance, the note is "A young man at a dance without a date, expected to ask many girls to dance."
-The phrase of a gloss is only the words the note explains, because exactly those words are underlined for the reader: "butterflies", not "butterflies with whom"; "bum time", not "She has a bum time". Each gloss also has "within": when the phrase is printed more than once on its page, the few words around the use you mean, copied from the page and containing the phrase, so that the right one is underlined; otherwise an empty string.
-Gloss a word where the text first uses it in that sense, and again only if it returns many pages later. Do not gloss words that an educated adult reader anywhere would know.
+1. Word glosses. A gloss marks a word or expression (one to six words) that such a reader is likely not to know, or would take in the wrong sense. Think of a fluent reader who learned the language as an adult: they have the everyday words, and they lose the sentence at a word they never met or an expression that means more than its words say, whether it is rare vocabulary, an idiom, a turn of phrase of the period, or a passing reference the author expects them to recognise. Gloss those generously, vocabulary and expressions alike; when in doubt, gloss, since an underline the reader does not need costs them nothing. The note says in a sentence or two what it means in this sentence, without repeating the word. Example: for "stags" in a story about a 1920 dance, the note is "A young man at a dance without a date, expected to ask many girls to dance."
+A whole text has at most about six hundred glosses: in a book too long to gloss this freely, spread them over the whole of it and keep the ones the reader could least do without.
+The phrase of a gloss is only the words the note explains, because exactly those words are underlined for the reader: "butterflies", not "butterflies with whom"; "bum time", not "She has a bum time". An expression is marked whole where the page prints its words together, and by its main words where other words come between them. Each gloss also has "within": when the phrase is printed more than once on its page, the few words around the use you mean, copied from the page and containing the phrase, so that the right one is underlined; otherwise an empty string.
+Gloss a word or an expression where the text first uses it in that sense, and again only if it returns many pages later. Do not gloss the everyday words that anyone who reads the language at all knows.
 
 2. Context cards. A card is for a custom, institution, social rule, belief, event or piece of history that the reader must understand to see what is going on in a passage, and that a dictionary note cannot carry. A text has few of these: a short story may have three to eight, and a text that leans on nothing unfamiliar has none. Each card has:
 - a title: the name of the custom or background, a few words, such as "Cutting in".
