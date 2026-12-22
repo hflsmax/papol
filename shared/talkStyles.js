@@ -125,9 +125,10 @@ export const talkStyles = `
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
-/* A dig's own words reworded: what they carry is listed under the box,
-   and the button that attaches stands at the start of its foot. */
-.talk-post-edit-tools { display: flex; gap: 2px; margin-right: auto; }
+/* The bar that formats stands at the start of the foot. A dig's own
+   words reworded: what they carry is listed under the box, and the
+   button that attaches ends the bar. */
+.talk-post-edit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; margin-right: auto; }
 .talk-post-edit .thread-composer-files { padding-left: 0; }
 .talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
@@ -143,7 +144,12 @@ export const talkStyles = `
 /* The button that attaches stands before Dig; what is attached is
    listed under the box, as wide as it. A file held over the box shows
    where it will land. */
-.talk-dig-new-tools { display: flex; gap: 2px; }
+.talk-dig-new-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+/* With the caret in it, or holding anything, the box is as wide as the
+   card and the bar that formats is under it, Dig at its end. */
+.talk-dig-new.is-open > .md-field { grid-column: 2 / -1; }
+.talk-dig-new.is-open > .talk-dig-new-foot { grid-column: 2 / -1; justify-content: space-between; align-items: end; }
+.talk-dig-new-tools .thread-composer-tool.has-gap, .talk-post-edit-tools .thread-composer-tool.has-gap { margin-left: var(--space-1); }
 .talk-dig-new .thread-composer-files { grid-column: 2 / -1; padding-left: 0; }
 .talk-dig-new.is-over :is(textarea, .md-field) { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 :is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 26px; height: 26px; }

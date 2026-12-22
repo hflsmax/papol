@@ -5,6 +5,7 @@ import { formatBytes } from '../waiting.js';
 import ActionGlyph from './ActionGlyph.jsx';
 import { editOnDoubleClick } from './editOnDoubleClick.js';
 import Face from './Face.jsx';
+import { formatKey, FormatTools } from './FormatTools.jsx';
 import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
@@ -190,7 +191,7 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
         maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names} tags={Boolean(tagging)}
         onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={carrying ? attaching.pasted : undefined}
         onKeyDown={(event) => {
-          if (naming.keyDown(event) || tagging?.keyDown(event)) return;
+          if (naming.keyDown(event) || tagging?.keyDown(event) || formatKey(event, field)) return;
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }
           if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
         }}
@@ -199,7 +200,11 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
       {tagging?.list}
       {carrying && <AttachedDraft attaching={attaching} />}
       <span className="talk-post-edit-foot">
-        {carrying && <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>}
+        {/* Pressing a button must not take the caret out of the box. */}
+        <span className="talk-post-edit-tools" role="toolbar" aria-label="Formatting" onMouseDown={(event) => event.preventDefault()}>
+          <FormatTools field={field} />
+          {carrying && <AttachTools attaching={attaching} filesOnly />}
+        </span>
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!ready} title={attaching.storing ? 'Uploading…' : undefined}>Save</button>
       </span>
