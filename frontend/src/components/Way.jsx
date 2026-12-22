@@ -1,4 +1,5 @@
 import DiscText from './DiscText.jsx';
+import { onAMac } from '../../../shared/macHandoff.js';
 import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { appPath } from '../base';
@@ -122,7 +123,7 @@ export function WayFoot({ macDownloadUrl, onFeedback = null }) {
   return (
     <footer className="way-foot">
       <a href={appPath('/about')}>About</a>
-      <a href={macDownloadUrl} target="_blank" rel="noreferrer">Mac app</a>
+      {onAMac() && <a href={macDownloadUrl} target="_blank" rel="noreferrer">Mac app</a>}
       {onFeedback && <button type="button" className="way-foot-feedback" onClick={onFeedback} title="Report a bug or ask for a feature">Feedback</button>}
     </footer>
   );

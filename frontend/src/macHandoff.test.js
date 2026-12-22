@@ -444,3 +444,10 @@ test('without a page being read the address is handed off as it is', () => {
   assert.equal(handoffAddressAt(VIEWER, {}), handoffAddress(VIEWER));
   assert.equal(handoffAddressAt('https://mc-pony.com/papol/', { page: 2 }), null);
 });
+
+test('fingers alone are told from a pointer by the screen having no hover', async () => {
+  const { touchOnly } = await import('../../shared/touchOnly.js');
+  assert.equal(touchOnly({ matchMedia: (q) => ({ matches: q === '(hover: none)' }) }), true);
+  assert.equal(touchOnly({ matchMedia: () => ({ matches: false }) }), false);
+  assert.equal(touchOnly({}), false);
+});

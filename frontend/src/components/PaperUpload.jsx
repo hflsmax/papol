@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { touchOnly } from '../../../shared/touchOnly.js';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
 import { holdFullBar } from '../../../shared/waiting.js';
@@ -481,6 +482,9 @@ export default function PaperUpload({
     );
   }
 
+  // A folder is dropped or picked whole, which fingers alone cannot do
+  // (touchOnly.js): there Add opens the files, with no menu to choose in.
+  const folders = Boolean(onAddFolder) && !touchOnly();
   if (trigger) {
     return (
       <div className="upload-section is-trigger" ref={menuRef}>
@@ -489,9 +493,9 @@ export default function PaperUpload({
           type="button"
           className="primary"
           disabled={isLoading}
-          aria-haspopup={onAddFolder ? 'menu' : undefined}
-          aria-expanded={onAddFolder ? menuOpen : undefined}
-          onClick={() => (onAddFolder ? setMenuOpen((open) => !open) : fileInputRef.current?.click())}
+          aria-haspopup={folders ? 'menu' : undefined}
+          aria-expanded={folders ? menuOpen : undefined}
+          onClick={() => (folders ? setMenuOpen((open) => !open) : fileInputRef.current?.click())}
         >
           {isLoading ? 'Adding…' : 'Add'}
         </button>
@@ -521,8 +525,10 @@ export default function PaperUpload({
         ) : (
           <>
             <p>
-              {onAddFolder ? 'Drop PDFs or a folder here, or click to upload' : 'Drop a PDF here or click to upload'}
-              {onAddFolder && <>
+              {touchOnly()
+                ? (onAddFolder ? 'Upload PDFs' : 'Upload a PDF')
+                : (onAddFolder ? 'Drop PDFs or a folder here, or click to upload' : 'Drop a PDF here or click to upload')}
+              {folders && <>
                 {' '}
                 <span className="add-folder">
                   ·{' '}

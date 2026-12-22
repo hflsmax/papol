@@ -3304,6 +3304,8 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .tools .tool-slot { display: flex; }
   .tools .tool-slot.held { order: 0; }
   .card-x { width: 26px; height: 26px; }
+  /* A tool's key is for a keyboard. */
+  .viewer-bar .tool-key { display: none; }
   /* A figure's or a table's tick over the map is a speck: it is pressed
      over the lane's height and a little to either side. */
   .navigator-sub { overflow: visible; }

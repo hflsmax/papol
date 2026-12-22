@@ -118,6 +118,7 @@ import { clipsAcross, contentLanding, contentReach, contentShift } from './conte
 import { FLOAT_HOLD } from './clipResize.js';
 import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
 import { TWO_FINGERS, watchTwoFingers } from './fingers.js';
+import { touchOnly } from '../../shared/touchOnly.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross, easeSlack } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
@@ -2396,7 +2397,8 @@ export default function App() {
     // The first press on a link to a figure or a table does not go there:
     // it says, under the link, that the link can be kept as a clip or
     // pressed again to be followed. Told once; every later press goes.
-    if (pressed && float && fitsFloat(kind) && isHintDue(LINK_CLIP_TIP) && !clipTipTold.current) {
+    // Not under fingers alone: the lesson is of a click with a key held.
+    if (pressed && float && fitsFloat(kind) && !touchOnly() && isHintDue(LINK_CLIP_TIP) && !clipTipTold.current) {
       const from = scroller.querySelector(`[data-page="${pressed.page}"]`)?.getBoundingClientRect();
       const body = scroller.parentElement?.getBoundingClientRect();
       if (from && body) {
