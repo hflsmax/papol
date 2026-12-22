@@ -120,7 +120,7 @@ export const talkStyles = `
   .talk-post-actions:not(.is-shown) { opacity: 0; transition: opacity .12s; }
   .talk-post:is(:hover, :focus-within) .talk-post-actions, .talk-post-actions:has(.reaction-add.is-open) { opacity: 1; }
 }
-@media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
+@media (any-pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
@@ -193,6 +193,16 @@ export const talkStyles = `
 .thread-composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; flex: 1; min-width: 0; }
 .thread-composer-tool { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-serif); }
 .thread-composer-tool.has-gap { margin-left: var(--space-2); }
+/* Under fingers alone the marks that wrap a selection are left out: they
+   are a pointer's size, their keys are not there, and Markdown typed is
+   Markdown still. What stays (a mention, a picture, a file, and sending)
+   is a finger's size. */
+@media (hover: none) and (pointer: coarse) {
+  .thread-composer-tool.is-format { display: none; }
+  .thread-composer-tool.is-format + .thread-composer-tool.has-gap { margin-left: 0; }
+  .thread-composer-tool, :is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 36px; height: 36px; }
+  .talk-send, .talk-dig-new.is-tucked .talk-send { min-width: 36px; min-height: 36px; }
+}
 .thread-composer-tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .thread-composer-tool svg circle { fill: currentColor; stroke: none; }
 .thread-composer-tool svg rect + circle { fill: none; stroke: currentColor; }
@@ -316,5 +326,5 @@ export const talkStyles = `
    box, which leaves more under them than over. */
 @supports (text-box: trim-both cap alphabetic) { .papol-tip { padding: 7px 8px; text-box: trim-both cap alphabetic; } }
 .papol-tip[hidden] { display: none; }
-@media (pointer: coarse) { .reaction-add-button { width: 32px; height: 32px; } .reaction { height: 30px; padding: 0 10px; } .reaction-add .reaction-grid button { width: 34px; height: 34px; } .reaction-grid { grid-template-columns: repeat(7, max-content); } .reaction-none { width: 250px; } }
+@media (any-pointer: coarse) { .reaction-add-button { width: 32px; height: 32px; } .reaction { height: 30px; padding: 0 10px; } .reaction-add .reaction-grid button { width: 34px; height: 34px; } .reaction-grid { grid-template-columns: repeat(7, max-content); } .reaction-none { width: 250px; } }
 `;

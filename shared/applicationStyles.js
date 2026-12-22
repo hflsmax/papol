@@ -5005,7 +5005,7 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 @media (hover: none) {
   .board-group-more { opacity: 1; }
 }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .board-group-arrange button { height: 36px; }
 }
 .board-card-drag-handle { position: absolute; z-index: -1; top: -5px; left: -5px; display: grid; width: 58px; height: 54px; place-items: center; padding: 0; border: 2px solid var(--ink-faint); border-radius: 18px 9px 16px 7px; backface-visibility: hidden; background: linear-gradient(145deg, var(--card) 8%, var(--paper) 78%); box-shadow: inset 2px 2px color-mix(in srgb, var(--card) 72%, transparent), 2px 4px 9px rgba(var(--shade-rgb), .22); opacity: 0; pointer-events: none; transform: translate3d(-18px, -15px, 0) rotate(-5deg); will-change: opacity; cursor: grab; transition: opacity .12s ease, border-color .14s ease, box-shadow .14s ease, z-index 0s .12s; }
@@ -6319,13 +6319,36 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
   .project-row-ways { margin: var(--space-1) 0 0; }
 }
+/* A finger's size wherever there is a finger: any-pointer, since an iPad
+   with a trackpad attached names the trackpad as its pointer and is still
+   touched. */
+/* Under a finger. The quiet words at a rail's headings (New, Manage,
+   Find, Invite), a row's heart and pin, the avatar and the cross that
+   closes a banner are a pointer's size; each is pressed over a finger's
+   worth of room around it, and looks as it did. */
+@media (any-pointer: coarse) {
+  :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide) { position: relative; }
+  :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide)::after { content: ''; position: absolute; inset: -8px; }
+  .desk-quiet::after { inset: -13px -10px; }
+  .desk-tools :is(.pin-button, .fondness-mark)::after { inset: -8px -6px; }
+}
+/* An iPad held upright. A touch screen shows every row's glyphs, and
+   beside the rail the table is narrow: they stand under the words, which
+   then have the column to themselves, and the columns of figures close
+   up. */
+@media (hover: none) and (min-width: 761px) and (max-width: 900px) {
+  .project-table-head:not(.is-boards), .project-row.project-paper { grid-template-columns: minmax(0, 1fr) 2.5rem 5rem 7.5rem; }
+  .project-paper .project-row-text { flex-wrap: wrap; row-gap: 0; }
+  .project-paper .project-row-words { flex-basis: 100%; }
+  .project-paper .paper-quick { margin: 0 0 -6px -8px; }
+}
 /* Hidden, they take no room: only the row under the pointer gives its
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
   :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
 }
-@media (pointer: coarse) { .row-tool { padding: 8px; } }
+@media (any-pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
    end of the row's last line, across from the faces. */
 @media (max-width: 640px) {
@@ -6338,14 +6361,17 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
 @media (hover: none), (max-width: 760px) {
   .desk-pin:not(.is-on), .desk-fondness:not(.is-said):not(.is-open) { opacity: .55; }
-  .desk-tool { display: none; }
-  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
+  /* Reading is what a row is for: its book stays, as on a row of the
+     Lounge, and the pencil and the bin are on the jacket. */
+  .desk-tool:not(.is-read) { display: none; }
+  .desk-tool.is-read { opacity: 1; }
+  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 104px); }
 }
 /* A row of the nook whose paper I do not keep (a project's, or one in
    Passing) has the two glyphs of any such row where a kept paper's tools
    are. */
 .desk-marked .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 72px); }
-@media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
+@media (any-pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
 /* The row opens its paper wherever it is pressed (rowOpen.js), and its
@@ -6781,9 +6807,17 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-row-text:has(+ .room-ways) { flex: 0 1 auto; }
 .room-ways .project-paper-added { margin: 0 var(--space-2); white-space: nowrap; }
 @media (max-width: 1100px) { .room-ways .project-paper-added { display: none; } }
-/* On a phone they have a line of their own in the row, under its words. */
+/* On a phone they have a line of their own in the row, under its words;
+   and beside a rail in a window as narrow as an iPad held upright. */
 @media (max-width: 640px) {
   .room-ways { order: 5; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+  .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
+}
+/* Beside a rail in a window as narrow as an iPad held upright there is
+   no room for them after the words either: there too they go under. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .room-row-lead:has(> .room-ways) { flex-wrap: wrap; row-gap: var(--space-1); }
+  .room-ways { flex-basis: 100%; flex-wrap: wrap; margin: 0; }
   .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
 }
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }

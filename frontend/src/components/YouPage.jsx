@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { onAMac } from '../../../shared/macHandoff.js';
 import Avatar from './Avatar';
 import InboxPage from './InboxPage';
 import ActivityPanel from './ActivityPanel.jsx';
@@ -9,7 +10,8 @@ import MacAppPanel from './MacAppPanel';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { useAnnouncementsNew } from '../../../shared/useAnnouncementsNew.js';
 
-const VIEWS = [['activity', 'Activity'], ['inbox', 'Inbox'], ['announcements', 'Announcements'], ['preferences', 'Preferences'], ['account', 'Account'], ['mac', 'Papol for Mac']];
+// Papol for Mac has its tab on a Mac alone (onAMac, macHandoff.js).
+const VIEWS = [['activity', 'Activity'], ['inbox', 'Inbox'], ['announcements', 'Announcements'], ['preferences', 'Preferences'], ['account', 'Account'], ...(onAMac() ? [['mac', 'Papol for Mac']] : [])];
 
 // A member's own page on the web, reached by their avatar: who they are,
 // then one of what they have read, what has come for them, the

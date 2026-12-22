@@ -156,7 +156,7 @@ select {
 .papol-select-option.is-active { background: var(--paper-sunken); color: var(--ink); }
 .papol-select-option.is-on { color: var(--ink); font-weight: 600; }
 .papol-select-option[aria-disabled='true'] { opacity: .5; cursor: default; }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .papol-select > button.papol-select-field { min-height: 40px; font-size: 1rem; }
   .papol-select-list { font-size: 1rem; }
   .papol-select-option { min-height: 40px; }
@@ -902,7 +902,7 @@ button:disabled {
 /* Small letters sit high in their line, so the words are set a pixel down
    to stand in the middle of the row's tint. */
 .mention-list.is-tags li { justify-content: space-between; gap: 12px; min-height: 24px; padding: 2px 7px 0; border-radius: 4px; }
-@media (pointer: coarse) { .mention-list.is-tags li { min-height: 32px; } }
+@media (any-pointer: coarse) { .mention-list.is-tags li { min-height: 32px; } }
 .mention-list.is-tags .mention-list-name { flex: 0 1 auto; min-width: 0; color: var(--accent); font-weight: 500; }
 .mention-list.is-tags .mention-list-hash { margin-right: 5px; opacity: .7; }
 .mention-list.is-tags li.is-on .mention-list-name { color: var(--accent-strong); }
