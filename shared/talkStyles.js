@@ -121,13 +121,14 @@ export const talkStyles = `
   .talk-post:is(:hover, :focus-within) .talk-post-actions, .talk-post-actions:has(.reaction-add.is-open) { opacity: 1; }
 }
 @media (pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
-.talk-post-edit { display: grid; gap: var(--space-1); }
+.talk-post-edit { display: grid; gap: var(--space-2); margin-top: 6px; }
+.talk-card:not(.is-inline) .talk-post-edit { padding-bottom: var(--space-1); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* A dig's own words reworded: what they carry is listed under the box,
    and the button that attaches stands at the start of its foot. */
-.talk-post-edit-tools { display: flex; gap: 2px; margin-right: auto; }
+.talk-post-edit-tools { display: flex; gap: 2px; margin: 0 auto 0 -5px; }
 .talk-post-edit .thread-composer-files { padding-left: 0; }
 .talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
