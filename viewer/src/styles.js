@@ -1317,6 +1317,8 @@ ${fileDropStyles}
 /* Only somewhere for the search box to hang from: no width, and the bar's
    gap taken back, so the buttons either side stand one gap apart. */
 .pdf-search { position: relative; flex: none; margin-left: -12px; font-family: var(--font-ui); }
+.pdf-search-open { display: none; }
+.pdf-search-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .search-pop {
   position: absolute;
   z-index: 30;
@@ -1994,12 +1996,14 @@ ${fileDropStyles}
 }
 
 
+html { touch-action: pan-x pan-y; }
 .pages {
   position: relative;
   overflow: auto;
   overscroll-behavior: contain;
   /* One finger scrolls. Two are read by the viewer (fingers.js), which
-     zooms the pages and not the window. */
+     zooms the pages and not the window; and a pinch begun on the bar or
+     a card does not zoom the window either (html, below). */
   touch-action: pan-x pan-y;
   padding: 24px;
   display: flex;
@@ -3304,8 +3308,13 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .tools .tool-slot { display: flex; }
   .tools .tool-slot.held { order: 0; }
   .card-x { width: 26px; height: 26px; }
-  /* A tool's key is for a keyboard. */
-  .viewer-bar .tool-key { display: none; }
+  /* A tool's key is for a keyboard, and so is the pill's. */
+  .viewer-bar .tool-key, .link-return kbd { display: none; }
+  /* No keys to open search with: its button is in the bar, and the box's
+     own are a finger's size. */
+  .pdf-search { margin-left: 0; }
+  .viewer-bar .pdf-search-open { display: inline-grid; place-items: center; width: 36px; height: 32px; padding: 0; }
+  .search-pop button { min-width: 36px; min-height: 36px; }
   /* A figure's or a table's tick over the map is a speck: it is pressed
      over the lane's height and a little to either side. */
   .navigator-sub { overflow: visible; }

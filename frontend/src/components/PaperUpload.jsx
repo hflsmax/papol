@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { touchOnly } from '../../../shared/touchOnly.js';
+import { isIos } from '../../../shared/steadyPage.js';
 import { Progress, Working } from '../../../shared/ui/Waiting.js';
 import { ExtractingLine, PaperDetailsFields, PaperDetailsHeading } from './PaperDetailsForm.jsx';
 import { holdFullBar } from '../../../shared/waiting.js';
@@ -484,7 +485,8 @@ export default function PaperUpload({
 
   // A folder is dropped or picked whole, which fingers alone cannot do
   // (touchOnly.js): there Add opens the files, with no menu to choose in.
-  const folders = Boolean(onAddFolder) && !touchOnly();
+  // An iPad with a trackpad has a pointer and still no folders to pick.
+  const folders = Boolean(onAddFolder) && !touchOnly() && !isIos(globalThis.navigator ?? {});
   if (trigger) {
     return (
       <div className="upload-section is-trigger" ref={menuRef}>

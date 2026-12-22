@@ -6358,8 +6358,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-table tr:hover :is(.desk-pin, .desk-tool), .desk-tools:focus-within :is(.desk-pin, .desk-tool), .desk-pin.is-on { opacity: 1; }
 @media (hover: none), (max-width: 760px) {
   .desk-pin:not(.is-on), .desk-fondness:not(.is-said):not(.is-open) { opacity: .55; }
-  .desk-tool { display: none; }
-  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 66px); }
+  /* Reading is what a row is for: its book stays, as on a row of the
+     Lounge, and the pencil and the bin are on the jacket. */
+  .desk-tool:not(.is-read) { display: none; }
+  .desk-tool.is-read { opacity: 1; }
+  .desk-table td.desk-col-title:has(.desk-tools) { padding-right: calc(var(--space-3) + 104px); }
 }
 /* A row of the nook whose paper I do not keep (a project's, or one in
    Passing) has the two glyphs of any such row where a kept paper's tools
@@ -6801,9 +6804,17 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-row-text:has(+ .room-ways) { flex: 0 1 auto; }
 .room-ways .project-paper-added { margin: 0 var(--space-2); white-space: nowrap; }
 @media (max-width: 1100px) { .room-ways .project-paper-added { display: none; } }
-/* On a phone they have a line of their own in the row, under its words. */
+/* On a phone they have a line of their own in the row, under its words;
+   and beside a rail in a window as narrow as an iPad held upright. */
 @media (max-width: 640px) {
   .room-ways { order: 5; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+  .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
+}
+/* Beside a rail in a window as narrow as an iPad held upright there is
+   no room for them after the words either: there too they go under. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .room-row-lead:has(> .room-ways) { flex-wrap: wrap; row-gap: var(--space-1); }
+  .room-ways { flex-basis: 100%; flex-wrap: wrap; margin: 0; }
   .room-row-text:has(+ .room-ways) { flex: 1 1 100%; }
 }
 .room-jacket.is-board .panel { margin: 0; box-shadow: none; }

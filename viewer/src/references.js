@@ -312,10 +312,13 @@ export function consolidateCitations(citations) {
   return groups.map((group) => ({ ...group, boxes: [{ x: group.x, y: group.y, w: group.w, h: group.h }] }));
 }
 
-/** Whether a point, as fractions of the page, falls on any printed piece of a citation. */
-export function citationHolds(citation, x, y) {
+/** Whether a point, as fractions of the page, falls on any printed piece of a citation,
+ *  or within `reach` (`{ x, y }`, fractions too) of one. */
+export function citationHolds(citation, x, y, reach = null) {
+  const rx = reach?.x || 0;
+  const ry = reach?.y || 0;
   return piecesOf(citation).some((box) => (
-    x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h
+    x >= box.x - rx && x <= box.x + box.w + rx && y >= box.y - ry && y <= box.y + box.h + ry
   ));
 }
 

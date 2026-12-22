@@ -145,8 +145,10 @@ const distanceFromView = (el) => {
 };
 
 // Whether a point, as fractions of the page, falls in a box stored the same way.
-const boxHolds = (box, x, y) => (
-  x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h
+// `reach` lets the point be that far outside it, across and down.
+const boxHolds = (box, x, y, reach = null) => (
+  x >= box.x - (reach?.x || 0) && x <= box.x + box.w + (reach?.x || 0)
+  && y >= box.y - (reach?.y || 0) && y <= box.y + box.h + (reach?.y || 0)
 );
 
 // What a PDF link says it does, for its tooltip and its label.
@@ -169,6 +171,8 @@ const telescopes = (link) => link?.spot?.kind === 'rule' || link?.spot?.kind ===
 // a bare place in the paper has no box: those are gone to, as ever.
 const clipsHere = (link) => !!link?.spot?.box && link.spot.kind !== 'section';
 const keepsTelescope = (link, event) => clipsHere(link) && (event.metaKey || event.ctrlKey);
+// How far outside a citation or a link a finger's tap still reaches it.
+const FINGER_REACH = 9;
 // How far a finger may stray and still have tapped.
 const TAP_SLOP = 10;
 const KEEP_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌘-click' : 'Ctrl-click';
@@ -1849,6 +1853,8 @@ function PdfPage({
   // finger drops as it lifts, when it is known to have been a tap.
   const handsOffRef = useRef(false);
   const tapRef = useRef(null);
+  // The pointer the surface is drawing with, if any.
+  const drawingRef = useRef(null);
   const fingerScrollRef = useRef(null);
   if (!fingerScrollRef.current) fingerScrollRef.current = createFingerScroll(() => holderRef.current?.closest('.pages'));
   const giveUpInk = () => {
@@ -1896,13 +1902,18 @@ function PdfPage({
     if (e.button !== 0) return;
     sawPointer(e.pointerType);
     const finger = e.pointerType === 'touch';
-    // The second of two fingers begins nothing.
-    if (finger && !e.isPrimary) return;
-    handsOffRef.current = false;
+    // A second finger on the surface begins nothing, and a finger put
+    // down beside a pencil scrolls (below) without ending its stroke.
+    if (finger && drawingRef.current != null && drawingRef.current !== e.pointerId) {
+      if (!pencilInHand()) return;
+    } else {
+      drawingRef.current = e.pointerId;
+      handsOffRef.current = false;
+    }
     tapRef.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (finger && pencilInHand()) {
-      handsOffRef.current = true;
+      if (drawingRef.current === e.pointerId) drawingRef.current = null;
       fingerScrollRef.current.down(e);
       return;
     }
@@ -1932,12 +1943,14 @@ function PdfPage({
   };
 
   const inkMove = (e) => {
-    if (fingerScrollRef.current.following()) {
+    if (fingerScrollRef.current.following(e.pointerId)) {
       fingerScrollRef.current.move(e);
       return;
     }
     if (handsOffRef.current) return;
-    const tap = tapRef.current;
+    // A pointer that is not the one drawing only hovers.
+    const drawing = drawingRef.current === e.pointerId;
+    const tap = drawing ? tapRef.current : null;
     if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tapRef.current = null;
     const at = anchorAt(e.clientX, e.clientY);
     if (tool === 'clipper') {
@@ -1984,10 +1997,12 @@ function PdfPage({
   // Kept when the pointer lifts, not as it moves: a stroke is one annotation,
   // and half of one is not worth storing.
   const inkUp = (e) => {
-    if (fingerScrollRef.current.following()) {
+    if (fingerScrollRef.current.following(e.pointerId)) {
       fingerScrollRef.current.up(e, { glide: e.type !== 'pointercancel' });
       return;
     }
+    if (drawingRef.current !== e.pointerId) return;
+    drawingRef.current = null;
     if (handsOffRef.current) return;
     const tap = tapRef.current;
     tapRef.current = null;
@@ -2550,9 +2565,14 @@ function PdfPage({
         if (!box?.width || !box.height) return;
         const x = (e.clientX - box.left) / box.width;
         const y = (e.clientY - box.top) / box.height;
-        const index = citations.findIndex((c) => citationHolds(c, x, y));
+        // A finger is wider than a line of print: its tap reaches what is
+        // printed within a few pixels of it, when it is on nothing.
+        const reach = pressedWithRef.current === 'touch' ? { x: FINGER_REACH / box.width, y: FINGER_REACH / box.height } : null;
+        let index = citations.findIndex((c) => citationHolds(c, x, y));
+        const onLink = index < 0 && links.find((l) => boxHolds(l, x, y));
+        if (index < 0 && !onLink && reach) index = citations.findIndex((c) => citationHolds(c, x, y, reach));
         if (index < 0) {
-          const link = links.find((l) => boxHolds(l, x, y));
+          const link = onLink || (reach && links.find((l) => boxHolds(l, x, y, reach)));
           if (!link) return;
           if (link.href) window.open(link.href, '_blank', 'noopener,noreferrer');
           else if (keepsTelescope(link, e)) onKeepTelescope(link, pageNumber);

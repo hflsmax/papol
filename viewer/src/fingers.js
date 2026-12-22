@@ -29,6 +29,11 @@ export function span(a, b) {
   };
 }
 
+// The fingers among the touches. Safari lists a pencil among them too
+// (touchType 'stylus'), and a pencil with the hand that holds it resting
+// on the glass is not two fingers.
+export const fingersOf = (touches) => [...touches].filter((touch) => touch.touchType !== 'stylus');
+
 /**
  * Two fingers on `el`. `onChange(factor, at, dx, dy)` is given, for each
  * move, how much further apart they are than at the last (1 until it is a
@@ -44,25 +49,27 @@ export function watchTwoFingers(el, { onStart = () => {}, onChange, onEnd = () =
   let pinching = false;
 
   const start = (event) => {
-    down = event.touches.length;
+    const touches = fingersOf(event.touches);
+    down = touches.length;
     if (down < 2) return;
     // A third finger changes nothing: the first two are the gesture.
     if (last) return;
     // Something on the pages with a pinch of its own (a clip, resized by
     // one) keeps it.
     if (apart(event.target)) return;
-    last = span(event.touches[0], event.touches[1]);
+    last = span(touches[0], touches[1]);
     from = last.d;
     pinching = false;
     onStart();
   };
   const move = (event) => {
-    if (!last || event.touches.length < 2) return;
+    const touches = fingersOf(event.touches);
+    if (!last || touches.length < 2) return;
     // Ours to move only when the browser has not begun a scroll of its own
     // with these fingers; then its scroll is the carrying.
     const ours = event.cancelable;
     if (ours) event.preventDefault();
-    const now = span(event.touches[0], event.touches[1]);
+    const now = span(touches[0], touches[1]);
     let factor = 1;
     if (!pinching && from > 0 && Math.abs(now.d / from - 1) > PINCH_SLOP) {
       // A pinch from here on, measured from here: the slop is not made up
@@ -75,7 +82,7 @@ export function watchTwoFingers(el, { onStart = () => {}, onChange, onEnd = () =
     last = now;
   };
   const end = (event) => {
-    down = event.touches.length;
+    down = fingersOf(event.touches).length;
     if (!last || down >= 2) return;
     last = null;
     onEnd();
@@ -177,6 +184,7 @@ export function createFingerScroll(scroller, {
       if (Math.hypot(speed.x, speed.y) > GLIDE_STOP) frame = requestFrame(step);
     },
     still,
-    following: () => id != null,
+    // Whether a finger is being followed: that pointer, when one is named.
+    following: (pointerId) => id != null && (pointerId === undefined || pointerId === id),
   };
 }

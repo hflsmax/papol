@@ -5398,8 +5398,9 @@ export default function App() {
       <span className="kicker">Tip</span>
       <strong id="learn-link-title">Jump back to where you were</strong>
       <span>
-        Use this pill after following a link, or press <kbd>[</kbd> and <kbd>]</kbd>
-        {' '}to move back and forward.
+        {touchOnly()
+          ? 'Use this pill after following a link to move back and forward.'
+          : <>Use this pill after following a link, or press <kbd>[</kbd> and <kbd>]</kbd>{' '}to move back and forward.</>}
       </span>
       <button
         type="button"
@@ -5525,9 +5526,24 @@ export default function App() {
         {/* A failed sync is reported, not offered again: the viewer is for
             reading, and the Desk is where sync is driven from. */}
         <DesktopSyncingStatus retry={false} />
-        {/* No button of its own: search is opened with Ctrl/Command+F, and
-            the box that opens is anchored here. */}
+        {/* Search is opened with Ctrl/Command+F, and the box that opens is
+            anchored here. */}
         <div className={`pdf-search${searchOpen ? ' open' : ''}`}>
+          {/* Under fingers alone the keys are not there: a button opens it
+              (styles.js shows it on a touch screen). */}
+          <button
+            type="button"
+            className="pdf-search-open bar-link"
+            aria-label="Search PDF"
+            aria-expanded={searchOpen}
+            onClick={() => {
+              if (searchOpen) { setSearchOpen(false); setSearchQuery(''); return; }
+              setSearchOpen(true);
+              window.requestAnimationFrame(() => searchInputRef.current?.focus());
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25" /><path d="m10.2 10.2 3.3 3.3" /></svg>
+          </button>
           {searchOpen && (
             <div className="search-pop" role="search">
               <input
