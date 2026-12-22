@@ -38,7 +38,7 @@ export function formatKey(event, field) {
 export function FormatTools({ field }) {
   return TOOLS.map((tool) => (
     <button
-      key={tool.key} type="button" className={`thread-composer-tool${tool.gap ? ' has-gap' : ''}`}
+      key={tool.key} type="button" className={`thread-composer-tool is-format${tool.gap ? ' has-gap' : ''}`}
       aria-label={tool.label} title={tool.hint ? `${tool.label} (${tool.hint})` : tool.label}
       onClick={() => field.current?.edit(tool.change)}
     >
@@ -64,7 +64,7 @@ export function MentionTool({ field, label, look }) {
 // format stand in a row of their own; pressed again, they are put away.
 export function FormatToggle({ on, onToggle }) {
   return (
-    <button type="button" className={`thread-composer-tool is-format-toggle${on ? ' is-on' : ''}`} aria-label="Formatting" title="Formatting" aria-expanded={on} onClick={onToggle}>
+    <button type="button" className={`thread-composer-tool is-format is-format-toggle${on ? ' is-on' : ''}`} aria-label="Formatting" title="Formatting" aria-expanded={on} onClick={onToggle}>
       <span aria-hidden="true">Aa</span>
     </button>
   );

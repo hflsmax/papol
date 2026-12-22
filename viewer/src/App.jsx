@@ -117,6 +117,8 @@ import appLimits from '../../shared/appLimits.js';
 import { clipsAcross, contentLanding, contentReach, contentShift } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
+import { TWO_FINGERS, watchTwoFingers } from './fingers.js';
+import { touchOnly } from '../../shared/touchOnly.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross, easeSlack } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
@@ -569,9 +571,9 @@ export default function App() {
   // a user should meet the tools, not an absence they have no way to
   // read.
   const availableTools = useMemo(
-    () => (neverAnnotatable
-      ? TOOLS.filter((t) => !ANNOTATION_TOOLS.has(t.id))
-      : TOOLS),
+    // Under fingers alone the animal is left out: a toy, and the bar is
+    // narrow there.
+    () => TOOLS.filter((t) => !(neverAnnotatable && ANNOTATION_TOOLS.has(t.id)) && !(t.id === 'cow' && touchOnly())),
     [neverAnnotatable],
   );
   const immediatePdfPaper = useMemo(() => {
@@ -807,6 +809,17 @@ export default function App() {
   // down; this is how it reads the words of the selection now shown.
   const selectionPaintRef = useRef(null);
   selectionPaintRef.current = selectionPaint;
+  // A finger's selection is left with the browser while its actions are up
+  // (the selection effect, below). When they go, by one of them or by a
+  // press elsewhere, it goes too; not while a finger is down on the words,
+  // which is a new selection beginning.
+  const fingerRange = useRef(false);
+  const fingerDown = useRef(false);
+  useEffect(() => {
+    if (selectionPaint || !fingerRange.current || fingerDown.current) return;
+    fingerRange.current = false;
+    window.getSelection()?.removeAllRanges();
+  }, [selectionPaint]);
   const [sendSelection, setSendSelection] = useState(null);
   const [sendBoards, setSendBoards] = useState([]);
   // Where a send goes: one of the reader's boards, by its uuid, or the
@@ -1050,10 +1063,14 @@ export default function App() {
   const inkSaving = useRef(new Map());
   const history = useRef({ undo: [], redo: [], running: false });
 
+  // Whether there is something to undo, for the button a touch screen has
+  // in place of the keys.
+  const [undoable, setUndoable] = useState(false);
   const remember = (command) => {
     if (history.current.running) return;
     history.current.undo.push(command);
     history.current.redo = [];
+    setUndoable(true);
   };
 
   const runHistory = async (direction) => {
@@ -1072,6 +1089,7 @@ export default function App() {
       setError(err.message || `Could not ${direction} that change.`);
     } finally {
       state.running = false;
+      setUndoable(state.undo.length > 0);
     }
   };
   // Where the pointer last was over a page. A ref, not state: it changes
@@ -2395,7 +2413,8 @@ export default function App() {
     // The first press on a link to a figure or a table does not go there:
     // it says, under the link, that the link can be kept as a clip or
     // pressed again to be followed. Told once; every later press goes.
-    if (pressed && float && fitsFloat(kind) && isHintDue(LINK_CLIP_TIP) && !clipTipTold.current) {
+    // Not under fingers alone: the lesson is of a click with a key held.
+    if (pressed && float && fitsFloat(kind) && !touchOnly() && isHintDue(LINK_CLIP_TIP) && !clipTipTold.current) {
       const from = scroller.querySelector(`[data-page="${pressed.page}"]`)?.getBoundingClientRect();
       const body = scroller.parentElement?.getBoundingClientRect();
       if (from && body) {
@@ -2975,6 +2994,7 @@ export default function App() {
       pendingTextRange?.detach();
       pendingTextRange = null;
     };
+    let lastPointer = 'mouse';
     const update = (synchronous = false, finalize = true) => {
       const selection = window.getSelection();
       const scroller = scrollerRef.current;
@@ -3033,7 +3053,12 @@ export default function App() {
       // The snapshot above now owns both the text and its page geometry. Do
       // not leave the browser Range attached to text-layer nodes that will be
       // discarded when this page scrolls out of the render window.
-      selection.removeAllRanges();
+      // Not a finger's: on a touch screen a selection begins as one word
+      // and is made longer by its handles, which are the Range's. It is
+      // left, each change of it is taken up as it comes, and it is put
+      // away with the actions (fingerRange, below).
+      if (lastPointer === 'touch') fingerRange.current = true;
+      else selection.removeAllRanges();
       // Citation-aware text cleanup measures individual characters and can be
       // expensive for a long selection. Start it only after the browser has
       // had a chance to paint the already-complete action toolbar.
@@ -3060,7 +3085,9 @@ export default function App() {
       else update(true);
     };
     const pointerDown = (event) => {
+      lastPointer = event.pointerType;
       if (!event.target.closest?.('.textLayer')) return;
+      fingerDown.current = true;
       pointerSelecting = true;
       previewingSelection = false;
       cancelTextPreparation();
@@ -3083,6 +3110,7 @@ export default function App() {
       });
     };
     const pointerFinished = () => {
+      fingerDown.current = false;
       if (!pointerSelecting) return;
       pointerSelecting = false;
       captureFinishedSelection();
@@ -4455,20 +4483,42 @@ export default function App() {
       scheduler.update(Math.exp(-e.deltaY / 100), { x: e.clientX, y: e.clientY });
     };
 
+    // Two fingers on the glass (fingers.js): they zoom about their middle
+    // and carry the paper with them. The scheduler holds the gesture open
+    // while they rest, as it does a native one.
+    const fingers = watchTwoFingers(el, {
+      onStart: () => {
+        scheduler.startNative();
+        window.dispatchEvent(new Event(TWO_FINGERS));
+      },
+      onChange: (factor, at, dx, dy) => {
+        if (dx || dy) el.scrollBy({ left: -dx, top: -dy, behavior: 'instant' });
+        if (factor !== 1) scheduler.update(factor, at);
+      },
+      onEnd: () => scheduler.endNative(),
+      apart: (target) => Boolean(target?.closest?.('.paper-clip')),
+    });
+
+    // Safari's own word of a pinch. On a trackpad it is the only one; under
+    // fingers the touches have said it already, and it is only kept from
+    // zooming the window.
     let gestureScale = 1;
     const onGestureStart = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       gestureScale = e.scale;
       scheduler.startNative();
     };
     const onGestureChange = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       const factor = e.scale / gestureScale;
       gestureScale = e.scale;
       scheduler.update(factor, { x: e.clientX, y: e.clientY });
     };
     const onGestureEnd = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       scheduler.endNative();
     };
 
@@ -4479,6 +4529,7 @@ export default function App() {
     el.addEventListener('gesturechange', onGestureChange, { passive: false });
     el.addEventListener('gestureend', onGestureEnd, { passive: false });
     return () => {
+      fingers.stop();
       scheduler.cancel();
       pageObserver.disconnect();
       zoomCommit.current = null;
@@ -5372,8 +5423,9 @@ export default function App() {
       <span className="kicker">Tip</span>
       <strong id="learn-link-title">Jump back to where you were</strong>
       <span>
-        Use this pill after following a link, or press <kbd>[</kbd> and <kbd>]</kbd>
-        {' '}to move back and forward.
+        {touchOnly()
+          ? 'Use this pill after following a link to move back and forward.'
+          : <>Use this pill after following a link, or press <kbd>[</kbd> and <kbd>]</kbd>{' '}to move back and forward.</>}
       </span>
       <button
         type="button"
@@ -5499,9 +5551,24 @@ export default function App() {
         {/* A failed sync is reported, not offered again: the viewer is for
             reading, and the Desk is where sync is driven from. */}
         <DesktopSyncingStatus retry={false} />
-        {/* No button of its own: search is opened with Ctrl/Command+F, and
-            the box that opens is anchored here. */}
+        {/* Search is opened with Ctrl/Command+F, and the box that opens is
+            anchored here. */}
         <div className={`pdf-search${searchOpen ? ' open' : ''}`}>
+          {/* Under fingers alone the keys are not there: a button opens it
+              (styles.js shows it on a touch screen). */}
+          <button
+            type="button"
+            className="pdf-search-open bar-link"
+            aria-label="Search PDF"
+            aria-expanded={searchOpen}
+            onClick={() => {
+              if (searchOpen) { setSearchOpen(false); setSearchQuery(''); return; }
+              setSearchOpen(true);
+              window.requestAnimationFrame(() => searchInputRef.current?.focus());
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25" /><path d="m10.2 10.2 3.3 3.3" /></svg>
+          </button>
           {searchOpen && (
             <div className="search-pop" role="search">
               <input
@@ -5531,6 +5598,13 @@ export default function App() {
             </div>
           )}
         </div>
+        {/* Undo is Ctrl/Command+Z; where there are no keys it is a button
+            (styles.js shows it on a touch screen). */}
+        {!neverAnnotatable && (
+          <button type="button" className="viewer-undo bar-link" aria-label="Undo" disabled={!undoable} onClick={() => runHistory('undo')}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3" /><path d="M2.5 6h7a4 4 0 0 1 0 8H6" /></svg>
+          </button>
+        )}
         <span className={`tools${sheet ? ' open' : ''}`} role="group" aria-label="Tool">
           {/* The rack sits over the map rather than pushing it: reaching
               for a tool should not redraw the paper's shape. */}
