@@ -132,7 +132,7 @@ export default function ThreadComposer({
         <div className="thread-composer-tools" role="toolbar" aria-label="Formatting" onMouseDown={(event) => event.preventDefault()}>
           {TOOLS.map((tool) => (
             <button
-              key={tool.key} type="button" className={`thread-composer-tool${tool.gap ? ' has-gap' : ''}`}
+              key={tool.key} type="button" className={`thread-composer-tool is-format${tool.gap ? ' has-gap' : ''}`}
               aria-label={tool.label} title={tool.hint ? `${tool.label} (${tool.hint})` : tool.label}
               onClick={() => field.current?.edit(tool.change)}
             >

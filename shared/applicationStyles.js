@@ -5005,7 +5005,7 @@ body.board-workspace-open .main-content { display: block; padding: 0; }
 @media (hover: none) {
   .board-group-more { opacity: 1; }
 }
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .board-group-arrange button { height: 36px; }
 }
 .board-card-drag-handle { position: absolute; z-index: -1; top: -5px; left: -5px; display: grid; width: 58px; height: 54px; place-items: center; padding: 0; border: 2px solid var(--ink-faint); border-radius: 18px 9px 16px 7px; backface-visibility: hidden; background: linear-gradient(145deg, var(--card) 8%, var(--paper) 78%); box-shadow: inset 2px 2px color-mix(in srgb, var(--card) 72%, transparent), 2px 4px 9px rgba(var(--shade-rgb), .22); opacity: 0; pointer-events: none; transform: translate3d(-18px, -15px, 0) rotate(-5deg); will-change: opacity; cursor: grab; transition: opacity .12s ease, border-color .14s ease, box-shadow .14s ease, z-index 0s .12s; }
@@ -6319,11 +6319,14 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
   .project-row-ways { margin: var(--space-1) 0 0; }
 }
+/* A finger's size wherever there is a finger: any-pointer, since an iPad
+   with a trackpad attached names the trackpad as its pointer and is still
+   touched. */
 /* Under a finger. The quiet words at a rail's headings (New, Manage,
    Find, Invite), a row's heart and pin, the avatar and the cross that
    closes a banner are a pointer's size; each is pressed over a finger's
    worth of room around it, and looks as it did. */
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide) { position: relative; }
   :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide)::after { content: ''; position: absolute; inset: -8px; }
   .desk-quiet::after { inset: -13px -10px; }
@@ -6345,7 +6348,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .paper-quick { display: none; }
   :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
 }
-@media (pointer: coarse) { .row-tool { padding: 8px; } }
+@media (any-pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
    end of the row's last line, across from the faces. */
 @media (max-width: 640px) {
@@ -6368,7 +6371,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    Passing) has the two glyphs of any such row where a kept paper's tools
    are. */
 .desk-marked .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 72px); }
-@media (pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
+@media (any-pointer: coarse) { .desk-table td.desk-col-title:has(.desk-quick) { padding-right: calc(var(--space-3) + 84px); } }
 .desk-title { color: var(--ink); font: 400 var(--fs-md) var(--font-serif); line-height: 1.3; text-decoration: none; }
 .desk-title:hover, .desk-title:focus-visible { color: var(--accent); text-decoration: underline; }
 /* The row opens its paper wherever it is pressed (rowOpen.js), and its

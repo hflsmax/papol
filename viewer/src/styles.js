@@ -1317,7 +1317,9 @@ ${fileDropStyles}
 /* Only somewhere for the search box to hang from: no width, and the bar's
    gap taken back, so the buttons either side stand one gap apart. */
 .pdf-search { position: relative; flex: none; margin-left: -12px; font-family: var(--font-ui); }
-.pdf-search-open { display: none; }
+.pdf-search-open, .viewer-undo { display: none; }
+.viewer-undo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.viewer-bar .viewer-undo:disabled { opacity: .35; }
 .pdf-search-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .search-pop {
   position: absolute;
@@ -3287,6 +3289,14 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .viewer-bar .paper-menu { display: none; }
 }
 
+/* A figure's or a table's tick over the map is a speck: wherever there is
+   a finger it is pressed over the lane's height and a little to either
+   side (any-pointer: an iPad with a trackpad is still touched). */
+@media (any-pointer: coarse) {
+  .navigator-sub { overflow: visible; }
+  .navigator-sub::after { content: ''; position: absolute; inset: -8px -5px 0; }
+}
+
 /* A touch screen has no hover, so anything that was only revealed by one
    is simply there, and the small annotations are given a finger's worth of
    room. */
@@ -3308,20 +3318,24 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .tools .tool-slot { display: flex; }
   .tools .tool-slot.held { order: 0; }
   .card-x { width: 26px; height: 26px; }
+  /* The notch is pressed, not rested on, so it is a finger's size. */
+  .bar-dock.away .bar-notch,
+  .bar-dock.away .bar-notch:hover:not(:disabled) { width: 88px; height: 22px; margin-left: -44px; border-radius: 0 0 12px 12px; }
+}
+
+/* Fingers and no pointer at all (hover: none alone is also a window
+   with no mouse plugged in). */
+@media (hover: none) and (pointer: coarse) {
   /* A tool's key is for a keyboard, and so is the pill's. */
   .viewer-bar .tool-key, .link-return kbd { display: none; }
   /* No keys to open search with: its button is in the bar, and the box's
      own are a finger's size. */
   .pdf-search { margin-left: 0; }
-  .viewer-bar .pdf-search-open { display: inline-grid; place-items: center; width: 36px; height: 32px; padding: 0; }
+  .viewer-bar :is(.pdf-search-open, .viewer-undo) { display: inline-grid; flex: none; place-items: center; width: 36px; height: 32px; padding: 0; }
+  /* A clip is moved once it is picked, and an anchor not by a finger at
+     all: a finger that lands on one scrolls the paper, as anywhere else. */
+  .paper-clip:not(.selected), .pin { touch-action: pan-x pan-y; }
   .search-pop button { min-width: 36px; min-height: 36px; }
-  /* A figure's or a table's tick over the map is a speck: it is pressed
-     over the lane's height and a little to either side. */
-  .navigator-sub { overflow: visible; }
-  .navigator-sub::after { content: ''; position: absolute; inset: -8px -5px 0; }
-  /* The notch is pressed, not rested on, so it is a finger's size. */
-  .bar-dock.away .bar-notch,
-  .bar-dock.away .bar-notch:hover:not(:disabled) { width: 88px; height: 22px; margin-left: -44px; border-radius: 0 0 12px 12px; }
 }
 
 `;

@@ -469,6 +469,9 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   ]);
 
   const begin = (event, kind) => {
+    // A finger on a clip not yet picked scrolls the paper; its tap picks
+    // the clip, and then it moves.
+    if (event.pointerType === 'touch' && kind === 'move' && !selected) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -1577,6 +1580,10 @@ function PdfPage({
     // An anchor in a shared reading was placed by the user who shared it.
     // It can be pressed to go there, and not picked up.
     if (readOnly || pin.theirs || e.button !== 0) return;
+    // A finger does not pick an anchor up: one that lands on it is as
+    // likely scrolling, and its tap opens the anchor's dig over it. A
+    // mouse moves it.
+    if (e.pointerType === 'touch') return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     // Where the pointer sits relative to the anchor's own point, so the

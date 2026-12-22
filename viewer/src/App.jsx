@@ -571,9 +571,9 @@ export default function App() {
   // a user should meet the tools, not an absence they have no way to
   // read.
   const availableTools = useMemo(
-    () => (neverAnnotatable
-      ? TOOLS.filter((t) => !ANNOTATION_TOOLS.has(t.id))
-      : TOOLS),
+    // Under fingers alone the animal is left out: a toy, and the bar is
+    // narrow there.
+    () => TOOLS.filter((t) => !(neverAnnotatable && ANNOTATION_TOOLS.has(t.id)) && !(t.id === 'cow' && touchOnly())),
     [neverAnnotatable],
   );
   const immediatePdfPaper = useMemo(() => {
@@ -809,6 +809,17 @@ export default function App() {
   // down; this is how it reads the words of the selection now shown.
   const selectionPaintRef = useRef(null);
   selectionPaintRef.current = selectionPaint;
+  // A finger's selection is left with the browser while its actions are up
+  // (the selection effect, below). When they go, by one of them or by a
+  // press elsewhere, it goes too; not while a finger is down on the words,
+  // which is a new selection beginning.
+  const fingerRange = useRef(false);
+  const fingerDown = useRef(false);
+  useEffect(() => {
+    if (selectionPaint || !fingerRange.current || fingerDown.current) return;
+    fingerRange.current = false;
+    window.getSelection()?.removeAllRanges();
+  }, [selectionPaint]);
   const [sendSelection, setSendSelection] = useState(null);
   const [sendBoards, setSendBoards] = useState([]);
   // Where a send goes: one of the reader's boards, by its uuid, or the
@@ -1052,10 +1063,14 @@ export default function App() {
   const inkSaving = useRef(new Map());
   const history = useRef({ undo: [], redo: [], running: false });
 
+  // Whether there is something to undo, for the button a touch screen has
+  // in place of the keys.
+  const [undoable, setUndoable] = useState(false);
   const remember = (command) => {
     if (history.current.running) return;
     history.current.undo.push(command);
     history.current.redo = [];
+    setUndoable(true);
   };
 
   const runHistory = async (direction) => {
@@ -1074,6 +1089,7 @@ export default function App() {
       setError(err.message || `Could not ${direction} that change.`);
     } finally {
       state.running = false;
+      setUndoable(state.undo.length > 0);
     }
   };
   // Where the pointer last was over a page. A ref, not state: it changes
@@ -2978,6 +2994,7 @@ export default function App() {
       pendingTextRange?.detach();
       pendingTextRange = null;
     };
+    let lastPointer = 'mouse';
     const update = (synchronous = false, finalize = true) => {
       const selection = window.getSelection();
       const scroller = scrollerRef.current;
@@ -3036,7 +3053,12 @@ export default function App() {
       // The snapshot above now owns both the text and its page geometry. Do
       // not leave the browser Range attached to text-layer nodes that will be
       // discarded when this page scrolls out of the render window.
-      selection.removeAllRanges();
+      // Not a finger's: on a touch screen a selection begins as one word
+      // and is made longer by its handles, which are the Range's. It is
+      // left, each change of it is taken up as it comes, and it is put
+      // away with the actions (fingerRange, below).
+      if (lastPointer === 'touch') fingerRange.current = true;
+      else selection.removeAllRanges();
       // Citation-aware text cleanup measures individual characters and can be
       // expensive for a long selection. Start it only after the browser has
       // had a chance to paint the already-complete action toolbar.
@@ -3063,7 +3085,9 @@ export default function App() {
       else update(true);
     };
     const pointerDown = (event) => {
+      lastPointer = event.pointerType;
       if (!event.target.closest?.('.textLayer')) return;
+      fingerDown.current = true;
       pointerSelecting = true;
       previewingSelection = false;
       cancelTextPreparation();
@@ -3086,6 +3110,7 @@ export default function App() {
       });
     };
     const pointerFinished = () => {
+      fingerDown.current = false;
       if (!pointerSelecting) return;
       pointerSelecting = false;
       captureFinishedSelection();
@@ -5573,6 +5598,13 @@ export default function App() {
             </div>
           )}
         </div>
+        {/* Undo is Ctrl/Command+Z; where there are no keys it is a button
+            (styles.js shows it on a touch screen). */}
+        {!neverAnnotatable && (
+          <button type="button" className="viewer-undo bar-link" aria-label="Undo" disabled={!undoable} onClick={() => runHistory('undo')}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3" /><path d="M2.5 6h7a4 4 0 0 1 0 8H6" /></svg>
+          </button>
+        )}
         <span className={`tools${sheet ? ' open' : ''}`} role="group" aria-label="Tool">
           {/* The rack sits over the map rather than pushing it: reaching
               for a tool should not redraw the paper's shape. */}
