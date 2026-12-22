@@ -154,7 +154,7 @@ export const talkStyles = `
    pressed stand in a row of their own between the box and its foot. */
 .talk-dig-new > .talk-dig-new-format { grid-column: 2 / -1; }
 :is(.talk-dig-new-format, .talk-post-edit-tools[role=toolbar]) .thread-composer-tool:first-child { margin-left: 0; }
-.thread-composer-tool.is-format-toggle { font: 600 var(--fs-xs)/1 var(--font-sans); letter-spacing: 0; }
+.thread-composer-tool.is-format-toggle { font: 600 var(--fs-xs)/1 var(--font-ui); }
 .thread-composer-tool.is-format-toggle.is-on { background: var(--accent-soft); color: var(--accent); }
 .talk-dig-new-tools .thread-composer-tool.is-format-toggle + .has-gap, .talk-post-edit-tools .thread-composer-tool.is-format-toggle + .has-gap { margin-left: 0; }
 .talk-dig-new .thread-composer-files { grid-column: 2 / -1; padding-left: 0; }
