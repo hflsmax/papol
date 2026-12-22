@@ -96,7 +96,12 @@ try {
   if (checked) {
     assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach files"]'), 1, 'the box a dig is reworded in attaches files');
     assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach pictures"]'), 0, 'one button attaches, pictures too');
-    assert.equal(await count('#your-dig > .talk-card .talk-post-edit [role=toolbar] button[aria-label="Bold"]'), 1, 'the box a dig is reworded in has the bar that formats');
+    assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Bold"]'), 0, 'the bar that formats is folded away to begin with');
+    await click('#your-dig > .talk-card .talk-post-edit button[aria-label="Formatting"]');
+    await pause(150);
+    assert.equal(await count('#your-dig > .talk-card .talk-post-edit [role=toolbar] button[aria-label="Bold"]'), 1, 'the box a dig is reworded in has the bar that formats, once asked for');
+    await click('#your-dig > .talk-card .talk-post-edit button[aria-label="Formatting"]');
+    await pause(150);
     await browser.setFiles('#your-dig > .talk-card .talk-post-edit input[type=file]', [PDF, picture]);
     await browser.waitFor("document.querySelectorAll('#your-dig > .talk-card .talk-post-edit .thread-composer-files li.is-stored').length === 2", { what: 'a file and a picture uploaded' });
     await pause(300);
@@ -125,7 +130,10 @@ try {
   await shot('new');
   if (checked) {
     assert.equal(await count('#your-dig > .talk-card .talk-dig-new button[aria-label="Attach files"]'), 1, 'the box a dig is written in attaches files');
-    // The bar that formats is under the box once it is written in, and its buttons put the marks in.
+    // The bar that formats is folded behind one button once the box is written in, and its buttons put the marks in.
+    assert.equal(await count('#your-dig > .talk-card .talk-dig-new button[aria-label="Bold"]'), 0, 'the bar that formats is folded away to begin with');
+    await click('#your-dig > .talk-card .talk-dig-new button[aria-label="Formatting"]');
+    await pause(150);
     await click('#your-dig > .talk-card .talk-dig-new button[aria-label="Bold"]');
     await pause(150);
     assert.match(await browser.evaluate("return document.querySelector('#your-dig > .talk-card .talk-dig-new .cm-content').textContent;"), /\*\*bold\*\*$/, 'Bold writes its marks into the dig');

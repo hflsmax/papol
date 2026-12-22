@@ -7,7 +7,9 @@ import { linkSelection, prefixLines, wrapSelection } from '../markdownFormat.js'
  * (MarkdownField.jsx): a thread and a reply (ThreadComposer.jsx), a dig's
  * own words (Talk.jsx), and words being reworded (Said.jsx). `field` is
  * the ref of the box they write in. They stand in a toolbar whose presses
- * do not take the caret out of the box.
+ * do not take the caret out of the box. Where room is short (a dig, words
+ * reworded) they are folded behind one button, FormatToggle, and stand in
+ * a row of their own once it is pressed.
  */
 
 const icon = (paths) => <svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg>;
@@ -54,6 +56,16 @@ export function MentionTool({ field, label, look }) {
       onClick={() => { field.current?.edit(({ text, start, end }) => { const gap = start > 0 && !/\s/.test(text[start - 1]) ? ' @' : '@'; return { text: text.slice(0, start) + gap + text.slice(end), start: start + gap.length, end: start + gap.length }; }); look(); }}
     >
       {icon(<><circle className="is-open" cx="12" cy="12" r="3.6" /><path d="M15.6 8.4v5a2.4 2.4 0 0 0 4.8 0V12a8.4 8.4 0 1 0-3.3 6.7" /></>)}
+    </button>
+  );
+}
+
+// The one button the bar is folded behind: pressed, the buttons that
+// format stand in a row of their own; pressed again, they are put away.
+export function FormatToggle({ on, onToggle }) {
+  return (
+    <button type="button" className={`thread-composer-tool is-format-toggle${on ? ' is-on' : ''}`} aria-label="Formatting" title="Formatting" aria-expanded={on} onClick={onToggle}>
+      <span aria-hidden="true">Aa</span>
     </button>
   );
 }

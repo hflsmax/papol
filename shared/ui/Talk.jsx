@@ -9,7 +9,7 @@ import { AttachedDraft, AttachTools, useAttaching } from './Attaching.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
 import { useMentions } from './MentionPicker.jsx';
 import Face from './Face.jsx';
-import { formatKey, FormatTools, MentionTool } from './FormatTools.jsx';
+import { formatKey, FormatToggle, FormatTools, MentionTool } from './FormatTools.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import PaperTitle from './PaperTitle.jsx';
 import { Said } from './Said.jsx';
@@ -324,6 +324,8 @@ export function TalkCard({
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(false);
+  // The buttons that format are folded away until asked for.
+  const [formatting, setFormatting] = useState(false);
   // Another dig brought into the card starts at the word again.
   useEffect(() => { setReplying(false); }, [discussion?.uuid]);
   // The box comes where Reply was pressed, and is brought
@@ -722,10 +724,15 @@ export function TalkCard({
               tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={attaching.pasted}
               onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e) || formatKey(e, box)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
+            {/* Pressing a button must not take the caret out of the box. */}
+            {open && formatting && (
+              <span className="talk-dig-new-tools talk-dig-new-format" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
+                <FormatTools field={box} />
+              </span>
+            )}
             <span className="talk-dig-new-foot">
-              {/* Pressing a button must not take the caret out of the box. */}
-              <span className="talk-dig-new-tools" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
-                {open && <FormatTools field={box} />}
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}>
+                {open && <FormatToggle on={formatting} onToggle={() => { setFormatting(!formatting); box.current?.focus(); }} />}
                 {open && <MentionTool field={box} label="Mention a paper" look={look} />}
                 <AttachTools attaching={attaching} filesOnly />
               </span>

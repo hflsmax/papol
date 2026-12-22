@@ -44,11 +44,13 @@ try {
     await browser.waitFor(`document.querySelector('${CARD} .talk-post-edit')`, { what: "the box the dig's words are reworded in" });
     await pause(300);
     await shot(`jacket-reword-${size}`);
+    if (await click(`${CARD} .talk-post-edit button[aria-label="Formatting"]`)) { await pause(200); await shot(`jacket-reword-expanded-${size}`); }
     undug.yes = true;
     await jacket(origin, `${CARD} .talk-dig-new .md-field`, 'the box their dig is written in');
     await shot(`jacket-new-rest-${size}`);
     await type(`${CARD} .talk-dig-new .md-field .cm-content`, 'The taxonomy in **section 2** is the one to use. #thesis');
     await shot(`jacket-new-${size}`);
+    if (await click(`${CARD} .talk-dig-new button[aria-label="Formatting"]`)) { await pause(200); await shot(`jacket-new-expanded-${size}`); }
   }
 } finally {
   undug.yes = false;

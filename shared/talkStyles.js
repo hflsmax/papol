@@ -150,6 +150,13 @@ export const talkStyles = `
 .talk-dig-new.is-open > .md-field { grid-column: 2 / -1; }
 .talk-dig-new.is-open > .talk-dig-new-foot { grid-column: 2 / -1; justify-content: space-between; align-items: end; }
 .talk-dig-new-tools .thread-composer-tool.has-gap, .talk-post-edit-tools .thread-composer-tool.has-gap { margin-left: var(--space-1); }
+/* The buttons that format are folded behind one, Aa, and once it is
+   pressed stand in a row of their own between the box and its foot. */
+.talk-dig-new > .talk-dig-new-format { grid-column: 2 / -1; }
+:is(.talk-dig-new-format, .talk-post-edit-tools[role=toolbar]) .thread-composer-tool:first-child { margin-left: 0; }
+.thread-composer-tool.is-format-toggle { font: 600 var(--fs-xs)/1 var(--font-sans); letter-spacing: 0; }
+.thread-composer-tool.is-format-toggle.is-on { background: var(--accent-soft); color: var(--accent); }
+.talk-dig-new-tools .thread-composer-tool.is-format-toggle + .has-gap, .talk-post-edit-tools .thread-composer-tool.is-format-toggle + .has-gap { margin-left: 0; }
 .talk-dig-new .thread-composer-files { grid-column: 2 / -1; padding-left: 0; }
 .talk-dig-new.is-over :is(textarea, .md-field) { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 :is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 26px; height: 26px; }

@@ -42,6 +42,10 @@ try {
     await browser.evaluate(`const f = document.querySelector(${JSON.stringify(box)}); f.blur(); f.focus(); return true;`);
     await browser.send('Input.insertText', { text: 'Compare with the **baseline** in section 4' });
     await shot(name);
+    if (await browser.evaluate("return Boolean(document.querySelector('.talk-dig-new button[aria-label=\"Formatting\"]'));")) {
+      await press('.talk-dig-new button[aria-label="Formatting"]', 'the button the bar is folded behind');
+      await shot(`${name}-expanded`);
+    }
   }
 } finally {
   await browser.stop();
