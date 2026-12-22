@@ -57,6 +57,11 @@ export function handoffCapableMac(nav) {
   return !(nav.maxTouchPoints > 1);
 }
 
+// Whether Papol for Mac is worth a mention here: on a Mac, the app itself
+// included, and nowhere else. Windows, Linux, a phone and an iPad are told
+// nothing of an app they cannot install.
+export const onAMac = () => handoffCapableMac(globalThis.navigator);
+
 // What the user is looking at, named the way the offer will name it
 // (US-7.23).
 export function handoffDocument(href) {

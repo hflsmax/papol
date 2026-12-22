@@ -143,7 +143,7 @@ export const itemActionsStyles = `
   cursor: default;
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .item-action {
     width: 40px;
     height: 40px;

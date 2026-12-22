@@ -28,6 +28,7 @@ import ThingBar, { VisitingDig } from './ThingBar.jsx';
 import DebugLayer from './DebugLayer.jsx';
 import { telescopeHolds } from './telescope.js';
 import { AidLayer, ContextCard } from './ReadingAids.jsx';
+import { TWO_FINGERS, createFingerScroll, pencilInHand, sawPointer } from './fingers.js';
 
 /**
  * One rendered page, plus the pins that live on it.
@@ -144,8 +145,10 @@ const distanceFromView = (el) => {
 };
 
 // Whether a point, as fractions of the page, falls in a box stored the same way.
-const boxHolds = (box, x, y) => (
-  x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h
+// `reach` lets the point be that far outside it, across and down.
+const boxHolds = (box, x, y, reach = null) => (
+  x >= box.x - (reach?.x || 0) && x <= box.x + box.w + (reach?.x || 0)
+  && y >= box.y - (reach?.y || 0) && y <= box.y + box.h + (reach?.y || 0)
 );
 
 // What a PDF link says it does, for its tooltip and its label.
@@ -168,6 +171,10 @@ const telescopes = (link) => link?.spot?.kind === 'rule' || link?.spot?.kind ===
 // a bare place in the paper has no box: those are gone to, as ever.
 const clipsHere = (link) => !!link?.spot?.box && link.spot.kind !== 'section';
 const keepsTelescope = (link, event) => clipsHere(link) && (event.metaKey || event.ctrlKey);
+// How far outside a citation or a link a finger's tap still reaches it.
+const FINGER_REACH = 9;
+// How far a finger may stray and still have tapped.
+const TAP_SLOP = 10;
 const KEEP_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌘-click' : 'Ctrl-click';
 // What the pointer is told over a link: where it leads, and that it can be kept here.
 const linkTip = (link) => (clipsHere(link) ? `${linkTitle(link)} · ${KEEP_KEY} to clip it here` : linkTitle(link));
@@ -462,6 +469,9 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
   ]);
 
   const begin = (event, kind) => {
+    // A finger on a clip not yet picked scrolls the paper; its tap picks
+    // the clip, and then it moves.
+    if (event.pointerType === 'touch' && kind === 'move' && !selected) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -1570,6 +1580,10 @@ function PdfPage({
     // An anchor in a shared reading was placed by the user who shared it.
     // It can be pressed to go there, and not picked up.
     if (readOnly || pin.theirs || e.button !== 0) return;
+    // A finger does not pick an anchor up: one that lands on it is as
+    // likely scrolling, and its tap opens the anchor's dig over it. A
+    // mouse moves it.
+    if (e.pointerType === 'touch') return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     // Where the pointer sits relative to the anchor's own point, so the
@@ -1838,15 +1852,43 @@ function PdfPage({
     }
   };
 
-  const inkDown = (e) => {
-    if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const at = anchorAt(e.clientX, e.clientY);
-    if (tool === 'clipper') {
-      clipRef.current = { from: at, to: at };
-      paintClipper(at);
-      return;
+  // Under fingers (fingers.js). A second finger means the two are moving
+  // the paper: what the first began is given up, and nothing is laid until
+  // a new press. A pencil that has drawn is what draws from then on, and a
+  // finger on the surface scrolls the pages as it does everywhere else.
+  // What a mouse or a pencil drops as it presses (an anchor, an animal) a
+  // finger drops as it lifts, when it is known to have been a tap.
+  const handsOffRef = useRef(false);
+  const tapRef = useRef(null);
+  // The pointer the surface is drawing with, if any.
+  const drawingRef = useRef(null);
+  const fingerScrollRef = useRef(null);
+  if (!fingerScrollRef.current) fingerScrollRef.current = createFingerScroll(() => holderRef.current?.closest('.pages'));
+  const giveUpInk = () => {
+    handsOffRef.current = true;
+    tapRef.current = null;
+    fingerScrollRef.current.up(null, { glide: false });
+    stopStraighten();
+    wetRef.current = null;
+    setWet(null);
+    if (clipRef.current) {
+      clipRef.current = null;
+      paintClipper(null, null);
     }
+    setBrushAt(null);
+    setDoomed(EMPTY_DOOMED);
+  };
+  const giveUpInkRef = useRef(giveUpInk);
+  giveUpInkRef.current = giveUpInk;
+  useEffect(() => {
+    if (tool === 'arrow') return undefined;
+    const twoFingers = () => giveUpInkRef.current();
+    window.addEventListener(TWO_FINGERS, twoFingers);
+    return () => window.removeEventListener(TWO_FINGERS, twoFingers);
+  }, [tool]);
+  useEffect(() => () => fingerScrollRef.current?.still(), []);
+
+  const dropAt = (at) => {
     if (tool === 'cow') {
       // Under its feet, not under its middle. The cursor is a cow standing
       // on the pointer, so that is where the cow has to end up standing —
@@ -1860,8 +1902,41 @@ function PdfPage({
       });
       return;
     }
-    if (tool === 'anchor') {
-      onDropAnchor({ page: pageNumber, anchor: { type: 'point', ...at } });
+    onDropAnchor({ page: pageNumber, anchor: { type: 'point', ...at } });
+  };
+
+  const inkDown = (e) => {
+    if (e.button !== 0) return;
+    sawPointer(e.pointerType);
+    const finger = e.pointerType === 'touch';
+    // A second finger on the surface begins nothing, and a finger put
+    // down beside a pencil scrolls (below) without ending its stroke.
+    if (finger && drawingRef.current != null && drawingRef.current !== e.pointerId) {
+      if (!pencilInHand()) return;
+    } else {
+      drawingRef.current = e.pointerId;
+      handsOffRef.current = false;
+    }
+    tapRef.current = null;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (finger && pencilInHand()) {
+      if (drawingRef.current === e.pointerId) drawingRef.current = null;
+      fingerScrollRef.current.down(e);
+      return;
+    }
+    fingerScrollRef.current.still();
+    const at = anchorAt(e.clientX, e.clientY);
+    if (finger && (tool === 'cow' || tool === 'anchor')) {
+      tapRef.current = { at, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (tool === 'clipper') {
+      clipRef.current = { from: at, to: at };
+      paintClipper(at);
+      return;
+    }
+    if (tool === 'cow' || tool === 'anchor') {
+      dropAt(at);
       return;
     }
     if (tool === 'brush') {
@@ -1875,6 +1950,15 @@ function PdfPage({
   };
 
   const inkMove = (e) => {
+    if (fingerScrollRef.current.following(e.pointerId)) {
+      fingerScrollRef.current.move(e);
+      return;
+    }
+    if (handsOffRef.current) return;
+    // A pointer that is not the one drawing only hovers.
+    const drawing = drawingRef.current === e.pointerId;
+    const tap = drawing ? tapRef.current : null;
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tapRef.current = null;
     const at = anchorAt(e.clientX, e.clientY);
     if (tool === 'clipper') {
       if (clipRef.current && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
@@ -1919,7 +2003,18 @@ function PdfPage({
 
   // Kept when the pointer lifts, not as it moves: a stroke is one annotation,
   // and half of one is not worth storing.
-  const inkUp = () => {
+  const inkUp = (e) => {
+    if (fingerScrollRef.current.following(e.pointerId)) {
+      fingerScrollRef.current.up(e, { glide: e.type !== 'pointercancel' });
+      return;
+    }
+    if (drawingRef.current !== e.pointerId) return;
+    drawingRef.current = null;
+    if (handsOffRef.current) return;
+    const tap = tapRef.current;
+    tapRef.current = null;
+    if (tap && e.type !== 'pointercancel') dropAt(tap.at);
+    if (tool === 'cow' || tool === 'anchor') return;
     if (tool === 'clipper') {
       const draft = clipRef.current;
       clipRef.current = null;
@@ -2477,9 +2572,14 @@ function PdfPage({
         if (!box?.width || !box.height) return;
         const x = (e.clientX - box.left) / box.width;
         const y = (e.clientY - box.top) / box.height;
-        const index = citations.findIndex((c) => citationHolds(c, x, y));
+        // A finger is wider than a line of print: its tap reaches what is
+        // printed within a few pixels of it, when it is on nothing.
+        const reach = pressedWithRef.current === 'touch' ? { x: FINGER_REACH / box.width, y: FINGER_REACH / box.height } : null;
+        let index = citations.findIndex((c) => citationHolds(c, x, y));
+        const onLink = index < 0 && links.find((l) => boxHolds(l, x, y));
+        if (index < 0 && !onLink && reach) index = citations.findIndex((c) => citationHolds(c, x, y, reach));
         if (index < 0) {
-          const link = links.find((l) => boxHolds(l, x, y));
+          const link = onLink || (reach && links.find((l) => boxHolds(l, x, y, reach)));
           if (!link) return;
           if (link.href) window.open(link.href, '_blank', 'noopener,noreferrer');
           else if (keepsTelescope(link, e)) onKeepTelescope(link, pageNumber);

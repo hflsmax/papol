@@ -44,6 +44,7 @@ import { isBrowsing, lastShownListing, listingPath, rememberListing, resolveList
 import {
   FEATURE_STATES_TAKEN, MACOS_DOWNLOAD_BANNER_DISMISSED, isHintDue, setFeatureState,
 } from '../../shared/featureStates.js';
+import { onAMac } from '../../shared/macHandoff.js';
 import NookManager from './components/NookManager';
 import SyncAttention from './components/SyncAttention';
 import { appPath, stripAppBase } from './base';
@@ -81,7 +82,8 @@ export const PROJECT_PAGES = new Set(['project']);
 // Closing this is one of the things Papol remembers about a user, so it
 // is named in shared/featureStates.js rather than here, and Admin can bring
 // the banner back without knowing anything about this file.
-const macosBannerIsDue = () => isHintDue(MACOS_DOWNLOAD_BANNER_DISMISSED);
+// Only a Mac is told of Papol for Mac (onAMac, macHandoff.js).
+const macosBannerIsDue = () => onAMac() && isHintDue(MACOS_DOWNLOAD_BANNER_DISMISSED);
 
 // A path as the address bar spells it: under the base the app is served from.
 const mountedPath = (path) => appPath(path);
