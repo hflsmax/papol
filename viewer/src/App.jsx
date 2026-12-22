@@ -117,6 +117,7 @@ import appLimits from '../../shared/appLimits.js';
 import { clipsAcross, contentLanding, contentReach, contentShift } from './contentAcross.js';
 import { FLOAT_HOLD } from './clipResize.js';
 import { wheelScroll, wheelZoom } from '../../shared/wheelZoom.js';
+import { TWO_FINGERS, watchTwoFingers } from './fingers.js';
 import { PAGES_ZOOMED, createPinchScheduler, createZoomPageCache, easeAcross, easeSlack } from './pinchZoom.js';
 import { showInNookTarget } from './nookOffer.js';
 import PaperTitle from '../../shared/ui/PaperTitle.jsx';
@@ -4455,20 +4456,42 @@ export default function App() {
       scheduler.update(Math.exp(-e.deltaY / 100), { x: e.clientX, y: e.clientY });
     };
 
+    // Two fingers on the glass (fingers.js): they zoom about their middle
+    // and carry the paper with them. The scheduler holds the gesture open
+    // while they rest, as it does a native one.
+    const fingers = watchTwoFingers(el, {
+      onStart: () => {
+        scheduler.startNative();
+        window.dispatchEvent(new Event(TWO_FINGERS));
+      },
+      onChange: (factor, at, dx, dy) => {
+        if (dx || dy) el.scrollBy({ left: -dx, top: -dy, behavior: 'instant' });
+        if (factor !== 1) scheduler.update(factor, at);
+      },
+      onEnd: () => scheduler.endNative(),
+      apart: (target) => Boolean(target?.closest?.('.paper-clip')),
+    });
+
+    // Safari's own word of a pinch. On a trackpad it is the only one; under
+    // fingers the touches have said it already, and it is only kept from
+    // zooming the window.
     let gestureScale = 1;
     const onGestureStart = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       gestureScale = e.scale;
       scheduler.startNative();
     };
     const onGestureChange = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       const factor = e.scale / gestureScale;
       gestureScale = e.scale;
       scheduler.update(factor, { x: e.clientX, y: e.clientY });
     };
     const onGestureEnd = (e) => {
       e.preventDefault();
+      if (fingers.held()) return;
       scheduler.endNative();
     };
 
@@ -4479,6 +4502,7 @@ export default function App() {
     el.addEventListener('gesturechange', onGestureChange, { passive: false });
     el.addEventListener('gestureend', onGestureEnd, { passive: false });
     return () => {
+      fingers.stop();
       scheduler.cancel();
       pageObserver.disconnect();
       zoomCommit.current = null;

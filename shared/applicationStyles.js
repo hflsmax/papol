@@ -6319,6 +6319,26 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
   .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
   .project-row-ways { margin: var(--space-1) 0 0; }
 }
+/* Under a finger. The quiet words at a rail's headings (New, Manage,
+   Find, Invite), a row's heart and pin, the avatar and the cross that
+   closes a banner are a pointer's size; each is pressed over a finger's
+   worth of room around it, and looks as it did. */
+@media (pointer: coarse) {
+  :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide) { position: relative; }
+  :is(.desk-quiet, .desk-tools :is(.pin-button, .fondness-mark), .way-self, .dismiss-button, .friend-add, .room-suggestion-hide)::after { content: ''; position: absolute; inset: -8px; }
+  .desk-quiet::after { inset: -13px -10px; }
+  .desk-tools :is(.pin-button, .fondness-mark)::after { inset: -8px -6px; }
+}
+/* An iPad held upright. A touch screen shows every row's glyphs, and
+   beside the rail the table is narrow: they stand under the words, which
+   then have the column to themselves, and the columns of figures close
+   up. */
+@media (hover: none) and (min-width: 761px) and (max-width: 900px) {
+  .project-table-head:not(.is-boards), .project-row.project-paper { grid-template-columns: minmax(0, 1fr) 2.5rem 5rem 7.5rem; }
+  .project-paper .project-row-text { flex-wrap: wrap; row-gap: 0; }
+  .project-paper .project-row-words { flex-basis: 100%; }
+  .project-paper .paper-quick { margin: 0 0 -6px -8px; }
+}
 /* Hidden, they take no room: only the row under the pointer gives its
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {

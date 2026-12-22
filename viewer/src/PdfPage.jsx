@@ -28,6 +28,7 @@ import ThingBar, { VisitingDig } from './ThingBar.jsx';
 import DebugLayer from './DebugLayer.jsx';
 import { telescopeHolds } from './telescope.js';
 import { AidLayer, ContextCard } from './ReadingAids.jsx';
+import { TWO_FINGERS, createFingerScroll, pencilInHand, sawPointer } from './fingers.js';
 
 /**
  * One rendered page, plus the pins that live on it.
@@ -168,6 +169,8 @@ const telescopes = (link) => link?.spot?.kind === 'rule' || link?.spot?.kind ===
 // a bare place in the paper has no box: those are gone to, as ever.
 const clipsHere = (link) => !!link?.spot?.box && link.spot.kind !== 'section';
 const keepsTelescope = (link, event) => clipsHere(link) && (event.metaKey || event.ctrlKey);
+// How far a finger may stray and still have tapped.
+const TAP_SLOP = 10;
 const KEEP_KEY = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || globalThis.navigator?.userAgent || '') ? '⌘-click' : 'Ctrl-click';
 // What the pointer is told over a link: where it leads, and that it can be kept here.
 const linkTip = (link) => (clipsHere(link) ? `${linkTitle(link)} · ${KEEP_KEY} to clip it here` : linkTitle(link));
@@ -1838,15 +1841,41 @@ function PdfPage({
     }
   };
 
-  const inkDown = (e) => {
-    if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const at = anchorAt(e.clientX, e.clientY);
-    if (tool === 'clipper') {
-      clipRef.current = { from: at, to: at };
-      paintClipper(at);
-      return;
+  // Under fingers (fingers.js). A second finger means the two are moving
+  // the paper: what the first began is given up, and nothing is laid until
+  // a new press. A pencil that has drawn is what draws from then on, and a
+  // finger on the surface scrolls the pages as it does everywhere else.
+  // What a mouse or a pencil drops as it presses (an anchor, an animal) a
+  // finger drops as it lifts, when it is known to have been a tap.
+  const handsOffRef = useRef(false);
+  const tapRef = useRef(null);
+  const fingerScrollRef = useRef(null);
+  if (!fingerScrollRef.current) fingerScrollRef.current = createFingerScroll(() => holderRef.current?.closest('.pages'));
+  const giveUpInk = () => {
+    handsOffRef.current = true;
+    tapRef.current = null;
+    fingerScrollRef.current.up(null, { glide: false });
+    stopStraighten();
+    wetRef.current = null;
+    setWet(null);
+    if (clipRef.current) {
+      clipRef.current = null;
+      paintClipper(null, null);
     }
+    setBrushAt(null);
+    setDoomed(EMPTY_DOOMED);
+  };
+  const giveUpInkRef = useRef(giveUpInk);
+  giveUpInkRef.current = giveUpInk;
+  useEffect(() => {
+    if (tool === 'arrow') return undefined;
+    const twoFingers = () => giveUpInkRef.current();
+    window.addEventListener(TWO_FINGERS, twoFingers);
+    return () => window.removeEventListener(TWO_FINGERS, twoFingers);
+  }, [tool]);
+  useEffect(() => () => fingerScrollRef.current?.still(), []);
+
+  const dropAt = (at) => {
     if (tool === 'cow') {
       // Under its feet, not under its middle. The cursor is a cow standing
       // on the pointer, so that is where the cow has to end up standing —
@@ -1860,8 +1889,36 @@ function PdfPage({
       });
       return;
     }
-    if (tool === 'anchor') {
-      onDropAnchor({ page: pageNumber, anchor: { type: 'point', ...at } });
+    onDropAnchor({ page: pageNumber, anchor: { type: 'point', ...at } });
+  };
+
+  const inkDown = (e) => {
+    if (e.button !== 0) return;
+    sawPointer(e.pointerType);
+    const finger = e.pointerType === 'touch';
+    // The second of two fingers begins nothing.
+    if (finger && !e.isPrimary) return;
+    handsOffRef.current = false;
+    tapRef.current = null;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (finger && pencilInHand()) {
+      handsOffRef.current = true;
+      fingerScrollRef.current.down(e);
+      return;
+    }
+    fingerScrollRef.current.still();
+    const at = anchorAt(e.clientX, e.clientY);
+    if (finger && (tool === 'cow' || tool === 'anchor')) {
+      tapRef.current = { at, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (tool === 'clipper') {
+      clipRef.current = { from: at, to: at };
+      paintClipper(at);
+      return;
+    }
+    if (tool === 'cow' || tool === 'anchor') {
+      dropAt(at);
       return;
     }
     if (tool === 'brush') {
@@ -1875,6 +1932,13 @@ function PdfPage({
   };
 
   const inkMove = (e) => {
+    if (fingerScrollRef.current.following()) {
+      fingerScrollRef.current.move(e);
+      return;
+    }
+    if (handsOffRef.current) return;
+    const tap = tapRef.current;
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tapRef.current = null;
     const at = anchorAt(e.clientX, e.clientY);
     if (tool === 'clipper') {
       if (clipRef.current && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
@@ -1919,7 +1983,16 @@ function PdfPage({
 
   // Kept when the pointer lifts, not as it moves: a stroke is one annotation,
   // and half of one is not worth storing.
-  const inkUp = () => {
+  const inkUp = (e) => {
+    if (fingerScrollRef.current.following()) {
+      fingerScrollRef.current.up(e, { glide: e.type !== 'pointercancel' });
+      return;
+    }
+    if (handsOffRef.current) return;
+    const tap = tapRef.current;
+    tapRef.current = null;
+    if (tap && e.type !== 'pointercancel') dropAt(tap.at);
+    if (tool === 'cow' || tool === 'anchor') return;
     if (tool === 'clipper') {
       const draft = clipRef.current;
       clipRef.current = null;

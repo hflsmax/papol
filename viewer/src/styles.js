@@ -1998,6 +1998,9 @@ ${fileDropStyles}
   position: relative;
   overflow: auto;
   overscroll-behavior: contain;
+  /* One finger scrolls. Two are read by the viewer (fingers.js), which
+     zooms the pages and not the window. */
+  touch-action: pan-x pan-y;
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -3301,6 +3304,10 @@ button.ref-link:disabled { cursor: default; opacity: 0.6; }
   .tools .tool-slot { display: flex; }
   .tools .tool-slot.held { order: 0; }
   .card-x { width: 26px; height: 26px; }
+  /* A figure's or a table's tick over the map is a speck: it is pressed
+     over the lane's height and a little to either side. */
+  .navigator-sub { overflow: visible; }
+  .navigator-sub::after { content: ''; position: absolute; inset: -8px -5px 0; }
   /* The notch is pressed, not rested on, so it is a finger's size. */
   .bar-dock.away .bar-notch,
   .bar-dock.away .bar-notch:hover:not(:disabled) { width: 88px; height: 22px; margin-left: -44px; border-radius: 0 0 12px 12px; }
