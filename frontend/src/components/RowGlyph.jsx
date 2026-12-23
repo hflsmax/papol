@@ -12,9 +12,9 @@ export default function RowGlyph({ name }) {
     // Into the tray: the same sign as Add to my nook where it is said in
     // words (ActionGlyph.jsx, `add`).
     add: <><path d="M8 2.6v6.2M5 5.7h6" /><path d="M2.8 9.6v2.6a.7.7 0 0 0 .7.7h9a.7.7 0 0 0 .7-.7V9.6" /></>,
-    // Already in my nook: the way to my own copy there, an arrow out of
-    // this page.
-    kept: <><path d="M7 3.4H4a.9.9 0 0 0-.9.9v7.7a.9.9 0 0 0 .9.9h7.7a.9.9 0 0 0 .9-.9V9" /><path d="M9.5 2.9h3.6v3.6M13 3L7.6 8.4" /></>,
+    // Already in my nook: the way to my own copy there, an arrow rising
+    // out of the tray.
+    kept: <><path d="M6.2 8.2l4-4M7 3.9h3.5v3.5" /><path d="M2.8 9.6v2.6a.7.7 0 0 0 .7.7h9a.7.7 0 0 0 .7-.7V9.6" /></>,
   };
   return <svg className="desk-tool-glyph" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }

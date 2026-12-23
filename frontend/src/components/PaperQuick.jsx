@@ -18,7 +18,7 @@ import RowGlyph from './RowGlyph';
  * own nook on the rows of what I do not keep: a project's papers listed
  * there, and Passing (NookDesk.jsx).
  *
- * A paper I already keep says so in the same place: an arrow out of a square,
+ * A paper I already keep says so in the same place: an arrow out of the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
  * offers only Read. Read is gold for a paper with reading aids (aided.js).
  *
