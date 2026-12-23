@@ -6569,6 +6569,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
    with the nook's chevron after it. */
 .project-table-date { field-sizing: content; justify-self: center; max-width: 100%; padding: 2px 16px 2px 16px; border: 0; border-radius: var(--radius); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 4px center no-repeat; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: center; text-align-last: center; cursor: pointer; appearance: none; -webkit-appearance: none; }
 .project-table-date:hover { color: var(--ink); background-color: var(--accent-soft); }
+/* Digs and fondness are listed by from their headings, and the heading
+   the papers are listed by is the dark one. */
+.project-table-order { min-height: 0; margin: 0; padding: 2px 6px; border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; transform: none; cursor: pointer; }
+.project-table-order:hover { color: var(--ink); background-color: var(--accent-soft); }
+.project-table-order:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:is(.project-table-order, .project-table-date).is-chosen { color: var(--ink); }
 .project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
 .project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .project-lounge .thread-composer { border-radius: var(--radius); box-shadow: none; }

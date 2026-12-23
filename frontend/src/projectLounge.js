@@ -11,6 +11,7 @@
 // its digs are gathered under it (`digs`), and a card's under its board,
 // to be unfolded there. A dig on nothing the project lists is a row of
 // its own.
+import { fondnessOf } from './paperFormat.js';
 
 const newest = (lines) => lines.reduce((at, line) => (line.at > at ? line.at : at), '');
 
@@ -43,9 +44,27 @@ export const paperLastActive = (project, paper) => digsInBrief(project, paper.sh
 
 // The project's papers in the order of the date its Library shows: as they
 // came, the latest added first, or the latest active first.
-export const papersBy = (project, dateBy) => (dateBy !== 'active' ? project.papers
+const papersByDate = (project, dateBy) => (dateBy !== 'active' ? project.papers
   : project.papers.map((paper) => [paperLastActive(project, paper), paper])
     .sort(([a], [b]) => b.localeCompare(a)).map(([, paper]) => paper));
+
+// What else a Library lists its papers by, the most first: how many digs
+// a paper has, or how fond its members are of it, as one (the mean its
+// row says), a paper nobody said anything of after those somebody did.
+const PAPER_ORDERS = {
+  digs: (project, paper) => digsInBrief(project, paper.sha256).length,
+  fondness: (project, paper) => fondnessOf(paper.users)?.mean ?? 0,
+};
+export const paperOrder = (value) => (Object.hasOwn(PAPER_ORDERS, value) ? value : 'date');
+
+// The project's papers as its Library lists them: by the date it shows,
+// or by `order`, and by that date among equals.
+export function papersBy(project, dateBy, order = 'date') {
+  const dated = papersByDate(project, dateBy);
+  const of = PAPER_ORDERS[paperOrder(order)];
+  if (!of) return dated;
+  return dated.map((paper) => [of(project, paper), paper]).sort(([a], [b]) => b - a).map(([, paper]) => paper);
+}
 
 export function loungeRows(project) {
   const digs = project.digs ?? [];

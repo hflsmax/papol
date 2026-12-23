@@ -169,6 +169,10 @@ const SHOTS = {
   'desk-papers': { ...desk('papers', '.project-paper'), size: wide },
   // The Library's date column turned to who added each paper and when.
   'desk-papers-added': { ...desk('papers', '.project-paper'), then: "const pick = document.querySelector('.project-table-date'); pick.value = 'added'; pick.dispatchEvent(new Event('change', { bubbles: true }));", size: wide },
+  // The Library listed by its digs and by its fondness, from their
+  // headings; the choice is not left for the pictures after.
+  'desk-papers-by-digs': { ...desk('papers', '.project-table-order.is-chosen', "document.querySelector('.project-table-order[aria-label=\"Sort by digs\"]').click(); localStorage.removeItem('papol:project-order'); return true;"), size: wide },
+  'desk-papers-by-fondness': { ...desk('papers', '.project-table-order.is-chosen', "document.querySelector('.project-table-order[aria-label=\"Sort by fondness\"]').click(); localStorage.removeItem('papol:project-order'); return true;"), size: wide },
   'desk-papers-fondness-off': { ...desk('papers', '.project-paper'), fondOff: true, size: wide },
   'desk-manage-fondness-off': { ...desk('manage', '.project-manage-danger'), fondOff: true, size: wide },
   // The project's lounge: what its members did in it and the threads they
