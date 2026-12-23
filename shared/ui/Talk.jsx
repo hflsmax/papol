@@ -9,6 +9,7 @@ import { AttachedDraft, AttachTools, useAttaching } from './Attaching.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
 import { useMentions } from './MentionPicker.jsx';
 import Face from './Face.jsx';
+import { formatKey, FormatToggle, FormatTools, MentionTool } from './FormatTools.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import PaperTitle from './PaperTitle.jsx';
 import { Said } from './Said.jsx';
@@ -322,6 +323,9 @@ export function TalkCard({
   // box to fill, and a page of many digs is not a page of many boxes.
   const [replying, setReplying] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(false);
+  // The buttons that format are folded away until asked for.
+  const [formatting, setFormatting] = useState(false);
   // Another dig brought into the card starts at the word again.
   useEffect(() => { setReplying(false); }, [discussion?.uuid]);
   // The box comes where Reply was pressed, and is brought
@@ -659,6 +663,9 @@ export function TalkCard({
   const blank = !error && !discussion && !writing;
   // A dig is its words: what is attached goes with them, once it has arrived.
   const diggable = !busy && Boolean(body.trim()) && !attaching.storing && !attaching.failed;
+  // At rest the box is one line; with the caret in it, or holding
+  // anything, the bar that formats is under it, as under a reply.
+  const open = active || Boolean(body) || attaching.files.length > 0;
   return (
     <section
       ref={card}
@@ -706,36 +713,34 @@ export function TalkCard({
       )}
 
       <div className="talk-card-body" ref={list}>
-        {discussion === undefined ? null : writing && tucked ? (
-          <form className={`talk-dig-new is-tucked${attaching.over ? ' is-over' : ''}`} onSubmit={send} {...attaching.drop}>
+        {discussion === undefined ? null : writing ? (
+          <form
+            className={`talk-dig-new${tucked ? ' is-tucked' : ''}${open ? ' is-open' : ''}${attaching.over ? ' is-over' : ''}`} onSubmit={send}
+            onFocus={() => setActive(true)} onBlur={(e) => { if (!attaching.picking.current && !e.currentTarget.contains(e.relatedTarget)) setActive(false); }} {...attaching.drop}
+          >
             <Face user={currentUser} />
             <MarkdownField
               ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
               tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={attaching.pasted}
-              onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
+              onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e) || formatKey(e, box)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
             />
+            {/* Pressing a button must not take the caret out of the box. */}
+            {open && formatting && (
+              <span className="talk-dig-new-tools talk-dig-new-format" role="toolbar" aria-label="Formatting" onMouseDown={(e) => e.preventDefault()}>
+                <FormatTools field={box} />
+              </span>
+            )}
             <span className="talk-dig-new-foot">
-              {/* Pressing a button must not take the caret out of the box. */}
-              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>
-              <button type="submit" className="talk-send" disabled={!diggable} aria-label="Dig" title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
-              </button>
-            </span>
-            <AttachedDraft attaching={attaching} />
-            {tagging.list}
-            {naming.list}
-          </form>
-        ) : writing ? (
-          <form className={`talk-dig-new${attaching.over ? ' is-over' : ''}`} onSubmit={send} {...attaching.drop}>
-            <Face user={currentUser} />
-            <MarkdownField
-              ref={box} rows={1} value={body} maxLength={POST_LIMIT} placeholder={prompt} aria-label={prompt}
-              tags onChange={(e) => { setBody(e.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={attaching.pasted}
-              onKeyDown={(e) => { if (naming.keyDown(e) || tagging.keyDown(e)) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }}
-            />
-            <span className="talk-dig-new-foot">
-              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>
-              <button type="submit" className="primary" disabled={!diggable} title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>Dig</button>
+              <span className="talk-dig-new-tools" onMouseDown={(e) => e.preventDefault()}>
+                {open && <FormatToggle on={formatting} onToggle={() => { setFormatting(!formatting); box.current?.focus(); }} />}
+                {open && <MentionTool field={box} label="Mention a paper" look={look} />}
+                <AttachTools attaching={attaching} filesOnly />
+              </span>
+              {tucked ? (
+                <button type="submit" className="talk-send" disabled={!diggable} aria-label="Dig" title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+                </button>
+              ) : <button type="submit" className="primary" disabled={!diggable} title={attaching.storing ? 'Uploading…' : 'Dig (⌘↩)'}>Dig</button>}
             </span>
             <AttachedDraft attaching={attaching} />
             {tagging.list}
