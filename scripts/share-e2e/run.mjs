@@ -62,6 +62,7 @@ const snapshot = () => browser.evaluate(`
       return /sign in to papol|please sign in/i.test(page.textContent);
     })(),
     signInOffer: !!document.querySelector('.sign-in-offer'),
+    signInOfferSays: document.querySelector('.sign-in-offer strong')?.textContent?.trim() ?? null,
   };`);
 
 const clickText = (text) => browser.evaluate(`
@@ -99,6 +100,8 @@ try {
   check('the paper is offered', s.buttons.includes('Add to nook'),
     JSON.stringify(s.buttons.slice(0, 12)));
   check('they are invited to sign in', s.signInOffer);
+  check('in a card that says whose annotations these are', s.signInOfferSays === `Showing ${fx.sharer.name}’s annotations, sign in to interact`,
+    String(s.signInOfferSays));
   // The card's own "Not now": on a Mac the handoff bar offers one too.
   check('and can say "Not now"', await browser.evaluate(`
     const hit = document.querySelector('.sign-in-offer .nook-ask-actions button:not(.primary)');
@@ -106,6 +109,17 @@ try {
     hit.click();
     return true;`));
   check('which puts the invitation away', !(await snapshot()).signInOffer);
+  // A mark carries no words: what the sharer wrote there is their dig on
+  // it, which the link brings and the anchor, picked out, shows.
+  await browser.evaluate(`
+    document.querySelector(${JSON.stringify(`[data-annotation="${fx.anchor}"]`)})?.click();
+    return true;`);
+  const read = await browser.waitFor(
+    `[...document.querySelectorAll('.talk-card')].some(card => card.textContent.includes(${JSON.stringify(fx.note)}))`,
+    { timeout: 10_000, what: "the sharer's dig on the anchor" }).catch(() => false);
+  check('the anchor shows what the sharer wrote there', Boolean(read));
+  check('with no way to post in it', await browser.evaluate(`
+    return !document.querySelector('.talk-card :is(textarea, [contenteditable], .talk-reply-box, .said-reply, [aria-label="Reply"])');`));
 
   console.log('\n== The same visitor follows a lean link ==');
   await browser.navigate(fx.lean_url);
@@ -116,6 +130,7 @@ try {
   check('and carries none of the annotations', !s.annotationsInDom, 'a lean link leaked the anchor');
   check('the paper is still offered', s.buttons.includes('Add to nook'));
   check('and they are invited to sign in again', s.signInOffer);
+  check('to Papol, with nobody named', s.signInOfferSays === 'Sign in to Papol', String(s.signInOfferSays));
 
   console.log('\n== A signed-in user takes the shared paper ==');
   const before = await (await api(`/shared/${fx.rich}/nook`, fx.user.token)).json();

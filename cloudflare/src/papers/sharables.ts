@@ -29,6 +29,7 @@ import { type User } from "../auth";
 import { all, now, one, type Row } from "../db";
 import { refuse } from "../http";
 import { userPublic } from "../routes/boards";
+import { readingDigs } from "../routes/digs";
 import { paperFileUrl } from "../files";
 import { annotationOut, copyOf, type Paper } from "./detail";
 
@@ -176,7 +177,9 @@ export async function revoke(db: D1Database, sharable: Sharable): Promise<void> 
   await db.prepare("UPDATE sharables SET revoked_at = ? WHERE uuid = ?").bind(sharable.revoked_at, sharable.uuid).run();
 }
 
-// Everything the link opens, and nothing else. The paper carries no
+// Everything the link opens, and nothing else. A reading is its maker's
+// marks and what they wrote at them: a mark carries no words of its own,
+// so their digs on those marks come with it (readingDigs). The paper carries no
 // `uuid` and no way to its own page: a link hands over one reading of one
 // PDF, and the page behind it, the paper's jacket, is for people
 // with accounts. A lean link was never carrying annotations, and a rich
@@ -195,13 +198,14 @@ export async function sharedReading(env: Env, sharable: Sharable) {
     user: maker ? userPublic(maker) : null,
     paper: await sharedPaper(env, paper),
     annotations: annotations.map(annotationOut),
+    digs: sharable.kind === RICH && maker ? await readingDigs(env, maker, sharable.paper_sha256) : [],
   };
 }
 
 // The paper a viewer URL names by its digest, as a lean link would open it:
 // the PDF and what is known about it, nobody's annotations, nobody named.
 export async function paperReading(env: Env, paper: Paper) {
-  return { uuid: null, kind: LEAN, created_at: null, user: null, paper: await sharedPaper(env, paper), annotations: [] };
+  return { uuid: null, kind: LEAN, created_at: null, user: null, paper: await sharedPaper(env, paper), annotations: [], digs: [] };
 }
 
 async function sharedPaper(env: Env, paper: Paper) {

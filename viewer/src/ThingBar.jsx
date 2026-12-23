@@ -10,7 +10,10 @@ import { memberInk } from './project.js';
 // project on, else the reader's own. Never one still being saved, which
 // has no name yet. `digs` is what the viewer knows of them (App's
 // pageProject): whose, the pins, and where a press should open.
-const diggable = (digs, annotation) => Boolean(digs) && typeof annotation.uuid === 'string' && !annotation.uuid.startsWith('wet-');
+// In a reading opened by link (`digs.given`) there is nobody to write one:
+// only a mark its sharer dug holds anything.
+const diggable = (digs, annotation) => Boolean(digs) && typeof annotation.uuid === 'string' && !annotation.uuid.startsWith('wet-')
+  && (!digs.given || Boolean(digs.given[annotation.uuid]));
 
 // Where the margin holds digs (a project on, and room for it), the dig
 // opens there, from the thing as from its face: one card, in one place.
@@ -91,6 +94,7 @@ function FaceDig({ digs, annotation, label, startOpen = false, reopen = null }) 
           label={label}
           dig={asked}
           currentUser={digs.me}
+          given={digs.given?.[uuid]}
           tucked
           unnamed
           news={newDigs(summary)}

@@ -245,6 +245,18 @@ function linkSource({ load, loadNookPaper, addToNook, references, info, project 
     if (!readingReady) readingReady = load();
     return readingReady;
   };
+  // A reading's marks are its sharer's, and say so, as another member's
+  // do with a project on: whoever reads by the link picks one out to read
+  // what is written there, and changes nothing.
+  let markedReady = null;
+  const marked = () => {
+    if (!markedReady) {
+      markedReady = reading().then((shared) => (shared.user
+        ? { ...shared, annotations: shared.annotations.map((row) => ({ ...row, theirs: true, user: shared.user })) }
+        : shared));
+    }
+    return markedReady;
+  };
   return {
     // Where the home button leads. A link hands over one reading of one
     // PDF, not a place in the Desk — and the Desk asks for an account
@@ -268,7 +280,7 @@ function linkSource({ load, loadNookPaper, addToNook, references, info, project 
       ? appPath(`/viewer/?pdf=${nook.sha256}${project ? `&project=${project}` : ''}`)
       : null),
     async load() {
-      const shared = await reading();
+      const shared = await marked();
       return {
         doc: {
           ...shared.paper,
@@ -284,12 +296,16 @@ function linkSource({ load, loadNookPaper, addToNook, references, info, project 
     },
     annotations: {
       list: async (kind) => {
-        const shared = await reading();
+        const shared = await marked();
         return kind
           ? shared.annotations.filter((row) => row.kind === kind)
           : shared.annotations;
       },
     },
+    // What the sharer wrote at their marks: their digs on them, each whole
+    // as a card reads it, to be read and nothing else. A link to the paper
+    // alone carries none.
+    loadReadingDigs: async () => (await reading()).digs ?? [],
     references,
     info: info ? async () => info(await reading()) : undefined,
     // A project paper opened by a member who does not keep it: the project
