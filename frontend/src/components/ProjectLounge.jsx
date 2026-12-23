@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { startThread } from '../../../shared/api/friends.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
@@ -28,10 +28,6 @@ import { LoungeRows } from './Room';
 export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadPaper, onChanged, onOpenCanvas }) {
   const rows = useMemo(() => loungeRows(project), [project]);
   const others = project.members.map((m) => m.user).filter((user) => user.uuid !== currentUser.uuid);
-  // The rows unfold theirs first (a child's effect runs before this one).
-  useEffect(() => {
-    if (thread) onOpenThread(null, { replace: true });
-  }, [thread]);
   return (
     <FacesLead.Provider value>
       <section className="project-lounge" aria-label="Lounge">
@@ -42,7 +38,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
         {/* With nothing done in the project yet there is only the box above. */}
         {rows.length > 0 && (
           <LoungeRows
-            rows={rows} who="Members" keptAs={`papol:project-open:${project.uuid}`} arrived={thread ? `thread:${thread}` : null}
+            rows={rows} who="Members" keptAs={`papol:project-open:${project.uuid}`} arrived={thread ? `thread:${thread}` : null} onArrived={() => onOpenThread(null, { replace: true })}
             projectOf={() => project} currentUser={currentUser}
             onRead={onRead} onReadPaper={onReadPaper} onChanged={onChanged} onOpenCanvas={onOpenCanvas}
           />

@@ -314,7 +314,10 @@ async function answer(env: Env, uuid: string, me: User) {
 // it, all of them, each new by what its reader last saw of that thread
 // (project_member_reads, kind 'thread') and, before they saw any of it,
 // of the project (`seen`). The Lounge itself holds no project's thread.
-export async function threadRows(env: Env, me: User, since: string, seen: string, projectUuid?: string, memberUuid?: string) {
+// `arrived` is a thread of the Lounge come to by its address (the mail and
+// the Inbox lead to one): it has its row however long ago it was last
+// written in.
+export async function threadRows(env: Env, me: User, since: string, seen: string, projectUuid?: string, memberUuid?: string, arrived?: string) {
   const mine = userLiteral(me.uuid);
   const threads = await all<Row>(env.DB,
     `SELECT ${THREAD()}, ${PAPER}${projectUuid ? ", coalesce(seen.seen_at, ?3) AS read_at" : ""}
@@ -322,8 +325,8 @@ export async function threadRows(env: Env, me: User, since: string, seen: string
      ${projectUuid ? "LEFT JOIN project_member_reads seen ON seen.member_uuid = ?4 AND seen.item_kind = 'thread' AND seen.item_uuid = t.uuid" : ""}
      WHERE ${seesThread(mine)} AND (t.paper_sha256 IS NULL OR p.sha256 IS NOT NULL)
        AND ${projectUuid ? "t.project_uuid = ?2" : "t.project_uuid IS NULL"}
-       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1))`,
-    since, ...(projectUuid ? [projectUuid, seen, memberUuid ?? ""] : []));
+       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1)${!projectUuid && arrived ? " OR t.uuid = ?2" : ""})`,
+    since, ...(projectUuid ? [projectUuid, seen, memberUuid ?? ""] : arrived ? [arrived] : []));
   const replies = await repliesOf(env, threads.map((t) => String(t.thread_uuid)));
   const attached = await filesOf(env, threads.map((t) => String(t.thread_uuid)));
   const reacted = await reactionsIn(env, "thread", threads.map((t) => String(t.thread_uuid)), me);

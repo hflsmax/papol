@@ -23,7 +23,8 @@ import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
 import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
 import { paperFileUrl } from "../files";
-import { threadRows } from "./threads";
+import { seesThread, threadRows } from "./threads";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const DAY = 24 * 60 * 60 * 1000;
 // How far back the room goes: a month.
@@ -70,7 +71,7 @@ export function isNews(line: { did: string; dig?: { involved?: boolean } }): boo
 // (the email of the Lounge, jobs/lounge.ts).
 // With `own`, what the reader did themselves is in the rows too, as their
 // friends see it; it never makes a row new.
-export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "", own = false) {
+export async function latest(env: Env, me: User, seen: string = me.room_seen_at as string | null ?? "", own = false, thread?: string) {
   const mine = userLiteral(me.uuid);
   const friends = friendsOf(mine);
   const people = own ? `(SELECT ${mine} UNION SELECT * FROM ${friends})` : friends;
@@ -197,7 +198,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   }
   rows.push(...projects.values());
   // What was sent to the Lounge from a paper, and the replies under it.
-  rows.push(...await threadRows(env, me, since, seen));
+  rows.push(...await threadRows(env, me, since, seen, undefined, undefined, thread));
 
   rows.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
   return { rows, since };
@@ -215,15 +216,21 @@ export function roomRoutes(router: Router) {
   router.on("GET", "/api/room", async ({ request, env }) => {
     const me = await currentUser(request, env);
     const mine = userLiteral(me.uuid);
+    // A thread come to by its address (`thread`) has its row whatever its
+    // age; one of a project's is not the Lounge's, and the answer says
+    // whose it is so the page can lead there.
+    const given = new URL(request.url).searchParams.get("thread")?.toLowerCase();
+    const thread = given && UUID.test(given) ? given : undefined;
     // The three are asked for together: none waits on another.
-    const [counted, feed, projects] = await Promise.all([
+    const [counted, feed, projects, elsewhere] = await Promise.all([
       statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>(),
-      latest(env, me, undefined, true),
+      latest(env, me, undefined, true, thread),
       // And the projects the member asked to read here too, whole: their
       // rows are composed by the page, as in the project's own lounge.
       projectsInLounge(env, me),
+      thread ? one<{ project_uuid: string | null }>(env.DB, `SELECT t.project_uuid FROM threads t WHERE t.uuid = ? AND ${seesThread(mine)}`, thread) : null,
     ]);
-    return json({ friend_count: counted?.n ?? 0, seen_at: me.room_seen_at ?? null, ...feed, projects });
+    return json({ friend_count: counted?.n ?? 0, seen_at: me.room_seen_at ?? null, ...feed, projects, ...(thread ? { thread_project: elsewhere?.project_uuid ?? null } : {}) });
   });
 
   // The room was opened: what is in it now is no longer new.

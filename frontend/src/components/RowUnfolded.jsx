@@ -33,7 +33,7 @@ export function RowUnfolded({ row, renderBoard, renderDig }) {
 export function ThreadUnfolded({ thread, currentUser, onRemoved }) {
   return (
     <li className="room-row-open">
-      <ThreadJacket key={thread} threadUuid={thread} currentUser={currentUser} hideBack onRemoved={onRemoved} />
+      <ThreadJacket key={thread} threadUuid={thread} currentUser={currentUser} onRemoved={onRemoved} />
     </li>
   );
 }

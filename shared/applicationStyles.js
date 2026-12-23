@@ -6611,9 +6611,6 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
   .nook-desk { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .desk-rail, .desk-rail-body { position: static; display: contents; }
   .desk-rail-part:first-child { order: -2; }
-  /* A paper opened from the Lounge on a narrow window: the paper alone,
-     the bar's step back above it. */
-  .room.has-jacket .desk-rail { display: none; }
   /* Whoever asked to be friends comes first on a phone, over the folded
      Friends: an answer owed is not left under what can wait. */
   .room-requests { order: -3; }

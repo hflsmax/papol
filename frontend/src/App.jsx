@@ -10,7 +10,6 @@ import ErrorBoundary from '../../shared/ui/ErrorBoundary.jsx';
 import Nook, { GOING_HOME } from './components/Nook';
 import { forgetLastMember, lastMember, rememberLastMember } from './lastMember';
 import BoardJacket from './components/BoardJacket';
-import ThreadJacket from './components/ThreadJacket';
 import PaperJacket from './components/PaperJacket';
 import { storeCredential } from '../../shared/credentials.js';
 import ProfilePage from './components/ProfilePage';
@@ -25,7 +24,7 @@ import YouPage from './components/YouPage';
 import ProjectPage from './components/ProjectPage';
 import InvitationPage from './components/InvitationPage';
 import { invitationPath, listProjects } from '../../shared/api/projects.js';
-import { ROOM, ROOM_PATH, WayBar, WayFoot, WayShown } from './components/Way';
+import { ROOM_PATH, WayBar, WayFoot, WayShown } from './components/Way';
 import { getRoomNews } from '../../shared/api/friends.js';
 import { forgetFriends, useFriends } from './friendsStore.js';
 import { forgetLounge, setLounge, useLounge } from './loungeStore.js';
@@ -854,19 +853,9 @@ export default function App({ startupUser = null, startupError = null }) {
   // than the member's own nook: the Lounge, or someone else's nook. From
   // their own nook the list is beside it already, and Papol leads there.
   const onJacket = route.page === 'paper' || route.page === 'board';
-  // A thread lives in the Lounge alone, so its jacket always steps back
-  // there, wherever it was opened from.
-  const goBackFromThread = () => {
-    if (window.history.state?.papolBackHref === mountedPath(ROOM_PATH)) window.history.back();
-    else navigate(ROOM_PATH);
-  };
-  // One started in a project's lounge is read there, in the project's frame.
-  const toProjectThread = (thread) => navigate(`/project/${thread.project.uuid}/thread/${thread.uuid}`, { replace: true });
-  const threadFrom = { path: ROOM_PATH, label: ROOM, href: mountedPath(ROOM_PATH), onBack: goBackFromThread };
-  const jacketFrom = route.page === 'thread' && user ? threadFrom
-    : onJacket && user && jacketBack.path !== '/'
-      ? { ...jacketBack, href: mountedPath(jacketBack.path), onBack: goBackFromJacket }
-      : null;
+  const jacketFrom = onJacket && user && jacketBack.path !== '/'
+    ? { ...jacketBack, href: mountedPath(jacketBack.path), onBack: goBackFromJacket }
+    : null;
   leaveJacket.current = jacketFrom ? jacketFrom.onBack : null;
 
   const guestNeedsSignIn = mode === 'guest' && SIGN_IN_PAGES.has(route.page);
@@ -959,11 +948,8 @@ export default function App({ startupUser = null, startupError = null }) {
   const hasWay = Boolean(user) && !DESKTOP;
   // Those pages all draw the one nook, kept mounted as a member moves
   // through it so its list, filters and scroll are there on the way Back.
-  // A paper or board opened from the Lounge is still in the Lounge: its
-  // jacket is drawn there, beside the Lounge's rail and over its rows, not
-  // in the nook beside the member's shelves.
-  // A thread lives in the Lounge alone, so it is always drawn there.
-  const inLounge = hasWay && (route.page === 'room' || route.page === 'thread' || (onJacket && jacketBack.path === ROOM_PATH));
+  // A thread's address is the Lounge with its row unfolded (Room.jsx).
+  const inLounge = route.page === 'room' || route.page === 'thread';
   const inNook = hasWay && NOOK_PAGES.has(route.page) && !inLounge;
 
   // Keyed by identity: changing accounts remounts every page so no nook or
@@ -1059,7 +1045,7 @@ export default function App({ startupUser = null, startupError = null }) {
           backHref={backHref}
         />
       )}
-      {!inNook && !inLounge && route.page === 'paper' && (
+      {!inNook && route.page === 'paper' && (
         <PaperJacket
           paperSha256={route.uuid}
           currentUser={user}
@@ -1072,7 +1058,7 @@ export default function App({ startupUser = null, startupError = null }) {
           onReportableError={offerErrorReport}
         />
       )}
-      {!inNook && !inLounge && route.page === 'board' && (
+      {!inNook && route.page === 'board' && (
         <BoardJacket
           boardUuid={route.uuid}
           onOpen={openBoardCanvas}
@@ -1083,54 +1069,14 @@ export default function App({ startupUser = null, startupError = null }) {
           backLabel={jacketBack.label}
         />
       )}
-      {!inLounge && route.page === 'thread' && (
-        <ThreadJacket
-          threadUuid={route.uuid}
-          currentUser={user}
-          hideBack={hasWay || DESKTOP}
-          onBack={goBackFromThread}
-          backHref={mountedPath(ROOM_PATH)}
-          backLabel={ROOM}
-          onRemoved={() => navigate(ROOM_PATH, { replace: true })}
-          onProject={toProjectThread}
-        />
-      )}
-      {(route.page === 'room' || inLounge) && (
+      {inLounge && (
         <Room
           currentUser={user}
           onSeen={() => setRoomNews(false)}
           onOpenCanvas={openBoardCanvas}
-          onLeave={route.page === 'thread' ? goBackFromThread : goBackFromJacket}
-          jacketTitled={route.page !== 'thread'}
-          jacket={!inLounge || route.page === 'room' ? null : route.page === 'thread' ? (
-            <ThreadJacket
-              key={route.uuid}
-              threadUuid={route.uuid}
-              currentUser={user}
-              hideBack
-              onBack={goBackFromThread}
-              onRemoved={() => navigate(ROOM_PATH, { replace: true })}
-              onProject={toProjectThread}
-            />
-          ) : route.page === 'paper' ? (
-            <PaperJacket
-              key={route.uuid}
-              paperSha256={route.uuid}
-              currentUser={user}
-              hideBack
-              onBack={goBackFromJacket}
-              onSelectPaper={(sha256) => navigate(`/paper/${paperName(sha256)}`)}
-              onReportableError={offerErrorReport}
-            />
-          ) : (
-            <BoardJacket
-              key={route.uuid}
-              boardUuid={route.uuid}
-              onOpen={openBoardCanvas}
-              hideBack
-              onDeleted={() => navigate(ROOM_PATH, { replace: true })}
-            />
-          )}
+          thread={route.page === 'thread' ? route.uuid : null}
+          onArrived={() => navigate(ROOM_PATH, { replace: true })}
+          onProjectThread={(project, thread) => navigate(`/project/${project}/thread/${thread}`, { replace: true })}
         />
       )}
       {route.page === 'projects' && (
@@ -1333,11 +1279,9 @@ export default function App({ startupUser = null, startupError = null }) {
           <WayBar
             user={user}
             route={route}
-            // Papol's mark leads back to the Lounge from what was opened
-            // there, so only another place is named beside it.
-            from={jacketFrom?.path === ROOM_PATH ? null : jacketFrom}
+            from={jacketFrom}
             inLounge={inLounge || (route.page === 'nook' && route.uuid !== user.uuid)}
-            onJacket={onJacket || route.page === 'thread'}
+            onJacket={onJacket}
             unreadCount={unreadCount}
             roomNews={roomNews}
           />

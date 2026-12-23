@@ -39,10 +39,9 @@ const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 
 // Where a row's things open, each as what its link is given. The link on
 // a row's title is spread over its mark and the title's column
-// (.room-row-text in applicationStyles.js), which are pressed anywhere. At their
-// address they open on their own jackets. A project's lounge
-// (ProjectLounge.jsx) draws the same rows and unfolds them where they
-// are, as the Lounge's rows do (Unfolding).
+// (.room-row-text in applicationStyles.js), which are pressed anywhere. A
+// lounge's rows are given links that unfold them where they are
+// (Unfolding); these are where the things themselves live.
 export const RoomLinks = createContext({
   paper: (sha256) => ({ href: appPath(`/paper/${paperName(sha256)}`) }),
   // The viewer, from the glyph on a paper's row. A project's rows open it
@@ -328,9 +327,8 @@ function ProjectRow({ row }) {
 
 // A thread: something a friend, or I, sent to the Lounge from a paper,
 // and what was replied to it. The row says what it is about, in the
-// sender's words if they wrote any, and leads to the thread's jacket,
-// where it is read and replied in.
-// In a project's lounge the row opens its thread under itself (`open`).
+// sender's words if they wrote any, and opens its thread under itself
+// (`open`), where it is read and replied in.
 export function ThreadRow({ row, open = false, tail = null }) {
   const links = useContext(RoomLinks);
   const { thread, paper } = row;
@@ -700,14 +698,16 @@ const PAGE = 50;
 // project's own (ProjectLounge.jsx). One row is unfolded at a time, and
 // which is kept for the visit (`keptAs`): coming back from the paper a dig
 // is on finds it still unfolded. A row come to by an address (`arrived`,
-// its key) is unfolded and brought into view once, however far down.
+// its key) is unfolded and brought into view once, however far down, and
+// the page is told (`onArrived`), which lets the address go: the row says
+// what is open from there on.
 //
 //   who         what the faces' column is headed: Friends, or Members
 //   projectOf   the project a row is of, or nothing for a row of the Lounge's own
 //   onRead      a project's thing read (projectReads.js)
 //   onReadPaper how Read opens a paper, where the page has a way of its own
 //   onChanged   what was done under a row changes the rows: they are read again
-export function LoungeRows({ rows, who, keptAs, arrived = null, projectOf, currentUser, onRead, onReadPaper, onChanged, onOpenCanvas }) {
+export function LoungeRows({ rows, who, keptAs, arrived = null, onArrived, projectOf, currentUser, onRead, onReadPaper, onChanged, onOpenCanvas }) {
   const [opened, setOpened] = useKept(keptAs);
   // A row pressed stays where it is as the one unfolded above it folds.
   const keepRow = useRowStays(opened ?? '');
@@ -717,6 +717,7 @@ export function LoungeRows({ rows, who, keptAs, arrived = null, projectOf, curre
   useEffect(() => {
     if (!arrived) return;
     setOpened(arrived);
+    onArrived?.();
     requestAnimationFrame(() => list.current?.querySelector('.room-row.is-open')?.scrollIntoView({ block: 'nearest' }));
   }, [arrived]);
   return (
@@ -754,13 +755,12 @@ export function LoungeRows({ rows, who, keptAs, arrived = null, projectOf, curre
 // Mac app that rail is the window's sidebar, in Lounge mode
 // (DesktopChrome.jsx), and the page is the card alone.
 //
-// A row is unfolded where it is (Unfolding). A paper, board or thread come to
-// at its own address on the web (`jacket`) is drawn in the
-// rows' place, beside the same rail, so the member is still in the Lounge:
-// the rows stay mounted behind it as they were left, and narrowing by the
-// rail leaves the jacket for them (`onLeave`). A thread's jacket puts no
-// title on the bar (`jacketTitled`), so the Lounge's own stays over it.
-export default function Room({ currentUser, onSeen, jacket = null, jacketTitled = true, onLeave, onOpenCanvas }) {
+// A row is unfolded where it is (Unfolding), and nothing in the Lounge is
+// a page of its own. A thread has an address, which the mail and the Inbox
+// lead to (`thread`): it opens the Lounge with that thread's row unfolded
+// and in view, and the address is then the Lounge's own (`onArrived`). One
+// of a project's is read in the project (`onProjectThread`).
+export default function Room({ currentUser, onSeen, thread = null, onArrived, onProjectThread, onOpenCanvas }) {
   const [room, setRoom] = useState(() => kept('room'));
   const [error, setError] = useState(null);
   const friends = useFriends();
@@ -771,7 +771,6 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const setFinding = (next) => setLounge({ finding: next });
   const setWho = (next) => {
     setLounge({ who: next });
-    if (jacket) onLeave?.();
     // On a phone the rail is at the foot of the page: the news it has
     // just narrowed starts at the top.
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0);
@@ -784,29 +783,36 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   // Read again each visit: a friend may have accepted since.
   useEffect(() => { loadFriends().catch(() => {}); }, []);
 
+  // The row to unfold for a thread come to by its address, once its row
+  // is among the rows.
+  const [arrived, setArrived] = useState(null);
   useEffect(() => {
     let active = true;
     setError(null);
     setRoom(kept('room'));
-    getRoom()
+    getRoom(thread)
       .then((next) => {
         if (!active) return;
+        if (thread && next.thread_project) { onProjectThread?.(next.thread_project, thread); return; }
         keep('room', next);
         setRoom(next);
         setFresh(true);
+        if (!thread) return;
+        // Its row is shown whoever the Lounge was narrowed to. One that is
+        // gone, or not mine to see, leaves the Lounge as it is.
+        if (next.rows.some((row) => row.key === `thread:${thread}`)) { setLounge({ who: '', finding: false }); setArrived(`thread:${thread}`); } else onArrived?.();
       })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
-    // Friends made or ended here change who the room is made from, and
-    // what was done in a jacket (a reply, a thread removed) changes its row.
-  }, [friends?.friends.length, Boolean(jacket)]);
+    // Friends made or ended here change who the room is made from.
+  }, [friends?.friends.length, thread]);
 
-  // Seen means the rows were shown: a jacket reloaded over them waits.
+  // Seen means the rows were shown.
   useEffect(() => {
-    if (!fresh || jacket || marked.current) return;
+    if (!fresh || marked.current) return;
     marked.current = true;
     markRoomSeen().then(() => onSeen?.()).catch(() => {});
-  }, [fresh, Boolean(jacket)]);
+  }, [fresh]);
 
   // A thread I started here: the room's newest row, at once.
   const onStarted = (thread) => {
@@ -852,9 +858,9 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   const [folded, setFolded] = useState(friendsFolded);
   const friendsShown = !narrow || !folded;
   // On a phone those who asked come first on the page, wherever the
-  // request cards would be shown at all: not over an open jacket, nor
+  // request cards would be shown at all: not
   // while the news is narrowed to one friend.
-  const requestsApart = narrow && Boolean(room) && !chosen && !jacket;
+  const requestsApart = narrow && Boolean(room) && !chosen;
   const foldFriends = () => { rememberFriendsFolded(!folded); setFolded(!folded); };
 
   // The rail: whose news. Beside the news on a wide window; on a phone it
@@ -874,7 +880,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                     </button>
                   ) : 'Friends'}
                 </h3>
-                <button type="button" className="desk-quiet room-add" aria-expanded={finding} onClick={() => { setFinding(!finding); if (jacket) onLeave?.(); }}>{finding ? 'Done' : 'Find'}</button>
+                <button type="button" className="desk-quiet room-add" aria-expanded={finding} onClick={() => setFinding(!finding)}>{finding ? 'Done' : 'Find'}</button>
               </div>
               {finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
               {friendsShown && (
@@ -934,15 +940,14 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
 
   return (
     <FacesLead.Provider value>
-      <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}${jacket ? ' has-jacket' : ''}`}>
+      <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}`}>
         {requestsApart && <Requests requests={friends?.requests ?? []} />}
         {!narrow && rail}
 
-        {jacket && <section className="desk-main desk-paper-view">{jacket}</section>}
-        <section className="desk-main" aria-label="The Lounge" hidden={Boolean(jacket)}>
+        <section className="desk-main" aria-label="The Lounge">
           {DESKTOP && finding && <Finder currentUser={currentUser} onDone={() => setFinding(false)} />}
-          {titled && !(jacket && jacketTitled) && (
-            <InWay><h2 className="desk-main-title">{chosen && !jacket ? (isMe ? 'You' : chosen.display_name) : 'Lounge'}{chosen && !isMe && !jacket && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
+          {titled && (
+            <InWay><h2 className="desk-main-title">{chosen ? (isMe ? 'You' : chosen.display_name) : 'Lounge'}{chosen && !isMe && <a className="room-nook-link" href={appPath(`/u/${chosen.uuid}`)}>{first(chosen)}’s nook</a>}</h2></InWay>
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
@@ -962,6 +967,7 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
                 // Narrowed, the rows start from the top again.
                 <LoungeRows
                   key={who} rows={shown} who="Friends" keptAs="papol:lounge-open" currentUser={currentUser}
+                  arrived={arrived} onArrived={() => { setArrived(null); onArrived?.(); }}
                   projectOf={(row) => (row.project && row.kind !== 'project' ? room.projects.find((each) => each.uuid === row.project.uuid) : null)}
                   onRead={readItem} onChanged={reload} onOpenCanvas={onOpenCanvas}
                 />
