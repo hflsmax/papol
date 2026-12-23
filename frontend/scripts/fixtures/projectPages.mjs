@@ -114,12 +114,14 @@ const boards = [
   },
 ];
 
-// Two lines of page 5 painted in one sweep, as "Dig selected text" paints them.
+// Two lines of page 5 painted in one sweep, as "Dig selected text" paints
+// them: each stroke begins and ends half a nib (a sixth of its thickness)
+// inside the words, and the nib covers the rest.
 const INK_SHOWS = {
-  page: 5, x: 0.176, y: 0.649, w: 0.648, h: 0.031,
+  page: 5, x: 0.17, y: 0.649, w: 0.66, h: 0.0305,
   ink: [
-    { points: [[0.176, 0.658], [0.824, 0.658]], color: '#e0b84a', width: 0.018, opacity: 0.45 },
-    { points: [[0.176, 0.6705], [0.6, 0.6705]], color: '#e0b84a', width: 0.018, opacity: 0.45 },
+    { points: [[0.179, 0.658], [0.821, 0.658]], color: '#e0b84a', width: 0.018, opacity: 0.45, shape: 'flat' },
+    { points: [[0.179, 0.6705], [0.597, 0.6705]], color: '#e0b84a', width: 0.018, opacity: 0.45, shape: 'flat' },
   ],
 };
 const subject = {

@@ -10,7 +10,8 @@
 import { pdfjs } from './pdfIdentifier.js';
 import { fileHeaders } from '../../shared/api/papers.js';
 import { pdfFetchCredentials } from './pdfFetch.js';
-import { paintedSpan } from './paintedSpan.js';
+import { STRIP_RATIO } from '../../shared/ink.js';
+import { paintedSpan, sweptOutlines } from './paintedSpan.js';
 
 // Papers opened for their pieces, by where they are fetched from: the last
 // few are kept, so the digs of one paper open it once.
@@ -81,19 +82,31 @@ export async function pagePiece(href, shows, { wide = 640 } = {}) {
     context.fillRect(right, 0, Math.max(0, canvas.width - right), canvas.height);
   }
   // Ink is laid over the words as the viewer lays it: its own colour and
-  // thickness, the page showing through.
+  // thickness, the page showing through, and the shape its nib leaves. A
+  // round nib is a line of one thickness with round ends; a flat one is
+  // the outline it swept, which reaches past the stroke's first and last
+  // points by half the nib's width.
   context.globalCompositeOperation = 'multiply';
-  context.lineCap = 'butt';
+  context.lineCap = 'round';
   context.lineJoin = 'round';
   for (const stroke of shows.ink ?? []) {
-    const at = ([x, y]) => [(x - box.x) * whole.width * scale, (y - box.y) * whole.height * scale];
+    const points = stroke.points.map(([x, y]) => [(x - box.x) * whole.width * scale, (y - box.y) * whole.height * scale]);
+    const thick = stroke.width * whole.width * scale;
     context.globalAlpha = stroke.opacity ?? 1;
-    context.strokeStyle = stroke.color;
-    context.lineWidth = stroke.width * whole.width * scale;
     context.beginPath();
-    const points = stroke.points.length > 1 ? stroke.points : [stroke.points[0], [stroke.points[0][0] + 0.001, stroke.points[0][1]]];
-    points.forEach((point, index) => { const [x, y] = at(point); if (index) context.lineTo(x, y); else context.moveTo(x, y); });
-    context.stroke();
+    if (stroke.shape === 'round') {
+      context.strokeStyle = stroke.color;
+      context.lineWidth = thick;
+      for (const [index, [x, y]] of (points.length > 1 ? points : [points[0], points[0]]).entries()) { if (index) context.lineTo(x, y); else context.moveTo(x, y); }
+      context.stroke();
+      continue;
+    }
+    context.fillStyle = stroke.color;
+    for (const outline of sweptOutlines(points, Math.max(thick / STRIP_RATIO, 0.2), thick)) {
+      for (const [index, [x, y]] of outline.entries()) { if (index) context.lineTo(x, y); else context.moveTo(x, y); }
+      context.closePath();
+    }
+    context.fill();
   }
   return canvas;
 }

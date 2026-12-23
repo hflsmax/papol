@@ -1,4 +1,4 @@
-import { STRIP_RATIO } from './ink.js';
+import { STRIP_RATIO } from '../../shared/ink.js';
 
 // A text box cut to the height of the span that holds it. pdf.js gives each
 // span exactly the height of its font, but the box a browser reports for the

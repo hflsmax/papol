@@ -5,7 +5,7 @@ import { AnchorGlyph, AnimalJointed, ANCHOR_D, ANCHOR_HANG } from './glyphs';
 import { animalFor } from './animals';
 import { stepCow as stepAnimal, poseCow as poseAnimal } from './cow';
 import { citationHolds, pageOverlays } from './references';
-import { STRIP_RATIO } from './ink';
+import { STRIP_RATIO } from '../../shared/ink.js';
 import { wheelZoom } from '../../shared/wheelZoom.js';
 import { floatClipFrame, pinchClipFrame, resizeClipFrame } from './clipResize';
 import { anchorSpotAtPage } from './anchorDrag';
