@@ -22,6 +22,7 @@ import { json, type Router } from "../http";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
 import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
+import { paperFileUrl } from "../files";
 import { threadRows } from "./threads";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -149,7 +150,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
 
   const digests = [...lines.keys()];
   const [papers, kept, fond] = await Promise.all([
-    allIn<Row>(env.DB, digests, (marks) => `SELECT sha256, title, authors, journal, year FROM papers WHERE deleted_at IS NULL AND sha256 IN (${marks})`),
+    allIn<Row>(env.DB, digests, (marks) => `SELECT sha256, title, authors, journal, year, file_path FROM papers WHERE deleted_at IS NULL AND sha256 IN (${marks})`),
     allIn<Row>(env.DB, digests, (marks) => `SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept AND paper_sha256 IN (${marks})`, (part) => [me.uuid, ...part]),
     // How fond the reader and their friends are of each paper, where they
     // said so in the open and keep it on a public shelf.
@@ -161,7 +162,9 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   ]);
   const fondOf = new Map<string, { user: unknown; fondness: number }[]>();
   for (const f of fond) fondOf.set(f.paper_sha256 as string, [...(fondOf.get(f.paper_sha256 as string) ?? []), { user: who(f), fondness: f.rating_liking as number }]);
-  const paperOf = new Map(papers.map((p) => [p.sha256 as string, p]));
+  // With where its file is: a dig on a clip or on ink shows that piece of
+  // the page under the paper's row once it is unfolded.
+  const paperOf = new Map(papers.map((p) => [p.sha256 as string, { ...p, file_url: paperFileUrl(p.file_path as string) }]));
   const inNook = new Set(kept.map((k) => k.paper_sha256 as string));
 
   type Out = { kind: string; key: string; at: string; is_new: boolean } & Row;

@@ -447,7 +447,7 @@ const friendMarkDig = {
 };
 const friendMarkDigListed = { uuid: FRIEND_MARK_DIG, project_uuid: null, created_at: friendMarkDig.created_at, updated_at: friendMarkDig.updated_at, owner: ana, is_mine: false, text: friendMarkDig.text, excerpt: friendMarkDig.text, subject: friendMarkDig.subject, post_count: 0, unread: 0, is_new: false, voices: [ana], last_post: null };
 const friendDigListed = { uuid: FRIEND_DIG, project_uuid: null, created_at: friendDig.created_at, updated_at: friendDig.updated_at, owner: ana, is_mine: false, text: friendDig.text, excerpt: friendDig.text, subject: subject.paperSurvey, post_count: 1, unread: 0, is_new: false, voices: [ana, ben], last_post: { user: ben, excerpt: friendDig.posts[0].body, created_at: hoursAgo(2) } };
-const paperOut = (p) => ({ sha256: p.sha256, title: p.title, authors: p.authors, year: p.year, journal: p.journal });
+const paperOut = (p) => ({ sha256: p.sha256, title: p.title, authors: p.authors, year: p.year, journal: p.journal, file_path: `papers/${p.sha256}.pdf` });
 const friendState = () => ({ friends: [{ user: ana, since: daysAgo(30) }, { user: ben, since: daysAgo(12) }], requests: [{ user: mia, asked_at: hoursAgo(4), common: [paperOut(papers[1]), paperOut(papers[2])] }], sent: [], sent_people: [] });
 let friendsNow = friendState();
 const suggestionState = () => [
@@ -575,6 +575,7 @@ const roomRows = () => {
     { kind: 'paper', key: `paper:${P_SURVEY}`, paper: paperOut(papers[2]), fondness: roomFondness(papers[2]), in_my_nook: true, at: hoursAgo(2), is_new: true, lines: [
       line(ben, 'posted', hoursAgo(2), { words: friendDig.posts[0].body, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
       line(ana, 'dug', hoursAgo(7), { words: friendDig.text, dig: { uuid: FRIEND_DIG, page: null, on: 'paper', owner: ana, post_count: 1 } }),
+      line(ana, 'dug', hoursAgo(9), { words: friendMarkDig.text, dig: { uuid: FRIEND_MARK_DIG, page: 5, on: 'ink', owner: ana, post_count: 0 } }),
     ] },
     { kind: 'paper', key: `paper:${P_LEARN}`, paper: paperOut(papers[0]), fondness: roomFondness(papers[0]), in_my_nook: false, at: hoursAgo(5), is_new: true, lines: [
       line(ben, 'thought', hoursAgo(5), { words: 'Worth trying on the bench this month.' }),

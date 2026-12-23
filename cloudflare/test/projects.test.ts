@@ -610,6 +610,9 @@ describe("a paper with the project on", () => {
     const told = (await ok("GET", "/api/notifications", { headers: dana.headers })).notifications.filter((n: any) => n.kind === "mention");
     expect(told).toEqual([]);
     expect(((await ok("GET", "/api/room", { headers: dana.headers })).rows as any[]).filter((r) => r.is_new).map((r) => r.kind)).toEqual(["paper"]);
+    // Its row says where the paper's file is: a dig on a clip or on ink shows that piece of the page under the row.
+    const listed = ((await ok("GET", "/api/room", { headers: dana.headers })).rows as any[]).find((r) => r.kind === "paper");
+    expect(listed.paper.file_url).toBe(`/uploads/${listed.paper.file_path}`);
     const mail = (await env.DB.prepare("SELECT payload FROM jobs WHERE kind = 'send_email'").all()).results.map((j) => JSON.parse(j.payload as string)).filter((m) => m.to === dana.email && m.subject === "Ana mentioned you on Papol");
     expect(mail).toHaveLength(1);
     expect(mail[0].body).toContain(`Ana mentioned you in a dig on Error dynamics.`);
