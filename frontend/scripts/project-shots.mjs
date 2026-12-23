@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -118,6 +118,13 @@ const SHOTS = {
   'desk-lounge-quick-hover': { ...desk('lounge', '.project-lounge .room-row.is-paper .paper-quick', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-paper .room-meta']], size: wide },
   'desk-papers-quick-hover': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:nth-of-type(4) .project-card-authors']], size: wide },
   'desk-papers-quick-added': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.paper-quick button.row-tool) .project-card-authors'], ['click', '.project-paper .paper-quick button.row-tool']], shown: "document.querySelectorAll('.project-paper .row-tool.is-kept').length === 4", size: wide },
+  // My own fondness said from a paper's row in a project's Library: the
+  // heart among the glyphs of a row I keep, the five opened from it, and
+  // the same on the row unfolded.
+  'desk-papers-fond-hover': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.row-tool.is-kept):not(:has(.news-dot)) .project-card-authors']], size: wide },
+  'desk-papers-fond-open': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.row-tool.is-kept):not(:has(.news-dot)) .project-card-authors'], ['click', '.project-paper:hover .fondness-mark']], size: wide },
+  'desk-papers-fond-unfolded': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
+  'desk-papers-fond-unfolded-open': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['click', '.project-paper.is-selected .fondness-mark']], size: wide },
   // The pointer on a row's mark, away from its title: the mark and the
   // title's column lead where the title does. In the Lounge and in a project's lounge.
   'room-row-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-paper:not(.is-dig-led) .room-mark']], size: wide },
@@ -813,6 +820,7 @@ try {
     aidedNow.clear();
     for (const sha256 of shot.aided ?? []) aidedNow.add(sha256);
     fondnessNow.clear();
+    fondnessTaken.clear();
     projectChoice.fondness = !shot.fondOff;
     joinedAsks.yes = Boolean(shot.asksJoined);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);

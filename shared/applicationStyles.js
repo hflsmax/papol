@@ -5729,7 +5729,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-row .project-card-title { display: block; font: 400 var(--fs-md)/1.3 var(--font-serif); -webkit-line-clamp: unset; }
 /* The whole row is pressed, so its title is underlined wherever a press
    opens or folds it: anywhere but on what answers for itself. */
-.project-row:hover:not(:has(:is(a, button:not(.project-row-open), .hint-pop, .fondness-group-pop):hover)) .project-card-title, .project-row:has(.project-row-open:focus-visible) .project-card-title { color: var(--accent); text-decoration: underline; }
+.project-row:hover:not(:has(:is(a, button:not(.project-row-open), .hint-pop, .fondness-group-pop, .fondness-pop):hover)) .project-card-title, .project-row:has(.project-row-open:focus-visible) .project-card-title { color: var(--accent); text-decoration: underline; }
 .project-row .project-card-authors { margin-top: 2px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
 .project-row-cite { display: -webkit-box; overflow: hidden; color: var(--ink-soft); font: var(--fs-sm)/1.3 var(--font-ui); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .project-row-facts { display: contents; }
@@ -6311,14 +6311,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { flex: 1; min-width: 0; }
 .project-paper .paper-quick { margin-right: -1px; }
-/* An unfolded paper's ways in stand on its own row, straight after its
-   words, without adding to its height; on a phone they go under them. */
-.project-row-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
-.project-row-words:has(+ .project-row-ways) { flex: 0 1 auto; }
-@media (max-width: 760px) {
-  .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
-  .project-row-ways { margin: var(--space-1) 0 0; }
-}
 /* A finger's size wherever there is a finger: any-pointer, since an iPad
    with a trackpad attached names the trackpad as its pointer and is still
    touched. */
@@ -6346,7 +6338,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop, .fondness.is-open) { display: inline-flex; }
 }
 @media (any-pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
@@ -6461,7 +6453,13 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .nooks-fondness .fondness-group-pop { right: auto; left: -4px; }
 /* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
 .project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
-.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
+.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open, .fondness.is-open) { position: relative; z-index: 5; }
+/* My own heart on a project's paper I keep: one of the row's glyphs,
+   after the tick. */
+.project-row .fondness-pop { cursor: auto; }
+/* Unfolded, the row keeps its glyphs in sight, the bin after them. */
+.project-row.is-selected .paper-quick { display: inline-flex; }
+.row-tool.is-take-out:is(:hover, :focus-visible):not(:disabled) { background: var(--red-soft); color: var(--red); }
 /* On a row of someone else's nook, at its end, centred against all of
    it: the row's glyphs (PaperQuick.jsx), then how fond they are of it. */
 .their-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }

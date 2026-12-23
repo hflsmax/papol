@@ -26,7 +26,7 @@ import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './Proj
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
-import PaperBrief, { PaperWays } from './PaperBrief';
+import PaperBrief, { PaperTakeOut, PaperWays } from './PaperBrief';
 import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
@@ -1331,19 +1331,15 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                     </h4>
                     <p className="project-card-authors">{where}</p>
                   </div>
-                  {/* Read it, and add it to my nook, from the row; unfolded,
-                      the row holds every way into the paper. */}
-                  {selected ? (
-                    <PaperWays
-                      project={project} paper={paper} currentUser={currentUser} added={false}
-                      className="project-row-ways" onChanged={onChanged} onRead={onRead}
-                    />
-                  ) : (
-                    <PaperQuick
-                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
-                      read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
-                    />
-                  )}
+                  {/* Read it, keep it or go to my copy, and say how fond I am
+                      of it, from the row; unfolded, the row keeps its glyphs
+                      and adds the bin that takes the paper out. */}
+                  <PaperQuick
+                    paper={paper} inNook={Boolean(paper.in_my_nook)} fondness={paper.fondness ?? null} onAdded={onChanged} onChanged={onChanged}
+                    read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
+                  >
+                    {selected && <PaperTakeOut project={project} paper={paper} currentUser={currentUser} onChanged={onChanged} />}
+                  </PaperQuick>
                 </div>
                 <span className="project-row-digs" aria-label={digs ? plural(digs, 'dig', 'digs') : undefined}>{digs || ''}</span>
                 <span className="project-row-end">

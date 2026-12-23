@@ -353,8 +353,8 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
        LEFT JOIN project_member_reads r ON r.member_uuid = ? AND r.item_kind = 'paper' AND r.item_uuid = pp.paper_sha256
        WHERE pp.project_uuid = ? ORDER BY pp.added_at DESC, pp.uuid`, member.seen_at, member.uuid, project.uuid),
     statement(env.DB,
-      `SELECT DISTINCT c.paper_sha256 FROM copies c JOIN project_papers pp ON pp.paper_sha256 = c.paper_sha256 AND pp.project_uuid = ?
-       WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept`, project.uuid, me.uuid),
+      `SELECT c.paper_sha256, max(c.rating_liking) AS rating_liking FROM copies c JOIN project_papers pp ON pp.paper_sha256 = c.paper_sha256 AND pp.project_uuid = ?
+       WHERE c.user_uuid = ? AND c.deleted_at IS NULL AND c.kept GROUP BY c.paper_sha256`, project.uuid, me.uuid),
     statement(env.DB,
       `SELECT b.uuid, b.name, b.description, b.created_at, b.updated_at, u.uuid AS owner_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public,
               (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count,
@@ -396,7 +396,10 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     project.shows_lounge ? threadRows(env, me, "", member.seen_at, project.uuid, member.uuid) : [],
   ]);
   threads.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
-  const mine = new Set(held.map((c) => c.paper_sha256 as string));
+  // The reader's own copies of the project's papers, and how fond they
+  // said they are of each: theirs to see and to change from the paper's
+  // row, on whatever shelf they keep it.
+  const mine = new Map(held.map((c) => [c.paper_sha256 as string, (c.rating_liking as number | null) ?? null]));
   const latest = new Map(latestCards.map((c) => [c.board_uuid as string, {
     text: cardLine(c), kind: c.kind, added_at: c.created_at,
     added_by: c.adder_uuid ? userPublic({ ...c, uuid: c.adder_uuid }) : null,
@@ -430,6 +433,7 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
       added_by: userPublic({ ...e, uuid: e.added_by }), added_at: e.added_at,
       is_new: e.added_by !== me.uuid && (e.added_at as string) > (e.read_at as string), news_through: e.added_at,
       in_my_nook: mine.has(e.paper_sha256 as string),
+      fondness: mine.get(e.paper_sha256 as string) ?? null,
       users: copies.get(e.paper_sha256 as string) ?? [],
       board_uuids: onBoards.get(e.paper_sha256 as string) ?? [],
     }))),

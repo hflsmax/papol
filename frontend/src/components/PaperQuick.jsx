@@ -4,6 +4,7 @@ import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 import { useAided } from '../aided.js';
 import { appPath } from '../base';
+import Fondness from './Fondness';
 import HintPop from './HintPop';
 import RowGlyph from './RowGlyph';
 
@@ -17,11 +18,17 @@ import RowGlyph from './RowGlyph';
  * own nook on the rows of what I do not keep: a project's papers listed
  * there, and Passing (NookDesk.jsx).
  *
- * A paper I already keep says so in the same place: a tick over the tray,
+ * A paper I already keep says so in the same place: an arrow out of the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
  * offers only Read. Read is gold for a paper with reading aids (aided.js).
+ *
+ * With `fondness` said or null (a project's Papers), a paper I keep has
+ * its heart after that arrow, as its row in my nook has: how fond I am of
+ * it, mine to say from here. `onChanged` then reads the list again.
+ * What a row adds of its own (taking the paper out of a project) follows
+ * as `children`.
  */
-export default function PaperQuick({ paper, inNook = null, read, onAdded, className = '' }) {
+export default function PaperQuick({ paper, inNook = null, read, fondness, onAdded, onChanged, className = '', children }) {
   // Added from here, the row says so at once, before its list is read again.
   const [added, setAdded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,13 +55,17 @@ export default function PaperQuick({ paper, inNook = null, read, onAdded, classN
     <span className={`paper-quick${className ? ` ${className}` : ''}`} role="group" aria-label="Paper actions">
       <a className={`row-tool is-read${aided ? ' has-aids' : ''}`} data-document aria-label={`Read ${name}`} title="Read" {...read}><RowGlyph name="read" /></a>
       {inNook != null && (kept ? (
+        <>
         <a className="row-tool is-kept" href={appPath(`/paper/${paperName(paper.sha256)}`)} aria-label={`${name} is in my nook: show it there`} title="In my nook"><RowGlyph name="kept" /></a>
+        {fondness !== undefined && <Fondness sha256={paper.sha256} fondness={fondness} className="quick-fondness" size={16} onChanged={onChanged} />}
+        </>
       ) : (
         <span className="hint-anchor">
           <button type="button" className="row-tool" disabled={busy} aria-label={`Add ${name} to my nook`} title="Add to my nook" onClick={add}><RowGlyph name="add" /></button>
           {refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
         </span>
       ))}
+      {children}
     </span>
   );
 }
