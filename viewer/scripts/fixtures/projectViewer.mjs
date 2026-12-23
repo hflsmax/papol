@@ -31,6 +31,8 @@ const pdfBytes = readFileSync(pdfFile);
 // then ready when the viewer asks (scan-text-smoke.mjs).
 const ocrBytes = process.env.PAPOL_FIXTURE_OCR ? readFileSync(process.env.PAPOL_FIXTURE_OCR) : null;
 export const PAPER = 'f1'.repeat(32);
+// The code of a share link to it.
+export const SHARE = 'Fixture0Sh';
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
 const daysAgo = (d) => hoursAgo(d * 24);
@@ -196,6 +198,12 @@ function answer(method, path, search) {
   if (BARE && path === `/viewer/${PAPER}`) return { ...paper, anchors: [] };
   if (BARE && path === `/papers/${PAPER.slice(0, 32)}/annotations` && method === 'GET') return [];
   if (BARE && path === `/papers/${PAPER.slice(0, 32)}/digs`) return { digs: {}, paper_digs: null };
+  // Someone's reading of the paper, handed over by link: the paper and
+  // what they left on it (aid-shots.mjs).
+  if (path === `/shared/${SHARE}`) {
+    return { uuid: SHARE, kind: 'rich', created_at: daysAgo(1), user: ana, paper: { ...paper, file_url: paper.file_url ?? `/uploads/${PAPER}.pdf` }, annotations: BARE ? [] : mine };
+  }
+  if (path === `/shared/${SHARE}/nook`) return REFUSED;
   if (path === `/viewer/${PAPER}/lean`) {
     return { uuid: null, kind: 'lean', created_at: null, user: null, paper: { ...paper, file_url: paper.file_url ?? `/uploads/${PAPER}.pdf` }, annotations: [] };
   }
