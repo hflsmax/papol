@@ -3,7 +3,7 @@
 //     node scripts/share-e2e/seed.mjs && node scripts/share-e2e/run.mjs
 //
 // The Worker suite already states what a link means. This says that a
-// visitor holding one sees it: the attribution, the annotations, the offer of the
+// visitor holding one sees it: whose it is, the annotations, the offer of the
 // paper — and, for a lean link, none of the annotations. That half had no coverage
 // at all, in either surface.
 
@@ -48,7 +48,6 @@ const viewerReady = async () => {
 const snapshot = () => browser.evaluate(`
   return {
     title: document.title,
-    attribution: document.querySelector('.shared-reading')?.textContent?.trim() ?? null,
     annotationsInDom: !!document.querySelector(${JSON.stringify(`[data-annotation="${fx.anchor}"]`)}),
     bar: !!document.querySelector('.viewer-bar'),
     tools: !!(document.querySelector('[aria-label="Clipper"]')
@@ -93,14 +92,12 @@ try {
   let s = await snapshot();
   check('the viewer opens with no sign-in wall', !s.signInWall);
   check('the paper is named', s.title.includes(fx.title.slice(0, 20)), s.title);
-  check('it says whose reading this is', (s.attribution || '').includes(fx.sharer.name),
-    String(s.attribution));
   check("the sharer's annotations came across", s.annotationsInDom);
   check('the whole tool bar is there', s.bar && s.tools);
   check('the paper is offered', s.buttons.includes('Add to nook'),
     JSON.stringify(s.buttons.slice(0, 12)));
   check('they are invited to sign in', s.signInOffer);
-  check('in a card that says whose annotations these are', s.signInOfferSays === `Showing ${fx.sharer.name}’s annotations, sign in to interact`,
+  check('in a card that says whose reading this is', s.signInOfferSays === `Showing ${fx.sharer.name}’s annotations`,
     String(s.signInOfferSays));
   // The card's own "Not now": on a Mac the handoff bar offers one too.
   check('and can say "Not now"', await browser.evaluate(`
@@ -126,7 +123,6 @@ try {
   await viewerReady();
   s = await snapshot();
   check('it opens just the same', s.bar);
-  check('it names nobody', s.attribution === null, String(s.attribution));
   check('and carries none of the annotations', !s.annotationsInDom, 'a lean link leaked the anchor');
   check('the paper is still offered', s.buttons.includes('Add to nook'));
   check('and they are invited to sign in again', s.signInOffer);

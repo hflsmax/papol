@@ -5891,18 +5891,9 @@ export default function App() {
             of you and this one leaves with a copy of it. */}
         {paper && (
           <span className="paper-menu" ref={paperMenuRef}>
-            {/* Said where the bar says what this document is, because whose
-                reading it is is part of what it is — and only then. A link
-                carrying the paper alone is nobody's and names nobody, so
-                there is nothing here to say about it: announcing "a shared
-                paper" would report the link rather than the paper, which is
-                the one thing a lean link is meant not to do. What is left
-                is the paper, which the bar is already showing. */}
-            {sharedReading && (
-              <span className="shared-reading">
-                {userName ? `Showing ${userName}’s annotations` : 'Showing shared annotations'}
-              </span>
-            )}
+            {/* The bar says nothing of whose reading a link opened: the
+                card the link opens with does, for someone with no account,
+                and each dug mark wears its sharer's face. */}
             <button
               type="button"
               className="bar-link paper-info-button"
@@ -6096,21 +6087,15 @@ export default function App() {
                 <button type="button" className="dismiss-button card-x" onClick={() => setSignInOffer(false)} aria-label="Close" title="Close">
                   ×
                 </button>
-                {/* A reading says whose it is and what an account is for
-                    here, in one line. A link to the paper alone is
-                    nobody's, and has Papol's own offer. */}
-                {sharedReading ? (
-                  <strong id="sign-in-offer-title">
-                    {userName ? `Showing ${userName}’s annotations, sign in to interact` : 'Showing shared annotations, sign in to interact'}
-                  </strong>
-                ) : (
-                  <>
-                    <strong id="sign-in-offer-title">Sign in to Papol</strong>
-                    <p>
-                      Sign in to enjoy the full functionality of Papol.
-                    </p>
-                  </>
-                )}
+                {/* A reading says whose it is, and what an account is for
+                    here: the visitor's own marks on the paper. A link to
+                    the paper alone is nobody's, and has Papol's own offer. */}
+                <strong id="sign-in-offer-title">
+                  {!sharedReading ? 'Sign in to Papol' : userName ? `Showing ${userName}’s annotations` : 'Showing shared annotations'}
+                </strong>
+                <p>
+                  {sharedReading ? 'Sign in to add your own.' : 'Sign in to enjoy the full functionality of Papol.'}
+                </p>
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>
                   <button type="button" className="primary" onClick={signInFromOffer}>Sign in</button>

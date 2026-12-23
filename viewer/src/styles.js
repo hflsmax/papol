@@ -1387,7 +1387,7 @@ ${fileDropStyles}
 
 .viewer-bar .bar-link:hover { border-color: var(--accent); color: var(--accent); }
 /* min-width: 0, so that when the bar is short of room this block can be
-   squeezed and the shared-reading chip inside it ellipsizes, instead of
+   squeezed, instead of
    the whole block holding its width and pushing the bar wide. Its gap is
    the bar's own, so the info button and the project chip stand as far
    from each other as from the tool before them. */
@@ -1396,20 +1396,6 @@ ${fileDropStyles}
 .viewer-bar button.bar-link:disabled { cursor: default; opacity: 0.6; }
 .viewer-bar .nook-add-button { border-color: var(--accent); color: var(--accent); }
 
-/* Whose reading this is. Not a control: it does not sit in a box or take a
-   hover, because there is nothing to press. */
-.viewer-bar .shared-reading {
-  font-family: var(--font-ui);
-  font-size: var(--fs-xs);
-  color: var(--ink-faint);
-  white-space: nowrap;
-  /* The one bar member made of somebody's name, so the one that cannot
-     promise a width. When the bar runs short it is the attribution that
-     gives way, letter by letter, not the controls beside it. */
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .nook-ask { display: flex; flex-direction: column; gap: 8px; width: min(300px, calc(100vw - 24px)); }
 .nook-ask strong { font-size: var(--fs-md); }
 .nook-ask p { color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.45; }
@@ -1418,7 +1404,17 @@ ${fileDropStyles}
    declined, so its title keeps clear of the ×. */
 .sign-in-offer strong { padding-right: 22px; }
 .sign-in-offer p { margin: 0; }
-.paper-info-pop.sign-in-offer { width: max-content; max-width: calc(100vw - 24px); }
+/* It is hung from nothing in the bar: it stands in the middle of the
+   window, over the paper it is about. */
+.paper-info-pop.sign-in-offer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
 .tip-opt-out { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-sm); cursor: pointer; }
 .tip-opt-out input { margin: 0; }
 /* The wait under the button while the paper is added (docs/waiting.md). */
