@@ -124,6 +124,7 @@ export const talkStyles = `
 .talk-post-edit { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .talk-card:not(.is-inline) .talk-post:first-child:has(> .talk-post-edit) { padding-top: 12px; }
 .talk-card:not(.is-inline) .talk-post:last-child > .talk-post-edit { padding-bottom: 6px; }
+.talk-card:not(.is-inline) .talk-post-edit { gap: var(--space-4); margin-top: var(--space-4); }
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
