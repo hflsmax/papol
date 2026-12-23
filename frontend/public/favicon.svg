@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-labelledby="title desc">
   <title id="title">Papol</title>
-  <desc id="desc">A sleek geometric capital letter P.</desc>
+  <desc id="desc">A sleek geometric capital letter P wearing a Santa hat.</desc>
   <defs>
     <linearGradient id="mark" x1="42" y1="28" x2="130" y2="145" gradientUnits="userSpaceOnUse">
       <stop stop-color="#f4f7fa"/>
@@ -23,5 +23,12 @@
     <path fill="url(#mark) #c2c9d3" fill-rule="evenodd" d="M40 154V26h54c33 0 53 19 53 50 0 32-20 51-53 51H71v13l-14 14H40Zm31-102v49h21c17 0 26-9 26-25 0-15-9-24-26-24H71Z"/>
     <path fill="url(#mark-highlight) none" fill-rule="evenodd" d="M40 154V26h54c33 0 53 19 53 50 0 32-20 51-53 51H71v13l-14 14H40Zm31-102v49h21c17 0 26-9 26-25 0-15-9-24-26-24H71Z"/>
     <rect x="38" y="24" width="112" height="133" fill="url(#mark-texture) none" clip-path="url(#p-clip)"/>
+  </g>
+  <g transform="rotate(-13 72 42)">
+    <path fill="#d5303e" d="M47 39C48 17 68 3 88 9c14 4 24 15 27 30-5-8-12-11-19-9l2 9Z"/>
+    <path fill="#a81f2d" fill-opacity=".55" d="M88 9c14 4 24 15 27 30-5-8-12-11-19-9-1-8-4-15-8-21Z"/>
+    <circle cx="115" cy="41" r="7.5" fill="#ffffff"/>
+    <rect x="41" y="38" width="60" height="14" rx="7" fill="#0b1324" fill-opacity=".35"/>
+    <rect x="41" y="35" width="60" height="14" rx="7" fill="#ffffff"/>
   </g>
 </svg>
