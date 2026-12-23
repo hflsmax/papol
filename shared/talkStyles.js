@@ -122,9 +122,14 @@ export const talkStyles = `
 }
 @media (any-pointer: coarse) { .talk-post-actions { margin-block: -8px; } .talk-post-actions > button { width: 32px; height: 32px; } }
 .talk-post-edit { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
-.talk-card:not(.is-inline) .talk-post:first-child:has(> .talk-post-edit) { padding-top: 12px; }
-.talk-card:not(.is-inline) .talk-post:last-child > .talk-post-edit { padding-bottom: 6px; }
-.talk-card:not(.is-inline) .talk-post-edit { gap: var(--space-4); margin-top: var(--space-4); }
+.talk-card:not(.is-inline) .talk-post:has(> .talk-post-edit) { margin-inline: calc(-1 * var(--space-3)); }
+.talk-card:not(.is-inline) .talk-post:first-child:has(> .talk-post-edit) { padding-top: var(--space-2); }
+.talk-card:not(.is-inline) .talk-post:last-child > .talk-post-edit { padding-bottom: 2px; }
+.talk-card:not(.is-inline) .talk-post-edit { gap: var(--space-3); margin-top: var(--space-3); }
+/* Cancel is centred by its capitals, as Save beside it is (commonStyles.js). */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
+  .talk-post-edit-foot > button.project-quiet { --cap-room: calc((1lh - 1cap) / 2); padding-block: calc(6px + var(--cap-room)); align-content: center; text-box: trim-both cap alphabetic; }
+}
 .talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
