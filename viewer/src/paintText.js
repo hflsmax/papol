@@ -1,4 +1,4 @@
-import { STRIP_RATIO } from './ink.js';
+import { STRIP_RATIO } from '../../shared/ink.js';
 import { selectionStrokes, withinSpan } from './selectionInk.js';
 import { citationAt, superscriptCitationIndexes } from './citationText.js';
 

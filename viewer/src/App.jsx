@@ -68,7 +68,7 @@ import TermBoxer from './TermBoxer.jsx';
 import { ToolGlyph } from './glyphs';
 import { copySelectionSnapshot } from './selectionCopy.js';
 import { citationAt, superscriptCitationIndexes } from './citationText.js';
-import { STRIP_RATIO } from './ink';
+import { STRIP_RATIO } from '../../shared/ink.js';
 import { selectionRects, selectionStrokes } from './selectionInk';
 import { createPlacedAnimal, randomViewportPlacements } from './animalPlacement';
 import { createPdfFinder, firstResultFrom } from './pdfSearch';
