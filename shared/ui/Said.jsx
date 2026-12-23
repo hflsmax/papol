@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import appLimits from '../appLimits.js';
 import { appPath } from '../appUrls.js';
 import { formatBytes } from '../waiting.js';
 import ActionGlyph from './ActionGlyph.jsx';
 import { editOnDoubleClick } from './editOnDoubleClick.js';
 import Face from './Face.jsx';
+import { formatKey, FormatToggle, FormatTools } from './FormatTools.jsx';
 import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
@@ -180,6 +181,8 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
     return () => { edit.attached.current = null; };
   });
   const ready = edit.ready && !attaching.storing && !attaching.failed;
+  // The buttons that format are folded away until asked for.
+  const [formatting, setFormatting] = useState(false);
   return (
     <form
       className={`talk-post-edit${attaching.over ? ' is-over' : ''}`} {...(carrying ? attaching.drop : {})}
@@ -190,7 +193,7 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
         maxLength={limit} aria-label={label} autoFocus mentionNames={naming.names} tags={Boolean(tagging)}
         onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={carrying ? attaching.pasted : undefined}
         onKeyDown={(event) => {
-          if (naming.keyDown(event) || tagging?.keyDown(event)) return;
+          if (naming.keyDown(event) || tagging?.keyDown(event) || formatKey(event, field)) return;
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }
           if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
         }}
@@ -198,8 +201,17 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
       {naming.list}
       {tagging?.list}
       {carrying && <AttachedDraft attaching={attaching} />}
+      {/* Pressing a button must not take the caret out of the box. */}
+      {formatting && (
+        <span className="talk-post-edit-tools" role="toolbar" aria-label="Formatting" onMouseDown={(event) => event.preventDefault()}>
+          <FormatTools field={field} />
+        </span>
+      )}
       <span className="talk-post-edit-foot">
-        {carrying && <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}><AttachTools attaching={attaching} filesOnly /></span>}
+        <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}>
+          <FormatToggle on={formatting} onToggle={() => { setFormatting(!formatting); field.current?.focus(); }} />
+          {carrying && <AttachTools attaching={attaching} filesOnly />}
+        </span>
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!ready} title={attaching.storing ? 'Uploading…' : undefined}>Save</button>
       </span>
