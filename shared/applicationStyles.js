@@ -3885,6 +3885,19 @@ a.button:hover {
 /* No shelf bars here, so a row needs no lane for one. */
 .landing-nook .paper-list li { padding-left: 0; padding-right: 0; }
 .landing-nook .paper-title-link.beckon { border-radius: 2px; }
+/* A title that opens nothing was pressed, so the one that does calls: its
+   ring thickens and beats three times, the tag over it jumping with it,
+   then both breathe as before. The beat stays inside what the list clips. */
+.landing-nook .paper-title-link.beckon.called { outline-color: var(--accent); background: var(--accent-soft); animation: beckon-called .6s var(--ease-out) 3; }
+.landing-nook .paper-title-link.beckon.called::before { opacity: 1; animation: beckon-called-hint .6s var(--ease-out) 3; }
+@keyframes beckon-called {
+  0% { outline-width: 5px; box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.85); }
+  100% { outline-width: 2px; box-shadow: 0 0 0 8px rgba(var(--accent-rgb), 0); }
+}
+@keyframes beckon-called-hint {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-5px) scale(1.18); }
+}
 /* The chip is the column here, so it is larger than on a nook's line, with
    its time in the middle of it. */
 .landing-nook-effort.nook-effort { flex: none; justify-content: center; min-width: 4.75rem; padding: 7px 12px; font-size: var(--fs-sm); line-height: 1; text-align: center; cursor: inherit; }
@@ -4109,6 +4122,10 @@ a.button:hover {
 @media (prefers-reduced-motion: reduce) {
   .beckon, .beckon[data-hint]::before, .specimen-card, .specimen-telescope, .rule.flash, .specimen-figure-stage, .specimen-figure.large,
   .specimen-sentence.flash { animation: none; }
+  /* Nothing moves, so the call is the ring held thick for a moment. */
+  .landing-nook .paper-title-link.beckon.called { animation: beckon-held 1.2s step-end; }
+  .landing-nook .paper-title-link.beckon.called::before { animation: none; }
+  @keyframes beckon-held { 0% { outline-width: 5px; } 100% { outline-width: 2px; } }
 }
 
 /* ---------- About ---------- */

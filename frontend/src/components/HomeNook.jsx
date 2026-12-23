@@ -4,7 +4,9 @@ import { effortLevel, formatDurationShort } from '../activityView';
 // The landing page's nook: a few papers, listed the way a nook lists them,
 // before the visitor has an account: each with its field as a tag and the
 // time its reader has spent on it. The viewer has one paper to show, the first, so its title
-// is the one link in the list; the others are only listed.
+// is the one link in the list; the others are only listed, and a press on
+// one of their titles leads to the first: the list goes back to its top and
+// the ring around that title calls.
 const HOUR = 3600;
 const MINUTE = 60;
 const PAPERS = [
@@ -74,7 +76,22 @@ const NARROW = '(max-width: 640px)';
 
 export default function HomeNook({ onOpen }) {
   const listRef = useRef(null);
+  const linkRef = useRef(null);
   const [height, setHeight] = useState(null);
+  const [called, setCalled] = useState(false);
+
+  // A title that opens nothing was pressed: show the one that does.
+  const lead = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior = still ? 'auto' : 'smooth';
+    list.scrollTo({ top: 0, behavior });
+    list.scrollIntoView({ block: 'nearest', behavior });
+    linkRef.current?.focus({ preventScroll: true });
+    setCalled(false);
+    requestAnimationFrame(() => setCalled(true));
+  };
 
   // Rows are as tall as their titles wrap, so the height that shows that
   // many of them is measured, and measured again when the width changes.
@@ -118,14 +135,16 @@ export default function HomeNook({ onOpen }) {
                   <h4>
                     {index === 0 ? (
                       <a
-                        className="paper-title-link beckon"
+                        ref={linkRef}
+                        className={`paper-title-link beckon${called ? ' called' : ''}`}
+                        onAnimationEnd={(event) => { if (event.target === event.currentTarget && !event.pseudoElement && event.animationName !== 'beckon') setCalled(false); }}
                         data-hint="Click"
                         href="#viewer"
                         onClick={(event) => { event.preventDefault(); onOpen(); }}
                       >
                         {paper.title}
                       </a>
-                    ) : paper.title}
+                    ) : <span onClick={lead}>{paper.title}</span>}
                   </h4>
                 </div>
                 <p className="paper-meta paper-meta-row"><span>{paper.meta}</span></p>
