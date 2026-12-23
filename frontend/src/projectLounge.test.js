@@ -129,3 +129,24 @@ test('papers are listed by last active, the latest first, when that is the date 
   assert.deepEqual(papersBy(project, 'added').map((paper) => paper.sha256), ['cc', 'bb', 'aa']);
   assert.deepEqual(papers.map((paper) => paper.sha256), ['cc', 'bb', 'aa']);
 });
+
+test('papers are listed by their digs or their fondness, the most first, and by the date among equals', async () => {
+  const { paperOrder, papersBy } = await import('./projectLounge.js');
+  const said = (...levels) => levels.map((fondness, i) => ({ user: { uuid: `u${i}` }, fondness }));
+  const papers = [
+    { sha256: 'dd', added_at: '2026-01-05T00:00:00Z', users: said(3) },
+    { sha256: 'cc', added_at: '2026-01-04T00:00:00Z', users: said(5, 4) },
+    { sha256: 'bb', added_at: '2026-01-03T00:00:00Z', users: said(null) },
+    { sha256: 'aa', added_at: '2026-01-02T00:00:00Z', users: said(5, 2, 2) },
+  ];
+  const dig = (uuid, sha256) => ({ uuid, subject: { paper_sha256: sha256 }, created_at: '2026-01-02T12:00:00Z' });
+  const project = { papers, digs: [dig('d1', 'aa'), dig('d2', 'aa'), dig('d3', 'bb')] };
+  const listed = (order) => papersBy(project, 'added', order).map((paper) => paper.sha256);
+  assert.deepEqual(listed('digs'), ['aa', 'bb', 'dd', 'cc']);
+  assert.deepEqual(listed('fondness'), ['cc', 'dd', 'aa', 'bb']);
+  assert.deepEqual(listed('date'), ['dd', 'cc', 'bb', 'aa']);
+  assert.deepEqual(listed('nonsense'), listed('date'));
+  assert.equal(paperOrder('fondness'), 'fondness');
+  assert.equal(paperOrder(null), 'date');
+  assert.deepEqual(papers.map((paper) => paper.sha256), ['dd', 'cc', 'bb', 'aa']);
+});

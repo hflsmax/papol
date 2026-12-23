@@ -33,7 +33,7 @@ import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
-import { digsInBrief, paperLastActive, papersBy, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, paperOrder, papersBy, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -47,6 +47,7 @@ import { oncePerReturn } from '../../../shared/onReturn.js';
 
 // Where the date a project's Library shows is kept: added, or last active.
 const DATE_BY = 'papol:project-date';
+const ORDER_BY = 'papol:project-order';
 
 // How long the page says the project already holds a dropped PDF.
 const HELD_TOLD_MS = 4000;
@@ -1265,10 +1266,29 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
   const [dateBy, setDateBy] = useState(() => {
     try { return localStorage.getItem(DATE_BY) === 'added' ? 'added' : 'active'; } catch { return 'active'; }
   });
+  // What the papers are listed by, kept as the date is: that date, or
+  // the digs or the fondness, chosen at their headings and given back to
+  // the date by the heading pressed again or by the date's own.
+  const [orderBy, setOrderBy] = useState(() => {
+    try { return paperOrder(localStorage.getItem(ORDER_BY)); } catch { return 'date'; }
+  });
+  const chooseOrder = (next) => {
+    setOrderBy(next);
+    try { localStorage.setItem(ORDER_BY, next); } catch { /* not kept */ }
+  };
   const chooseDate = (next) => {
     setDateBy(next);
+    chooseOrder('date');
     try { localStorage.setItem(DATE_BY, next); } catch { /* not kept */ }
   };
+  const orderHead = (value, label) => (
+    <span>
+      <button
+        type="button" className={`project-table-order${orderBy === value ? ' is-chosen' : ''}`} aria-pressed={orderBy === value}
+        aria-label={`Sort by ${label.toLowerCase()}`} onClick={() => chooseOrder(orderBy === value ? 'date' : value)}
+      >{label}</button>
+    </span>
+  );
   // With no papers yet, the way to add them, and what it will hold.
   if (!project.papers.length) {
     return (
@@ -1296,15 +1316,18 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
         {adder}
         <div className="project-table">
         <div className="project-table-head">
-          <span>Title</span><span>Digs</span><span>Fondness</span>
+          <span>Title</span>{orderHead('digs', 'Digs')}{orderHead('fondness', 'Fondness')}
           {/* One column of dates, and the reader says which. */}
-          <select className="project-table-date" aria-label="Date shown" value={dateBy} onChange={(e) => chooseDate(e.target.value)}>
+          <select
+            className={`project-table-date${orderBy === 'date' ? ' is-chosen' : ''}`} aria-label="Date shown" value={dateBy}
+            onChange={(e) => chooseDate(e.target.value)} onClick={() => chooseOrder('date')}
+          >
             <option value="added">Added</option>
             <option value="active">Last active</option>
           </select>
         </div>
         <ul className="project-papers project-rows" onClickCapture={keepRow}>
-        {papersBy(project, dateBy).map((paper) => {
+        {papersBy(project, dateBy, orderBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
           const whys = (paper.users ?? []).filter((entry) => entry.thought);
