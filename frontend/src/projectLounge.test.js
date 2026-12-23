@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { digsInBrief, inLounge, loungeRows, withStarted } from './projectLounge.js';
+import { digsInBrief, inLounge, loungeRows, withRead, withStarted } from './projectLounge.js';
 
 const dana = { uuid: 'u-dana', display_name: 'Dana Okafor' };
 const ana = { uuid: 'u-ana', display_name: 'Ana Reyes' };
@@ -149,4 +149,21 @@ test('papers are listed by their digs or their fondness, the most first, and by 
   assert.equal(paperOrder('fondness'), 'fondness');
   assert.equal(paperOrder(null), 'date');
   assert.deepEqual(papers.map((paper) => paper.sha256), ['dd', 'cc', 'bb', 'aa']);
+});
+
+test('something read loses its dot, unless more was done with it since', () => {
+  const project = {
+    papers: [{ sha256: 'aa', is_new: true, news_through: '2026-01-02' }, { sha256: 'bb', is_new: true, news_through: '2026-01-02' }],
+    boards: [{ uuid: 'b1', is_new: true, news_through: '2026-01-02' }],
+    digs: [{ uuid: 'd1', is_new: true, unread: 2, news_through: '2026-01-05' }],
+    threads: [{ thread: { uuid: 't1' }, is_new: true, news_through: '2026-01-02' }],
+  };
+  const paper = withRead(project, 'paper', 'aa', '2026-01-02');
+  assert.deepEqual(paper.papers.map((each) => each.is_new), [false, true]);
+  assert.equal(paper.boards, project.boards);
+  assert.equal(withRead(project, 'board', 'b1', '2026-01-03').boards[0].is_new, false);
+  assert.equal(withRead(project, 'thread', 't1', '2026-01-02').threads[0].is_new, false);
+  // More was written in the dig after what was read.
+  assert.equal(withRead(project, 'dig', 'd1', '2026-01-04').digs[0].is_new, true);
+  assert.deepEqual(withRead(project, 'dig', 'd1', '2026-01-05').digs[0], { uuid: 'd1', is_new: false, unread: 0, news_through: '2026-01-05' });
 });

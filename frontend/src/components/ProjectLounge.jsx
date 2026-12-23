@@ -10,9 +10,10 @@ import { when } from '../../../shared/ui/Talk.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
 import { BoardRow, PaperRow, RoomLinks, RowMark, Said, ThreadRow, Who } from './Room';
-import ThreadJacket from './ThreadJacket';
+import { RowUnfolded, ThreadUnfolded } from './RowUnfolded';
 import { openRow } from '../rowOpen.js';
 import { useRowStays } from '../rowStays.js';
+import { useKept } from '../useKept.js';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -114,23 +115,6 @@ const ROWS = { paper: PaperRow, board: BoardRow, thread: ThreadRow, dig: DigRow 
 
 // How many rows the lounge shows before Show more, as the Lounge does.
 const PAGE = 50;
-
-// What is open in the lounge is kept for the visit, as the tab is
-// (ProjectPage.jsx): coming back from the paper a dig is on finds the dig
-// still open.
-function useKept(key) {
-  const [value, setValue] = useState(() => {
-    try { return sessionStorage.getItem(key); } catch { return null; }
-  });
-  const keep = (next) => {
-    setValue(next);
-    try {
-      if (next) sessionStorage.setItem(key, next);
-      else sessionStorage.removeItem(key);
-    } catch { /* it lasts until the page is left */ }
-  };
-  return [value, keep];
-}
 
 export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadDig, onUnfolded, renderDig, renderPaperWays, renderBoard, onChanged }) {
   const rows = useMemo(() => loungeRows(project), [project]);
@@ -251,37 +235,14 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
                 const openThread = row.kind === 'thread' && row.thread.uuid === thread;
                 const openedDig = row.kind === 'dig' && row.dig.uuid === dig?.uuid;
                 const unfolded = (row.kind === 'paper' || row.kind === 'board') && group === row.key;
-                const hasDigs = row.digs?.length > 0;
                 return (
                   <React.Fragment key={row.key}>
                     <Row
                       row={row} currentUser={currentUser} onOpenDig={openDig} open={openThread || openedDig || unfolded}
                       ways={unfolded && row.kind === 'paper' ? renderPaperWays(row.paper.sha256) : null}
                     />
-                    {/* A paper with no digs has nothing under its row: its ways in are on it. */}
-                    {unfolded && (row.kind === 'board' || hasDigs) && (
-                      <li className="room-row-open is-unfolded">
-                        {row.kind === 'board' && <div className="room-jacket is-board">{renderBoard(row.board.uuid)}</div>}
-                        {hasDigs && (
-                          <ul className="room-rows room-digs" aria-label="Digs">
-                            {/* Every dig is shown whole: the row was unfolded to read them. */}
-                            {row.digs.map((each) => (
-                              <li key={each.key} className={`room-row-open is-shown${row.kind === 'paper' ? ' of-paper' : ''}`} data-dig={each.dig.uuid}>
-                                <div className="project-talk-panel">{renderDig(each.dig)}</div>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </li>
-                    )}
-                    {openThread && (
-                      <li className="room-row-open">
-                        <ThreadJacket
-                          key={thread} threadUuid={thread} currentUser={currentUser} hideBack
-                          onRemoved={() => onOpenThread(null, { replace: true })}
-                        />
-                      </li>
-                    )}
+                    {unfolded && <RowUnfolded row={row} renderBoard={renderBoard} renderDig={renderDig} />}
+                    {openThread && <ThreadUnfolded thread={thread} currentUser={currentUser} onRemoved={() => onOpenThread(null, { replace: true })} />}
                     {openedDig && <OpenDig onFold={() => openDig(dig.uuid)}>{renderDig(dig)}</OpenDig>}
                   </React.Fragment>
                 );

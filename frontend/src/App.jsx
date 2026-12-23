@@ -1099,6 +1099,7 @@ export default function App({ startupUser = null, startupError = null }) {
         <Room
           currentUser={user}
           onSeen={() => setRoomNews(false)}
+          onOpenCanvas={openBoardCanvas}
           onLeave={route.page === 'thread' ? goBackFromThread : goBackFromJacket}
           jacketTitled={route.page !== 'thread'}
           jacket={!inLounge || route.page === 'room' ? null : route.page === 'thread' ? (

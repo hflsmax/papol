@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -56,6 +56,11 @@ const NO_TINT = "document.documentElement.style.setProperty('--chrome-lounge', '
 const PINNED = ['c2'.repeat(32), P_SURVEY];
 // How fond the member is of some of their papers in the pictures.
 const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.repeat(32), 1], ['c4'.repeat(32), 2]];
+// The Lounge with the fixture project listed in it, and what shows once
+// one of the project's rows was pressed: unfolded in the Lounge.
+const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-in-project')" };
+const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:has(.room-in-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const IN_PROJECT_OPENED = (what) => `location.pathname.endsWith('/lounge') && document.querySelector('.room ${what}')`;
 // The pieces of the page a jacket's digs are on, all drawn.
 const JACKET_SHOWN = "document.querySelectorAll('.paper-jacket .dig-shown canvas').length === 3";
 // The first thread in the Lounge, opened on its jacket.
@@ -136,8 +141,14 @@ const SHOTS = {
   'desk-lounge-dig-on-hover': { ...desk('lounge', '.project-lounge .room-row.is-dig-led .room-dig-on', null, '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-dig-led .room-dig-on']], size: wide },
   'desk-lounge-open-row-hover': { ...desk('lounge', '.project-lounge .room-row.is-open .room-ways', "const go = () => { const t = [...document.querySelectorAll('.project-lounge .room-row.is-paper')].find((r) => !r.querySelector('[data-dig-count]')); if (t) t.querySelector('a.room-title').click(); else setTimeout(go, 100); }; go(); return true;", '?shell=web'), pointer: [['move', '.project-lounge .room-row.is-open .room-row-lead', 0.9]], size: wide },
   'room-plain': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", size: wide },
-  'room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: wide },
-  'phone-room-in-project': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: `if (!sessionStorage.getItem('listed')) { sessionStorage.setItem('listed', '1'); fetch('/api/projects/${PROJECT}/membership', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shows_in_lounge: true }) }).then(() => location.reload()); } return true;`, settled: "document.querySelector('.room-in-project')", size: phone },
+  'room-in-project': { ...IN_PROJECT, size: wide },
+  'phone-room-in-project': { ...IN_PROJECT, size: phone },
+  // A project's row in the Lounge pressed: it unfolds where it is, as it
+  // does in the project's own lounge. A paper with digs, a board, a thread.
+  'room-in-project-paper': { ...IN_PROJECT, then: IN_PROJECT_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: wide },
+  'room-in-project-board': { ...IN_PROJECT, then: IN_PROJECT_PRESS('board'), settled: IN_PROJECT_OPENED('.room-jacket .board-jacket-heading'), size: wide },
+  'room-in-project-thread': { ...IN_PROJECT, then: IN_PROJECT_PRESS('thread'), settled: IN_PROJECT_OPENED('.room-row-open .thread-jacket .talk-post'), size: wide },
+  'phone-room-in-project-paper': { ...IN_PROJECT, then: IN_PROJECT_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: phone },
   'room-thread-mention': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT), settled: "document.querySelector('.mention-list li')", size: wide },
   'room-thread-reply-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP), settled: REPLY_STORED, size: wide },
   'room-thread-replied-rich': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row')", then: OPEN_THEN(REPLY_AT, REPLY_PICK, REPLY_DROP, REPLY_SEND), settled: "document.querySelectorAll('.thread-jacket .talk-post').length === 5 && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .thread-attached img') && document.querySelector('.thread-jacket-replies .talk-post:nth-child(4) .md-mention')", size: wide },
@@ -834,6 +845,7 @@ try {
     holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);
+    listedInLounge.yes = Boolean(shot.inLounge);
     shelvesAsk.yes = Boolean(shot.shelvesAsk);
     shelvesAsk.shelves = new Set(shot.shelvesAsk ?? []);
     undug.yes = Boolean(shot.undug);

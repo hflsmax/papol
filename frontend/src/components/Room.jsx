@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
   findPeople, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
-import { annotationViewerPath } from '../../../shared/api/projects.js';
+import { annotationViewerPath, markProjectItemRead } from '../../../shared/api/projects.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
@@ -24,8 +24,14 @@ import { useNarrow } from '../useNarrow.js';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { DESKTOP } from '../../../shared/desktopShell';
 import { narrowed, setLounge, useLounge } from '../loungeStore';
-import { inLounge } from '../projectLounge.js';
+import { inLounge, withRead } from '../projectLounge.js';
 import { openRow } from '../rowOpen.js';
+import { useRowStays } from '../rowStays.js';
+import { useKept } from '../useKept.js';
+import BoardJacket from './BoardJacket';
+import { PaperWays } from './PaperBrief';
+import ProjectDig from './ProjectDig';
+import { RowUnfolded, ThreadUnfolded } from './RowUnfolded';
 
 const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 
@@ -33,8 +39,8 @@ const first = (user) => user?.display_name?.split(' ')[0] ?? 'Someone';
 // a row's title is spread over its mark and the title's column
 // (.room-row-text in applicationStyles.js), which are pressed anywhere. From the
 // Lounge they open on their own jackets. A project's lounge
-// (ProjectLounge.jsx) draws the same rows and leads into the project
-// instead: its paper's brief, its board and its thread in its own frame.
+// (ProjectLounge.jsx) draws the same rows and unfolds them where they
+// are, as a project's rows listed in the Lounge do (InProject).
 export const RoomLinks = createContext({
   paper: (sha256) => ({ href: appPath(`/paper/${paperName(sha256)}`) }),
   // The viewer, from the glyph on a paper's row. A project's rows open it
@@ -592,17 +598,43 @@ const ROWS = { paper: PaperRow, board: BoardRow, project: ProjectRow, thread: Th
 
 // A row from a project the member listed in their Lounge (the project's
 // Manage; projectLounge.js, inLounge): drawn as the project's own lounge
-// draws it, saying which project, and leading into that project.
-function InProject({ row, currentUser }) {
-  const { project } = row;
+// draws it, saying which project. Pressed, it unfolds where it is, as it
+// does there (ProjectLounge.jsx): a paper's ways in on its row and its digs
+// under it, a board's jacket, a thread to read and reply in. Pressed again
+// it folds. The project's name on the row leads into the project.
+function InProject({ row, project, currentUser, open, onToggle, onRead, onChanged, onOpenCanvas }) {
   const here = `/project/${project.uuid}`;
-  const links = useMemo(() => ({
-    paper: (sha256) => ({ href: appPath(`${here}/paper/${paperName(sha256)}`) }),
-    read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
-    dig: () => ({ href: appPath(`${here}#lounge`) }),
-    board: (uuid) => ({ href: appPath(`${here}/board/${uuid}`) }),
-    thread: (uuid) => ({ href: appPath(`${here}/thread/${uuid}`) }),
-  }), [here]);
+  const links = useMemo(() => {
+    const press = (href) => ({ href, 'aria-expanded': open, onClick: (event) => { event.preventDefault(); onToggle(); } });
+    return {
+      paper: () => press('#paper'),
+      read: (sha256) => ({ href: appPath(annotationViewerPath(project.uuid, sha256)) }),
+      added: onChanged,
+      dig: () => press('#dig'),
+      board: () => press('#board'),
+      thread: () => press('#thread'),
+    };
+  }, [project.uuid, open, onToggle, onChanged]);
+  // Unfolded, it is read: the paper or the board itself, a thread, and the
+  // digs under the row, which are all shown; and read again as more is
+  // written while it is unfolded.
+  const item = row.kind === 'paper' ? project.papers.find((x) => x.sha256 === row.paper.sha256)
+    : row.kind === 'board' ? project.boards.find((x) => x.uuid === row.board.uuid) : row;
+  const unread = open ? (row.digs ?? []).filter((each) => each.dig.is_new).map((each) => `${each.dig.uuid}:${each.dig.news_through}`).join(' ') : '';
+  useEffect(() => {
+    if (open && item?.is_new) onRead(project.uuid, row.kind, row.kind === 'paper' ? item.sha256 : row.kind === 'board' ? item.uuid : row.thread.uuid, item.news_through);
+  }, [open, item?.is_new, item?.news_through]);
+  useEffect(() => {
+    if (!open) return;
+    for (const each of row.digs ?? []) if (each.dig.is_new) onRead(project.uuid, 'dig', each.dig.uuid, each.dig.news_through);
+  }, [unread]);
+  // What was said in a thread changes its row: the Lounge is read again
+  // once the thread is folded.
+  const thread = open && row.kind === 'thread';
+  useEffect(() => {
+    if (!thread) return undefined;
+    return () => { onChanged(); };
+  }, [thread]);
   const Row = ROWS[row.kind];
   const tail = (
     <>
@@ -610,7 +642,24 @@ function InProject({ row, currentUser }) {
       <a className="room-in-project" href={appPath(`${here}#lounge`)}>in {project.name}</a>
     </>
   );
-  return <RoomLinks.Provider value={links}><Row row={row} currentUser={currentUser} tail={tail} /></RoomLinks.Provider>;
+  return (
+    <RoomLinks.Provider value={links}>
+      <Row
+        row={row} currentUser={currentUser} tail={tail} open={open}
+        ways={open && row.kind === 'paper' && item ? (
+          <PaperWays project={project} paper={item} currentUser={currentUser} inLounge className="room-ways" onChanged={onChanged} />
+        ) : null}
+      />
+      {open && row.kind !== 'thread' && (
+        <RowUnfolded
+          row={row}
+          renderBoard={(uuid) => <BoardJacket key={uuid} boardUuid={uuid} onOpen={onOpenCanvas} hideBack held noPapers onChanged={onChanged} onDeleted={onChanged} />}
+          renderDig={(dig) => <ProjectDig project={project} dig={dig} currentUser={currentUser} onTalked={onChanged} />}
+        />
+      )}
+      {thread && <ThreadUnfolded thread={row.thread.uuid} currentUser={currentUser} onRemoved={() => { onToggle(); }} />}
+    </RoomLinks.Provider>
+  );
 }
 
 // How many rows the room shows before Show more.
@@ -629,7 +678,7 @@ const PAGE = 50;
 // the rows stay mounted behind it as they were left, and narrowing by the
 // rail leaves the jacket for them (`onLeave`). A thread's jacket puts no
 // title on the bar (`jacketTitled`), so the Lounge's own stays over it.
-export default function Room({ currentUser, onSeen, jacket = null, jacketTitled = true, onLeave }) {
+export default function Room({ currentUser, onSeen, jacket = null, jacketTitled = true, onLeave, onOpenCanvas }) {
   const [room, setRoom] = useState(() => kept('room'));
   const [error, setError] = useState(null);
   const friends = useFriends();
@@ -690,6 +739,29 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     keep('room', changed);
     setRoom(changed);
   };
+
+  // A project's row unfolded where it is, one at a time, and kept for the
+  // visit: coming back from the paper a dig is on finds it still unfolded.
+  const [opened, setOpened] = useKept('papol:lounge-open');
+  const keepRow = useRowStays(opened ?? '');
+  // What was done under an unfolded row (a post in a dig, a paper added to
+  // my nook, a card on a board) changes the rows: they are read again.
+  const reload = useCallback(() => getRoom().then((next) => { keep('room', next); setRoom(next); }).catch(() => {}), []);
+  // Something of a project's read here loses its dot, as it does there.
+  const acknowledging = useRef(new Set());
+  const readItem = useCallback(async (project, kind, item, through) => {
+    const key = `${project}:${kind}:${item}:${through}`;
+    if (!through || acknowledging.current.has(key)) return;
+    acknowledging.current.add(key);
+    try {
+      await markProjectItemRead(project, kind, item, through);
+      setRoom((current) => current && { ...current, projects: (current.projects ?? []).map((each) => (each.uuid === project ? withRead(each, kind, item, through) : each)) });
+    } catch {
+      setError("Couldn’t mark project news as seen. Try again.");
+    } finally {
+      acknowledging.current.delete(key);
+    }
+  }, []);
 
   // The friends' news, and with it what was done in each project the
   // member listed here, in one order.
@@ -824,10 +896,19 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
               ) : (
                 <div className="room-card">
                   <div className="room-head" aria-hidden="true"><span>Title</span><span>Friends</span><span>Latest</span></div>
-                  <ul className="room-rows">
+                  <ul className="room-rows" onClickCapture={keepRow}>
                     {shown.slice(0, upTo).map((row) => {
                       const Row = ROWS[row.kind];
-                      if (row.project && row.kind !== 'project') return <InProject key={row.key} row={row} currentUser={currentUser} />;
+                      const from = row.project && row.kind !== 'project' ? room.projects.find((each) => each.uuid === row.project.uuid) : null;
+                      if (from) {
+                        return (
+                          <InProject
+                            key={row.key} row={row} project={from} currentUser={currentUser} open={opened === row.key}
+                            onToggle={() => setOpened(opened === row.key ? null : row.key)}
+                            onRead={readItem} onChanged={reload} onOpenCanvas={onOpenCanvas}
+                          />
+                        );
+                      }
                       return Row ? <Row key={row.key} row={row} currentUser={currentUser} /> : null;
                     })}
                   </ul>

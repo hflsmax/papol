@@ -332,6 +332,8 @@ const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./at
 // Whether the member chose to have the fixture's project listed in their
 // nook: its papers they do not keep, and its boards.
 export const listedInNook = { yes: false };
+// Whether the member lists the project's activity in their own Lounge.
+export const listedInLounge = { yes: false };
 // Whether the member is someone chosen to have reading aids prepared, so
 // that their shelves may ask for them; and the shelves that do.
 export const shelvesAsk = { yes: false, shelves: new Set() };
@@ -627,7 +629,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); threadsSeen.clear(); project.name = PROJECT_NAME; digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; project.shows_in_lounge = listedInLounge.yes; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); threadsSeen.clear(); project.name = PROJECT_NAME; digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
