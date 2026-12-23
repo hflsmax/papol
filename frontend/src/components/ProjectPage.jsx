@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
-import { DigThread, when } from '../../../shared/ui/Talk.jsx';
+import { when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
 import { useModalDialog } from '../../../shared/useModalDialog.js';
@@ -20,7 +20,6 @@ import { InWay } from './Way';
 import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
-import DigShown from './DigShown.jsx';
 import Face from '../../../shared/ui/Face.jsx';
 import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
@@ -31,9 +30,10 @@ import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
+import ProjectDig from './ProjectDig';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
-import { digsInBrief, paperLastActive, paperOrder, papersBy, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, paperOrder, papersBy, withRead, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -279,13 +279,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     acknowledging.current.add(key);
     try {
       await markProjectItemRead(project.uuid, kind, item, through);
-      setProject((p) => ({
-        ...p,
-        papers: kind === 'paper' ? p.papers.map((x) => (x.sha256 === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.papers,
-        boards: kind === 'board' ? p.boards.map((x) => (x.uuid === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.boards,
-        digs: kind === 'dig' ? p.digs.map((x) => (x.uuid === item && x.news_through <= through ? { ...x, unread: 0, is_new: false } : x)) : p.digs,
-        threads: kind === 'thread' ? (p.threads ?? []).map((x) => (x.thread.uuid === item && x.news_through <= through ? { ...x, is_new: false } : x)) : p.threads,
-      }));
+      setProject((p) => withRead(p, kind, item, through));
       onChanged?.();
     } catch {
       setNotice("Couldn’t mark project news as seen. Try again.");
@@ -1400,68 +1394,6 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       </div>
     </section>
   );
-}
-
-// Every dig, latest first. Each is a card that opens its dig right there.
-export const SUBJECT_WORDS = { paper: 'Paper', card: 'Card', annotation: 'Annotation' };
-// How a dig's subject reads over the dig opened in the lounge: a small word for what it is,
-// then its name. A dig at a place in a paper is named by the paper, and
-// says its page (`place`) on the line with who and when, as a dig does in
-// a paper's brief and on its jacket.
-function subjectWords(subject) {
-  if (subject.kind === 'annotation' && subject.page && subject.paper_title) return { kind: SUBJECT_WORDS.paper, name: subject.paper_title, place: `on page ${subject.page}` };
-  return { kind: SUBJECT_WORDS[subject.kind], name: subject.label, place: null };
-}
-
-// One dig, opened in the project's lounge (ProjectLounge.jsx): what it is
-// about, leading there, then the dig read as a conversation with the box
-// to post in.
-function ProjectDig({ project, dig: d, currentUser, onTalked, onOpenPaper }) {
-  // A card's dig says its card beside who wrote it, "on …", as a mark's
-  // dig says its page, in place of a line of its own.
-  const card = d.subject.kind === 'card';
-  const home = subjectHome(project, d.subject, d.uuid);
-  return (
-    <>
-      {!card && <h3 className="project-talk-subject-line">
-        <span className="project-card-kind">{subjectWords(d.subject).kind}</span>
-        {d.subject.kind === 'paper' ? (
-          <button type="button" className="project-talk-subject-open" onClick={() => onOpenPaper(d.subject.paper_sha256)}>
-            <PaperTitle title={d.subject.label} />
-          </button>
-        ) : subjectHome(project, d.subject, d.uuid)
-          ? <a href={appPath(subjectHome(project, d.subject, d.uuid))} data-document={d.subject.kind === 'annotation' || undefined}><PaperTitle title={subjectWords(d.subject).name} /></a>
-          : <span><PaperTitle title={subjectWords(d.subject).name} /></span>}
-      </h3>}
-      <DigThread
-        key={d.uuid}
-        projectUuid={project.uuid} subject={d.subject.key} label={d.subject.label} dig={d.uuid} currentUser={currentUser} onChanged={onTalked}
-        about={card ? (
-          <span className="friend-dig-focus is-card">
-            {home
-              ? <a className="friend-dig-focus-on" href={appPath(home)}>on <PaperTitle title={d.subject.label} /></a>
-              : <span className="friend-dig-focus-on">on <PaperTitle title={d.subject.label} /></span>}
-          </span>
-        ) : subjectWords(d.subject).place && (
-          <span className="friend-dig-focus is-page">
-            <a className="friend-dig-focus-on" href={appPath(subjectHome(project, d.subject, d.uuid))} data-document>{subjectWords(d.subject).place}</a>
-          </span>
-        )}
-        lead={d.subject.shows && (
-          <DigShown paper={project.papers.find((p) => p.sha256 === d.subject.paper_sha256)} shows={d.subject.shows} href={appPath(subjectHome(project, d.subject, d.uuid))} />
-        )}
-      />
-    </>
-  );
-}
-
-// Where a card's or an annotation's dig subject lives: the board a card is
-// on, the viewer at an annotation with the dig open. A paper's is its
-// brief, on this page.
-function subjectHome(project, subject, dig) {
-  if (subject.kind === 'annotation') return annotationViewerPath(project.uuid, subject.paper_sha256, { annotation: subject.annotation_uuid, dig });
-  if (subject.board_uuid) return `/boards/${subject.board_uuid}`;
-  return null;
 }
 
 // Whether the window is wide enough for a list and a dig side by side.

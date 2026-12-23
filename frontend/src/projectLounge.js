@@ -129,11 +129,25 @@ export function withStarted(project, thread) {
   return { ...project, threads: [row, ...(project.threads ?? []).filter((each) => each.thread.uuid !== thread.uuid)] };
 }
 
+// The project after one of its things was read up to `through`: its dot
+// goes, unless more was done with it since.
+export function withRead(project, kind, item, through) {
+  const read = (id) => (x) => (id(x) === item && x.news_through <= through ? { ...x, is_new: false, ...(kind === 'dig' ? { unread: 0 } : {}) } : x);
+  return {
+    ...project,
+    papers: kind === 'paper' ? project.papers.map(read((x) => x.sha256)) : project.papers,
+    boards: kind === 'board' ? project.boards.map(read((x) => x.uuid)) : project.boards,
+    digs: kind === 'dig' ? project.digs.map(read((x) => x.uuid)) : project.digs,
+    threads: kind === 'thread' ? (project.threads ?? []).map(read((x) => x.thread.uuid)) : project.threads,
+  };
+}
+
 // A project's rows as the member's own Lounge lists them, when they asked
 // for that in the project's Manage (shows_in_lounge): its papers, boards
 // and threads since the Lounge's month began, each saying which project
 // it is from. A dig is said by
-// its paper's or its board's row.
+// its paper's or its board's row. Each unfolds where it is, as it does in
+// the project's own lounge (Room.jsx, InProject).
 export function inLounge(project, since = '') {
   return loungeRows(project)
     .filter((row) => ['paper', 'board', 'thread'].includes(row.kind) && row.at >= since)
