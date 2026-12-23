@@ -156,6 +156,55 @@ describe("the email of the Lounge", () => {
     expect(to(grace)).toBeUndefined();
   });
 
+  it("tells a member what was done in a project they list in their Lounge, friends or not", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
+    const project = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Error dynamics" } });
+    const { invite_code } = await ok("POST", `/api/projects/${project.uuid}/invite`, { headers: grace.headers });
+    for (const joiner of [ada, alan]) await ok("POST", `/api/project-invites/${invite_code}`, { headers: joiner.headers });
+    const at = `/api/projects/${project.uuid}`;
+    // Ada lists the project in her Lounge; Alan does not. Neither has a friend.
+    await ok("PUT", `${at}/membership`, { headers: ada.headers, json: { shows_in_lounge: true } });
+    await ok("PUT", `${at}/membership`, { headers: alan.headers, json: { shows_in_lounge: false } });
+    await tick();
+
+    await paperWithCopy(grace, DIGEST, "Attention at depth", { shelfUuid: await defaultShelf(grace) });
+    await paperWithCopy(ada, "e".repeat(64), "Her own paper", { shelfUuid: await defaultShelf(ada) });
+    await ok("POST", `${at}/papers`, { headers: grace.headers, json: { paper_sha256: DIGEST } });
+    await ok("POST", `${at}/papers`, { headers: ada.headers, json: { paper_sha256: "e".repeat(64) } });
+    const board = await ok("POST", `${at}/boards`, { headers: grace.headers, json: { name: "Open questions" } });
+    for (const who of [grace, alan, alan]) await ok("POST", `/api/boards/${board.uuid}/comments`, { headers: who.headers, json: { content: "Bench" } });
+    const thread = await start(alan, { words: "Which loop delay first?", project_uuid: project.uuid });
+
+    emailApi();
+    await day();
+    const hers = to(ada);
+    expect(hers.text).toContain("New in your Lounge:");
+    // Each thing says its project and opens inside it; what she added herself is not said.
+    expect(hers.text).toContain(`Grace added Attention at depth to Error dynamics.\n  https://papol.io/project/${project.uuid}/paper/${DIGEST.slice(0, 32)}\n`);
+    expect(hers.html).toContain(`Grace added <a href="https://papol.io/project/${project.uuid}/paper/${DIGEST.slice(0, 32)}"`);
+    expect(hers.text).toContain(`Board in Error dynamics: Open questions\n  Grace made it\n  Grace added a card\n  Alan added 2 cards\n  https://papol.io/project/${project.uuid}/board/${board.uuid}\n`);
+    expect(hers.text).toContain(`Thread in Error dynamics: Which loop delay first?\n  Alan started it\n  https://papol.io/project/${project.uuid}/thread/${thread}\n`);
+    expect(hers.text).not.toContain("Her own paper");
+    // Whoever does not list it is not written to about it.
+    expect(to(alan)).toBeUndefined();
+    expect(to(grace)).toBeUndefined();
+
+    // Said once; and what she read in the project itself is not sent after her.
+    await exec("UPDATE users SET lounge_mailed_at = ? WHERE uuid = ?", new Date(Date.now() - DAY).toISOString(), ada.uuid);
+    await ok("POST", `${at}/reads`, { headers: ada.headers, json: { kind: "paper", item: DIGEST, through: new Date().toISOString() } });
+    emailApi();
+    await day();
+    expect(to(ada).text).not.toContain("Attention at depth");
+    expect(to(ada).text).toContain("Board in Error dynamics: Open questions");
+
+    // Unlisted again, or the project's lounge turned off by its keeper, nothing of it is sent.
+    await exec("UPDATE users SET lounge_mailed_at = ? WHERE uuid = ?", new Date(Date.now() - DAY).toISOString(), ada.uuid);
+    await ok("PUT", at, { headers: grace.headers, json: { shows_lounge: false } });
+    emailApi();
+    await day();
+    expect(to(ada)).toBeUndefined();
+  });
+
   it("leaves out talk the reader is emailed about on its own, unless they chose weekly or never", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
