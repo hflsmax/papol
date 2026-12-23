@@ -9,7 +9,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, markProjectItemRead, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -33,7 +33,7 @@ import ProjectLounge from './ProjectLounge';
 import ProjectDig from './ProjectDig';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
-import { digsInBrief, paperLastActive, paperOrder, papersBy, withRead, withStarted } from '../projectLounge.js';
+import { digsInBrief, paperLastActive, paperOrder, papersBy, withStarted } from '../projectLounge.js';
 import { addPaperToProject } from '../../../shared/api/projects.js';
 import { getNook } from '../../../shared/api/people.js';
 import { carriesFiles, isPdfFile } from '../../../shared/fileDrop.js';
@@ -43,6 +43,7 @@ import { sendProjectAids } from '../shelfAids.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
 import { useRowStays } from '../rowStays.js';
+import { READ_FAILED, useProjectRead } from '../projectReads.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 
 // Where the date a project's Library shows is kept: added, or last active.
@@ -88,7 +89,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   const [notice, setNotice] = useState(null);
   const [readStatus, setReadStatus] = useState('');
   const [markingAll, setMarkingAll] = useState(false);
-  const acknowledging = useRef(new Set());
   const [chosenView, chooseView] = useView(projectUuid);
   // A board's jacket opens in the Boards tab, and a thread's in the
   // Lounge tab; another tab leaves it for the project's own address.
@@ -172,6 +172,9 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       return null;
     }
   };
+
+  // Anything new in the project that is read loses its dot (readItem).
+  const read = useProjectRead((uuid, change) => setProject(change), { onRead: onChanged, onFailed: setNotice });
 
   // PDFs dropped on the page, or chosen in Add papers, one line each while
   // they go to the nook and into the project. An added one's line goes as
@@ -273,20 +276,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   };
   // Anything new in the project, a new paper or a dig someone else moved
   // on, is the one news dot on whatever it concerns.
-  const readItem = async (kind, item, through) => {
-    const key = `${kind}:${item}:${through}`;
-    if (!through || acknowledging.current.has(key)) return;
-    acknowledging.current.add(key);
-    try {
-      await markProjectItemRead(project.uuid, kind, item, through);
-      setProject((p) => withRead(p, kind, item, through));
-      onChanged?.();
-    } catch {
-      setNotice("Couldn’t mark project news as seen. Try again.");
-    } finally {
-      acknowledging.current.delete(key);
-    }
-  };
+  const readItem = (kind, item, through) => read(project.uuid, kind, item, through);
   const hasNews = (about) => (project.digs ?? []).some((d) => d.is_new && about(d.subject));
   // Entering a project shows its work. Each face leads to its person's
   // nook; who is in it, and inviting someone, are in Manage.
@@ -334,7 +324,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       onChanged?.();
       requestAnimationFrame(() => document.querySelector(`#project-tab-${view}`)?.focus());
     } catch {
-      setNotice("Couldn’t mark project news as seen. Try again.");
+      setNotice(READ_FAILED);
     } finally {
       setMarkingAll(false);
     }
