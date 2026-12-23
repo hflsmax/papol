@@ -225,7 +225,8 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
         />
       ) : (
         <>
-          <RowMark kind="paper" />
+          {/* A dig's row keeps its spade unfolded: the mark does not change under the pointer. */}
+          <RowMark kind={dug.lead ? 'dig' : 'paper'} />
           <a className="desk-title room-title" {...links.paper(row.paper.sha256)}><PaperTitle title={row.paper.title} /></a>
           {row.is_new && <NewsDot />}
           <span className="desk-meta room-meta">{metaOf(row.paper)}<DigCount uuids={dug.uuids} />{tail}</span>
@@ -275,7 +276,7 @@ export function BoardRow({ row, tail = null, open = false }) {
             />
           ) : (
             <>
-              <RowMark kind="board" />
+              <RowMark kind={row.dig_line ? 'dig' : 'board'} />
               <a className="desk-title room-title" {...links.board(row.board.uuid)}>{row.board.name}</a>
               {row.is_new && <NewsDot />}
               <span className="desk-meta room-meta">{row.board.item_count} {row.board.item_count === 1 ? 'card' : 'cards'}{row.board.description ? ` · ${row.board.description}` : ''}<DigCount uuids={uuids} />{tail}</span>
