@@ -61,9 +61,10 @@ test("a paper's digs are gathered under its row, and a card's under its board", 
   assert.equal(rows.some((row) => row.kind === 'dig'), false);
 });
 
-test('a dig on nothing the project lists is a row of its own', () => {
+test('a dig on nothing the project lists is not in the lounge', () => {
   const rows = loungeRows({ ...project, boards: [] });
-  assert.equal(rows.find((row) => row.key === 'dig:d2').dig.subject.kind, 'card');
+  assert.equal(rows.some((row) => row.kind === 'dig'), false);
+  assert.equal(rows.some((row) => row.digs?.some((each) => each.dig.uuid === 'd2')), false);
 });
 
 test('a board says who made it and who last added a card', () => {

@@ -30,6 +30,8 @@ const WHOLE_PAPER = <span className="friend-dig-focus"><span className="friend-d
 // as they do in the project's Library, whose Added column already says who
 // added it (`added` false),
 // where what went wrong is said in a note hung from them.
+// With no `project` they are the ways into a friend's paper, on its row
+// unfolded in the Lounge (Room.jsx): read it as my own, and my nook.
 export function PaperWays({ project, paper, currentUser, inLounge = false, added = true, className = '', onChanged, onRead, onNotice }) {
   const [refused, setRefused] = useState(null);
   const say = onNotice ?? setRefused;
@@ -46,9 +48,9 @@ export function PaperWays({ project, paper, currentUser, inLounge = false, added
   };
   const isMe = (user) => user.uuid === currentUser?.uuid;
   // Taking a paper out is done in the Papers tab, not on its row in the lounge.
-  const canTakeOut = !inLounge && (project.is_keeper || isMe(paper.added_by));
+  const canTakeOut = Boolean(project) && !inLounge && (project.is_keeper || isMe(paper.added_by));
   // The paper opens with this project on: every member's marks on it.
-  const viewer = appPath(annotationViewerPath(project.uuid, paper.sha256));
+  const viewer = appPath(project ? annotationViewerPath(project.uuid, paper.sha256) : `/viewer/?pdf=${paper.sha256}`);
   const takeOut = async () => {
     const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
     if (ok) await act(() => removePaperFromProject(project.uuid, paper.sha256));

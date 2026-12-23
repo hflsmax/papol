@@ -148,7 +148,7 @@ const SHOTS = {
   // does in the project's own lounge. A paper with digs, a board, a thread.
   // A row of the Lounge's own pressed: it unfolds where it is too. A paper
   // with friends' digs, a board, a thread.
-  'room-own-paper': { ...IN_PROJECT, then: OWN_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: wide },
+  'room-own-paper': { ...IN_PROJECT, then: OWN_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .dig-shown canvas'), size: wide },
   'room-own-board': { ...IN_PROJECT, then: OWN_PRESS('board'), settled: IN_PROJECT_OPENED('.room-jacket .board-jacket-heading'), size: wide },
   'room-own-thread': { ...IN_PROJECT, then: OWN_PRESS('thread'), settled: IN_PROJECT_OPENED('.room-row-open .thread-jacket .talk-post'), size: wide },
   'phone-room-own-paper': { ...IN_PROJECT, then: OWN_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: phone },

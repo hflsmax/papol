@@ -34,7 +34,7 @@ import { setJacketShelf } from '../openShelf.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { TalkCard } from '../../../shared/ui/Talk.jsx';
 import { friendDigsOn } from '../../../shared/api/friends.js';
-import { FriendDigFocus, WHOLE_PAPER, digLead } from './FriendDig.jsx';
+import FriendDig, { WHOLE_PAPER } from './FriendDig.jsx';
 import { markDigsOn } from '../../../shared/api/projects.js';
 import { relationTo, useFriends } from '../friendsStore';
 import PinButton from './PinButton';
@@ -106,9 +106,6 @@ export default function PaperJacket({
     window.addEventListener('focus', again);
     return () => { active = false; window.removeEventListener('focus', again); };
   }, [paperSha256, currentUser?.uuid, friends?.friends.length, readMarkDigs]);
-  // Each listed dig whole, where its list carried it (the service's does;
-  // the Mac's replica lists its own without): its card then asks for nothing.
-  const givenDigs = useMemo(() => new Map([...markDigs, ...friendDigs].filter((d) => d.whole).map((d) => [d.uuid, { digs: [], discussion: d.whole }])), [markDigs, friendDigs]);
   // A link from the inbox or an email names one dig (#dig-<uuid>): once the
   // friends' digs are in, the jacket goes to it, a friend's by its own row
   // and otherwise mine, and marks it for a moment.
@@ -608,10 +605,8 @@ export default function PaperJacket({
         <ul className="friend-digs paper-mark-digs">
           {markDigs.map((dig) => (
             <li key={dig.uuid} id={`dig-${dig.uuid}`} className="friend-dig">
-              <TalkCard
-                inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
-                given={givenDigs.get(dig.uuid)}
-                subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
+              <FriendDig
+                dig={dig} paper={paper} currentUser={currentUser}
                 onChanged={(next) => { if (!next) setMarkDigs((all) => all.filter((d) => d.uuid !== dig.uuid)); }}
               />
             </li>
@@ -1455,11 +1450,7 @@ export default function PaperJacket({
                 {/* The dig's own first line already says whose it is and when,
                     so what stands over it is what it is about: the whole
                     paper, or a place in it, which opens the paper there. */}
-                <TalkCard
-                  inline single conversation tucked only projectUuid={null} dig={dig.uuid} about={<FriendDigFocus dig={dig} paper={paper} />} lead={digLead(dig, paper)}
-                  given={givenDigs.get(dig.uuid)}
-                  subject={`dig:${dig.uuid}`} label={paper.title} currentUser={currentUser}
-                />
+                <FriendDig dig={dig} paper={paper} currentUser={currentUser} />
               </li>
             ))}
           </ul>
