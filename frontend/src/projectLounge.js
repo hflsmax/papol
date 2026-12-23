@@ -9,8 +9,9 @@
 // project's digs are read and posted in from this list, which is the only
 // list of them the desk has; so that a paper much dug on is still one row,
 // its digs are gathered under it (`digs`), and a card's under its board,
-// to be unfolded there. A dig on nothing the project lists is a row of
-// its own.
+// to be unfolded there. A dig on nothing the project lists (a paper taken
+// out of it, a board no longer shown) has no row to be under, and is not
+// in the lounge.
 import { fondnessOf } from './paperFormat.js';
 
 const newest = (lines) => lines.reduce((at, line) => (line.at > at ? line.at : at), '');
@@ -72,7 +73,7 @@ export function loungeRows(project) {
   const boards = new Set((project.boards ?? []).map((board) => board.uuid));
   const home = (dig) => (dig.subject?.paper_sha256 && papers.has(dig.subject.paper_sha256) ? dig.subject.paper_sha256
     : dig.subject?.board_uuid && boards.has(dig.subject.board_uuid) ? `board:${dig.subject.board_uuid}` : null);
-  const rows = digs.filter((dig) => !home(dig)).map(digRow);
+  const rows = [];
 
   for (const paper of project.papers ?? []) {
     const under = gathered(digs.filter((dig) => home(dig) === paper.sha256));

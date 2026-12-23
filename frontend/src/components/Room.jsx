@@ -623,18 +623,18 @@ function useDigsNamed(row, open) {
   }, [open, found, row]);
 }
 
-// A row of the Lounge pressed: it unfolds where it is, as a row of a
-// project's own lounge does (ProjectLounge.jsx), and pressed again it
+// A row of a lounge pressed: it unfolds where it is, and pressed again it
 // folds. A paper's ways in stand on its row with its digs under it, each
 // whole and with its box to post in; a board shows its jacket; a thread is
 // read and replied in.
 //
-// The row is a friend's or mine, or one of a project the member listed in
-// their Lounge (`project`: the project's Manage; projectLounge.js,
-// inLounge). A project's row says which project, whose name leads into it,
+// The row is a friend's or mine, or a project's (`project`): in the
+// project's own lounge, or in the member's Lounge when they listed the
+// project there (the project's Manage; projectLounge.js, inLounge), where
+// the row says which project and its name leads into it. A project's row
 // carries the project's own ways in and digs, and is read once unfolded
 // (`onRead`); the Lounge's own shows the digs its row names.
-function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, onChanged, onOpenCanvas }) {
+function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, onReadPaper, onChanged, onOpenCanvas }) {
   const links = useMemo(() => {
     const press = (href) => ({ href, 'aria-expanded': open, onClick: (event) => { event.preventDefault(); onToggle(); } });
     return {
@@ -676,8 +676,8 @@ function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, o
     <RoomLinks.Provider value={links}>
       <Row
         row={row} currentUser={currentUser} open={open}
-        tail={project && <>{' · '}<a className="room-in-project" href={appPath(`/project/${project.uuid}#lounge`)}>in {project.name}</a></>}
-        ways={open && paper ? <PaperWays project={project} paper={paper} currentUser={currentUser} inLounge className="room-ways" onChanged={onChanged} /> : null}
+        tail={row.project && <>{' · '}<a className="room-in-project" href={appPath(`/project/${project.uuid}#lounge`)}>in {project.name}</a></>}
+        ways={open && paper ? <PaperWays project={project} paper={paper} currentUser={currentUser} inLounge className="room-ways" onChanged={onChanged} onRead={onReadPaper} /> : null}
       />
       {open && row.kind !== 'thread' && (
         <RowUnfolded
@@ -693,8 +693,58 @@ function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, o
   );
 }
 
-// How many rows the room shows before Show more.
+// How many rows a lounge shows before Show more.
 const PAGE = 50;
+
+// The rows of a lounge in their card: the member's Lounge, and a
+// project's own (ProjectLounge.jsx). One row is unfolded at a time, and
+// which is kept for the visit (`keptAs`): coming back from the paper a dig
+// is on finds it still unfolded. A row come to by an address (`arrived`,
+// its key) is unfolded and brought into view once, however far down.
+//
+//   who         what the faces' column is headed: Friends, or Members
+//   projectOf   the project a row is of, or nothing for a row of the Lounge's own
+//   onRead      a project's thing read (projectReads.js)
+//   onReadPaper how Read opens a paper, where the page has a way of its own
+//   onChanged   what was done under a row changes the rows: they are read again
+export function LoungeRows({ rows, who, keptAs, arrived = null, projectOf, currentUser, onRead, onReadPaper, onChanged, onOpenCanvas }) {
+  const [opened, setOpened] = useKept(keptAs);
+  // A row pressed stays where it is as the one unfolded above it folds.
+  const keepRow = useRowStays(opened ?? '');
+  const [upTo, setUpTo] = useState(PAGE);
+  const shownTo = Math.max(upTo, rows.findIndex((row) => row.key === opened) + 1);
+  const list = useRef(null);
+  useEffect(() => {
+    if (!arrived) return;
+    setOpened(arrived);
+    requestAnimationFrame(() => list.current?.querySelector('.room-row.is-open')?.scrollIntoView({ block: 'nearest' }));
+  }, [arrived]);
+  return (
+    <div className="room-card">
+      <div className="room-head" aria-hidden="true"><span>Title</span><span>{who}</span><span>Latest</span></div>
+      <ul className="room-rows" ref={list} onClickCapture={keepRow}>
+        {rows.slice(0, shownTo).map((row) => {
+          const Row = ROWS[row.kind];
+          if (!Row) return null;
+          // A project started or joined is not unfolded: its row leads to it.
+          if (row.kind === 'project') return <Row key={row.key} row={row} currentUser={currentUser} />;
+          return (
+            <Unfolding
+              key={row.key} row={row} project={projectOf(row)} currentUser={currentUser} open={opened === row.key}
+              onToggle={() => setOpened(opened === row.key ? null : row.key)}
+              onRead={onRead} onReadPaper={onReadPaper} onChanged={onChanged} onOpenCanvas={onOpenCanvas}
+            />
+          );
+        })}
+      </ul>
+      {rows.length > shownTo && (
+        <button type="button" className="room-more" onClick={() => setUpTo(shownTo + PAGE)}>
+          Show more <span className="room-more-left">{rows.length - shownTo} older</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 // The Lounge: what the member's friends are reading and what they make of
 // it, and what the member did themselves as those friends see it, a paper
@@ -719,9 +769,6 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
   // sidebar can narrow it too.
   const { who: pickedWho, finding } = useLounge();
   const setFinding = (next) => setLounge({ finding: next });
-  // The room is shown a part at a time; narrowing starts it from the top.
-  const [upTo, setUpTo] = useState(PAGE);
-  useEffect(() => { setUpTo(PAGE); }, [pickedWho]);
   const setWho = (next) => {
     setLounge({ who: next });
     if (jacket) onLeave?.();
@@ -772,10 +819,6 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
     setRoom(changed);
   };
 
-  // The row unfolded where it is, one at a time, and kept for the
-  // visit: coming back from the paper a dig is on finds it still unfolded.
-  const [opened, setOpened] = useKept('papol:lounge-open');
-  const keepRow = useRowStays(opened ?? '');
   // What was done under an unfolded row (a post in a dig, a paper added to
   // my nook, a card on a board) changes the rows: they are read again.
   const reload = useCallback(() => getRoom().then((next) => { keep('room', next); setRoom(next); }).catch(() => {}), []);
@@ -916,30 +959,12 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
               {shown.length === 0 ? (
                 <p className="room-empty">Nothing here yet.</p>
               ) : (
-                <div className="room-card">
-                  <div className="room-head" aria-hidden="true"><span>Title</span><span>Friends</span><span>Latest</span></div>
-                  <ul className="room-rows" onClickCapture={keepRow}>
-                    {shown.slice(0, upTo).map((row) => {
-                      const Row = ROWS[row.kind];
-                      if (!Row) return null;
-                      // A project started or joined is not unfolded: its row leads to it.
-                      if (row.kind === 'project') return <Row key={row.key} row={row} currentUser={currentUser} />;
-                      return (
-                        <Unfolding
-                          key={row.key} row={row} currentUser={currentUser} open={opened === row.key}
-                          project={row.project ? room.projects.find((each) => each.uuid === row.project.uuid) : null}
-                          onToggle={() => setOpened(opened === row.key ? null : row.key)}
-                          onRead={readItem} onChanged={reload} onOpenCanvas={onOpenCanvas}
-                        />
-                      );
-                    })}
-                  </ul>
-                  {shown.length > upTo && (
-                    <button type="button" className="room-more" onClick={() => setUpTo(upTo + PAGE)}>
-                      Show more <span className="room-more-left">{shown.length - upTo} older</span>
-                    </button>
-                  )}
-                </div>
+                // Narrowed, the rows start from the top again.
+                <LoungeRows
+                  key={who} rows={shown} who="Friends" keptAs="papol:lounge-open" currentUser={currentUser}
+                  projectOf={(row) => (row.project && row.kind !== 'project' ? room.projects.find((each) => each.uuid === row.project.uuid) : null)}
+                  onRead={readItem} onChanged={reload} onOpenCanvas={onOpenCanvas}
+                />
               )}
             </>
           )}

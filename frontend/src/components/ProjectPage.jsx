@@ -25,12 +25,11 @@ import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './Proj
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
-import PaperBrief, { PaperTakeOut, PaperWays } from './PaperBrief';
+import PaperBrief, { PaperTakeOut } from './PaperBrief';
 import BoardJacket from './BoardJacket';
 import { keep, kept } from '../lastMember';
 import ProjectAddPapers, { ArrivingPapers } from './ProjectAddPapers';
 import ProjectLounge from './ProjectLounge';
-import ProjectDig from './ProjectDig';
 import PaperQuick from './PaperQuick';
 import DiscText from './DiscText.jsx';
 import { digsInBrief, paperLastActive, paperOrder, papersBy, withStarted } from '../projectLounge.js';
@@ -266,14 +265,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   // How a dig card or a brief tells the page it changed something.
   const reload = () => getProject(project.uuid).then((next) => { setProject(show(next)); onChanged?.(); });
   const talked = () => { reload().catch(() => {}); };
-  const openPaper = (sha256) => {
-    pick(sha256);
-    chooseView('papers');
-    onOpenPaper?.(sha256);
-    // Opened from its row in the lounge, where its news is said: read.
-    const opened = project.papers.find((x) => x.sha256 === sha256);
-    if (opened?.is_new) void readItem('paper', sha256, opened.news_through);
-  };
   // Anything new in the project, a new paper or a dig someone else moved
   // on, is the one news dot on whatever it concerns.
   const readItem = (kind, item, through) => read(project.uuid, kind, item, through);
@@ -500,27 +491,8 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
           <ProjectLounge
             project={project} currentUser={currentUser} thread={thread}
             onOpenThread={(uuid, options) => { chooseView('lounge'); onOpenThread?.(uuid, options); }}
-            onUnfolded={(row) => {
-              const opened = row.kind === 'paper' ? project.papers.find((x) => x.sha256 === row.paper.sha256) : boards.find((b) => b.uuid === row.board.uuid);
-              if (opened?.is_new) void readItem(row.kind, row.kind === 'paper' ? opened.sha256 : opened.uuid, opened.news_through);
-            }}
-            renderPaperWays={(sha256) => {
-              const opened = project.papers.find((x) => x.sha256 === sha256);
-              return opened && (
-                <PaperWays
-                  key={sha256} project={project} paper={opened} currentUser={currentUser} inLounge className="room-ways"
-                  onChanged={reload} onRead={onRead}
-                />
-              );
-            }}
-            renderBoard={(uuid) => (
-              <BoardJacket key={uuid} boardUuid={uuid} onOpen={onOpenCanvas} hideBack held noPapers onChanged={talked} onDeleted={talked} />
-            )}
             onStarted={(started) => setProject((current) => withStarted(current, started))}
-            onRead={(row) => { void readItem('thread', row.thread.uuid, row.news_through); }}
-            onReadDig={(d) => { void readItem('dig', d.uuid, d.news_through); }}
-            renderDig={(d) => <ProjectDig project={project} dig={d} currentUser={currentUser} onTalked={talked} onOpenPaper={openPaper} />}
-            onChanged={talked}
+            onRead={read} onReadPaper={onRead} onChanged={talked} onOpenCanvas={onOpenCanvas}
           />
         )}
       </div>

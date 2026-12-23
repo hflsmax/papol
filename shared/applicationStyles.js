@@ -5816,11 +5816,6 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
    scrolls with the page when it is the longer one. */
 .project-talk:not(.is-wide) .project-talk-panel { position: relative; top: auto; margin: 0 0 var(--space-3); padding-inline: var(--space-3); border-top-left-radius: 0; border-top-right-radius: 0; }
 .project-talk-panel .talk-card.is-inline .talk-reply-box { position: sticky; bottom: var(--space-3); z-index: 1; }
-.project-talk-subject-line { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-1); padding-top: 5px; font: 600 var(--fs-md)/1.35 var(--font-serif); }
-.project-talk-subject-line a { color: inherit; }
-.project-talk-subject-line a:hover { color: var(--accent); }
-.project-talk-subject-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
-.project-talk-subject-open:hover:not(:disabled) { border: 0; background: none; color: var(--accent); }
 .project-talk-list > li { display: grid; }
 .project-talk-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transition: background-color var(--motion-fast) var(--ease-out); }
 .project-talk-subject { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; grid-column: 1; }
@@ -6852,20 +6847,11 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-row :is(.hint-pop, .fondness-group-pop) { cursor: auto; }
 .room-row:hover:not(:has(:is(a:not(.room-title, .room-thread-open), button, .hint-pop, .fondness-group-pop):hover)) .room-title { color: var(--accent); text-decoration: underline; }
 /* An opened dig has no row over it: its own ground folds it. */
-.room-row-open .project-talk-panel.is-folding { cursor: pointer; }
-.room-row-open .project-talk-panel.is-folding { position: relative; top: auto; }
-.room-fold { position: absolute; top: -1px; right: 2px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--ink-soft); cursor: pointer; }
-.room-fold:hover:not(:disabled), .room-fold:focus-visible { border: 0; background: rgba(var(--shade-rgb), 0.06); color: var(--accent); }
 /* The dig's first line keeps clear of the mark, so that the writer's own
    tools on that line stand beside it. */
-.room-row-open .project-talk-panel.is-folding .talk-post-head { padding-right: 0; }
-.room-row-open .project-talk-panel.is-folding .talk-posts > :first-child > .talk-post-head { padding-right: 34px; }
-.room-fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.room-row-open .project-talk-panel.is-folding :is(p, blockquote, .talk-body, .talk-reply-box, textarea, input) { cursor: auto; }
 .room-digs .room-row-open { border-bottom: 1px solid var(--line); }
 .room-digs .room-row-open:last-child { border-bottom: 0; }
 /* Under its paper's row a dig need not name the paper again. */
-.room-row-open.of-paper .project-talk-subject-line { display: none; }
 .room-digs { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-digs > .room-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
 /* A dig's section is the card's white, as in a Library brief. */
