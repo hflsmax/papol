@@ -80,6 +80,7 @@ import { cleanExcerptText, wordsIn } from './excerptText';
 import { spanType, withScripts } from './scriptText';
 import { joinTextPieces, strokeBounds, pageCharacters, textUnderStrokes } from './paintText';
 import { linkHistoryDirection } from './linkHistoryShortcut';
+import { paperEdgeDirection } from './paperEdgeShortcut';
 import { nearMarkedPlace } from './blankDoubleClick.js';
 import { anchorKeyAction, isEditingTarget } from './anchorKeys';
 import { pageAtLine } from './readingPage';
@@ -2037,6 +2038,14 @@ export default function App() {
       if (historyDirection) {
         e.preventDefault();
         moveThroughLinks(historyDirection);
+        return;
+      }
+      // Cmd+Up and Cmd+Down: the front and the foot of the paper. A jump
+      // like any other, so [ comes back from it.
+      const edge = paperEdgeDirection(e);
+      if (edge) {
+        e.preventDefault();
+        byNavigator(edge === 'start' ? goToTop : goToEnd)();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -5113,6 +5122,15 @@ export default function App() {
   const goToTop = () => {
     scrollerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     return 0;
+  };
+
+  // And its last line.
+  const goToEnd = () => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return undefined;
+    const top = scroller.scrollHeight - scroller.clientHeight;
+    scroller.scrollTo({ top, behavior: 'auto' });
+    return top;
   };
 
   // A going by the Navigator is a jump, as a link is: [ comes back to where
