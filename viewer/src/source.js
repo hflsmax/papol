@@ -191,8 +191,13 @@ export function signedIn() {
 function sharedSource(shareUuid, load = () => readSharable(shareUuid)) {
   // The link is what the paper's file is asked for by, too.
   readingByShare(shareUuid);
-  return linkSource({
-    load,
+  let readingReady = null;
+  const reading = () => {
+    if (!readingReady) readingReady = load();
+    return readingReady;
+  };
+  return { aids: keptAids(async () => (await reading()).paper.sha256), ...linkSource({
+    load: reading,
     // Whether this visitor already keeps the paper, so the bar can offer
     // their own copy instead of a second one. Never asked of someone with
     // no account: there is no nook to ask about, and the link reads either
@@ -215,7 +220,25 @@ function sharedSource(shareUuid, load = () => readSharable(shareUuid)) {
       lookUp: (paperSha256, reference) => lookUpViewerReference(paperSha256, reference, shareUuid),
     },
     info: (reading) => getViewerPaperInfo(reading.paper.sha256, shareUuid),
-  });
+  }) };
+}
+
+// The reading aids of a paper opened by a share link, where they are kept
+// already: the link says which paper only once it is read, and it hands
+// over what the paper has, so nothing is offered to be prepared from it.
+export function keptAids(sha256, aidsOf = readingAids) {
+  let aidsReady = null;
+  const aids = () => {
+    if (!aidsReady) aidsReady = sha256().then(aidsOf);
+    return aidsReady;
+  };
+  return {
+    ask: async () => {
+      const asked = await (await aids()).ask();
+      return asked?.status === 'ready' ? asked : null;
+    },
+    fetch: async (url) => (await aids()).fetch(url),
+  };
 }
 
 // The paper a viewer URL names by its digest, for someone who does not keep

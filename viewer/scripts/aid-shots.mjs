@@ -13,7 +13,7 @@ process.env.PAPOL_FIXTURE_AIDS ||= fixture('story.aids.json');
 process.env.PAPOL_FIXTURE_TITLE ||= 'The Saturday Dance';
 process.env.PAPOL_FIXTURE_BARE ||= '1';
 const { Browser } = await import('../../scripts/share-e2e/cdp.mjs');
-const { PAPER, viewerServer } = await import('./fixtures/projectViewer.mjs');
+const { PAPER, SHARE, viewerServer } = await import('./fixtures/projectViewer.mjs');
 
 const settled = "document.fonts.ready.then(() => new Promise((done) => setTimeout(done, 900)))";
 const wide = { width: 1440, height: 900 };
@@ -129,6 +129,11 @@ const SHOTS = {
   'point-dark': { story: 'off', tip: true, settled: '.aids-tip', dark: true },
   'point-bar-away': { story: 'off', tip: true, settled: '.aids-tip', barAway: true },
   'point-told': { story: 'off' },
+  // Someone's reading opened by its share link: the paper's aids are on
+  // the pages as they are for a reader who keeps it.
+  shared: { shared: true, story: 'off' },
+  'shared-gloss': { shared: true, story: 'off', hover: ['stags', 0], settled: '.aid-note' },
+  'shared-gear': { shared: true, story: 'off', then: "document.querySelector('.navigator-gear').click(); return true;", settled: '.navigator-section' },
   // Last: where the reader was is kept, and the next opening would begin there.
   // Further on, where one part ends and the next begins in the middle of a page.
   'story-change': { before: "document.querySelector('.pdf-page[data-page=\"4\"]').scrollIntoView({ block: 'center' }); return new Promise((done) => setTimeout(done, 1500));" },
@@ -146,10 +151,11 @@ try {
   await server.listen();
   await browser.start();
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-  const path = `/viewer/?pdf=${PAPER}`;
+  const own = `/viewer/?pdf=${PAPER}`;
   await mkdir(outDir, { recursive: true });
   for (const name of names) {
     const shot = SHOTS[name];
+    const path = shot.shared ? `/viewer/?share=${SHARE}` : own;
     const size = shot.size || wide;
     await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: 2, mobile: size === phone, ...size });
     await browser.navigate(origin + path);
@@ -165,7 +171,7 @@ try {
       ${shot.dark ? "localStorage.setItem('papol_theme', 'dark')" : "localStorage.removeItem('papol_theme')"};
       return true;`);
     await browser.navigate(origin + path);
-    await browser.waitFor(ready, { timeout: 60_000, what: `${name} to be ready` });
+    await browser.waitFor(process.env.AID_SHOTS_BEFORE === '1' && shot.shared ? ready.replace(" && document.querySelector('.aid-layer')", '') : ready, { timeout: 60_000, what: `${name} to be ready` });
     await browser.evaluate(`return ${settled};`);
     // A tip of the bar's would stand over the right margin, where the story's pointers are.
     if (name.startsWith('story') || shot.bare) await browser.evaluate("document.querySelectorAll('.learn-papol .learn-papol-close').forEach((close) => close.click()); return true;");
