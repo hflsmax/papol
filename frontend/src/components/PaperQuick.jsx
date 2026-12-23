@@ -18,12 +18,12 @@ import RowGlyph from './RowGlyph';
  * own nook on the rows of what I do not keep: a project's papers listed
  * there, and Passing (NookDesk.jsx).
  *
- * A paper I already keep says so in the same place: a tick over the tray,
+ * A paper I already keep says so in the same place: an arrow out of a square,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
  * offers only Read. Read is gold for a paper with reading aids (aided.js).
  *
  * With `fondness` said or null (a project's Papers), a paper I keep has
- * its heart after the tick, as its row in my nook has: how fond I am of
+ * its heart after that arrow, as its row in my nook has: how fond I am of
  * it, mine to say from here. `onChanged` then reads the list again.
  * What a row adds of its own (taking the paper out of a project) follows
  * as `children`.
