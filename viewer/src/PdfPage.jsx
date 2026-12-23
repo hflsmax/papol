@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 // The same legacy build as App.jsx (see there): one pdf.js, and one that
 // runs in WebKit.
 import { AnchorGlyph, AnimalJointed, ANCHOR_D, ANCHOR_HANG } from './glyphs';
@@ -632,6 +632,10 @@ function ClipBox({ clip, doc, selected, readOnly, telescope = null, project, onC
       digs={project}
       annotation={clip}
       label={`a clip on page ${clip.page}`}
+      // In a reading opened by link a clip is picked out for one thing,
+      // to read what its sharer wrote on it: the dig comes up with the pick.
+      startOpen={Boolean(project?.given) && selected}
+      reopen={project?.given && selected ? clip.uuid : null}
       actionsLabel="Clip actions"
       actions={readOnly ? [] : [
         {
@@ -1802,6 +1806,19 @@ function PdfPage({
     return false;
   };
 
+  // The ink a reading opened by link holds a dig on (`project.given`):
+  // each dug stroke, and the group painted with it.
+  const readingDug = useMemo(() => {
+    const dug = new Set();
+    if (!project?.given) return dug;
+    for (const stroke of ink) {
+      if (!project.given[stroke.uuid]) continue;
+      dug.add(stroke.uuid);
+      if (stroke.group_uuid) dug.add(stroke.group_uuid);
+    }
+    return dug;
+  }, [ink, project?.given]);
+
   // An anchor the eraser may take: the reader's own, with no dig on it.
   // Whose colour a pin wears: with a project on, its member's, the
   // reader's own included.
@@ -2706,8 +2723,10 @@ function PdfPage({
                       listens is a fat transparent copy of it. Only with the
                       arrow: the brush and the eraser have their own business
                       with a stroke. Ink drawn for a visit to a friend's dig
-                      is only looked at. */}
-                  {tool === 'arrow' && !readOnly && !stroke.visiting && (
+                      is only looked at, and so is ink in a reading opened
+                      by link, but what its sharer dug, which is picked out
+                      to read the dig. */}
+                  {tool === 'arrow' && (!readOnly || readingDug.has(stroke.uuid) || readingDug.has(stroke.group_uuid)) && !stroke.visiting && (
                     <path
                       className="ink-grab"
                       d={pathFor(points)}
@@ -3034,7 +3053,9 @@ function PdfPage({
           clip={clip}
           doc={doc}
           readOnly={readOnly || Boolean(clip.theirs)}
-          project={project}
+          // In a reading opened by link, only a clip its sharer dug has
+          // anything to reach for.
+          project={project?.given && !project.given[clip.uuid] ? null : project}
           selected={selectedClipUuid === clip.uuid}
           onChange={(change) => onUpdateClip(clip.uuid, change)}
           onCommit={(frame) => onCommitClip(clip.uuid, frame)}

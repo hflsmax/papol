@@ -314,6 +314,36 @@ export async function openDig(env: Env, uuid: string, me: User): Promise<{ dig: 
   return { dig: dig!, project, member };
 }
 
+// The digs a reading's link carries (papers/sharables.ts): its sharer's
+// own, on their marks on the paper, as a card reads a dig. Whoever holds
+// the link reads them with no account, so each is its writer's words and
+// nothing of anyone else's: what they wrote and attached, and what they
+// posted under it themselves. Nobody's emoji, nobody else's posts, nobody
+// to name, and no way to post.
+export async function readingDigs(env: Env, sharer: Row, paperSha256: string) {
+  const digs = await all<Dig>(env.DB,
+    `SELECT d.* FROM digs d JOIN annotations an ON an.uuid = d.annotation_uuid
+     WHERE d.project_uuid IS NULL AND d.user_uuid = ? AND d.paper_sha256 = ?
+       AND an.user_uuid = d.user_uuid AND an.paper_sha256 = d.paper_sha256 AND an.deleted_at IS NULL
+     ORDER BY d.created_at, d.uuid`, sharer.uuid, paperSha256);
+  const uuids = digs.map((dig) => dig.uuid);
+  const [posts, attached] = await Promise.all([
+    allIn<Row>(env.DB, uuids, (marks) => `SELECT * FROM dig_posts WHERE dig_uuid IN (${marks}) AND user_uuid = ? ORDER BY created_at, uuid`, (part) => [...part, sharer.uuid]),
+    allIn<Row>(env.DB, uuids, (marks) => `SELECT uuid, dig_uuid, post_uuid, sha256, name, mime, size FROM dig_post_files WHERE dig_uuid IN (${marks}) ORDER BY position`),
+  ]);
+  const owner = userPublic(sharer);
+  const filesOf = (dig: Dig, holder: unknown) => attached.filter((f) => f.dig_uuid === dig.uuid && f.post_uuid === holder).map((f) => fileOut(env, f, "dig-files"));
+  return digs.map((dig) => ({
+    uuid: dig.uuid, annotation_uuid: dig.annotation_uuid, created_at: dig.created_at, updated_at: dig.updated_at,
+    owner, is_mine: false, text: dig.text, edited_at: dig.edited_at, reactions: [], files: filesOf(dig, dig.uuid),
+    can_post: false, mentionable: [],
+    posts: posts.filter((p) => p.dig_uuid === dig.uuid).map((p) => ({
+      uuid: p.uuid, user: owner, body: p.body, created_at: p.created_at, edited_at: p.edited_at, is_mine: false,
+      files: filesOf(dig, p.uuid), mentions: [], reactions: [],
+    })),
+  }));
+}
+
 const PERSON = "u.uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public";
 
 // A dig as its card reads it: its owner's text, then every post in order.

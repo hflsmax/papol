@@ -22,7 +22,7 @@ import { NAV_SHOWN } from './navMarks';
 import { identifierWithin } from '../../shared/identifiers.js';
 import { printedInDocument } from '../../shared/printed.js';
 import { anchorsIn, annotationKinds, clipsIn, inkIn } from './annotationKinds.js';
-import { annotationDown, inMemberInk, marginLinesOf, memberInk, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject } from './project.js';
+import { annotationDown, inMemberInk, marginLinesOf, memberInk, readingDigView, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject } from './project.js';
 import { getDig, listProjects } from '../../shared/api/projects.js';
 import { listShelves, mayDownloadPdf, pdfFileName, savePdfBytes, updatePaper } from '../../shared/api/papers.js';
 import Avatar from '../../shared/ui/Avatar.jsx';
@@ -2076,7 +2076,7 @@ export default function App() {
         removeClip(selectedClipUuid);
         return;
       }
-      if (selectedInk && (
+      if (selectedInk && !readOnly && (
         e.key.toLowerCase() === 'd' ||
         e.key === 'Delete' ||
         e.key === 'Backspace'
@@ -2210,9 +2210,22 @@ export default function App() {
       .catch(() => { if (!cancelled) setPersonalView(null); });
     return () => { cancelled = true; };
   }, [paper?.sha256, source, readOnly]);
+  // A reading opened by link carries what its sharer wrote at their marks
+  // (source.js): read as a project's digs are, each on its mark, and only
+  // read.
+  const [linkedView, setLinkedView] = useState(null);
+  useEffect(() => {
+    if (!paper?.sha256 || !source?.loadReadingDigs) return undefined;
+    let cancelled = false;
+    source.loadReadingDigs()
+      .then((digs) => { if (!cancelled) setLinkedView(readingDigView(digs)); })
+      .catch(() => { if (!cancelled) setLinkedView(null); });
+    return () => { cancelled = true; };
+  }, [paper?.sha256, source]);
   // Everything about digs reads this: the project's when one is on, else
-  // the reader's own. `projectView` still says whether a project is on.
-  const digView = projectView ?? personalView;
+  // the reader's own, else those of the reading a link opened.
+  // `projectView` still says whether a project is on.
+  const digView = projectView ?? personalView ?? linkedView;
 
   // Which of the reader's projects hold this paper, so the bar can offer
   // them. Only a paper of the reader's own has a project to be read in.
@@ -2936,11 +2949,11 @@ export default function App() {
   // The thing picked on the page, whose line answers it.
   const marginPicked = activeAnchorUuid ?? selectedInk?.uuid ?? selectedClipUuid ?? null;
   const pageProject = useMemo(() => (digView ? {
-    uuid: digView.uuid, me: digView.me, digs: digView.digs, onDigChanged: digChanged, landing, inMargin,
+    uuid: digView.uuid, me: digView.me, digs: digView.digs, given: digView.given ?? null, onDigChanged: digChanged, landing, inMargin,
     // The thing whose dig the margin holds open, which opens no second
     // card beside itself.
     marginKey: marginOpen?.key ?? null,
-  } : null), [digView?.uuid, digView?.me, digView?.digs, landing, inMargin, marginOpen?.key]);
+  } : null), [digView?.uuid, digView?.me, digView?.digs, digView?.given, landing, inMargin, marginOpen?.key]);
 
 
   // A stroke appears the instant the pointer lifts and is saved behind it.
@@ -3556,7 +3569,9 @@ export default function App() {
   };
 
   const eraseStroke = async (uuid, record = true) => {
-    if (!annotations?.ink) return;
+    // Ink in a reading opened by link is picked out to read its dig, and
+    // is not the reader's to erase: its source removes nothing.
+    if (!annotations?.ink?.remove) return;
     // Only while this one is in the air. The eraser asks on every movement
     // of the pointer, several times in a frame, and `ink` is whatever it
     // was when the render began — so without this the same stroke is asked
@@ -4718,7 +4733,7 @@ export default function App() {
   };
 
   const removeClip = async (uuid) => {
-    if (theirs(uuid)) return;
+    if (readOnly || theirs(uuid)) return;
     setSelectedClipUuid((selected) => (selected === uuid ? null : selected));
     setClips((all) => all.filter((clip) => clip.uuid !== uuid));
     try {
@@ -5894,18 +5909,9 @@ export default function App() {
             of you and this one leaves with a copy of it. */}
         {paper && (
           <span className="paper-menu" ref={paperMenuRef}>
-            {/* Said where the bar says what this document is, because whose
-                reading it is is part of what it is — and only then. A link
-                carrying the paper alone is nobody's and names nobody, so
-                there is nothing here to say about it: announcing "a shared
-                paper" would report the link rather than the paper, which is
-                the one thing a lean link is meant not to do. What is left
-                is the paper, which the bar is already showing. */}
-            {sharedReading && (
-              <span className="shared-reading">
-                {userName ? `Showing ${userName}’s annotations` : 'Showing shared annotations'}
-              </span>
-            )}
+            {/* The bar says nothing of whose reading a link opened: the
+                card the link opens with does, for someone with no account,
+                and each dug mark wears its sharer's face. */}
             <button
               type="button"
               className="bar-link paper-info-button"
@@ -6099,9 +6105,14 @@ export default function App() {
                 <button type="button" className="dismiss-button card-x" onClick={() => setSignInOffer(false)} aria-label="Close" title="Close">
                   ×
                 </button>
-                <strong id="sign-in-offer-title">Sign in to Papol</strong>
+                {/* A reading says whose it is, and what an account is for
+                    here: the visitor's own marks on the paper. A link to
+                    the paper alone is nobody's, and has Papol's own offer. */}
+                <strong id="sign-in-offer-title">
+                  {!sharedReading ? 'Sign in to Papol' : userName ? `Showing ${userName}’s annotations` : 'Showing shared annotations'}
+                </strong>
                 <p>
-                  Sign in to enjoy the full functionality of Papol.
+                  {sharedReading ? 'Sign in to add your own.' : 'Sign in to enjoy the full functionality of Papol.'}
                 </p>
                 <div className="nook-ask-actions">
                   <button type="button" onClick={() => setSignInOffer(false)}>Not now</button>

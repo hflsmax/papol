@@ -211,6 +211,44 @@ describe("a reading's link", () => {
     }
   });
 
+  it("brings what its maker wrote at their marks, as it now reads, and nobody else's words", async () => {
+    const anchors = await ok("GET", `/api/papers/${name(SHARED)}/annotations?kind=anchor`, { headers: ada.headers });
+    const [first, second] = anchors.map((a: Json) => a.uuid);
+    const dig = await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${first}`, text: "The lemma is used here" } });
+    await ok("POST", `/api/digs/${dig.uuid}/posts`, { headers: ada.headers, json: { body: "And again in section 4" } });
+    // Not on a mark, not on this paper, not hers: none of these is the reading.
+    await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `paper:${SHARED}`, text: "About the whole paper" } });
+    const elsewhere = await row<{ uuid: string }>("SELECT uuid FROM annotations WHERE user_uuid = ? AND paper_sha256 = ?", ada.uuid, OTHER);
+    await ok("POST", "/api/digs", { headers: ada.headers, json: { subject: `annotation:${elsewhere!.uuid}`, text: "On the other PDF" } });
+    await graceKeepsItToo();
+    const hers = await row<{ uuid: string }>("SELECT uuid FROM annotations WHERE user_uuid = ? AND paper_sha256 = ? AND kind = 'anchor'", grace.uuid, SHARED);
+    await ok("POST", "/api/digs", { headers: grace.headers, json: { subject: `annotation:${hers!.uuid}`, text: "Grace's own" } });
+    // What someone else posted under Ada's dig is theirs, and stays out of a link anyone may hold.
+    await exec("INSERT INTO dig_posts (uuid, dig_uuid, user_uuid, body, created_at) VALUES (?, ?, ?, 'Are you sure?', ?)", uuid(), dig.uuid, grace.uuid, new Date().toISOString());
+
+    const made = await share(ada);
+    const reading = await (await opened(made)).json() as Json;
+    expect(reading.digs).toHaveLength(1);
+    expect(reading.digs[0]).toMatchObject({
+      uuid: dig.uuid, annotation_uuid: first, text: "The lemma is used here", is_mine: false, can_post: false,
+      owner: { display_name: "Ada" }, reactions: [], mentionable: [],
+    });
+    expect(reading.digs[0].posts.map((p: Json) => p.body)).toEqual(["And again in section 4"]);
+
+    // Reworded, it is reworded for whoever holds the link.
+    await ok("PUT", `/api/digs/${dig.uuid}`, { headers: ada.headers, json: { text: "The lemma is used twice" } });
+    expect(((await (await opened(made)).json()) as Json).digs[0].text).toBe("The lemma is used twice");
+
+    // A mark taken away takes its dig out of the reading; a mark never dug brings none.
+    expect(reading.digs.some((d: Json) => d.annotation_uuid === second)).toBe(false);
+    await ok("DELETE", `/api/annotations/${first}`, { headers: ada.headers });
+    expect(((await (await opened(made)).json()) as Json).digs).toEqual([]);
+
+    // The paper's own link carries nobody's words.
+    const lean = await share(ada, false);
+    expect(((await (await opened(lean)).json()) as Json).digs).toEqual([]);
+  });
+
   it("closes when revoked, without pretending it never existed, and is not resurrected by sharing again", async () => {
     const first = await share(ada);
     expect((await call("DELETE", `/api/sharables/${first.uuid}`, { headers: ada.headers })).status).toBe(204);

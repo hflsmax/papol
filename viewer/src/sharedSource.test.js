@@ -21,6 +21,9 @@ const reading = {
     file_path: `${HASH}.pdf`,
     sha256: HASH,
   },
+  digs: [
+    { uuid: 'dig-1', annotation_uuid: 'anchor-1', text: 'The step that matters', owner: { uuid: '33333333-3333-4333-8333-333333333333', display_name: 'Ada Lovelace' }, posts: [] },
+  ],
   annotations: [
     {
       uuid: 'anchor-1', kind: 'anchor', page: 2,
@@ -217,6 +220,18 @@ test('a shared reading carries the paper, the user, and their annotations', asyn
   assert.equal((await source.annotations.list()).length, 3);
 });
 
+test('its marks are their sharer\u2019s, and what she wrote at them comes with it', async () => {
+  const source = resolveSource();
+  const { anchors } = await source.load();
+  // Each says whose it is, as another member's does with a project on:
+  // the viewer picks it out to read its dig and changes nothing.
+  for (const mark of [...anchors, ...(await source.annotations.list())]) {
+    assert.equal(mark.theirs, true);
+    assert.equal(mark.user.display_name, 'Ada Lovelace');
+  }
+  assert.deepEqual((await source.loadReadingDigs()).map((dig) => [dig.annotation_uuid, dig.text]), [['anchor-1', 'The step that matters']]);
+});
+
 test('one request answers the whole reading', async () => {
   asked.length = 0;
   const source = resolveSource();
@@ -244,7 +259,7 @@ test('a shared reading looks a reference up on the authority of the link', async
 
 test('a lean link carries the paper and none of the user\u2019s annotations', async () => {
   const rich = { ...reading };
-  Object.assign(reading, { kind: 'lean', user: null, annotations: [] });
+  Object.assign(reading, { kind: 'lean', user: null, annotations: [], digs: [] });
   try {
     const source = resolveSource();
     const { doc, anchors } = await source.load();
@@ -255,6 +270,7 @@ test('a lean link carries the paper and none of the user\u2019s annotations', as
     assert.equal(doc.shared_by, null);
     assert.deepEqual(anchors, []);
     assert.deepEqual(await source.annotations.list(), []);
+    assert.deepEqual(await source.loadReadingDigs(), []);
   } finally {
     Object.assign(reading, rich);
   }

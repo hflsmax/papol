@@ -63,6 +63,11 @@ await annotate({
   kind: 'ink', page: 1,
   body: { points: [{ x: 0.15, y: 0.25 }, { x: 0.55, y: 0.28 }], color: '#b3923d', width: 0.006, opacity: 0.9, shape: 'round' },
 });
+// What the sharer wrote at the anchor: a mark carries no words, so the
+// link has to bring their dig on it.
+const note = `The step that matters ${suffix}`;
+const [dug, dig] = await call('POST', '/api/digs', { token: sharer.token, body: { subject: `annotation:${anchor}`, text: note } });
+if (dug !== 200) throw new Error(`could not dig the anchor: ${JSON.stringify(dig)}`);
 // And a clip, so the sharer's own reading of the paper has one to draw.
 await annotate({
   kind: 'clip', page: 1,
@@ -73,7 +78,7 @@ const [, rich] = await call('POST', `/api/papers/${paperName}/sharable`, { token
 const [, lean] = await call('POST', `/api/papers/${paperName}/sharable`, { token: sharer.token, body: { include_annotations: false } });
 
 writeFileSync(FIXTURE, JSON.stringify({
-  base: BASE, title, anchor,
+  base: BASE, title, anchor, note,
   sharer, user,
   paper_sha256: paperSha256, paper_name: paperName,
   rich: rich.uuid, lean: lean.uuid,

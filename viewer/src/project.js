@@ -97,6 +97,25 @@ export function marginLinesOf({ paper, paperDigs, digs, anchors = [], ink = [], 
   return lines.sort((x, y) => x.page - y.page || x.down - y.down);
 }
 
+// A reading opened by link, as the pages read a project's digs: its
+// sharer's dig on each mark they dug, as the pin there counts it, and
+// whole, as its card shows it (`given`): the link is all its reader has,
+// so nothing more is asked for. There is no reader to be `me`, and nothing
+// on the paper itself.
+export function readingDigView(digs) {
+  const pins = {};
+  const given = {};
+  for (const dig of digs) {
+    if (!dig.annotation_uuid) continue;
+    pins[dig.annotation_uuid] = {
+      uuid: dig.uuid, dig_count: 1, post_count: dig.posts?.length ?? 0, is_new: false,
+      digs: [{ uuid: dig.uuid, owner: dig.owner, is_new: false }],
+    };
+    given[dig.annotation_uuid] = { digs: [], discussion: dig };
+  }
+  return Object.keys(pins).length ? { uuid: null, me: null, digs: pins, paperDigs: null, given } : null;
+}
+
 // The ink a friend's dig is written on, as strokes the page can draw: what
 // the dig says it shows (`subject.shows.ink`, measured from the top of the
 // page) turned back into ink's own points, counted from the foot. They are

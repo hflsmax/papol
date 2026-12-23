@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject,
+  MEMBER_INKS, annotationDown, inMemberInk, marginLinesOf, memberInk, projectParam, readingDigView, sortAnnotations, visitingAnchors, visitingDigAt, visitingInk, whoMarked, withProject,
 } from './project.js';
 import { annotationViewerPath } from '../../shared/api/projects.js';
 
@@ -94,6 +94,25 @@ describe('the dig margin', () => {
   it('gives a thing nobody has dug a line while the reader starts a dig on it', () => {
     const lines = marginLinesOf({ paper: { sha256: 'f1' }, paperDigs: null, digs: {}, anchors: [{ uuid: 'n', page: 2, anchor: { x: 0, y: 0.75 } }], writing: 'n' });
     assert.deepEqual(lines.map((l) => [l.key, l.page, l.down, l.pin]), [['n', 2, 0.25, {}]]);
+  });
+});
+
+describe('the digs of a reading opened by link', () => {
+  const dig = { uuid: 'd1', annotation_uuid: 'n1', owner: ana, text: 'Here', posts: [{ uuid: 'p1' }] };
+
+  it('pins each on its mark and hands its card the dig whole, with no reader of its own', () => {
+    const view = readingDigView([dig]);
+    assert.equal(view.uuid, null);
+    assert.equal(view.me, null);
+    assert.equal(view.paperDigs, null);
+    assert.deepEqual(view.digs.n1, { uuid: 'd1', dig_count: 1, post_count: 1, is_new: false, digs: [{ uuid: 'd1', owner: ana, is_new: false }] });
+    assert.deepEqual(view.given.n1, { digs: [], discussion: dig });
+    // The margin knows where it is, as it does a dig of the reader's own.
+    assert.deepEqual(marginLinesOf({ paper: { sha256: 'f1' }, paperDigs: view.paperDigs, digs: view.digs, anchors: [{ uuid: 'n1', page: 2, anchor: { x: 0, y: 0.5 } }] }).map((l) => l.key), ['n1']);
+  });
+
+  it('is nothing when the sharer dug none of their marks', () => {
+    assert.equal(readingDigView([]), null);
   });
 });
 
