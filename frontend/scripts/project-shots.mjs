@@ -60,6 +60,7 @@ const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.r
 // one of the project's rows was pressed: unfolded in the Lounge.
 const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-in-project')" };
 const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:has(.room-in-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const OWN_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:not(:has(.room-in-project))${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
 const IN_PROJECT_OPENED = (what) => `location.pathname.endsWith('/lounge') && document.querySelector('.room ${what}')`;
 // The pieces of the page a jacket's digs are on, all drawn.
 const JACKET_SHOWN = "document.querySelectorAll('.paper-jacket .dig-shown canvas').length === 3";
@@ -145,6 +146,12 @@ const SHOTS = {
   'phone-room-in-project': { ...IN_PROJECT, size: phone },
   // A project's row in the Lounge pressed: it unfolds where it is, as it
   // does in the project's own lounge. A paper with digs, a board, a thread.
+  // A row of the Lounge's own pressed: it unfolds where it is too. A paper
+  // with friends' digs, a board, a thread.
+  'room-own-paper': { ...IN_PROJECT, then: OWN_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: wide },
+  'room-own-board': { ...IN_PROJECT, then: OWN_PRESS('board'), settled: IN_PROJECT_OPENED('.room-jacket .board-jacket-heading'), size: wide },
+  'room-own-thread': { ...IN_PROJECT, then: OWN_PRESS('thread'), settled: IN_PROJECT_OPENED('.room-row-open .thread-jacket .talk-post'), size: wide },
+  'phone-room-own-paper': { ...IN_PROJECT, then: OWN_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: phone },
   'room-in-project-paper': { ...IN_PROJECT, then: IN_PROJECT_PRESS('paper', ':has([data-dig-count])'), settled: IN_PROJECT_OPENED('.room-digs .talk-post'), size: wide },
   'room-in-project-board': { ...IN_PROJECT, then: IN_PROJECT_PRESS('board'), settled: IN_PROJECT_OPENED('.room-jacket .board-jacket-heading'), size: wide },
   'room-in-project-thread': { ...IN_PROJECT, then: IN_PROJECT_PRESS('thread'), settled: IN_PROJECT_OPENED('.room-row-open .thread-jacket .talk-post'), size: wide },

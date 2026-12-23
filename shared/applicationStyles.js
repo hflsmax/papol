@@ -6594,7 +6594,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 :is(.project-table-order, .project-table-date).is-chosen { color: var(--ink); }
 .project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
 .project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.project-lounge .thread-composer { border-radius: var(--radius); box-shadow: none; }
+/* And the box under a thread unfolded in the member's own Lounge, where a project's rows are listed too. */
+.project-lounge .thread-composer, .room-row-open .thread-composer { border-radius: var(--radius); box-shadow: none; }
 @media (max-width: 760px) {
   .project-table-head { display: none; }
   .project-row, .project-row.project-board { grid-template-columns: minmax(0, 1fr) auto; }
