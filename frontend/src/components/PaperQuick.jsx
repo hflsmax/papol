@@ -20,7 +20,8 @@ import RowGlyph from './RowGlyph';
  *
  * A paper I already keep says so in the same place: an arrow out of the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
- * offers only Read. Read is gold for a paper with reading aids (aided.js).
+ * offers only Read. Read is gold, and says Read with aids, for a paper with
+ * reading aids (aided.js).
  *
  * With `fondness` said or null (a project's Papers), a paper I keep has
  * its heart after that arrow, as its row in my nook has: how fond I am of
@@ -53,7 +54,7 @@ export default function PaperQuick({ paper, inNook = null, read, fondness, onAdd
   };
   return (
     <span className={`paper-quick${className ? ` ${className}` : ''}`} role="group" aria-label="Paper actions">
-      <a className={`row-tool is-read${aided ? ' has-aids' : ''}`} data-document aria-label={`Read ${name}`} title="Read" {...read}><RowGlyph name="read" /></a>
+      <a className={`row-tool is-read${aided ? ' has-aids' : ''}`} data-document aria-label={`Read ${name}${aided ? ' with aids' : ''}`} title={aided ? 'Read with aids' : 'Read'} {...read}><RowGlyph name="read" /></a>
       {inNook != null && (kept ? (
         <>
         <a className="row-tool is-kept" href={appPath(`/paper/${paperName(paper.sha256)}`)} aria-label={`${name} is in my nook: show it there`} title="In my nook"><RowGlyph name="kept" /></a>
