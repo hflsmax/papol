@@ -1340,7 +1340,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
                     />
                   ) : (
                     <PaperQuick
-                      paper={paper} inNook={Boolean(paper.in_my_nook)} onAdded={onChanged}
+                      paper={paper} inNook={Boolean(paper.in_my_nook)} fondness={paper.fondness ?? null} onAdded={onChanged} onChanged={onChanged}
                       read={{ href: appPath(annotationViewerPath(project.uuid, paper.sha256)), onClick: readHere(appPath(annotationViewerPath(project.uuid, paper.sha256))) }}
                     />
                   )}

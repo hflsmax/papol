@@ -40,6 +40,13 @@ describe("a project of one", () => {
     const shelf = (await row<{ shelf_uuid: string }>("SELECT shelf_uuid FROM copies WHERE uuid = ?", copy))!.shelf_uuid;
     const added = await ok("POST", `/api/projects/${project.uuid}/papers`, { headers: dana.headers, json: { paper_sha256: A_PAPER } });
     expect(added.papers.map((p: any) => [p.sha256, p.title, p.added_by.uuid, p.is_new, p.in_my_nook])).toEqual([[A_PAPER, "Loss Curves", dana.uuid, false, true]]);
+
+    // Her own fondness of a paper she keeps is on its row, hers to change there.
+    expect(added.papers[0].fondness).toBeNull();
+    await ok("PUT", `/api/papers/${A_PAPER.slice(0, 32)}`, { headers: dana.headers, json: { fondness: 4 } });
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).papers[0].fondness).toBe(4);
+    await ok("PUT", `/api/papers/${A_PAPER.slice(0, 32)}`, { headers: dana.headers, json: { fondness: null } });
+    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).papers[0].fondness).toBeNull();
     expect((await row<{ shelf_uuid: string }>("SELECT shelf_uuid FROM copies WHERE uuid = ?", copy))!.shelf_uuid).toBe(shelf);
 
     // Adding it again changes nothing; a paper Dana does not hold cannot be added.

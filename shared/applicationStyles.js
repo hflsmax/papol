@@ -5729,7 +5729,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-row .project-card-title { display: block; font: 400 var(--fs-md)/1.3 var(--font-serif); -webkit-line-clamp: unset; }
 /* The whole row is pressed, so its title is underlined wherever a press
    opens or folds it: anywhere but on what answers for itself. */
-.project-row:hover:not(:has(:is(a, button:not(.project-row-open), .hint-pop, .fondness-group-pop):hover)) .project-card-title, .project-row:has(.project-row-open:focus-visible) .project-card-title { color: var(--accent); text-decoration: underline; }
+.project-row:hover:not(:has(:is(a, button:not(.project-row-open), .hint-pop, .fondness-group-pop, .fondness-pop):hover)) .project-card-title, .project-row:has(.project-row-open:focus-visible) .project-card-title { color: var(--accent); text-decoration: underline; }
 .project-row .project-card-authors { margin-top: 2px; color: var(--ink-faint); font: 400 var(--fs-xs) var(--font-ui); }
 .project-row-cite { display: -webkit-box; overflow: hidden; color: var(--ink-soft); font: var(--fs-sm)/1.3 var(--font-ui); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .project-row-facts { display: contents; }
@@ -5865,7 +5865,7 @@ ${talkStyles}
 .paper-brief-head { display: grid; gap: var(--space-1); }
 .paper-brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 /* Every action is a button of one size; Read alone is filled. */
-.paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
+.paper-brief-actions :is(.button, button:not(.fondness-mark, .fondness-step)) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* Take out is a bin alone, as a jacket's is: a square as tall as Read,
    named by its label and its tip. The bin (ActionGlyph's trash) is cut out
@@ -6346,7 +6346,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop) { display: inline-flex; }
+  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop, .fondness.is-open) { display: inline-flex; }
 }
 @media (any-pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
@@ -6461,7 +6461,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .nooks-fondness .fondness-group-pop { right: auto; left: -4px; }
 /* Down a project's rows the hearts stand in one line: the news dot keeps a place of its own after them, there or not. */
 .project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
-.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open) { position: relative; z-index: 5; }
+.project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open, .fondness.is-open) { position: relative; z-index: 5; }
+/* My own heart on a project's paper I keep: one of the row's glyphs,
+   after the tick, and a button's height among the unfolded row's ways. */
+.project-row .fondness-pop { cursor: auto; }
+.ways-fondness { margin: 0 -2px; }
+.ways-fondness .fondness-mark { display: inline-grid; place-items: center; width: 28px; height: 32px; padding: 0; }
 /* On a row of someone else's nook, at its end, centred against all of
    it: the row's glyphs (PaperQuick.jsx), then how fond they are of it. */
 .their-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }

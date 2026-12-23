@@ -239,7 +239,15 @@ const project = {
   invitations: [{ user: outsiders[1], invited_at: daysAgo(1) }],
   boards, digs,
   // Nobody's fondness is said while the keeper has it off.
-  get papers() { return papers.map((p) => ({ ...p, users: projectChoice.fondness ? p.users : p.users.map((u) => ({ ...u, fondness: null })), file_path: `papers/${p.sha256}.pdf` })); },
+  // The member's own fondness is on each paper they keep, and what they
+  // say of one while the page is open is said among the members' too.
+  get papers() {
+    return papers.map((p) => {
+      const said = fondnessNow.has(p.sha256) ? fondnessNow.get(p.sha256) : fondnessTaken.has(p.sha256) ? null : p.users.find((u) => u.user.uuid === ME)?.fondness ?? null;
+      const users = p.users.map((u) => (u.user.uuid === ME ? { ...u, fondness: said } : u));
+      return { ...p, fondness: p.in_my_nook ? said : null, users: projectChoice.fondness ? users : users.map((u) => ({ ...u, fondness: null })), file_path: `papers/${p.sha256}.pdf` };
+    });
+  },
 };
 
 // The project's lounge: its threads as rows, the first of them news.
@@ -305,6 +313,8 @@ const NOOK_BOARDS = [nookBoard(1, 'Thesis chapter 3 outline', 18, DRAWER, hoursA
 export const pinnedNow = new Set();
 // How fond the member is of each paper they said so of, by sha256.
 export const fondnessNow = new Map();
+// And the papers whose fondness they took back.
+export const fondnessTaken = new Set();
 // The summaries the member has written in this visit, by paper.
 const summaryNow = new Map();
 // Whether the member has yet to dig the paper itself: their digs at places in it stay.
@@ -599,8 +609,8 @@ function answer(method, path, search, sent = {}) {
   const fond = method === 'PUT' && 'fondness' in sent && path.match(/^\/papers\/([0-9a-f]+)$/);
   if (fond) {
     const sha256 = [...papers, ...NOOK_ONLY].find((p) => p.sha256.startsWith(fond[1]))?.sha256;
-    if (sha256 && sent.fondness) fondnessNow.set(sha256, sent.fondness);
-    else if (sha256) fondnessNow.delete(sha256);
+    if (sha256 && sent.fondness) { fondnessNow.set(sha256, sent.fondness); fondnessTaken.delete(sha256); }
+    else if (sha256) { fondnessNow.delete(sha256); fondnessTaken.add(sha256); }
   }
   const summed = method === 'PUT' && 'summary' in sent && path.match(/^\/papers\/([0-9a-f]+)$/);
   if (summed) {
