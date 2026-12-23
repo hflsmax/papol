@@ -10,7 +10,7 @@ import { addToNook } from '../../../shared/api/papers.js';
 import { appPath } from '../base';
 import { paperName } from '../../../shared/paperName.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
-import Fondness from './Fondness';
+import RowGlyph from './RowGlyph';
 
 // The year only when it is not this one.
 function day(iso) {
@@ -58,14 +58,10 @@ export function PaperWays({ project, paper, currentUser, inLounge = false, added
       <a className="button primary" href={viewer} data-document onClick={opens(onRead, viewer)}>
         <span className="cap-text">Read</span>
       </a>
-      {/* One I keep leads to my own copy, where its shelf and tags are,
-          and has its heart beside that in the project's Papers: how fond
-          I am of it, mine to say from here. One I do not is mine to add. */}
+      {/* One I keep leads to my own copy, where its shelf, tags and
+          fondness are; one I do not is mine to add. */}
       {paper.in_my_nook ? (
-        <>
-          <a className="button" href={appPath(`/paper/${paperName(paper.sha256)}`)}><span className="cap-text">Show in my nook</span></a>
-          {!inLounge && <Fondness sha256={paper.sha256} fondness={paper.fondness} className="ways-fondness" size={18} onChanged={onChanged} />}
-        </>
+        <a className="button" href={appPath(`/paper/${paperName(paper.sha256)}`)}><span className="cap-text">Show in my nook</span></a>
       ) : (
         <span className="hint-anchor">
           <button type="button" onClick={() => act(() => addToNook(paper.sha256))}><ActionGlyph name="add" /><span className="cap-text">Add to my nook</span></button>
@@ -82,6 +78,31 @@ export function PaperWays({ project, paper, currentUser, inLounge = false, added
         <span className="project-paper-added">Added by {isMe(paper.added_by) ? 'you' : paper.added_by.display_name} · {day(paper.added_at)}</span>
       )}
     </div>
+  );
+}
+
+// Taking a paper out of a project, as a glyph among its row's own in the
+// project's Library once the row is unfolded: the bin, for the keeper and
+// for whoever added the paper.
+export function PaperTakeOut({ project, paper, currentUser, onChanged }) {
+  const [refused, setRefused] = useState(null);
+  if (!project.is_keeper && paper.added_by?.uuid !== currentUser?.uuid) return null;
+  const takeOut = async () => {
+    setRefused(null);
+    const ok = await confirmAction(`Take this paper out of ${project.name}? Its digs stay in the project.`, { confirmLabel: 'Take out', destructive: true });
+    if (!ok) return;
+    try {
+      await removePaperFromProject(project.uuid, paper.sha256);
+      await onChanged();
+    } catch (err) {
+      setRefused(err.message);
+    }
+  };
+  return (
+    <span className="hint-anchor">
+      <button type="button" className="row-tool is-take-out" aria-label={`Take out of ${project.name}`} title="Take out of the project" onClick={takeOut}><RowGlyph name="remove" /></button>
+      {refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
+    </span>
   );
 }
 

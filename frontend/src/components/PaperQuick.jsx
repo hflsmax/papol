@@ -25,8 +25,10 @@ import RowGlyph from './RowGlyph';
  * With `fondness` said or null (a project's Papers), a paper I keep has
  * its heart after the tick, as its row in my nook has: how fond I am of
  * it, mine to say from here. `onChanged` then reads the list again.
+ * What a row adds of its own (taking the paper out of a project) follows
+ * as `children`.
  */
-export default function PaperQuick({ paper, inNook = null, read, fondness, onAdded, onChanged, className = '' }) {
+export default function PaperQuick({ paper, inNook = null, read, fondness, onAdded, onChanged, className = '', children }) {
   // Added from here, the row says so at once, before its list is read again.
   const [added, setAdded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,6 +65,7 @@ export default function PaperQuick({ paper, inNook = null, read, fondness, onAdd
           {refused && <HintPop text={refused} onClose={() => setRefused(null)} />}
         </span>
       ))}
+      {children}
     </span>
   );
 }

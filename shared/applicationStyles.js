@@ -5865,7 +5865,7 @@ ${talkStyles}
 .paper-brief-head { display: grid; gap: var(--space-1); }
 .paper-brief-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 /* Every action is a button of one size; Read alone is filled. */
-.paper-brief-actions :is(.button, button:not(.fondness-mark, .fondness-step)) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
+.paper-brief-actions :is(.button, button) { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; min-height: 32px; padding: 0 14px; font: 500 var(--fs-sm)/1 var(--font-ui); --cap-room: 0px; }
 .paper-brief-actions .action-glyph { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* Take out is a bin alone, as a jacket's is: a square as tall as Read,
    named by its label and its tip. The bin (ActionGlyph's trash) is cut out
@@ -6311,14 +6311,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .project-paper .project-row-text { display: flex; align-items: center; gap: var(--space-2); }
 .project-row-words { flex: 1; min-width: 0; }
 .project-paper .paper-quick { margin-right: -1px; }
-/* An unfolded paper's ways in stand on its own row, straight after its
-   words, without adding to its height; on a phone they go under them. */
-.project-row-ways { flex: none; flex-wrap: nowrap; margin: -4px auto -4px var(--space-2); }
-.project-row-words:has(+ .project-row-ways) { flex: 0 1 auto; }
-@media (max-width: 760px) {
-  .project-paper .project-row-text:has(.project-row-ways) { flex-wrap: wrap; }
-  .project-row-ways { margin: var(--space-1) 0 0; }
-}
 /* A finger's size wherever there is a finger: any-pointer, since an iPad
    with a trackpad attached names the trackpad as its pointer and is still
    touched. */
@@ -6463,10 +6455,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .project-row-dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 10px; }
 .project-row:has(.fondness-group:hover, .fondness-group:focus-within, .fondness-group.is-open, .fondness.is-open) { position: relative; z-index: 5; }
 /* My own heart on a project's paper I keep: one of the row's glyphs,
-   after the tick, and a button's height among the unfolded row's ways. */
+   after the tick. */
 .project-row .fondness-pop { cursor: auto; }
-.ways-fondness { margin: 0 -2px; }
-.ways-fondness .fondness-mark { display: inline-grid; place-items: center; width: 28px; height: 32px; padding: 0; }
+/* Unfolded, the row keeps its glyphs in sight, the bin after them. */
+.project-row.is-selected .paper-quick { display: inline-flex; }
+.row-tool.is-take-out:is(:hover, :focus-visible):not(:disabled) { background: var(--red-soft); color: var(--red); }
 /* On a row of someone else's nook, at its end, centred against all of
    it: the row's glyphs (PaperQuick.jsx), then how fond they are of it. */
 .their-list li { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); }

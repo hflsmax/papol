@@ -124,7 +124,7 @@ const SHOTS = {
   'desk-papers-fond-hover': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.row-tool.is-kept):not(:has(.news-dot)) .project-card-authors']], size: wide },
   'desk-papers-fond-open': { ...desk('papers', '.project-paper .paper-quick'), pointer: [['move', '.project-paper:has(.row-tool.is-kept):not(:has(.news-dot)) .project-card-authors'], ['click', '.project-paper:hover .fondness-mark']], size: wide },
   'desk-papers-fond-unfolded': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), size: wide },
-  'desk-papers-fond-unfolded-open': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['click', '.project-row-ways .fondness-mark']], size: wide },
+  'desk-papers-fond-unfolded-open': { ...desk('papers', '.project-paper-open .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); return true;`), pointer: [['click', '.project-paper.is-selected .fondness-mark']], size: wide },
   // The pointer on a row's mark, away from its title: the mark and the
   // title's column lead where the title does. In the Lounge and in a project's lounge.
   'room-row-hover': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row.is-paper') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row.is-paper:not(.is-dig-led) .room-mark']], size: wide },
