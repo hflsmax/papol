@@ -202,3 +202,55 @@ describe("people to ask", () => {
     expect(await suggested(between)).toEqual([]);
   });
 });
+
+describe("projects to join", () => {
+  const suggested = (account: Account) => ok("GET", "/api/project-suggestions", { headers: account.headers });
+
+  it("are the ones marked to be suggested, to whoever is not in them and has not asked", async () => {
+    const keeper = await register("keeper@example.test", "Keeper"), ada = await register("ada@example.test", "Ada");
+    const workshop = await project(keeper, "Writers Workshop");
+    await ok("PUT", `/api/projects/${workshop}`, { headers: keeper.headers, json: { description: "Sharing and critiquing short stories." } });
+    await project(keeper, "Control Lab");
+    // No project is suggested until one is marked.
+    expect(await suggested(ada)).toEqual([]);
+    await exec("UPDATE projects SET suggested = 1 WHERE uuid = ?", workshop);
+    expect(await suggested(ada)).toEqual([{ uuid: workshop, name: "Writers Workshop", description: "Sharing and critiquing short stories.", member_count: 1 }]);
+    expect((await call("GET", "/api/project-suggestions")).status).toBe(401);
+    // Not to someone in it already.
+    expect(await suggested(keeper)).toEqual([]);
+
+    // Asked to join, it is suggested no more, whatever the keeper answers.
+    await ok("POST", `/api/projects/${workshop}/ask`, { headers: ada.headers });
+    expect(await suggested(ada)).toEqual([]);
+    await ok("POST", `/api/projects/${workshop}/asks/${ada.uuid}/decline`, { headers: keeper.headers });
+    expect(await suggested(ada)).toEqual([]);
+
+    // Nor while its keeper's invitation waits for an answer.
+    const grace = await register("grace@example.test", "Grace");
+    expect(await suggested(grace)).toHaveLength(1);
+    await ok("POST", `/api/projects/${workshop}/invitations`, { headers: keeper.headers, json: { user_uuid: grace.uuid } });
+    expect(await suggested(grace)).toEqual([]);
+
+    // A project deleted is not suggested.
+    const edsger = await register("edsger@example.test", "Edsger");
+    expect(await suggested(edsger)).toHaveLength(1);
+    await ok("DELETE", `/api/projects/${workshop}`, { headers: keeper.headers });
+    expect(await suggested(edsger)).toEqual([]);
+  });
+
+  it("are not suggested again to whoever said Not interested", async () => {
+    const keeper = await register("keeper@example.test", "Keeper"), ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    const workshop = await project(keeper, "Writers Workshop");
+    await exec("UPDATE projects SET suggested = 1 WHERE uuid = ?", workshop);
+    expect(await ok("DELETE", `/api/project-suggestions/${workshop}`, { headers: ada.headers })).toEqual([]);
+    expect(await suggested(ada)).toEqual([]);
+    // Said twice is said once, and it is one user's no.
+    await ok("DELETE", `/api/project-suggestions/${workshop}`, { headers: ada.headers });
+    expect(await count("project_suggestions")).toBe(1);
+    expect(await suggested(grace)).toHaveLength(1);
+    // The door still opens, and can be asked at.
+    await ok("POST", `/api/projects/${workshop}/ask`, { headers: ada.headers });
+    expect((await call("DELETE", `/api/project-suggestions/${uuid()}`, { headers: ada.headers })).status).toBe(404);
+    expect((await call("DELETE", "/api/project-suggestions/nothing", { headers: ada.headers })).status).toBe(404);
+  });
+});

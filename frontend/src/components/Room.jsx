@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
-  findPeople, friendDigsOn, getRoom, getSuggestions, hideSuggestion, markRoomSeen, startThread,
+  askToJoinProject, findPeople, friendDigsOn, getProjectSuggestions, getRoom, getSuggestions, hideProjectSuggestion, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
 import { annotationViewerPath, markDigsOn } from '../../../shared/api/projects.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
@@ -443,10 +443,12 @@ export function requestReason(request) {
   return count ? `${count} ${count === 1 ? 'paper' : 'papers'} in common` : '';
 }
 
-// What the row of people is called: by who is in it.
-export function peopleHeading(requests, suggested) {
-  if (requests && suggested) return 'Friend requests and people you may know';
-  return requests ? 'Friend requests' : 'People you may know';
+// What the row is called: by who and what is in it.
+export function peopleHeading(requests, suggested, projects = 0) {
+  const may = suggested && projects ? 'people and projects you may like' : suggested ? 'people you may know' : projects ? 'projects you may like' : '';
+  if (requests && suggested && projects) return 'Friend requests and suggestions';
+  if (requests) return may ? `Friend requests and ${may}` : 'Friend requests';
+  return may[0].toUpperCase() + may.slice(1);
 }
 
 // Someone who asked, as a card in the row: laid out and sized as a
@@ -490,6 +492,46 @@ function Request({ request, onError }) {
   );
 }
 
+// A project to join, as a card in the row among the people, laid out
+// as theirs is: the project's mark for a face, its name (which leads to
+// its door) over what it is about, where a person's affiliation is, Join
+// where the friend button is and Not interested, which takes it out for
+// good. Join is the ask
+// its door makes (the keeper lets me in). One asked from here stays
+// until the Lounge is next opened, its button saying so.
+function ProjectSuggestion({ project, onHide, onError }) {
+  const [state, setState] = useState('open');
+  const ask = async () => {
+    if (state !== 'open') return;
+    setState('asking');
+    onError(null);
+    try {
+      await askToJoinProject(project.uuid);
+      setState('asked');
+    } catch (err) { onError(err.message); setState('open'); }
+  };
+  const asked = state === 'asked';
+  return (
+    <li className="room-suggestion">
+      <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
+      <span className="room-suggestion-who">
+        <a className="room-found-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+        {project.description && <span className="room-found-where" title={project.description}>{project.description}</span>}
+      </span>
+      <span className="friend-button">
+        <button type="button" className={asked ? undefined : 'primary'} disabled={state !== 'open'} aria-busy={state === 'asking'} title={asked ? undefined : `Ask to join ${project.name}`} onClick={ask}>
+          {asked ? 'Asked' : 'Join'}
+        </button>
+      </span>
+      {!asked && (
+        <button type="button" className="room-suggestion-hide" title={`Not interested: stop suggesting ${project.name}`} aria-label={`Not interested: stop suggesting ${project.name}`} onClick={() => onHide(project)}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+        </button>
+      )}
+    </li>
+  );
+}
+
 // How many people the row holds; the next come up as these go.
 const SUGGESTED = 3;
 
@@ -511,6 +553,7 @@ const SUGGESTED = 3;
 // their places, so no more are suggested than beside them on a wide window.
 function Suggestions({ currentUser, requests, sent, apart = false }) {
   const [people, setPeople] = useState(null);
+  const [projects, setProjects] = useState([]);
   const [error, setError] = useState(null);
   // Another draw, of which only who is not here yet comes up behind
   // those who are, so the others stay where they are.
@@ -519,8 +562,15 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
   useEffect(() => {
     let active = true;
     getSuggestions().then((next) => { if (active) setPeople(next); }).catch(() => {});
+    getProjectSuggestions().then((next) => { if (active) setProjects(next); }).catch(() => {});
     return () => { active = false; };
   }, []);
+
+  const hideProject = async (project) => {
+    setError(null);
+    setProjects((now) => now.filter((each) => each.uuid !== project.uuid));
+    try { await hideProjectSuggestion(project.uuid); } catch (err) { setError(err.message); }
+  };
 
   const hide = async (user) => {
     setError(null);
@@ -543,16 +593,17 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
     return () => { active = false; };
   }, [asked]);
 
-  // Everyone who asked is shown, however many; the suggested take what
-  // is left of the row, and nobody is in it twice.
+  // Everyone who asked is shown, however many, and so is each project
+  // suggested, after the people; the people suggested take what is left
+  // of the row, and nobody is in it twice.
   const suggested = (people ?? [])
     .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && !sent.includes(s.user.uuid))
-    .slice(0, Math.max(0, SUGGESTED - requests.length));
+    .slice(0, Math.max(0, SUGGESTED - requests.length - projects.length));
   const asking = apart ? [] : requests;
-  if (!asking.length && !suggested.length) return null;
+  if (!asking.length && !suggested.length && !projects.length) return null;
   return (
     <section className="room-suggested" aria-labelledby="room-suggested">
-      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length)}</h3>
+      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length, projects.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
         {asking.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
@@ -573,6 +624,7 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
             </li>
           );
         })}
+        {projects.map((project) => <ProjectSuggestion key={project.uuid} project={project} onHide={hideProject} onError={setError} />)}
       </ul>
     </section>
   );

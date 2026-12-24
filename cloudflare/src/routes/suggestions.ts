@@ -1,4 +1,5 @@
-// People to ask: whom Papol suggests a user befriend, in the Lounge.
+// People to ask, and projects to join: whom and what Papol suggests a
+// user in the Lounge.
 //
 // In the Lounge anyone may be suggested: a handful of users drawn by lot,
 // so the room has someone to ask from a user's first visit. The lot is
@@ -126,7 +127,49 @@ export async function suggestionsFor(env: Env, userUuid: string, { limit = SHOWN
   }));
 }
 
+// A project Papol suggests a user join.
+export interface ProjectSuggestion {
+  uuid: string;
+  name: string;
+  description: string | null;
+  member_count: number;
+}
+
+// The projects suggested to a user: those marked to be (`suggested`,
+// migration 0088), by name. Never one they are in, one they asked to
+// join (answered or not), one whose keeper's invitation waits for their
+// answer, or one they said Not interested to. So a project asked from
+// the Lounge is not there at the next visit.
+export async function projectSuggestionsFor(env: Env, userUuid: string): Promise<ProjectSuggestion[]> {
+  const projects = await all<Row>(env.DB,
+    `SELECT pr.uuid, pr.name, pr.description, (SELECT count(*) FROM project_members x WHERE x.project_uuid = pr.uuid) AS member_count
+     FROM projects pr
+     WHERE pr.deleted_at IS NULL AND pr.suggested = 1
+       AND NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = pr.uuid AND m.user_uuid = ?1)
+       AND NOT EXISTS (SELECT 1 FROM project_asks a WHERE a.project_uuid = pr.uuid AND a.user_uuid = ?1)
+       AND NOT EXISTS (SELECT 1 FROM project_invitations i WHERE i.project_uuid = pr.uuid AND i.user_uuid = ?1 AND i.declined_at IS NULL AND i.withdrawn_at IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM project_suggestions ps WHERE ps.user_uuid = ?1 AND ps.project_uuid = pr.uuid)
+     ORDER BY lower(pr.name), pr.uuid`, userUuid);
+  return projects.map((p) => ({ uuid: String(p.uuid), name: String(p.name), description: p.description ? String(p.description) : null, member_count: Number(p.member_count) }));
+}
+
 export function suggestionRoutes(router: Router) {
+  router.on("GET", "/api/project-suggestions", async ({ request, env }) => {
+    const me = await currentUser(request, env);
+    return json(await projectSuggestionsFor(env, me.uuid));
+  });
+
+  // Not interested: the project is not suggested to this user again.
+  // Nobody is told, and its door still opens and can be asked at.
+  router.on("DELETE", "/api/project-suggestions/:uuid", async ({ request, env, params }) => {
+    const me = await currentUser(request, env);
+    const project = UUID.test(params.uuid) ? params.uuid.toLowerCase() : refuse(404, "Project not found");
+    if (!(await one(env.DB, "SELECT 1 FROM projects WHERE uuid = ? AND deleted_at IS NULL", project))) refuse(404, "Project not found");
+    await statement(env.DB,
+      "INSERT INTO project_suggestions (user_uuid, project_uuid, hidden_at) VALUES (?, ?, ?) ON CONFLICT (user_uuid, project_uuid) DO NOTHING", me.uuid, project, now()).run();
+    return json(await projectSuggestionsFor(env, me.uuid));
+  });
+
   router.on("GET", "/api/friends/suggestions", async ({ request, env }) => {
     const me = await currentUser(request, env);
     return json(await suggestionsFor(env, me.uuid, { anyone: true }));
