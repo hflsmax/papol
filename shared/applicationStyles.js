@@ -7069,7 +7069,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* What a link led to in a lounge (a reply, what unfolded under a row, or
    the row), marked for a moment: the gold is laid over it and fades. */
 .room-rows .is-pointed { position: relative; }
-.room-rows .is-pointed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--gold-soft); box-shadow: 0 0 0 2px var(--gold-line); pointer-events: none; opacity: 0; animation: lounge-pointed 3s var(--ease-out); }
+.room-rows .is-pointed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--gold-soft); box-shadow: 0 0 0 2px var(--gold-line); pointer-events: none; opacity: 0; animation: lounge-pointed 2s var(--ease-out); }
 /* A reply's mark runs from edge to edge of its thread's card, which cuts it off at its own border while the mark is on. */
 .room-rows .talk-post.is-pointed::after { inset: -6px -100vw; border-radius: 0; }
 .room-row-open .thread-jacket .panel:has(.is-pointed) { overflow: clip; }
