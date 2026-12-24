@@ -21,7 +21,7 @@ const askedProject = (n) => n.link.split('/').pop();
 function leadsTo(n) {
   if (n.link.startsWith('/thread/')) return 'Open the thread';
   if (n.kind?.startsWith('project_') || n.link.startsWith('/project/')) return 'Open the project';
-  if (n.kind === 'dig_post' || n.kind === 'friend_dig' || n.kind === 'reaction') return 'Open the dig';
+  if (n.kind === 'reaction') return 'Open the dig';
   return 'Open their nook';
 }
 

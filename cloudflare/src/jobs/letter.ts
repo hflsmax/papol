@@ -86,15 +86,25 @@ export function linked(escaped: string, site: string): string {
   });
 }
 
+// A line that names where it leads and ends in that address, one of
+// Papol's own ("Reply: https://papol.io/thread/…"), is its name as the
+// link: the address is not shown. Any other line is as `linked` has it.
+function named(escaped: string, site: string): string {
+  const found = /^(.*\S): (https?:\/\/\S+)$/.exec(escaped);
+  if (!found || !ours(found[2], site)) return linked(escaped, site);
+  return `<a href="${found[2]}" style="${STYLE.a}">${found[1]}</a>`;
+}
+
 // An email written as plain text, as the HTML a mail app shows: the same
-// words and lines, every character escaped, Papol's own addresses links. A
+// words and lines, every character escaped, Papol's own addresses links
+// (a line's own address under its name, not written out: `named`). A
 // line of dashes alone, as between the emails of a digest, is a rule.
 export function textHtml(text: string, site: string): string {
   const body = text.replace(/\r\n?/g, "\n").trim().split(/\n\s*\n/).map((chunk) => {
     if (/^\s*-{3,}\s*$/.test(chunk)) return `<hr style="${STYLE.hr}">`;
     const lines = chunk.split("\n").map((line) => {
       const indent = /^[ \t]*/.exec(line)![0].length;
-      return "&nbsp;".repeat(indent) + linked(escape(line.slice(indent)), site);
+      return "&nbsp;".repeat(indent) + named(escape(line.slice(indent)), site);
     });
     return `<p style="${STYLE.p}">${lines.join("<br>")}</p>`;
   }).join("\n");
