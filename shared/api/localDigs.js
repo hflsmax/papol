@@ -24,7 +24,7 @@ export function excerpt(body) {
   const lines = String(body ?? '').split('\n');
   const own = lines.filter((line) => !/^\s*>/.test(line));
   const words = (own.join(' ').trim() ? own : lines).join(' ')
-    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)/g, '$1')
     .replace(/^\s*>\s?/, '')
     .replace(/(\*\*|__|`)/g, '');
   const flat = words.replace(/\s+/g, ' ').trim();

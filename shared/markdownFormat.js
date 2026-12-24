@@ -116,7 +116,7 @@ export function shortLink(url) {
 
 // An address written bare, as the words' reader is shown it as a link
 // (ui/Markdown.jsx).
-const WRITTEN = /https?:\/\/[^\s<]*[^\s<.,:;"')\]]/g;
+const WRITTEN = /https?:\/\/(?:[^\s<()]|\([^\s<()]*\))*(?:[^\s<.,:;"'()\]]|\([^\s<()]*\))/g;
 
 // The words alone, for a one-line title: the marks taken off, a link
 // left as its words, lines run together. An address written bare is
@@ -128,7 +128,7 @@ export function plainWords(text) {
     .split('\n')
     .map((line) => line.replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+|```.*$)/, ''))
     .join(' ')
-    .replace(/\[([^\]]*)\]\([^)\s]+\)/g, '$1')
+    .replace(/\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '$1')
     .replace(WRITTEN, shortLink)
     .replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
     .replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?![\w*])/g, '$1$2')

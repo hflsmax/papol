@@ -42,7 +42,7 @@ export function tagWord(name) {
 
 const FENCE = /^\s*```/;
 // What is not read for tags: code, a link and an address.
-const SKIPPED = /`[^`\n]+`|\[[^\]\n]*\]\([^)\s]+\)|https?:\/\/\S+/g;
+const SKIPPED = /`[^`\n]+`|\[[^\]\n]*\]\((?:[^()\s]|\([^()\s]*\))+\)|https?:\/\/\S+/g;
 
 // The tags in a dig's words, in order, each once: { key, name }, the name
 // as first typed there, without its "#".
@@ -125,7 +125,7 @@ export function digMatches(dig, query) {
 export function tagPieces(text) {
   const flat = String(text ?? '')
     .replace(/^\s*```.*$/gm, ' ')
-    .replace(/\[([^\]\n]*)\]\([^)\s]+\)/g, '$1')
+    .replace(/\[([^\]\n]*)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, '$1')
     .replace(/^\s*(?:>|[-*+]\s|\d+\.\s)\s*/gm, '')
     .replace(/^(\s*)#{1,6}\s+/gm, '$1')
     .replace(/(\*\*|__|`|~~)/g, '')

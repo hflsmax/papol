@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { escape, letterHtml, letterText, linked, textHtml } from "../src/jobs/letter";
+import { linksIn } from "../src/linkPreview";
+
+describe("the links in what was said", () => {
+  it("reads an address with brackets of its own whole, named or bare", () => {
+    const mars = "https://en.wikipedia.org/wiki/Cydonia_(Mars)";
+    expect(linksIn(`[faces on mars](${mars})`)).toEqual([mars]);
+    expect(linksIn(`(as at ${mars}), and (see https://example.org/a).`)).toEqual([mars, "https://example.org/a"]);
+  });
+});
 
 describe("an announcement's Markdown, as an email", () => {
   const letter = [
@@ -25,6 +34,11 @@ describe("an announcement's Markdown, as an email", () => {
     expect(html).toMatch(/<hr style=/);
     // A line break inside a paragraph is a space, as Markdown reads it.
     expect(html).toContain("papol.io</a>. It reads");
+  });
+
+  it("takes a link whose address holds brackets of its own", () => {
+    const html = letterHtml("See [faces on mars](https://en.wikipedia.org/wiki/Cydonia_(Mars)).", "https://papol.io");
+    expect(html).toMatch(/<a href="https:\/\/en.wikipedia.org\/wiki\/Cydonia_\(Mars\)" style="[^"]+">faces on mars<\/a>\./);
   });
 
   it("takes a picture or link whose words hold brackets, as \"[47]\"", () => {

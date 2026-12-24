@@ -25,6 +25,9 @@ test('the marks within a line: bold, italics, code, links, a picture, a line bre
   ]);
   assert.deepEqual(letterInline('![Clicking [47] opens its card](https://papol.io/a.gif)', site),
     [{ kind: 'picture', alt: 'Clicking [47] opens its card', src: 'https://papol.io/a.gif' }]);
+  // An address may hold brackets of its own.
+  assert.deepEqual(letterInline('[faces on mars](https://en.wikipedia.org/wiki/Cydonia_(Mars))', site),
+    [{ kind: 'link', href: 'https://en.wikipedia.org/wiki/Cydonia_(Mars)', parts: ['faces on mars'] }]);
   // A star among words is a star.
   assert.deepEqual(letterInline('2*3*4 and a * alone', site), ['2*3*4 and a * alone']);
 });

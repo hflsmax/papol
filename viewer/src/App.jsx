@@ -327,7 +327,7 @@ function excerptFromPaper(text, scroller) {
 }
 
 function plainExcerpt(text = '') {
-  const flat = String(text).replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1').replace(/(\*\*|__|`|^\s*>\s?)/gm, '').replace(/\s+/g, ' ').trim();
+  const flat = String(text).replace(/\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*\)/g, '$1').replace(/(\*\*|__|`|^\s*>\s?)/gm, '').replace(/\s+/g, ' ').trim();
   return flat.length > 180 ? `${flat.slice(0, 177).trimEnd()}…` : flat;
 }
 

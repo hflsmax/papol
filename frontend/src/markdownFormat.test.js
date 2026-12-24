@@ -33,6 +33,13 @@ test('a title is the words with their marks off', () => {
   assert.equal(plainWords('snake_case_name and 2 * 3 * 4'), 'snake_case_name and 2 * 3 * 4');
 });
 
+test('an address may hold brackets of its own, and ends where they close', () => {
+  assert.equal(plainWords('[faces on mars](https://en.wikipedia.org/wiki/Cydonia_(Mars))'), 'faces on mars');
+  assert.equal(plainWords('[faces on mars](https://en.wikipedia.org/wiki/Cydonia_(Mars)) and more'), 'faces on mars and more');
+  assert.equal(plainWords('(as at https://en.wikipedia.org/wiki/Cydonia_(Mars))'), '(as at en.wikipedia.org/…)');
+  assert.equal(plainWords('(see https://example.org/a_b).'), '(see example.org/…).');
+});
+
 test('an address in a title is written short, as it is in the words once it has a card', () => {
   assert.equal(plainWords('Worth a look: https://www.youtube.com/watch?v=dQw4w9WgXcQ, and https://arxiv.org/abs/1706.03762.'), 'Worth a look: youtube.com/…, and arxiv.org/….');
   assert.equal(plainWords('https://github.com/some_org/some_repo/blob/main/a_long_file_name.py'), 'github.com/…');
