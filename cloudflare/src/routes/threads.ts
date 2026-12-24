@@ -186,7 +186,7 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
       const inInbox = news ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
-        [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `Reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+        [line, "", `“${text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text}”`, "", `See and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
   }
@@ -218,7 +218,7 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
     const whose = them.uuid === thread.user_uuid ? "your thread" : them.replied ? "a thread you replied in" : "a thread you reacted to";
     const line = `${me.display_name} replied in ${whose}.`;
     const mail = await queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
-      [line, "", said, "", `Reply: ${site}${link}`, "", "— Papol"].join("\n"));
+      [line, "", said, "", `See and reply: ${site}${link}`, "", "— Papol"].join("\n"));
     if (mail) mails.push(mail);
   }
   return { statements: mails.map((m) => m.statement), wake: mails.flatMap((m) => m.wake) };
