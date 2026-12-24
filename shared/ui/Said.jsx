@@ -106,6 +106,7 @@ function LinkCards({ links }) {
 // after the date on its top line, so it takes no line of its own and is
 // in the same place on everything said.
 // `lead` is what a thread started from, drawn under its starter's name.
+// `id` names it on the page, for a link that leads to it.
 // `isNew` marks it as not yet read. With `dateOnly` its line names the day
 // and shows the time on resting there. `afterTime` is drawn on that line
 // after the date (what a dig is on), `actionsLabel` names its buttons, and
@@ -114,7 +115,7 @@ function LinkCards({ links }) {
 // leading to their digs that carry it, and offered while they reword.
 export function Said({
   user, at, mine, words, files = [], links = [], mentions = [], people = [], editLabel, onEdit, removeLabel, onRemove, edit, react, onReply = null,
-  lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
+  id = undefined, lead = null, tagged = false, isNew = false, dateOnly = false, afterTime = null, actionsLabel = onRemove ? 'Reply actions' : 'Thread actions', limit = appLimits.text.thread_words,
 }) {
   // Everything done to what was said, in one place: the button
   // that offers the emoji, Reply, and its writer's Edit and Delete. Always
@@ -139,7 +140,7 @@ export function Said({
     </span>
   ) : null;
   return (
-    <li className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
+    <li id={id} className={`talk-post${mine ? ' is-mine' : ''}${isNew ? ' is-new' : ''}`}>
       <p className="talk-post-head">
         <Face user={user} />
         <b>{mine ? 'You' : user.display_name}</b>

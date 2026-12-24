@@ -117,7 +117,10 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
     if (!item.lines.length) return;
     items.push({
       ...item, lines: item.lines.slice(0, LINES), more: Math.max(0, item.lines.length - LINES),
-      ...(from ? { project: from.name, path: `/project/${from.uuid}${item.path}` } : {}),
+      // A paper's row or a board's opens unfolded in the Lounge, where it
+      // is news; a project's, inside the project.
+      ...(from ? { project: from.name, path: `/project/${from.uuid}${item.path}` }
+        : /^\/(paper|board)\//.test(item.path) ? { path: `/lounge${item.path}` } : {}),
     });
   };
   for (const row of rows) {

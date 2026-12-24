@@ -56,6 +56,10 @@ export function parseRoute(pathname = window.location.pathname || '/') {
   // The Lounge took the Bazaar's place, and the Bazaar's address still
   // leads there.
   if (path === '/lounge' || path === '/bazaar') return { page: 'room' };
+  // A paper's row or a board's in the Lounge, as the Lounge's email names
+  // it: the Lounge, with that row unfolded.
+  if ((uuid = at(`/lounge/paper/${PAPER}`))) return { page: 'room', paper: uuid };
+  if ((uuid = at(`/lounge/board/${UUID}`))) return { page: 'room', board: uuid };
   if (path === '/inbox') return { page: 'inbox' };
   if (path === '/admin') return { page: 'admin' };
   // The page file itself is where the Mac app's window opens.

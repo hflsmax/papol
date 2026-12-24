@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { editThread, editThreadReply, getThread, getThreadLinkPreviews, removeThread, removeThreadReply, replyInThread, threadPlacePath } from '../../../shared/api/friends.js';
 import { confirmAction } from '../../../shared/confirmAction';
-import BackLink from '../../../shared/ui/BackLink.jsx';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { Said } from '../../../shared/ui/Said.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
@@ -39,10 +38,8 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
  * Its address in the words is then written as its site alone, the whole of it shown
  * on resting there; a link with no card keeps its address as written.
  *
- * A thread lives in the Lounge alone, so Back always leads there. One
- * started in a project's lounge lives in that lounge instead
- * (ProjectLounge.jsx draws this jacket there): opened anywhere else, it
- * hands the reader on to it (`onProject`).
+ * A thread is read under its own row, in the Lounge or in the lounge of
+ * the project it was started in (RowUnfolded.jsx), so it has no step back.
  */
 
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
@@ -54,9 +51,7 @@ function tellLounge(uuid, next) {
   if (room?.rows) keep('room', { ...room, rows: withThread(room.rows, uuid, next) });
 }
 
-export default function ThreadJacket({
-  threadUuid, currentUser, onBack, backHref, backLabel = 'Lounge', hideBack = false, onRemoved, onProject = null,
-}) {
+export default function ThreadJacket({ threadUuid, currentUser, onRemoved }) {
   const [thread, setThread] = useState(() => kept(`thread:${threadUuid}`));
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -82,12 +77,6 @@ export default function ThreadJacket({
     if (thread?.uuid === threadUuid) keep(`thread:${threadUuid}`, thread);
   }, [thread, threadUuid]);
 
-  // A project's thread is read in that project's lounge.
-  const elsewhere = Boolean(onProject) && thread?.uuid === threadUuid && Boolean(thread.project);
-  useEffect(() => {
-    if (elsewhere) onProject(thread);
-  }, [elsewhere]);
-
   // The links in what was said, as their pages describe themselves: asked
   // for once the thread is read, and again when its words change. As last
   // read meanwhile; a link that cannot be read is the link alone.
@@ -105,19 +94,14 @@ export default function ThreadJacket({
     return () => { gone = true; };
   }, [threadUuid, said]);
 
-  const back = !hideBack && (
-    <BackLink className="back-button" href={backHref} onBack={onBack}>&larr; {backLabel}</BackLink>
-  );
-
   if (error && !thread) {
     return (
       <div className="board-jacket thread-jacket">
-        {back}
         <div className="panel"><div className="error" role="alert">{error}</div></div>
       </div>
     );
   }
-  if (!thread || elsewhere) return <div className="loading"><Working label="Loading thread…" /></div>;
+  if (!thread) return <div className="loading"><Working label="Loading thread…" /></div>;
 
   const { paper } = thread;
   const picture = thread.picture_url && (thread.picture_url.startsWith('/') ? backendPath(thread.picture_url) : thread.picture_url);
@@ -190,7 +174,6 @@ export default function ThreadJacket({
 
   return (
     <div className="board-jacket thread-jacket">
-      {back}
       <div className="panel">
         <section className="board-jacket-section thread-jacket-said" aria-label="What was said">
           {/* Whoever started the thread leads it, over all of it: then the
@@ -231,7 +214,7 @@ export default function ThreadJacket({
           <ol className="talk-posts thread-jacket-replies">
             {thread.replies.map((reply) => (
               <Said
-                key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
+                key={reply.uuid} id={`reply-${reply.uuid}`} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
                 files={reply.files} links={links[reply.uuid]} mentions={reply.mentions} people={people}
                 editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, (reply.files ?? []).length > 0)}
                 removeLabel="Delete reply" onRemove={() => takeBack(reply)}

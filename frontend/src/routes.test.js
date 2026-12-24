@@ -95,6 +95,12 @@ test("a board link opens that board's jacket, not its canvas", () => {
   assert.deepEqual(parseRoute(`/thread/${UUID}`), { page: 'thread', uuid: UUID });
 });
 
+test('a row of the Lounge has an address, which is the Lounge', () => {
+  assert.deepEqual(parseRoute(`/lounge/board/${UUID}`), { page: 'room', board: UUID });
+  assert.equal(parseRoute(`/lounge/paper/${'a'.repeat(32)}`).page, 'room');
+  assert.equal(parseRoute(`/lounge/paper/${'a'.repeat(32)}`).paper, 'a'.repeat(32));
+});
+
 test('a path no page answers is unknown, not home', () => {
   // The canvas's own path is one: a link that brings it here is a bug.
   assert.deepEqual(parseRoute(`/boards/${UUID}`), { page: 'unknown', path: `/boards/${UUID}` });

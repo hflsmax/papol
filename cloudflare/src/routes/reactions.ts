@@ -102,7 +102,7 @@ async function seen(env: Env, kind: string, given: string, me: User): Promise<Su
       `SELECT r.thread_uuid, r.user_uuid, ${seesThread("r.user_uuid")} AS shown FROM thread_replies r JOIN threads t ON t.uuid = r.thread_uuid
        WHERE r.uuid = ? AND ${seesThread(reader)}`, uuid);
     if (!reply) return refuse(404, "Reply not found");
-    return { in: "thread", holder: reply.thread_uuid, on: uuid, writer: reply.user_uuid, named: "your reply in a thread", link: `/thread/${reply.thread_uuid}`, shown: Boolean(reply.shown) };
+    return { in: "thread", holder: reply.thread_uuid, on: uuid, writer: reply.user_uuid, named: "your reply in a thread", link: `/thread/${reply.thread_uuid}#reply-${uuid}`, shown: Boolean(reply.shown) };
   }
   if (kind === "dig") {
     const { dig, where, link } = await digTold(env, uuid, me);

@@ -175,7 +175,8 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
   const fresh = wanted.filter((uuid) => !kept.has(uuid) && uuid !== me.uuid);
   if (fresh.length && text) {
     const site = (await siteUrl(env)).replace(/\/$/, "");
-    const link = `/thread/${threadUuid}`;
+    // A reply is named in its thread's address, and marked there.
+    const link = `/thread/${threadUuid}${replyUuid ? `#reply-${replyUuid}` : ""}`;
     for (const person of await mentionable(env, me, thread)) {
       const uuid = String(person.uuid);
       if (!fresh.includes(uuid) || !text.includes(`@${person.display_name}`)) continue;
@@ -199,7 +200,7 @@ async function naming(env: Env, me: User, thread: Row, replyUuid: string | null,
 // as they chose for talk they are in (emails.ts). What the Lounge marks
 // has no line in the inbox. Whoever the reply names is told that instead
 // (naming), once.
-async function tellThread(env: Env, me: User, thread: Row, body: string, files: number, named: Set<string>, at: string) {
+async function tellThread(env: Env, me: User, thread: Row, replyUuid: string, body: string, files: number, named: Set<string>, at: string) {
   const threadUuid = String(thread.thread_uuid);
   const others = await all<User & { replied: number }>(env.DB,
     `SELECT u.*, EXISTS (SELECT 1 FROM thread_replies r WHERE r.thread_uuid = t.uuid AND r.user_uuid = u.uuid) AS replied
@@ -211,7 +212,7 @@ async function tellThread(env: Env, me: User, thread: Row, body: string, files: 
   const mails: Queued[] = [];
   if (!others.length) return { statements: [] as D1PreparedStatement[], wake: [] as string[] };
   const site = (await siteUrl(env)).replace(/\/$/, "");
-  const link = `/thread/${threadUuid}`;
+  const link = `/thread/${threadUuid}#reply-${replyUuid}`;
   const said = body ? `“${body.length > 400 ? `${body.slice(0, 400).trimEnd()}…` : body}”` : files === 1 ? "A file." : `${files} files.`;
   for (const them of others) {
     if (named.has(them.uuid)) continue;
@@ -314,7 +315,10 @@ async function answer(env: Env, uuid: string, me: User) {
 // it, all of them, each new by what its reader last saw of that thread
 // (project_member_reads, kind 'thread') and, before they saw any of it,
 // of the project (`seen`). The Lounge itself holds no project's thread.
-export async function threadRows(env: Env, me: User, since: string, seen: string, projectUuid?: string, memberUuid?: string) {
+// `arrived` is a thread of the Lounge come to by its address (the mail and
+// the Inbox lead to one): it has its row however long ago it was last
+// written in.
+export async function threadRows(env: Env, me: User, since: string, seen: string, projectUuid?: string, memberUuid?: string, arrived?: string) {
   const mine = userLiteral(me.uuid);
   const threads = await all<Row>(env.DB,
     `SELECT ${THREAD()}, ${PAPER}${projectUuid ? ", coalesce(seen.seen_at, ?3) AS read_at" : ""}
@@ -322,8 +326,8 @@ export async function threadRows(env: Env, me: User, since: string, seen: string
      ${projectUuid ? "LEFT JOIN project_member_reads seen ON seen.member_uuid = ?4 AND seen.item_kind = 'thread' AND seen.item_uuid = t.uuid" : ""}
      WHERE ${seesThread(mine)} AND (t.paper_sha256 IS NULL OR p.sha256 IS NOT NULL)
        AND ${projectUuid ? "t.project_uuid = ?2" : "t.project_uuid IS NULL"}
-       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1))`,
-    since, ...(projectUuid ? [projectUuid, seen, memberUuid ?? ""] : []));
+       AND (t.created_at > ?1 OR EXISTS (SELECT 1 FROM thread_replies x WHERE x.thread_uuid = t.uuid AND x.created_at > ?1)${!projectUuid && arrived ? " OR t.uuid = ?2" : ""})`,
+    since, ...(projectUuid ? [projectUuid, seen, memberUuid ?? ""] : arrived ? [arrived] : []));
   const replies = await repliesOf(env, threads.map((t) => String(t.thread_uuid)));
   const attached = await filesOf(env, threads.map((t) => String(t.thread_uuid)));
   const reacted = await reactionsIn(env, "thread", threads.map((t) => String(t.thread_uuid)), me);
@@ -457,7 +461,7 @@ export function threadRoutes(router: Router) {
     const uuid = newUuid();
     const at = now();
     const told = await naming(env, me, thread, uuid, body, wanted, at, true);
-    const others = await tellThread(env, me, thread, body, attached.length, told.named, at);
+    const others = await tellThread(env, me, thread, uuid, body, attached.length, told.named, at);
     await batch(env.DB, [
       insert(env.DB, "thread_replies", { uuid, thread_uuid: thread.thread_uuid, user_uuid: me.uuid, body, created_at: at }),
       ...attached.map((file, position) => insert(env.DB, "thread_files", { uuid: newUuid(), thread_uuid: thread.thread_uuid, reply_uuid: uuid, ...file, position })),

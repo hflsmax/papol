@@ -46,8 +46,10 @@ export function hideSuggestion(userUuid) {
 }
 
 // The Lounge: my friends' news.
-export function getRoom() {
-  return request('/room');
+// `thread` names one come to by its address: its row is among the rows
+// whatever its age, or the answer says which project it is of.
+export function getRoom(thread = null) {
+  return request(thread ? `/room?thread=${thread}` : '/room');
 }
 
 export function markRoomSeen() {

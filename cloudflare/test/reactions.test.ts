@@ -232,7 +232,7 @@ describe("reactions", () => {
 
     // A reply's writer is told, not the thread's starter.
     await react(ada, "reply", said.uuid, "💡");
-    expect(await lines(grace)).toMatchObject([{ content: "Ada reacted 💡 to your reply in a thread.", link: `/thread/${thread.uuid}` }]);
+    expect(await lines(grace)).toMatchObject([{ content: "Ada reacted 💡 to your reply in a thread.", link: `/thread/${thread.uuid}#reply-${said.uuid}` }]);
     expect(await lines(ada)).toHaveLength(1);
 
     // A dig's writer and a post's writer are told, with the paper named.

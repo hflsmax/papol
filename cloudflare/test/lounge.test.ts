@@ -86,11 +86,11 @@ describe("the email of the Lounge", () => {
     expect(hers.text).not.toContain("started it");
     // The paper, in one sentence, with its short name under it, and
     // nothing of why it matters to her.
-    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth.\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth.\n  https://papol.io/lounge/paper/${"d".repeat(32)}\n`);
     expect(hers.text).not.toContain("second");
     expect(hers.text).not.toContain("added it");
     // In the HTML the title is the link, and so are "Lounge" and "profile".
-    expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/paper/${"d".repeat(32)}"`);
+    expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/lounge/paper/${"d".repeat(32)}"`);
     expect(hers.html).toMatch(/See more in the <a href="https:\/\/papol\.io\/lounge"[^>]*>Lounge<\/a>\./);
     expect(hers.html).toMatch(/in your <a href="https:\/\/papol\.io\/profile"[^>]*>profile<\/a>\./);
     expect(hers.text).toContain("See more in the Lounge: https://papol.io/lounge");
@@ -320,5 +320,27 @@ describe("the email of the Lounge", () => {
     expect(results[0].recipients + results[1].recipients).toBe(22);
     expect(new Set(sent().map((m) => m.to[0])).size).toBe(22);
     expect(await count("jobs", "kind = 'lounge_news' AND status = 'queued'")).toBe(0);
+  });
+});
+
+describe("a thread come to by its address", () => {
+  it("has its row in the Lounge whatever its age, and one of a project's says its project", async () => {
+    const ada = await register("ada-arrives@example.com", "Ada Arrives");
+    const grace = await register("grace-arrives@example.com", "Grace Arrives");
+    await befriend(ada, grace);
+    const old = await start(grace, { words: "From long ago" });
+    await exec("UPDATE threads SET created_at = ? WHERE uuid = ?", new Date(Date.now() - 90 * DAY).toISOString(), old);
+    const keys = async (query = "") => ((await ok("GET", `/api/room${query}`, { headers: ada.headers })).rows as { key: string }[]).map((r) => r.key);
+    expect(await keys()).not.toContain(`thread:${old}`);
+    expect(await keys(`?thread=${old}`)).toContain(`thread:${old}`);
+    expect((await ok("GET", `/api/room?thread=${old}`, { headers: ada.headers })).thread_project).toBeNull();
+
+    const project = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Arrivals" } });
+    const inProject = await start(grace, { words: "In the project", project_uuid: project.uuid });
+    const hers = await ok("GET", `/api/room?thread=${inProject}`, { headers: grace.headers });
+    expect(hers.thread_project).toBe(project.uuid);
+    expect((hers.rows as { key: string }[]).map((r) => r.key)).not.toContain(`thread:${inProject}`);
+    // To someone who does not see it, it is nowhere.
+    expect((await ok("GET", `/api/room?thread=${inProject}`, { headers: ada.headers })).thread_project).toBeNull();
   });
 });

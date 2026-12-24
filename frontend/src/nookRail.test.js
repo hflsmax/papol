@@ -107,7 +107,7 @@ test('on a phone the Lounge\'s Friends heading folds its list, and remembers', a
 test('on a phone friend requests come first on the Lounge', () => {
   const room = readFileSync(new URL('./components/Room.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../../shared/applicationStyles.js', import.meta.url), 'utf8');
-  assert.match(room, /const requestsApart = narrow && Boolean\(room\) && !chosen && !jacket;/);
+  assert.match(room, /const requestsApart = narrow && Boolean\(room\) && !chosen;/);
   assert.match(room, /\{requestsApart && <Requests requests=\{friends\?\.requests \?\? \[\]\} \/>\}\s*\{!narrow && rail\}/);
   // The Friends themselves come after the news, at the foot of the page.
   assert.match(room, /<\/section>\s*\{narrow && rail\}/);
