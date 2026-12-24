@@ -91,7 +91,8 @@ export function linked(escaped: string, site: string): string {
 // link: the address is not shown. Any other line is as `linked` has it.
 function named(escaped: string, site: string): string {
   const found = /^(.*\S): (https?:\/\/\S+)$/.exec(escaped);
-  if (!found || !ours(found[2], site)) return linked(escaped, site);
+  // An address followed by a full stop or a bracket is in a sentence, not a line's own.
+  if (!found || addressEnd(found[2]) !== found[2].length || !ours(found[2], site)) return linked(escaped, site);
   return `<a href="${found[2]}" style="${STYLE.a}">${found[1]}</a>`;
 }
 
