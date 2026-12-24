@@ -1078,7 +1078,7 @@ export default function App({ startupUser = null, startupError = null }) {
           paper={route.page === 'room' ? route.paper ?? null : null}
           board={route.page === 'room' ? route.board ?? null : null}
           onArrived={() => navigate(ROOM_PATH, { replace: true })}
-          onProjectThread={(project, thread) => navigate(`/project/${project}/thread/${thread}`, { replace: true })}
+          onProjectThread={(project, thread) => navigate(`/project/${project}/thread/${thread}${window.location.hash}`, { replace: true })}
         />
       )}
       {route.page === 'projects' && (

@@ -3,7 +3,7 @@ import { startThread } from '../../../shared/api/friends.js';
 import { FacesLead } from '../../../shared/ui/Face.jsx';
 import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 import { loungeRows } from '../projectLounge.js';
-import { LoungeRows } from './Room';
+import { arrivedAt, LoungeRows } from './Room';
 
 /**
  * A project's lounge: what its members did in the project, newest first,
@@ -27,6 +27,7 @@ import { LoungeRows } from './Room';
  */
 export default function ProjectLounge({ project, currentUser, thread = null, onOpenThread, onStarted, onRead, onReadPaper, onChanged, onOpenCanvas }) {
   const rows = useMemo(() => loungeRows(project), [project]);
+  const arrived = useMemo(() => (thread ? arrivedAt(`thread:${thread}`) : null), [thread]);
   const others = project.members.map((m) => m.user).filter((user) => user.uuid !== currentUser.uuid);
   return (
     <FacesLead.Provider value>
@@ -38,7 +39,7 @@ export default function ProjectLounge({ project, currentUser, thread = null, onO
         {/* With nothing done in the project yet there is only the box above. */}
         {rows.length > 0 && (
           <LoungeRows
-            rows={rows} who="Members" keptAs={`papol:project-open:${project.uuid}`} arrived={thread ? `thread:${thread}` : null} onArrived={() => onOpenThread(null, { replace: true })}
+            rows={rows} who="Members" keptAs={`papol:project-open:${project.uuid}`} arrived={arrived} onArrived={() => onOpenThread(null, { replace: true })}
             projectOf={() => project} currentUser={currentUser}
             onRead={onRead} onReadPaper={onReadPaper} onChanged={onChanged} onOpenCanvas={onOpenCanvas}
           />

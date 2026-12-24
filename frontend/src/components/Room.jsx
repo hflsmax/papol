@@ -694,11 +694,46 @@ function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, o
 // How many rows a lounge shows before Show more.
 const PAGE = 50;
 
+// A row come to by an address, and what the address names in it: a reply
+// in a thread (#reply-<uuid>), as a line of the Inbox does. It is read
+// while the address still stands, which is let go once the row unfolds.
+export const arrivedAt = (key) => ({ key, part: window.location.hash.match(/^#(reply-[0-9a-f-]{36})$/i)?.[1].toLowerCase() ?? null });
+
+// What a link led to is marked for a moment, and the mark fades
+// (.is-pointed in applicationStyles.js): the reply the link names, or
+// else what unfolded under the row, or the row when nothing did. A
+// thread is still being read when its row unfolds, so it is looked for
+// until it is there, and gone to.
+function point(list, part) {
+  let at = null;
+  let done = null;
+  let again = [];
+  let tries = 0;
+  const look = setInterval(() => {
+    const row = list.current?.querySelector('.room-row.is-open');
+    const under = row?.nextElementSibling?.matches('.room-row-open') ? row.nextElementSibling : null;
+    const reading = under?.querySelector('.loading');
+    tries += 1;
+    if (!row || (reading && tries < 60)) return;
+    clearInterval(look);
+    const named = part ? document.getElementById(part) : null;
+    at = named ?? under ?? row;
+    // What is over it is still filling (pictures, the pages links lead
+    // to), which moves it down the page: it is gone to again as that settles.
+    const go = () => (named ?? row).scrollIntoView({ block: named ? 'center' : 'start' });
+    go();
+    again = [300, 900].map((after) => setTimeout(go, after));
+    at.classList.add('is-pointed');
+    done = setTimeout(() => at.classList.remove('is-pointed'), 3200);
+  }, 100);
+  return () => { clearInterval(look); [...again, done].forEach(clearTimeout); at?.classList.remove('is-pointed'); };
+}
+
 // The rows of a lounge in their card: the member's Lounge, and a
 // project's own (ProjectLounge.jsx). One row is unfolded at a time, and
 // which is kept for the visit (`keptAs`): coming back from the paper a dig
 // is on finds it still unfolded. A row come to by an address (`arrived`,
-// its key) is unfolded and brought into view once, however far down, and
+// arrivedAt) is unfolded and brought into view once, however far down, and
 // the page is told (`onArrived`), which lets the address go: the row says
 // what is open from there on.
 //
@@ -714,11 +749,16 @@ export function LoungeRows({ rows, who, keptAs, arrived = null, onArrived, proje
   const [upTo, setUpTo] = useState(PAGE);
   const shownTo = Math.max(upTo, rows.findIndex((row) => row.key === opened) + 1);
   const list = useRef(null);
+  // The mark on what a link led to outlives the address, which is let go
+  // at once: it is taken off when it has faded, or with the list.
+  const pointing = useRef(null);
+  useEffect(() => () => pointing.current?.(), []);
   useEffect(() => {
     if (!arrived) return;
-    setOpened(arrived);
+    setOpened(arrived.key);
     onArrived?.();
-    requestAnimationFrame(() => list.current?.querySelector('.room-row.is-open')?.scrollIntoView({ block: 'nearest' }));
+    pointing.current?.();
+    pointing.current = point(list, arrived.part);
   }, [arrived]);
   return (
     <div className="room-card">
@@ -787,6 +827,9 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
   // The row to unfold for a thread come to by its address, once its row
   // is among the rows.
   const [arrived, setArrived] = useState(null);
+  // What the address names in that row, read as the address is come to:
+  // the rows may be asked for more than once before it is let go.
+  const part = useMemo(() => arrivedAt(null).part, [thread]);
   useEffect(() => {
     let active = true;
     setError(null);
@@ -804,7 +847,7 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
         // named by the first half of its digest (shared/paperName.js).
         const named = next.rows.find((row) => !row.project && (thread ? row.key === `thread:${thread}`
           : board ? row.kind === 'board' && row.board.uuid === board : row.kind === 'paper' && row.paper.sha256.startsWith(paper)));
-        if (named) { setLounge({ who: '', finding: false }); setArrived(named.key); } else onArrived?.();
+        if (named) { setLounge({ who: '', finding: false }); setArrived({ key: named.key, part: thread ? part : null }); } else onArrived?.();
       })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };

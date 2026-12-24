@@ -7066,6 +7066,14 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-friend-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
 .friend-digs.paper-mark-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+/* What a link led to in a lounge (a reply, what unfolded under a row, or
+   the row), marked for a moment: the gold is laid over it and fades. */
+.room-rows .is-pointed { position: relative; }
+.room-rows .is-pointed::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--gold-soft); box-shadow: 0 0 0 2px var(--gold-line); pointer-events: none; opacity: 0; animation: lounge-pointed 3s var(--ease-out); }
+.room-rows .talk-post.is-pointed::after { inset: -6px -8px; border-radius: var(--radius); }
+@keyframes lounge-pointed { 0%, 25% { opacity: 0.5; } 100% { opacity: 0; } }
+.room-rows .room-row.is-open { scroll-margin-top: var(--space-4); }
+@media (prefers-reduced-motion: reduce) { .room-rows .is-pointed::after { animation-duration: 1ms; } }
 /* The dig a link from the inbox named, for a moment. */
 :is(.friend-dig, #your-dig) { border-radius: var(--radius); transition: box-shadow var(--motion-fast) var(--ease-out); }
 :is(.friend-dig, #your-dig).is-pointed { box-shadow: 0 0 0 6px var(--card), 0 0 0 8px var(--accent); }

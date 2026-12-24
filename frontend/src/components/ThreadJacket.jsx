@@ -214,7 +214,7 @@ export default function ThreadJacket({ threadUuid, currentUser, onRemoved }) {
           <ol className="talk-posts thread-jacket-replies">
             {thread.replies.map((reply) => (
               <Said
-                key={reply.uuid} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
+                key={reply.uuid} id={`reply-${reply.uuid}`} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
                 files={reply.files} links={links[reply.uuid]} mentions={reply.mentions} people={people}
                 editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, (reply.files ?? []).length > 0)}
                 removeLabel="Delete reply" onRemove={() => takeBack(reply)}

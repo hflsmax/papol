@@ -799,7 +799,7 @@ function answer(method, path, search, sent = {}) {
         ...(invitationWaits() ? [note(0, 'Leo Marsh invites you to join Telescope scheduling.', 0.2, false, { kind: 'project_invitation', link: `/project/${INVITED}`, actor: leo, waiting: true })] : []),
         ...(project.asks.length ? [note(7, 'Leo Marsh asks to join Adaptive optics control.', 1, false, { kind: 'project_ask', link: `/project/${PROJECT}`, actor: leo, waiting: true })] : []),
         // An emoji set on something of the reader's: a line that leads to it.
-        note(8, 'Ben Hall reacted 🔥 to your reply in a thread.', 0.3, false, { kind: 'reaction', link: '/thread/e2b2c3d4-0000-4000-8000-000000000078', actor: ben }),
+        note(8, 'Ben Hall reacted 🔥 to your reply in a thread.', 0.3, false, { kind: 'reaction', link: '/thread/e2b2c3d4-0000-4000-8000-000000000078#reply-e2b2c3d4-0000-4000-8000-00000000007b', actor: ben }),
         note(9, 'Mia Tanaka reacted 👏 to your dig on A survey of predictive control for telescopes.', 0.6, false, { kind: 'reaction', link: `/paper/${P_SURVEY.slice(0, 32)}`, actor: mia }),
         note(5, 'Mia Tanaka asks to be friends.', 4, false, { kind: 'friend_request', link: `/u/${MIA}`, actor: mia, waiting: true }),
         note(6, 'Ben Hall posted in your dig on “A survey of predictive control for telescopes”.', 2, false, { kind: 'dig_post', link: `/paper/${P_SURVEY.slice(0, 32)}`, actor: ben }),

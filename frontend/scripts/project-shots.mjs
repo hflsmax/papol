@@ -26,6 +26,7 @@ const desk = (tab, settled, then = null, search = '') => ({
 });
 // A dig opened in the project's lounge, where the project's digs are
 // listed: the first, or the one named.
+const POINTED_HELD = "const held = document.createElement('style'); held.textContent = '.room-rows .is-pointed::after { animation: none !important; opacity: 0.5 !important; }'; document.head.append(held); return new Promise((done) => setTimeout(() => done(true), 1200));";
 const OPEN_DIG = (uuid = null) => `const openDig = () => { const fold = document.querySelector('.project-lounge ${uuid ? `[data-digs~="${uuid}"]` : '[data-digs]'}')?.closest('.room-row').querySelector('a.room-title, a.room-thread-open'); const d = document.querySelector('.project-lounge ${uuid ? `[data-dig="${uuid}"]` : '[data-dig]'}'); if (d) return d.click(); if (fold && fold.getAttribute('aria-expanded') !== 'true') fold.click(); setTimeout(openDig, 100); }; openDig();`;
 const dig = (settled, then = null, search = '', uuid = null) => desk('lounge', settled, `${OPEN_DIG(uuid)} ${then ?? 'return true;'}`, search);
 // A board's jacket opened in the Boards tab, beside its row or under it.
@@ -148,6 +149,10 @@ const SHOTS = {
   // does in the project's own lounge. A paper with digs, a board, a thread.
   // A row of the Lounge's own pressed: it unfolds where it is too. A paper
   // with friends' digs, a board, a thread.
+  // What a link led to, marked: a reply a line of the Inbox names, and a
+  // thread the mail names. The mark fades, so it is held for the picture.
+  'room-reply-by-link': { path: '/thread/e2b2c3d4-0000-4000-8000-000000000078?shell=web#reply-e2b2c3d4-0000-4000-8000-00000000007b', ready: "document.querySelector('.room-rows .talk-post.is-pointed')", then: POINTED_HELD, size: wide },
+  'room-thread-by-link': { path: '/thread/e2b2c3d4-0000-4000-8000-000000000078?shell=web', ready: "document.querySelector('.room-rows .room-row-open.is-pointed')", then: POINTED_HELD, size: wide },
   // A paper's row come to by its address, as the Lounge's email names it.
   'room-paper-by-link': { path: `/lounge/paper/${P_SURVEY.slice(0, 32)}?shell=web`, ready: "document.querySelector('.room-row.is-open') && document.querySelector('.room-digs .dig-shown canvas') && location.pathname.endsWith('/lounge')", size: wide },
   // What that link in the email opened before: the paper's jacket.
