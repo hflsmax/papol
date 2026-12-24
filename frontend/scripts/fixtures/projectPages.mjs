@@ -655,6 +655,7 @@ function answer(method, path, search, sent = {}) {
   }
   // People to ask: one from a project, two by friends in common.
   // Nobody already asked is among them.
+  if (path === '/project-suggestions') return [];
   if (path === '/friends/suggestions') return suggestionsNow.filter((s) => !friendsNow.sent.includes(s.user.uuid));
   const hidden = path.match(/^\/friends\/suggestions\/([0-9a-f-]{36})$/);
   if (hidden) { suggestionsNow = suggestionsNow.filter((s) => s.user.uuid !== hidden[1]); return suggestionsNow; }

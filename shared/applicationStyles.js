@@ -6750,13 +6750,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-suggestion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: minmax(34px, auto) auto; align-content: start; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-suggestion .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-suggestion-who { display: grid; min-width: 0; }
-/* A suggested project, among the people: its mark where a face is, its
-   name with the whole line to itself, and Ask to join beside what it is
-   about. */
-.room-suggestion-project { grid-template-columns: auto minmax(0, 1fr) auto; }
-.room-suggestion-project .room-suggestion-why { grid-column: 1 / 3; align-self: center; }
-.room-suggestion-project .room-suggestion-hide { justify-self: end; }
-.room-suggestion-join { grid-row: 2; grid-column: 3; align-self: center; }
+/* A suggested project's mark, where a person's face is. */
 .room-suggestion-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--paper-sunken); color: var(--ink-soft); }
 .room-suggestion-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }

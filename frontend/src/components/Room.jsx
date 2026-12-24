@@ -494,18 +494,12 @@ function Request({ request, onError }) {
   );
 }
 
-// How many are in a suggested project, and what it is about, in a line.
-export function projectLine(project) {
-  const members = `${project.member_count} ${project.member_count === 1 ? 'member' : 'members'}`;
-  return project.description ? `${members} · ${project.description}` : members;
-}
-
-// A project to join, as a card in the row among the people: the
-// project's mark for a face, its name (which leads to its door) and Not
-// interested, which takes it out for good; under them how many are in
-// it and what it is about, beside Ask to join. Asking is what its door
-// does (the keeper lets me in). One asked from here stays until the
-// Lounge is next opened, its button saying so.
+// A project to join, as a card in the row among the people, laid out
+// as theirs is: the project's mark for a face, its name (which leads to
+// its door), Join where the friend button is and Not interested, which
+// takes it out for good; under them what it is about. Join is the ask
+// its door makes (the keeper lets me in). One asked from here stays
+// until the Lounge is next opened, its button saying so.
 function ProjectSuggestion({ project, onHide, onError }) {
   const [state, setState] = useState('open');
   const ask = async () => {
@@ -519,22 +513,22 @@ function ProjectSuggestion({ project, onHide, onError }) {
   };
   const asked = state === 'asked';
   return (
-    <li className="room-suggestion room-suggestion-project">
+    <li className="room-suggestion">
       <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
       <span className="room-suggestion-who">
         <a className="room-found-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+      </span>
+      <span className="friend-button">
+        <button type="button" className={asked ? undefined : 'primary'} disabled={state !== 'open'} aria-busy={state === 'asking'} title={asked ? undefined : `Ask to join ${project.name}`} onClick={ask}>
+          {asked ? 'Asked' : 'Join'}
+        </button>
       </span>
       {!asked && (
         <button type="button" className="room-suggestion-hide" title={`Not interested: stop suggesting ${project.name}`} aria-label={`Not interested: stop suggesting ${project.name}`} onClick={() => onHide(project)}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
         </button>
       )}
-      <span className="room-suggestion-why">{projectLine(project)}</span>
-      <span className="friend-button room-suggestion-join">
-        <button type="button" className={asked ? undefined : 'primary'} disabled={state !== 'open'} aria-busy={state === 'asking'} onClick={ask}>
-          {asked ? 'Asked' : 'Ask to join'}
-        </button>
-      </span>
+      {project.description && <span className="room-suggestion-why">{project.description}</span>}
     </li>
   );
 }
