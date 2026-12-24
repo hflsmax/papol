@@ -87,7 +87,7 @@ export function linked(escaped: string, site: string): string {
 }
 
 // A line that names where it leads and ends in that address, one of
-// Papol's own ("Reply: https://papol.io/thread/…"), is its name as the
+// Papol's own ("See and reply: https://papol.io/thread/…"), is its name as the
 // link: the address is not shown. Any other line is as `linked` has it.
 function named(escaped: string, site: string): string {
   const found = /^(.*\S): (https?:\/\/\S+)$/.exec(escaped);

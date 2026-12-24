@@ -159,7 +159,7 @@ async function naming(env: Env, me: User, dig: Dig, project: Project | null, pos
       const inInbox = news && them && (await inLounge(env, dig, them)) ? undefined : newUuid();
       if (inInbox) statements.push(notice(env, uuid, line, "mention", me, link, at, inInbox));
       const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} mentioned you on Papol`,
-        [line, "", `“${excerpt(words)}”`, "", `Reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
+        [line, "", `“${excerpt(words)}”`, "", `See and reply: ${site}${link}`, "", "— Papol"].join("\n"), inInbox);
       if (mail) mails.push(mail);
     }
   }
@@ -759,7 +759,7 @@ export function digRoutes(router: Router) {
         // one held is left out once they opened the Lounge (digests.ts).
         const them = await one<User>(env.DB, "SELECT * FROM users WHERE uuid = ? AND deleted_at IS NULL", uuid);
         const mail = them && await queueEmail(env.DB, "thread_activity", them, `${me.display_name} replied in ${whose} on Papol`,
-          [line, "", said, "", `Reply: ${site}${link}`, "", "— Papol"].join("\n"));
+          [line, "", said, "", `See and reply: ${site}${link}`, "", "— Papol"].join("\n"));
         if (mail) mails.push(mail);
       }
     }

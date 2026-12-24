@@ -98,8 +98,8 @@ describe("a web address in an email", () => {
   });
 
   it("is under its line's name, not written out, where a line of such an email ends in it", () => {
-    const html = textHtml("Grace replied in your dig on A & B.\n\n“Tight, see https://papol.io/dig/2”\n\nReply: https://papol.io/paper/abc?dig=1&at=2\n\nElsewhere: https://arxiv.org/abs/1\n\n— Papol", "https://papol.io");
-    expect(html).toContain(`<p style="margin:0 0 12px;">${a("https://papol.io/paper/abc?dig=1&amp;at=2", "Reply")}</p>`);
+    const html = textHtml("Grace replied in your dig on A & B.\n\n“Tight, see https://papol.io/dig/2”\n\nSee and reply: https://papol.io/paper/abc?dig=1&at=2\n\nElsewhere: https://arxiv.org/abs/1\n\n— Papol", "https://papol.io");
+    expect(html).toContain(`<p style="margin:0 0 12px;">${a("https://papol.io/paper/abc?dig=1&amp;at=2", "See and reply")}</p>`);
     expect(html).not.toContain(">https://papol.io/paper");
     // An address in what someone wrote, or one that is not Papol's, is left as it was.
     expect(html).toContain(`“Tight, see ${a("https://papol.io/dig/2")}”`);
