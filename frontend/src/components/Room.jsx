@@ -496,8 +496,9 @@ function Request({ request, onError }) {
 
 // A project to join, as a card in the row among the people, laid out
 // as theirs is: the project's mark for a face, its name (which leads to
-// its door), Join where the friend button is and Not interested, which
-// takes it out for good; under them what it is about. Join is the ask
+// its door) over what it is about, where a person's affiliation is, Join
+// where the friend button is and Not interested, which takes it out for
+// good. Join is the ask
 // its door makes (the keeper lets me in). One asked from here stays
 // until the Lounge is next opened, its button saying so.
 function ProjectSuggestion({ project, onHide, onError }) {
@@ -517,6 +518,7 @@ function ProjectSuggestion({ project, onHide, onError }) {
       <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
       <span className="room-suggestion-who">
         <a className="room-found-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+        {project.description && <span className="room-found-where" title={project.description}>{project.description}</span>}
       </span>
       <span className="friend-button">
         <button type="button" className={asked ? undefined : 'primary'} disabled={state !== 'open'} aria-busy={state === 'asking'} title={asked ? undefined : `Ask to join ${project.name}`} onClick={ask}>
@@ -528,7 +530,6 @@ function ProjectSuggestion({ project, onHide, onError }) {
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
         </button>
       )}
-      {project.description && <span className="room-suggestion-why">{project.description}</span>}
     </li>
   );
 }
