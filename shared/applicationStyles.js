@@ -6750,9 +6750,13 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-suggestion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: minmax(34px, auto) auto; align-content: start; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .room-suggestion .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
 .room-suggestion-who { display: grid; min-width: 0; }
-/* Suggested projects are two to a line: a card holds a name and a worded
-   button. A suggested project's mark is where a person's face is. */
-.room-suggestions.is-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A suggested project, among the people: its mark where a face is, its
+   name with the whole line to itself, and Ask to join beside what it is
+   about. */
+.room-suggestion-project { grid-template-columns: auto minmax(0, 1fr) auto; }
+.room-suggestion-project .room-suggestion-why { grid-column: 1 / 3; align-self: center; }
+.room-suggestion-project .room-suggestion-hide { justify-self: end; }
+.room-suggestion-join { grid-row: 2; grid-column: 3; align-self: center; }
 .room-suggestion-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--paper-sunken); color: var(--ink-soft); }
 .room-suggestion-mark svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .room-suggestion-why { grid-row: 2; grid-column: 1 / 3; align-self: center; }
@@ -6767,7 +6771,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-suggestion-hide { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none; color: var(--ink-faint); cursor: pointer; }
 .room-suggestion-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .room-suggestion-hide:hover, .room-suggestion-hide:focus-visible { border-color: var(--line); background: var(--paper-sunken); color: var(--ink-soft); }
-@media (max-width: 900px) { .room-suggestions, .room-suggestions.is-projects { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
+@media (max-width: 900px) { .room-suggestions { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); } }
 .room-nook-link { margin-left: var(--space-4); color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); letter-spacing: 0; text-decoration: none; }
 .room-nook-link:hover, .room-nook-link:focus-visible { color: var(--accent); }
 .room-head { grid-template-columns: minmax(0, 1fr) 6rem 4.5rem; }

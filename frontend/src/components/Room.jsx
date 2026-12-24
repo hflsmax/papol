@@ -445,10 +445,12 @@ export function requestReason(request) {
   return count ? `${count} ${count === 1 ? 'paper' : 'papers'} in common` : '';
 }
 
-// What the row of people is called: by who is in it.
-export function peopleHeading(requests, suggested) {
-  if (requests && suggested) return 'Friend requests and people you may know';
-  return requests ? 'Friend requests' : 'People you may know';
+// What the row is called: by who and what is in it.
+export function peopleHeading(requests, suggested, projects = 0) {
+  const may = suggested && projects ? 'people and projects you may like' : suggested ? 'people you may know' : projects ? 'projects you may like' : '';
+  if (requests && suggested && projects) return 'Friend requests and suggestions';
+  if (requests) return may ? `Friend requests and ${may}` : 'Friend requests';
+  return may[0].toUpperCase() + may.slice(1);
 }
 
 // Someone who asked, as a card in the row: laid out and sized as a
@@ -492,6 +494,51 @@ function Request({ request, onError }) {
   );
 }
 
+// How many are in a suggested project, and what it is about, in a line.
+export function projectLine(project) {
+  const members = `${project.member_count} ${project.member_count === 1 ? 'member' : 'members'}`;
+  return project.description ? `${members} · ${project.description}` : members;
+}
+
+// A project to join, as a card in the row among the people: the
+// project's mark for a face, its name (which leads to its door) and Not
+// interested, which takes it out for good; under them how many are in
+// it and what it is about, beside Ask to join. Asking is what its door
+// does (the keeper lets me in). One asked from here stays until the
+// Lounge is next opened, its button saying so.
+function ProjectSuggestion({ project, onHide, onError }) {
+  const [state, setState] = useState('open');
+  const ask = async () => {
+    if (state !== 'open') return;
+    setState('asking');
+    onError(null);
+    try {
+      await askToJoinProject(project.uuid);
+      setState('asked');
+    } catch (err) { onError(err.message); setState('open'); }
+  };
+  const asked = state === 'asked';
+  return (
+    <li className="room-suggestion room-suggestion-project">
+      <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
+      <span className="room-suggestion-who">
+        <a className="room-found-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
+      </span>
+      {!asked && (
+        <button type="button" className="room-suggestion-hide" title={`Not interested: stop suggesting ${project.name}`} aria-label={`Not interested: stop suggesting ${project.name}`} onClick={() => onHide(project)}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+        </button>
+      )}
+      <span className="room-suggestion-why">{projectLine(project)}</span>
+      <span className="friend-button room-suggestion-join">
+        <button type="button" className={asked ? undefined : 'primary'} disabled={state !== 'open'} aria-busy={state === 'asking'} onClick={ask}>
+          {asked ? 'Asked' : 'Ask to join'}
+        </button>
+      </span>
+    </li>
+  );
+}
+
 // How many people the row holds; the next come up as these go.
 const SUGGESTED = 3;
 
@@ -513,6 +560,7 @@ const SUGGESTED = 3;
 // their places, so no more are suggested than beside them on a wide window.
 function Suggestions({ currentUser, requests, sent, apart = false }) {
   const [people, setPeople] = useState(null);
+  const [projects, setProjects] = useState([]);
   const [error, setError] = useState(null);
   // Another draw, of which only who is not here yet comes up behind
   // those who are, so the others stay where they are.
@@ -521,8 +569,15 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
   useEffect(() => {
     let active = true;
     getSuggestions().then((next) => { if (active) setPeople(next); }).catch(() => {});
+    getProjectSuggestions().then((next) => { if (active) setProjects(next); }).catch(() => {});
     return () => { active = false; };
   }, []);
+
+  const hideProject = async (project) => {
+    setError(null);
+    setProjects((now) => now.filter((each) => each.uuid !== project.uuid));
+    try { await hideProjectSuggestion(project.uuid); } catch (err) { setError(err.message); }
+  };
 
   const hide = async (user) => {
     setError(null);
@@ -545,16 +600,17 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
     return () => { active = false; };
   }, [asked]);
 
-  // Everyone who asked is shown, however many; the suggested take what
-  // is left of the row, and nobody is in it twice.
+  // Everyone who asked is shown, however many, and so is each project
+  // suggested, after the people; the people suggested take what is left
+  // of the row, and nobody is in it twice.
   const suggested = (people ?? [])
     .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && !sent.includes(s.user.uuid))
-    .slice(0, Math.max(0, SUGGESTED - requests.length));
+    .slice(0, Math.max(0, SUGGESTED - requests.length - projects.length));
   const asking = apart ? [] : requests;
-  if (!asking.length && !suggested.length) return null;
+  if (!asking.length && !suggested.length && !projects.length) return null;
   return (
     <section className="room-suggested" aria-labelledby="room-suggested">
-      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length)}</h3>
+      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length, projects.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
         {asking.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
@@ -575,79 +631,7 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
             </li>
           );
         })}
-      </ul>
-    </section>
-  );
-}
-
-// How many are in a suggested project, under its name where a person's
-// affiliation is.
-export function membersOf(project) {
-  return `${project.member_count} ${project.member_count === 1 ? 'member' : 'members'}`;
-}
-
-// Projects to join, under the people: a card each, laid out as a
-// suggested person's is, with the project's mark for a face, how many
-// are in it, what it is about, Ask to join where the friend button is,
-// and Not interested, which takes it out for good. Asking is what its
-// door does (the keeper lets me in), so the name leads there. One asked
-// from here stays until the Lounge is next opened, its button saying so.
-function ProjectSuggestions() {
-  const [projects, setProjects] = useState(null);
-  const [asked, setAsked] = useState([]);
-  const [asking, setAsking] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    getProjectSuggestions().then((next) => { if (active) setProjects(next); }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
-  const ask = async (project) => {
-    if (asking) return;
-    setAsking(project.uuid);
-    setError(null);
-    try {
-      await askToJoinProject(project.uuid);
-      setAsked((now) => [...now, project.uuid]);
-    } catch (err) { setError(err.message); } finally { setAsking(null); }
-  };
-  const hide = async (project) => {
-    setError(null);
-    setProjects((now) => now.filter((each) => each.uuid !== project.uuid));
-    try { await hideProjectSuggestion(project.uuid); } catch (err) { setError(err.message); }
-  };
-
-  if (!projects?.length) return null;
-  return (
-    <section className="room-suggested" aria-labelledby="room-suggested-projects">
-      <h3 id="room-suggested-projects" className="room-suggested-head">Projects you may like</h3>
-      {error && <div className="error" role="alert">{error}</div>}
-      <ul className="room-suggestions is-projects">
-        {projects.map((project) => {
-          const sent = asked.includes(project.uuid);
-          return (
-            <li key={project.uuid} className="room-suggestion">
-              <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
-              <span className="room-suggestion-who">
-                <a className="room-found-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-                <span className="room-found-where">{membersOf(project)}</span>
-              </span>
-              <span className="friend-button">
-                <button type="button" className={sent ? undefined : 'primary'} disabled={sent || asking === project.uuid} aria-busy={asking === project.uuid} onClick={() => ask(project)}>
-                  {sent ? 'Asked' : 'Ask to join'}
-                </button>
-              </span>
-              {!sent && (
-                <button type="button" className="room-suggestion-hide" title={`Not interested: stop suggesting ${project.name}`} aria-label={`Not interested: stop suggesting ${project.name}`} onClick={() => hide(project)}>
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
-                </button>
-              )}
-              {project.description && <span className="room-suggestion-why">{project.description}</span>}
-            </li>
-          );
-        })}
+        {projects.map((project) => <ProjectSuggestion key={project.uuid} project={project} onHide={hideProject} onError={setError} />)}
       </ul>
     </section>
   );
@@ -1020,7 +1004,6 @@ export default function Room({ currentUser, onSeen, jacket = null, jacketTitled 
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
           {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} apart={narrow} />}
-          {room && !chosen && <ProjectSuggestions />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
             <p className="room-empty">The Lounge shows your friends’ activities, and your own as they see them.</p>
