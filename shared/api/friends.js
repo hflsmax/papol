@@ -45,6 +45,16 @@ export function hideSuggestion(userUuid) {
   return request(`/friends/suggestions/${userUuid}`, { method: 'DELETE' });
 }
 
+// Projects Papol suggests I join.
+export function getProjectSuggestions() {
+  return request('/project-suggestions');
+}
+
+// Not interested: the project is not suggested to me again. Answers with what is left.
+export function hideProjectSuggestion(projectUuid) {
+  return request(`/project-suggestions/${projectUuid}`, { method: 'DELETE' });
+}
+
 // The Lounge: my friends' news.
 export function getRoom() {
   return request('/room');
