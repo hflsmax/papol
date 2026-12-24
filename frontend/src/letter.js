@@ -13,10 +13,10 @@ const safeUrl = (url) => /^https?:\/\//i.test(url.trim());
 // The words of a link or picture, which may hold one level of brackets
 // ("Clicking [47] opens its card"), then its address.
 const LABEL = String.raw`((?:[^\[\]]|\[[^\]]*\])*)`;
-const ONLY_PICTURE = new RegExp(String.raw`^!\[${LABEL}\]\(([^)\s]+)\)$`);
+const ONLY_PICTURE = new RegExp(String.raw`^!\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)$`);
 const MARKS = new RegExp([
-  String.raw`!\[${LABEL}\]\(([^)\s]+)\)`, // 1, 2: a picture
-  String.raw`\[${LABEL}\]\(([^)\s]+)\)`, // 3, 4: a link
+  String.raw`!\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)`, // 1, 2: a picture
+  String.raw`\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)`, // 3, 4: a link
   '`([^`]+)`', // 5: code
   String.raw`\*\*([^*]+)\*\*`, // 6: bold
   String.raw`(?<![*\w])\*([^*\n]+)\*(?![*\w])`, // 7: italics

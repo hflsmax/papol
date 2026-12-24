@@ -16,9 +16,9 @@ const safeUrl = (url: string) => /^https?:\/\//i.test(url.trim());
 // The words of a link or picture, which may hold one level of brackets
 // ("Clicking [47] opens its card"), then its address.
 const LABEL = String.raw`((?:[^\[\]]|\[[^\]]*\])*)`;
-const PICTURE = new RegExp(String.raw`!\[${LABEL}\]\(([^)\s]+)\)`, "g");
-const LINK = new RegExp(String.raw`\[${LABEL}\]\(([^)\s]+)\)`, "g");
-const ONLY_PICTURE = new RegExp(String.raw`^!\[${LABEL}\]\(([^)\s]+)\)$`);
+const PICTURE = new RegExp(String.raw`!\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)`, "g");
+const LINK = new RegExp(String.raw`\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)`, "g");
+const ONLY_PICTURE = new RegExp(String.raw`^!\[${LABEL}\]\(((?:[^()\s]|\([^()\s]*\))+)\)$`);
 
 // Plain, as an email a person writes: Arial at the mail app's
 // usual size, no background or card, headings only bold, links the usual

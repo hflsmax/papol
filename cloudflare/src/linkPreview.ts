@@ -124,7 +124,7 @@ export interface LinkPreview {
 // The links in words, in the order written, each once: what the words'
 // reader is shown as a link (shared/ui/Markdown.jsx), a bare address or a
 // named one. An address written as code is not a link.
-const WRITTEN = /https?:\/\/[^\s<]*[^\s<.,:;"')\]]/g;
+const WRITTEN = /https?:\/\/(?:[^\s<()]|\([^\s<()]*\))*(?:[^\s<.,:;"'()\]]|\([^\s<()]*\))/g;
 export function linksIn(words: string | null | undefined, most = LINKS_PER_SAID): string[] {
   const prose = String(words ?? "").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]+`/g, " ");
   const found: string[] = [];
