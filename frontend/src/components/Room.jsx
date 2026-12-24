@@ -724,7 +724,7 @@ function point(list, part) {
     go();
     again = [300, 900].map((after) => setTimeout(go, after));
     at.classList.add('is-pointed');
-    done = setTimeout(() => at.classList.remove('is-pointed'), 2200);
+    done = setTimeout(() => at.classList.remove('is-pointed'), 2700);
   }, 100);
   return () => { clearInterval(look); [...again, done].forEach(clearTimeout); at?.classList.remove('is-pointed'); };
 }
