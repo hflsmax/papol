@@ -759,8 +759,9 @@ export function LoungeRows({ rows, who, keptAs, arrived = null, onArrived, proje
 // a page of its own. A thread has an address, which the mail and the Inbox
 // lead to (`thread`): it opens the Lounge with that thread's row unfolded
 // and in view, and the address is then the Lounge's own (`onArrived`). One
-// of a project's is read in the project (`onProjectThread`).
-export default function Room({ currentUser, onSeen, thread = null, onArrived, onProjectThread, onOpenCanvas }) {
+// of a project's is read in the project (`onProjectThread`). The Lounge's
+// email names a paper's row and a board's the same way (`paper`, `board`).
+export default function Room({ currentUser, onSeen, thread = null, paper = null, board = null, onArrived, onProjectThread, onOpenCanvas }) {
   const [room, setRoom] = useState(() => kept('room'));
   const [error, setError] = useState(null);
   const friends = useFriends();
@@ -797,15 +798,18 @@ export default function Room({ currentUser, onSeen, thread = null, onArrived, on
         keep('room', next);
         setRoom(next);
         setFresh(true);
-        if (!thread) return;
+        if (!thread && !paper && !board) return;
         // Its row is shown whoever the Lounge was narrowed to. One that is
-        // gone, or not mine to see, leaves the Lounge as it is.
-        if (next.rows.some((row) => row.key === `thread:${thread}`)) { setLounge({ who: '', finding: false }); setArrived(`thread:${thread}`); } else onArrived?.();
+        // gone, or not mine to see, leaves the Lounge as it is. A paper is
+        // named by the first half of its digest (shared/paperName.js).
+        const named = next.rows.find((row) => !row.project && (thread ? row.key === `thread:${thread}`
+          : board ? row.kind === 'board' && row.board.uuid === board : row.kind === 'paper' && row.paper.sha256.startsWith(paper)));
+        if (named) { setLounge({ who: '', finding: false }); setArrived(named.key); } else onArrived?.();
       })
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
     // Friends made or ended here change who the room is made from.
-  }, [friends?.friends.length, thread]);
+  }, [friends?.friends.length, thread, paper, board]);
 
   // Seen means the rows were shown.
   useEffect(() => {

@@ -86,11 +86,11 @@ describe("the email of the Lounge", () => {
     expect(hers.text).not.toContain("started it");
     // The paper, in one sentence, with its short name under it, and
     // nothing of why it matters to her.
-    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth.\n  https://papol.io/paper/${"d".repeat(32)}\n`);
+    expect(hers.text).toContain(`Grace <b>Hopper</b> added Attention at depth.\n  https://papol.io/lounge/paper/${"d".repeat(32)}\n`);
     expect(hers.text).not.toContain("second");
     expect(hers.text).not.toContain("added it");
     // In the HTML the title is the link, and so are "Lounge" and "profile".
-    expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/paper/${"d".repeat(32)}"`);
+    expect(hers.html).toContain(`Grace &lt;b&gt;Hopper&lt;/b&gt; added <a href="https://papol.io/lounge/paper/${"d".repeat(32)}"`);
     expect(hers.html).toMatch(/See more in the <a href="https:\/\/papol\.io\/lounge"[^>]*>Lounge<\/a>\./);
     expect(hers.html).toMatch(/in your <a href="https:\/\/papol\.io\/profile"[^>]*>profile<\/a>\./);
     expect(hers.text).toContain("See more in the Lounge: https://papol.io/lounge");
