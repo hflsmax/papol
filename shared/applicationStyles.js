@@ -7044,11 +7044,12 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 /* A paper's jacket keeps one tight scale of spaces, each step for one
    kind of nearness: 2px inside one thing said (its line, its words, its
    reactions), 6px between things that belong together (a heading and its
-   field, the heading and the first dig, one dig and the next, a dig and
-   what is said back, one reply and the next, the tools and who keeps
-   the paper), and 12px between sections. No line parts the digs: each
-   starts at its writer's face. */
-.paper-jacket { --near: 2px; --with: 6px; --apart: var(--space-3); }
+   field, the heading and the first dig, a dig and what is said back,
+   one reply and the next, the tools and who keeps the paper), 10px from
+   the feet of a dig's last line to the next dig, which reads as the
+   space between two of its lines, and 12px between sections. No line
+   parts the digs: each starts at its writer's face. */
+.paper-jacket { --near: 2px; --with: 6px; --dig: 10px; --apart: var(--space-3); }
 /* The paper's own lines over its jacket sit one section's space above it, as the sections sit apart. */
 .app:has(.paper-way-head) .way-bar { margin-bottom: var(--space-3); }
 .paper-jacket .paper-info > .nooks-row { margin: var(--with) 0 0; }
@@ -7066,9 +7067,9 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-dig .talk-post-body:last-child { text-box: trim-end cap alphabetic; }
 .paper-jacket .paper-dig .reactions { margin-top: var(--near); }
 .paper-jacket .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin-top: var(--with); }
-.paper-jacket .friend-digs { gap: var(--with); }
+.paper-jacket .friend-digs { gap: var(--dig); }
 .paper-jacket .friend-digs > .friend-dig + .friend-dig { padding-top: 0; border-top: 0; }
-.paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--with); padding-top: 0; border-top: 0; }
+.paper-jacket .friend-digs.paper-mark-digs, .paper-jacket .paper-friend-digs { margin-top: var(--dig); padding-top: 0; border-top: 0; }
 /* A friend's dig on a paper's jacket: whose, where, then the dig itself. */
 .paper-friend-digs { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
 /* My own digs at places in the paper, under my dig on the paper itself, in the same section. */
