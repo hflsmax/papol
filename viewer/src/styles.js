@@ -897,6 +897,9 @@ ${fileDropStyles}
   pointer-events: none;
 }
 .aid-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Focus handed back by a card put away with Escape wears no ring
+   (data-quiet, until the focus leaves). */
+.aid-key[data-quiet]:focus-visible { outline: none; }
 
 /* A gloss's note: beside its word, over the page, moving nothing. Its
    row is the page's width; the gap beside it is how far its word is from
