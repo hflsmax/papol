@@ -141,6 +141,16 @@ test('a row shows what its PDF was read for, and saves what the user typed over 
   // A paper Papol holds shows the details Papol has, and they are not the row's to change.
   const library = { title: 'Held', authors: '["H"]', journal: 'K', year: 2019, doi: null };
   assert.deepEqual(rowFields({ ...edited, library }), { authors: 'H', journal: 'K', year: '2019', doi: '' });
+  // What Papol has none of is filled from the manifest, and nothing it has is taken over.
+  const bare = { title: 'Held', authors: null, journal: null, year: null, doi: null };
+  const said = { title: 'Said', authors: ['M. Anifest'], year: 2014, publication: 'The New Yorker', doi: '10.1000/manifest' };
+  assert.deepEqual(rowFields({ path: 'x.pdf', entry: said, library: bare }), { authors: 'M. Anifest', journal: 'The New Yorker', year: '2014', doi: '' });
+  assert.deepEqual(rowMetadata({ path: 'x.pdf', entry: said, library: bare }), {
+    title: 'Held', authors: '["M. Anifest"]', journal: 'The New Yorker', year: 2014, doi: null,
+  });
+  assert.deepEqual(rowMetadata({ path: 'x.pdf', entry: said, library }), {
+    title: 'Held', authors: '["H"]', journal: 'K', year: 2019, doi: null,
+  });
   assert.equal(rowFieldsEditable(row), true);
   assert.equal(rowFieldsEditable({ ...row, state: 'reading' }), true);
   assert.equal(rowFieldsEditable({ ...row, library }), false);
