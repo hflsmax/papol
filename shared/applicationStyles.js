@@ -7060,7 +7060,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--apart); }
 .paper-jacket :is(.inline-thought, .paper-notes) h4 { margin-bottom: var(--with); }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
-.paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--near); }
+.paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: 0; }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 /* A dig's last line ends at its letters' feet, so the space under it is the gap alone and not the line's own leading too; reactions under it keep the line whole. */
 .paper-jacket .paper-dig .talk-post-body:last-child { text-box: trim-end cap alphabetic; }
