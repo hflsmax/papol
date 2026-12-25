@@ -122,8 +122,8 @@ try {
   assert.match(await browser.text(), /Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova · NAACL, 2019 · 10\.18653/);
 
   // A manifest that says each work's authors, year and publication: they
-  // are on the rows from the first, before any reading is in. The user
-  // stops the readings, and the papers are saved with what the manifest said.
+  // are on the rows from the first, before any reading is in, and the
+  // papers added then are saved with what the manifest said.
   await browser.navigate(`http://127.0.0.1:${port}/__folder_test?described`);
   await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].filter((s) => /Reading/.test(s.textContent)).length === 3', { what: 'the described folder being read' });
   const described = () => browser.evaluate(`return [...document.querySelectorAll('.folder-row')].map((row) => [...row.querySelectorAll('.folder-row-fields input')].map((input) => input.value));`);
@@ -133,15 +133,8 @@ try {
     ['A. M. Turing', 'Mind', '1950', ''],
   ];
   assert.deepEqual(await described(), manifestSays, 'the manifest\'s details show while the PDFs are read');
-  const actions = () => browser.evaluate('return [...document.querySelectorAll(".form-actions button")].map((button) => button.textContent);');
-  assert.deepEqual(await actions(), ['Cancel', 'Stop reading', 'Add 3 papers']);
-  await browser.evaluate('[...document.querySelectorAll(".form-actions button")].find((button) => button.textContent === "Stop reading").click(); return true;');
-  await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].every((s) => s.textContent === "New")', { what: 'the readings to be stopped' });
-  assert.deepEqual(await actions(), ['Cancel', 'Add 3 papers']);
-  // A reading that would have come in is no longer listened for.
-  await browser.evaluate('window.readingDone = true; return true;');
-  await new Promise((resolve) => setTimeout(resolve, 1500));
-  assert.deepEqual(await described(), manifestSays);
+  // Add does not wait for the readings.
+  await browser.waitFor('document.querySelector(".form-actions button.primary").textContent === "Add 3 papers"');
   await browser.evaluate('document.querySelector(".form-actions button.primary").click(); return true;');
   await browser.waitFor("document.body.innerText.includes('3 added.')", { what: 'the described three saved' });
   const kept = (await browser.evaluate('return window.seen;')).filter((step) => step.step === 'save').map((step) => step.body);
@@ -150,7 +143,7 @@ try {
     ['BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding', '["Jacob Devlin","Ming-Wei Chang"]', 'NAACL-HLT', 2019, null],
     ['Computing Machinery and Intelligence', '["A. M. Turing"]', 'Mind', 1950, null],
   ]);
-  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, loose PDFs come through the same review with the prompt offered, each PDF\'s reading is shown on its row, to correct, and the manifest\'s details show from the first and are what is saved when the readings are stopped');
+  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, loose PDFs come through the same review with the prompt offered, each PDF\'s reading is shown on its row, to correct, and the manifest\'s details show from the first and are what is saved before any reading is in');
 } catch (error) {
   await browser.capture('folder-smoke');
   throw error;

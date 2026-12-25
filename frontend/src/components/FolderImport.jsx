@@ -31,8 +31,8 @@ import { Select } from '../../../shared/ui/Select';
 // each row shows its details — authors, journal, year, DOI, under the
 // title — from the first: the manifest's, and what its PDF is read for
 // as that comes in, in fields the user may correct, as the one-paper
-// form's are. A reading holds up no other PDF, and the user may stop
-// waiting for the readings: every row then stands on what is known.
+// form's are. A reading holds up no other PDF, and Add does not wait
+// for one: a row still being read is saved on what is known of it.
 // Nothing is saved until Add: a PDF sent and then left out is let go of,
 // as the one-paper form lets go of a cancelled upload.
 
@@ -56,11 +56,8 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
   const [availableTags, setAvailableTags] = useState([]);
   const [selectedTags, setSelectedTags] = useState([]);
   const [dragging, setDragging] = useState(false);
-  const [readingStopped, setReadingStopped] = useState(false);
   const rowsRef = useRef(rows);
   const stop = useRef(new AbortController());
-  // The readings alone, for the user to stop waiting on.
-  const readings = useRef(new AbortController());
   const pickerRef = useRef(null);
   const handledIncoming = useRef(null);
   rowsRef.current = rows;
@@ -78,7 +75,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
   // goes, however it goes.
   useEffect(() => () => {
     stop.current.abort();
-    readings.current.abort();
     for (const row of rowsRef.current) {
       if (row.uploaded && row.state !== 'added') discardPaperImport(row.uploaded).catch(() => {});
     }
@@ -86,20 +82,13 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
 
   // What a PDF that went up was read for, put on its row when it comes.
   const takeReading = async (key, uploaded, sha256) => {
-    const read = await awaitPaperReading(uploaded, { signal: readings.current.signal });
-    if (readings.current.signal.aborted) return;
+    const { signal } = stop.current;
+    const read = await awaitPaperReading(uploaded, { signal });
+    if (signal.aborted) return;
     const known = read?.existing?.sha256 && read.existing.sha256 !== sha256 ? read.existing : null;
     update(key, (current) => (current.state === 'reading'
       ? { state: 'ready', reading: read, unread: !read, known, useKnown: true }
       : { reading: read, unread: !read }));
-  };
-
-  // The readings are not waited for any longer: each row stands on what
-  // is known of it, and a PDF still to go up is not read.
-  const stopReading = () => {
-    readings.current.abort();
-    setReadingStopped(true);
-    setRows((current) => current.map((row) => (row.state === 'reading' ? { ...row, state: 'ready' } : row)));
   };
 
   // One PDF: hashed, skipped when the nook has it, sent otherwise, and
@@ -122,7 +111,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         discardPaperImport(uploaded).catch(() => {});
         return;
       }
-      if (held || uploaded.offline || uploaded.sendFailure || readings.current.signal.aborted) {
+      if (held || uploaded.offline || uploaded.sendFailure) {
         update(row.key, { state: 'ready', uploaded, sha256, library: held });
         return;
       }
@@ -230,7 +219,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         }
       }
       stop.current.abort();
-      readings.current.abort();
       for (const row of rowsRef.current) {
         if (row.uploaded && !row.include) discardPaperImport(row.uploaded).catch(() => {});
       }
@@ -471,9 +459,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         ) : (
           <>
             <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
-            {!readingStopped && !saving && (busy || reading > 0) && (
-              <button type="button" onClick={stopReading}>Stop reading</button>
-            )}
             <button type="button" className="primary" onClick={add} disabled={saving || busy || chosen.length === 0}>
               {saving ? 'Adding…' : busy ? 'Uploading…' : `Add ${chosen.length} ${chosen.length === 1 ? 'paper' : 'papers'}`}
             </button>
