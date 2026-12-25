@@ -261,6 +261,7 @@ export function AidLayer({ doc, pageNumber, near, aids, holderRef, tool, slice =
                 openNote.set({ page: pageNumber, key: mark.key, piece: 0, pinned: true });
               }}
               onBlur={(event) => {
+                delete event.currentTarget.dataset.quiet;
                 if (event.relatedTarget?.closest?.('.aid-note')) return;
                 if (openNote.get()?.key === mark.key && openNote.get()?.page === pageNumber) openNote.set(null);
               }}
@@ -393,7 +394,14 @@ export function ContextCard({ doc, aids, slice, onFollowLink }) {
   const collapse = (focusBack = false) => {
     const key = `c:${slice.cardId}`;
     openCard.set(null);
-    if (focusBack) window.requestAnimationFrame(() => document.querySelector(`[data-aid-key="${key}"]`)?.focus());
+    // Back on its phrase without a ring: the reader put the card away,
+    // and did not walk to the phrase with the keyboard.
+    if (focusBack) window.requestAnimationFrame(() => {
+      const phrase = document.querySelector(`[data-aid-key="${key}"]`);
+      if (!phrase) return;
+      phrase.dataset.quiet = '';
+      phrase.focus();
+    });
   };
 
   useEffect(() => { ref.current?.focus({ preventScroll: true }); }, [slice.cardId]);

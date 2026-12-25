@@ -97,6 +97,8 @@ const SHOTS = {
   card: { press: ['four times', 0], settled: '.aid-card' },
   // The card open, then a click on plain words elsewhere: it is closed.
   'card-click-away': { press: ['four times', 0], settled: '.aid-card', away: ['young men', 0], gone: '.aid-card' },
+  // The card open, then Escape: it is closed, and its phrase wears no ring.
+  'card-escape': { press: ['four times', 0], settled: '.aid-card', key: 'Escape', gone: '.aid-card' },
   // A later passage leaning on the same custom: not tinted, and a press
   // on it opens nothing, since the card was read where it first mattered.
   'card-once': { press: ['all evening', 0] },
@@ -200,6 +202,11 @@ try {
         await browser.send('Input.dispatchMouseEvent', { type: each, x: at.x, y: at.y, button: each === 'mouseMoved' ? 'none' : 'left', clickCount: each === 'mouseMoved' ? 0 : 1 });
       }
       if (process.env.AID_SHOTS_BEFORE !== '1') await browser.waitFor(`!document.querySelector('${shot.gone}')`, { what: `${name} to close` });
+    } else if (shot.key) {
+      await browser.waitFor(`document.querySelector('${shot.settled}')`, { what: `${name} to open` });
+      await browser.evaluate(`return ${settled};`);
+      for (const type of ['keyDown', 'keyUp']) await browser.send('Input.dispatchKeyEvent', { type, key: shot.key, code: shot.key, windowsVirtualKeyCode: 27 });
+      await browser.waitFor(`!document.querySelector('${shot.gone}')`, { what: `${name} to close` });
     } else
     // AID_SHOTS_BEFORE=1: pictures of a viewer that does not answer a
     // name, for the "before" of a pull request.
