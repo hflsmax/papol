@@ -28,7 +28,11 @@ Make a folder the reader can drop into Papol (https://papol.io).
   ]
 }
 
-   One entry per work, in the order to list them.
+   The file is that object: "papol" and "papers" at the top. A bare
+   list of works is not read.
+
+   One entry per work, in the order to list them. Only these fields
+   are read:
 
    "file"         The PDF's path inside the folder. Leave it out for
                   a work you could not get a PDF of.

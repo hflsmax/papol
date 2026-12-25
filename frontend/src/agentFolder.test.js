@@ -219,6 +219,8 @@ test('the instructions point the agent at the format, and the format says what t
   assert.match(prompt, /papol\.json/);
   assert.match(prompt, /https:\/\/papol\.io\/agent-folder\.txt/);
   const format = readFileSync(new URL('../public/agent-folder.txt', import.meta.url), 'utf8');
+  // The page says the file's own shape: a bare list is not a manifest.
+  assert.match(format, /A bare\s+list of works is not read/);
   const example = JSON.parse(format.slice(format.indexOf('{\n  "papol"'), format.indexOf('\n}\n') + 2));
   const { papers, error } = parseManifest(JSON.stringify(example));
   assert.equal(error, undefined);
