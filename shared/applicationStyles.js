@@ -7059,6 +7059,8 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-notes > .summary-block { margin: 0; }
 .paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--apart); }
 .paper-jacket :is(.inline-thought, .paper-notes) h4 { margin-bottom: var(--with); }
+/* Over digs the heading stands as far from the first as each dig from the next. */
+.paper-jacket .paper-dig > h4:has(+ .talk-card .talk-post) { margin-bottom: var(--apart); }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
