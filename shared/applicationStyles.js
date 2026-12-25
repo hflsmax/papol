@@ -7062,6 +7062,8 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--near); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
+/* A dig's last line ends at its letters' feet, so the space under it is the gap alone and not the line's own leading too; reactions under it keep the line whole. */
+.paper-jacket .paper-dig .talk-post-body:last-child { text-box: trim-end cap alphabetic; }
 .paper-jacket .paper-dig .reactions { margin-top: var(--near); }
 .paper-jacket .paper-dig .talk-card.is-conversation .talk-post + .talk-post { margin-top: var(--with); }
 .paper-jacket .friend-digs { gap: var(--with); }
