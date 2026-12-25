@@ -33,10 +33,14 @@ export function formatAddress() {
 }
 
 // What the user pastes into their agent: short, because the format is
-// on the page it points to, and a prompt saved long ago still works.
+// on the page it points to, and a prompt saved long ago still works. It
+// says the file's own shape, the one thing an agent that skims the page
+// gets wrong: a bare list of works is not a manifest.
 export function agentInstructions(address = formatAddress()) {
   return 'Gather the PDFs of the works you found for me in this conversation into one folder, with a papol.json'
-    + ` beside them as described at ${address} — then tell me the folder's path, so I can drop it into Papol.`;
+    + ` beside them. Read ${address} first and write the file exactly as it describes:`
+    + ' {"papol": 1, "papers": [one object per work]}, with only the fields it names.'
+    + " Then tell me the folder's path, so I can drop it into Papol.";
 }
 
 // ---------------------------------------------------------------- the manifest
