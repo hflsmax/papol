@@ -273,19 +273,24 @@ export function rowWhy(row) {
 
 // The details a row shows under its title, as the one-paper form shows
 // them: text in every field, authors as one comma-separated line. A PDF
-// Papol already holds shows the details Papol has. Otherwise what the
-// user typed in a field, else the manifest's authors, publication and
-// year, else what the PDF was read for. The identifier is the one the PDF
-// prints, else the manifest's. A work with no PDF shows the manifest's
-// alone.
+// Papol already holds shows the details Papol has, and the manifest's
+// authors, publication and year where Papol has none. Otherwise what the user typed in a field, else
+// the manifest's authors, publication and year, else what the PDF was
+// read for. The identifier is the one the PDF prints, else the
+// manifest's. A work with no PDF shows the manifest's alone.
 export const ROW_FIELDS = ['authors', 'journal', 'year', 'doi'];
 export function rowFields(row) {
+  const { entry } = row;
   if (row.library) {
-    const { authors, journal, year, doi } = reviewFields(row.library);
-    return { authors, journal, year: String(year), doi };
+    const held = reviewFields(row.library);
+    return {
+      authors: held.authors || (entry?.authors || []).join(', '),
+      journal: held.journal || entry?.publication || '',
+      year: String(held.year || entry?.year || ''),
+      doi: held.doi,
+    };
   }
   const read = reviewFields(row.reading);
-  const { entry } = row;
   const fields = {
     authors: (entry?.authors || []).join(', ') || read.authors,
     journal: entry?.publication || read.journal,
@@ -307,17 +312,19 @@ export function rowFieldsEditable(row) {
 
 // The metadata a row is saved with. A PDF Papol already holds keeps the
 // metadata it has, since metadata is shared (US-2.4) and nobody reviewed
-// this batch's reading against it — unless the user retyped the title.
-// Otherwise the row's details as the review shows them: what the user
-// typed, else the manifest's, else what the PDF was read for.
+// this batch's reading against it — unless the user retyped the title;
+// the authors, publication or year Papol has none of is the manifest's. Otherwise the row's
+// details as the review shows them: what the user typed, else the
+// manifest's, else what the PDF was read for.
 export function rowMetadata(row) {
   const held = row.library;
   if (held) {
+    const { entry } = row;
     return {
       title: row.editedTitle?.trim() || held.title,
-      authors: held.authors ?? null,
-      journal: held.journal ?? null,
-      year: held.year ?? null,
+      authors: authorList(held.authors).length ? held.authors : entry?.authors ? JSON.stringify(entry.authors) : held.authors ?? null,
+      journal: held.journal || entry?.publication || null,
+      year: held.year || entry?.year || null,
       doi: held.doi ?? null,
     };
   }

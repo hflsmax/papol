@@ -34,7 +34,7 @@ try {
   // The reading comes in and fills what the manifest did not say; the
   // manifest's title stands.
   await browser.evaluate('window.readingDone = true; return true;');
-  await browser.waitFor('document.querySelector(".folder-row-fields")', { what: 'the reading to fill the details' });
+  await browser.waitFor('document.querySelector(\'.folder-row input[aria-label="Year"]\')?.value === "2017"', { what: 'the reading to fill the details' });
   assert.equal((await rows())[0].title, 'Manifest title', 'the manifest\'s title is kept over the reading\'s');
 
   // What the PDF was read for is shown under its title, the user's to
@@ -92,10 +92,10 @@ try {
   // Several PDFs chosen together: each row shows its own reading, and one
   // that could not be read says so. A detail typed over is what is saved.
   await browser.navigate(`http://127.0.0.1:${port}/__folder_test?several`);
-  await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].filter((s) => /Reading/.test(s.textContent)).length === 2', { what: 'two PDFs being read' });
-  assert.equal(await browser.evaluate('return document.querySelectorAll(".folder-row-fields").length;'), 0, 'no details before a reading is in');
+  // No reading holds up the next PDF: all three are being read at once.
+  await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].filter((s) => /Reading/.test(s.textContent)).length === 3', { what: 'three PDFs being read' });
   await browser.evaluate('window.readingDone = true; return true;');
-  await browser.waitFor('document.querySelectorAll(".folder-row-fields").length === 3', { what: 'every row\'s details' });
+  await browser.waitFor('document.querySelector(".folder-row-unread")', { what: 'every row\'s reading' });
   const details = await browser.evaluate(`return [...document.querySelectorAll('.folder-row')].map((row) => ({
     fields: [...row.querySelectorAll('.folder-row-field')].map((input) => input.value),
     unread: !!row.querySelector('.folder-row-unread'),
@@ -120,7 +120,30 @@ try {
     ['Scan 0042', '["Ada Lovelace","Charles Babbage"]', null, null, null],
   ]);
   assert.match(await browser.text(), /Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova · NAACL, 2019 · 10\.18653/);
-  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, loose PDFs come through the same review with the prompt offered, and each PDF\'s reading is shown on its row, to correct');
+
+  // A manifest that says each work's authors, year and publication: they
+  // are on the rows from the first, before any reading is in, and the
+  // papers added then are saved with what the manifest said.
+  await browser.navigate(`http://127.0.0.1:${port}/__folder_test?described`);
+  await browser.waitFor('[...document.querySelectorAll(".folder-row-status")].filter((s) => /Reading/.test(s.textContent)).length === 3', { what: 'the described folder being read' });
+  const described = () => browser.evaluate(`return [...document.querySelectorAll('.folder-row')].map((row) => [...row.querySelectorAll('.folder-row-fields input')].map((input) => input.value));`);
+  const manifestSays = [
+    ['Ashish Vaswani, Noam Shazeer', 'Advances in Neural Information Processing Systems', '2017', ''],
+    ['Jacob Devlin, Ming-Wei Chang', 'NAACL-HLT', '2019', ''],
+    ['A. M. Turing', 'Mind', '1950', ''],
+  ];
+  assert.deepEqual(await described(), manifestSays, 'the manifest\'s details show while the PDFs are read');
+  // Add does not wait for the readings.
+  await browser.waitFor('document.querySelector(".form-actions button.primary").textContent === "Add 3 papers"');
+  await browser.evaluate('document.querySelector(".form-actions button.primary").click(); return true;');
+  await browser.waitFor("document.body.innerText.includes('3 added.')", { what: 'the described three saved' });
+  const kept = (await browser.evaluate('return window.seen;')).filter((step) => step.step === 'save').map((step) => step.body);
+  assert.deepEqual(kept.map((body) => [body.title, body.authors, body.journal, body.year, body.doi]), [
+    ['Attention Is All You Need', '["Ashish Vaswani","Noam Shazeer"]', 'Advances in Neural Information Processing Systems', 2017, null],
+    ['BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding', '["Jacob Devlin","Ming-Wei Chang"]', 'NAACL-HLT', 2019, null],
+    ['Computing Machinery and Intelligence', '["A. M. Turing"]', 'Mind', 1950, null],
+  ]);
+  console.log('folder: the manifest orders and annotates the review, the nook\'s own PDF is skipped unsent, missing and PDF-less works are listed, the user\'s shelf and tag file the batch, loose PDFs come through the same review with the prompt offered, each PDF\'s reading is shown on its row, to correct, and the manifest\'s details show from the first and are what is saved before any reading is in');
 } catch (error) {
   await browser.capture('folder-smoke');
   throw error;

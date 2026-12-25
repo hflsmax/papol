@@ -28,14 +28,17 @@ import { Select } from '../../../shared/ui/Select';
 //
 // Each PDF goes up as the one-paper upload sends it, as soon as the
 // folder is read, so the review fills in while the user looks at it:
-// each row shows what its PDF was read for — authors, journal, year,
-// DOI, under the title — in fields the user may correct, as the
-// one-paper form's are.
+// each row shows its details — authors, journal, year, DOI, under the
+// title — from the first: the manifest's, and what its PDF is read for
+// as that comes in, in fields the user may correct, as the one-paper
+// form's are. A reading holds up no other PDF, and Add does not wait
+// for one: a row still being read is saved on what is known of it.
 // Nothing is saved until Add: a PDF sent and then left out is let go of,
 // as the one-paper form lets go of a cancelled upload.
 
 // Two PDFs go up at once: a review is tens of papers, and each is also
-// read for its identifier in this window.
+// read for its identifier in this window. The server's reading of one
+// is waited for beside the queue, not in it.
 const UPLOADS_AT_ONCE = 2;
 const NEW_SHELF = 'new';
 const SHELF_COLORS = ['#b3923d', '#6b3f5e', '#35606b'];
@@ -77,8 +80,19 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
     }
   }, []);
 
+  // What a PDF that went up was read for, put on its row when it comes.
+  const takeReading = async (key, uploaded, sha256) => {
+    const { signal } = stop.current;
+    const read = await awaitPaperReading(uploaded, { signal });
+    if (signal.aborted) return;
+    const known = read?.existing?.sha256 && read.existing.sha256 !== sha256 ? read.existing : null;
+    update(key, (current) => (current.state === 'reading'
+      ? { state: 'ready', reading: read, unread: !read, known, useKnown: true }
+      : { reading: read, unread: !read }));
+  };
+
   // One PDF: hashed, skipped when the nook has it, sent otherwise, and
-  // read for its details while the review is open.
+  // read for its details while the review is open and the next goes up.
   const send = async (row, { nookShas, library }) => {
     const { signal } = stop.current;
     update(row.key, { state: 'uploading' });
@@ -102,12 +116,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         return;
       }
       update(row.key, { state: 'reading', uploaded, sha256 });
-      const read = await awaitPaperReading(uploaded, { signal });
-      if (signal.aborted) return;
-      const known = read?.existing?.sha256 && read.existing.sha256 !== sha256 ? read.existing : null;
-      update(row.key, (current) => (current.state === 'reading'
-        ? { state: 'ready', reading: read, unread: !read, known, useKnown: true }
-        : { reading: read, unread: !read }));
+      void takeReading(row.key, uploaded, sha256);
     } catch (failure) {
       if (signal.aborted) return;
       update(row.key, { state: 'failed', include: false, error: failure?.message || String(failure) });
@@ -305,10 +314,11 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
           const trouble = row.problem || row.state === 'failed';
           const identifier = row.entry?.doi || row.entry?.arxiv_id;
           const locked = done || saving || settled;
-          // What the PDF was read for, once the reading is in: fields to
-          // correct while the review is open, a line of text after.
+          // The row's details, from the first: the manifest's, and what the
+          // PDF was read for as it comes in. Fields to correct once the PDF
+          // is up, a line of text before and after.
           // A work with no PDF shows what the manifest says of it, to find it by.
-          const fields = (!trouble && row.file && ['ready', 'saving', 'added'].includes(row.state))
+          const fields = (!trouble && row.file && row.state !== 'yours')
             || row.problem === 'no-pdf' ? rowFields(row) : null;
           const editable = fields && !locked && rowFieldsEditable(row);
           const edit = (field) => (event) => {
