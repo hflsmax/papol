@@ -76,6 +76,15 @@ export const talkStyles = `
 .talk-post + .talk-post { margin-top: var(--space-2); }
 .talk-post-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 2px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
 .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
+/* Over the page, what is said is spaced evenly: as much room over the
+   face as between the face and the capitals of the words, and as between
+   the words' last line and the card's edge. The words' line stands a
+   little clear of their ink both ways, so the boxes are set closer by that
+   much. What ends in a box (a reaction, a file, a link's card) has no such
+   room in it, and keeps its own. */
+.talk-card:not(.is-inline) .talk-post-head { margin-bottom: 6px; }
+.talk-card:not(.is-inline) .talk-posts { padding-bottom: 0; }
+.talk-card:not(.is-inline) .talk-post:last-child > :is(.reactions, .thread-attached, .thread-links):last-child { margin-bottom: var(--space-1); }
 /* The words on the line sit by their capitals, which stand a little above
    the middle of their own box: set down by that much, they are level with
    the face before them and the buttons after them. */
@@ -124,7 +133,7 @@ export const talkStyles = `
 .talk-post-edit { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .talk-card:not(.is-inline) .talk-post:has(> .talk-post-edit) { margin-inline: calc(-1 * var(--space-3)); }
 .talk-card:not(.is-inline) .talk-post:first-child:has(> .talk-post-edit) { padding-top: var(--space-2); }
-.talk-card:not(.is-inline) .talk-post:last-child > .talk-post-edit { padding-bottom: 2px; }
+.talk-card:not(.is-inline) .talk-post:last-child > .talk-post-edit { padding-bottom: 6px; }
 .talk-card:not(.is-inline) .talk-post-edit { gap: var(--space-3); margin-top: var(--space-3); }
 /* Cancel is centred by its capitals, as Save beside it is (commonStyles.js). */
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
