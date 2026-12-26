@@ -21,7 +21,7 @@ import { all, allIn, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
-import { excerpt, onPublicShelf, projectsInLounge } from "./projects";
+import { excerpt, onPublicShelf, projectsInLounge, toldTo } from "./projects";
 import { paperFileUrl } from "../files";
 import { seesThread, threadRows } from "./threads";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -112,14 +112,15 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
               (SELECT count(*) FROM board_items i WHERE i.board_uuid = b.uuid AND i.deleted_at IS NULL AND NOT i.staged) AS item_count, ${PERSON}
        FROM boards b JOIN shelves s ON s.uuid = b.shelf_uuid AND s.is_public = 1 AND s.deleted_at IS NULL JOIN users u ON u.uuid = b.user_uuid
        WHERE b.deleted_at IS NULL AND b.created_at > ? AND b.user_uuid IN ${people} AND b.uuid NOT IN (SELECT board_uuid FROM project_boards)`, since),
-    // A project started or joined.
+    // A project started or joined: a private one is news only to someone
+    // it is told to.
     statement(env.DB,
       `SELECT pr.uuid AS project_uuid, pr.name, pr.description, pr.created_at AS started_at, m.joined_at, m.is_keeper,
               EXISTS (SELECT 1 FROM project_members x WHERE x.project_uuid = pr.uuid AND x.user_uuid = ${mine}) AS is_member,
               EXISTS (SELECT 1 FROM project_asks x WHERE x.project_uuid = pr.uuid AND x.user_uuid = ${mine}) AS asked,
               (SELECT count(*) FROM project_members x WHERE x.project_uuid = pr.uuid) AS member_count, ${PERSON}
        FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL JOIN users u ON u.uuid = m.user_uuid
-       WHERE m.joined_at > ? AND m.user_uuid IN ${people} ORDER BY m.joined_at`, since),
+       WHERE m.joined_at > ? AND m.user_uuid IN ${people} AND ${toldTo("pr", mine)} ORDER BY m.joined_at`, since),
   ])).map((r) => r.results);
 
   const lines = new Map<string, Line[]>();

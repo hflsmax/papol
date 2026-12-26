@@ -332,6 +332,8 @@ const DROPPED_BYTES_SHA = createHash('sha256').update(readFileSync(new URL('./at
 // Whether the member chose to have the fixture's project listed in their
 // nook: its papers they do not keep, and its boards.
 export const listedInNook = { yes: false };
+// Whether the member is in no project yet, as the list of projects says it.
+export const noProjects = { yes: false };
 // Whether the member lists the project's activity in their own Lounge.
 export const listedInLounge = { yes: false };
 // Whether the member is someone chosen to have reading aids prepared, so
@@ -866,6 +868,7 @@ function answer(method, path, search, sent = {}) {
   // A project started from the rail opens as the fixture's own.
   if (path === '/projects' && method === 'POST') return project;
   // Asked about one paper, each project says whether it holds it.
+  if (path === '/projects' && method === 'GET' && noProjects.yes) return [];
   if (path === '/projects' && method === 'GET' && search.get('paper')) {
     return [{ ...summary, has_paper: papers.some((p) => p.sha256 === search.get('paper')) }, { ...other, has_paper: false }, closed];
   }

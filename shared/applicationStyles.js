@@ -5437,7 +5437,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   border-bottom: 1px solid var(--line);
 }
 .projects-create:last-child { border-bottom: none; }
-.projects-create input {
+.projects-create input:not([type="checkbox"]) {
   flex: 1 1 auto;
   min-width: 0;
   padding: var(--space-2) var(--space-3);
@@ -5445,7 +5445,14 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   border-radius: var(--radius);
   background: var(--card);
 }
-.projects-create input:focus { outline: 0; border-color: var(--accent); }
+.projects-create input:not([type="checkbox"]):focus { outline: 0; border-color: var(--accent); }
+/* Private or public, said as a project is started: beside its name on
+   the Projects page, under it in the nook's rail and the paper's menu. */
+.project-private-choice { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); color: var(--ink-soft); font: 400 var(--fs-sm) var(--font-ui); cursor: pointer; }
+.project-private-choice input[type="checkbox"] { flex: none; width: auto; min-height: 0; margin: 0; padding: 0; }
+.desk-new .project-private-choice { padding: 2px 0 var(--space-1) 2px; }
+.paper-actions .project-picker form.share-menu-section { display: grid; gap: var(--space-2); }
+.project-picker .project-private-choice { padding-left: 2px; }
 .projects-empty { margin: 0; padding: var(--space-5) 0; color: var(--ink-faint); font-size: var(--fs-md); font-style: italic; }
 
 @media (max-width: 640px) {
@@ -5454,7 +5461,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   .projects-row-about { white-space: normal; }
   .projects-row-act { min-width: 0; margin-left: auto; }
   .projects-create { flex-wrap: wrap; }
-  .projects-create input { flex-basis: 100%; }
+  .projects-create input:not([type="checkbox"]) { flex-basis: 100%; }
 }
 
 /* SHARED (optional; affects the project and invitation pages too): a keeper

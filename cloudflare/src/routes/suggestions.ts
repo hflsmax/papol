@@ -136,7 +136,7 @@ export interface ProjectSuggestion {
 }
 
 // The projects suggested to a user: those marked to be (`suggested`,
-// migration 0088), by name. Never one they are in, one they asked to
+// migration 0088), by name. Never a private one, nor one they are in, one they asked to
 // join (answered or not), one whose keeper's invitation waits for their
 // answer, or one they said Not interested to. So a project asked from
 // the Lounge is not there at the next visit.
@@ -144,7 +144,7 @@ export async function projectSuggestionsFor(env: Env, userUuid: string): Promise
   const projects = await all<Row>(env.DB,
     `SELECT pr.uuid, pr.name, pr.description, (SELECT count(*) FROM project_members x WHERE x.project_uuid = pr.uuid) AS member_count
      FROM projects pr
-     WHERE pr.deleted_at IS NULL AND pr.suggested = 1
+     WHERE pr.deleted_at IS NULL AND pr.suggested = 1 AND pr.is_private = 0
        AND NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = pr.uuid AND m.user_uuid = ?1)
        AND NOT EXISTS (SELECT 1 FROM project_asks a WHERE a.project_uuid = pr.uuid AND a.user_uuid = ?1)
        AND NOT EXISTS (SELECT 1 FROM project_invitations i WHERE i.project_uuid = pr.uuid AND i.user_uuid = ?1 AND i.declined_at IS NULL AND i.withdrawn_at IS NULL)

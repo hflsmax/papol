@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -562,6 +562,13 @@ const SHOTS = {
   'invitation-visitor-signup': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card a.primary')", then: "document.querySelector('.project-invitation-card a.primary').click(); return true;", settled: "document.querySelector('.auth-card #auth-email')", size: wide },
   'invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
   'inbox-ask': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item')", size: wide },
+  // A project being started, where it is named: on the Projects page and
+  // in the nook's rail, with Private beside or under its name.
+  'projects-new': { path: '/projects?shell=web', ready: "document.querySelector('.projects-head button')", then: "document.querySelector('.projects-head button').click(); return true;", settled: "document.querySelector('.projects-create input')", size: wide },
+  'phone-projects-new': { path: '/projects?shell=web', ready: "document.querySelector('.projects-head button')", then: "document.querySelector('.projects-head button').click(); return true;", settled: "document.querySelector('.projects-create input')", size: phone },
+  'nook-project-new': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('#desk-projects').closest('.desk-rail-head').querySelector('.desk-quiet').click(); return true;", settled: "document.querySelector('.desk-new input')", size: wide },
+  // And in a paper's Add to project menu, for a member in no project yet.
+  'jacket-project-new': { path: `/paper/${paper}?shell=web`, noProjects: true, ready: "document.querySelector('.paper-jacket .paper-actions [aria-label=\"Add to project\"]')", then: "document.querySelector('.paper-actions [aria-label=\"Add to project\"]').click(); return true;", settled: "document.querySelector('.project-picker input')", size: wide },
   'bazaar-projects': { path: '/projects?shell=web', ready: "document.querySelector('.projects-row.closed')", size: wide },
   // The Lounge, where the Bazaar was: my friends' news a paper to a
   // row; a dig opened from a face; on
@@ -861,6 +868,7 @@ try {
     holdsDropped.yes = Boolean(shot.holdsDropped);
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);
+    noProjects.yes = Boolean(shot.noProjects);
     listedInLounge.yes = Boolean(shot.inLounge);
     shelvesAsk.yes = Boolean(shot.shelvesAsk);
     shelvesAsk.shelves = new Set(shot.shelvesAsk ?? []);

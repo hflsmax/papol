@@ -18,8 +18,10 @@ export function listProjects({ paperSha256 } = {}) {
   return request(paperSha256 ? `/projects?paper=${paperSha256}` : '/projects');
 }
 
-export function createProject(name) {
-  return jsonRequest('/projects', 'POST', { name });
+// Private or public is said as a project is started: a private one is
+// told to nobody outside it.
+export function createProject(name, { isPrivate = false } = {}) {
+  return jsonRequest('/projects', 'POST', { name, is_private: isPrivate });
 }
 
 export function getProject(uuid) {
@@ -53,6 +55,11 @@ export function showBoards(uuid, shows) {
 
 export function showLounge(uuid, shows) {
   return jsonRequest(`/projects/${uuid}`, 'PUT', { shows_lounge: shows });
+}
+
+// And whether it is private: told to nobody outside it.
+export function makeProjectPrivate(uuid, isPrivate) {
+  return jsonRequest(`/projects/${uuid}`, 'PUT', { is_private: isPrivate });
 }
 
 export function deleteProject(uuid) {
