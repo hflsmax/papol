@@ -138,6 +138,8 @@ describe("the email of the Lounge", () => {
     await paperWithCopy(grace, "e".repeat(64), "Kept to myself", { shelfUuid: hidden });
     const thread = await start(grace, { paper_sha256: DIGEST, page: 3, y: 0.42, excerpt: "The gain flattens beyond eight heads." });
     const lab = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Control Lab" } });
+    const bare = await ok("POST", "/api/projects", { headers: grace.headers, json: { name: "Unsaid" } });
+    await ok("PUT", `/api/projects/${lab.uuid}`, { headers: grace.headers, json: { description: "Feedback loops,\nand where they <break>." } });
     const linked = await start(grace, { words: "The talk is up: https://www.youtube.com/watch?v=dQw4w9WgXcQ, slides at [the site](https://example.test/slides)." });
 
     emailApi();
@@ -148,7 +150,10 @@ describe("the email of the Lounge", () => {
     expect(hers.text).toContain(`Thread: The talk is up: youtube.com/…, slides at the site.\n  Grace started it\n  https://papol.io/thread/${linked}`);
     expect(hers.text).toContain(`Thread: “The gain flattens beyond eight heads.”\n  Attention at depth, page 3\n  Grace started it\n  https://papol.io/thread/${thread}`);
     // A project she is not in opens at that project, where she asks to join it.
-    expect(hers.text).toContain(`Project: Control Lab\n  Grace started it\n  https://papol.io/project/${lab.uuid}\n`);
+    // A project says what it is for, under its name; one with nothing written says only who started it.
+    expect(hers.text).toContain(`Project: Control Lab\n  Feedback loops, and where they <break>.\n  Grace started it\n  https://papol.io/project/${lab.uuid}\n`);
+    expect(hers.html).toContain("Feedback loops, and where they &lt;break&gt;.");
+    expect(hers.text).toContain(`Project: Unsaid\n  Grace started it\n  https://papol.io/project/${bare.uuid}\n`);
     expect(hers.html).toContain(`href="https://papol.io/project/${lab.uuid}"`);
     expect(hers.text).not.toContain("Kept to myself");
     expect(lab.uuid).toBeTruthy();

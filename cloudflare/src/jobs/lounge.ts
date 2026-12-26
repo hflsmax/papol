@@ -74,7 +74,8 @@ export interface Item {
   // The project it is from, when it is from one the reader lists in
   // their Lounge and not from a friend.
   project?: string;
-  // Under the title, quietly: the paper a thread came from.
+  // Under the title, quietly: the paper a thread came from, or a
+  // project's description.
   about?: string;
   path: string;
   lines: { who: string; did: string; words?: string | null }[];
@@ -149,6 +150,8 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
       // member, and to anyone else its door, where they ask to be let in.
       put({
         kind: "Project", title: String(project.name), path: `/project/${project.uuid}`,
+        // What it is for, whole, as its keeper wrote it.
+        ...(project.description ? { about: String(project.description) } : {}),
         lines: said.map((line) => ({ who: name(line.user), did: line.did === "started" ? "started it" : "joined it" })),
       });
     } else if (row.kind === "thread") {
