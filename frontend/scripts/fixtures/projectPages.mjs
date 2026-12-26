@@ -214,7 +214,7 @@ const myDigs = () => [
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: d.edited_at ?? null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, can_post: true, mentionable: [], files: d.files ?? [], posts: postedNow.get(d.uuid) ?? [] });
 
 // The keeper's choice for the project: whether it shows fondness.
-export const projectChoice = { fondness: true };
+export const projectChoice = { fondness: true, private: false };
 
 // Whether the member has just joined the project by its invitation link,
 // and is still to be asked their preferences.
@@ -228,6 +228,7 @@ const project = {
   uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20),
   description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
   get shows_fondness() { return projectChoice.fondness; },
+  get is_private() { return projectChoice.private; },
   members: [
     { user: me, is_keeper: true, joined_at: daysAgo(20) },
     { user: ana, is_keeper: false, joined_at: daysAgo(19) },
@@ -917,6 +918,7 @@ function answer(method, path, search, sent = {}) {
   }
   // Renamed by its keeper.
   if (path === `/projects/${PROJECT}` && method === 'PUT' && typeof sent.name === 'string') project.name = sent.name;
+  if (path === `/projects/${PROJECT}` && method === 'PUT' && typeof sent.is_private === 'boolean') projectChoice.private = sent.is_private;
   if (path === `/projects/${PROJECT}`) return project;
   // A paper added from the nook or dropped on the page: the project with it
   // first, as the server answers. Nothing is kept, so each picture starts

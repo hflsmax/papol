@@ -9,7 +9,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  choosePreferences, describeProject, makeProjectPrivate, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';

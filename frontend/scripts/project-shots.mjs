@@ -265,6 +265,8 @@ const SHOTS = {
   // A keeper finding someone already in Papol to add.
   // Manage: the project's name, description, members and invitation, and
   // for its keeper deleting it, in one tab; and Delete project pressed.
+  // Private pressed in Manage: the choice is sent, and nothing is said to have failed.
+  'desk-manage-private': { ...desk('manage', '.project-manage-danger', "const go = () => { const box = [...document.querySelectorAll('.project-manage-choice')].find((l) => l.textContent.trim() === 'Private')?.querySelector('input'); if (!box) return setTimeout(go, 100); box.click(); }; go(); return true;"), shown: "[...document.querySelectorAll('.project-manage-choice')].find((l) => l.textContent.trim() === 'Private')?.querySelector('input').checked", size: wide },
   'desk-manage': { ...desk('manage', '.project-manage-danger'), size: wide },
   // A keeper inviting someone by name, in Manage: found, and then invited,
   // listed under Invited with the way to take it back.
@@ -860,6 +862,7 @@ try {
     fondnessNow.clear();
     fondnessTaken.clear();
     projectChoice.fondness = !shot.fondOff;
+    projectChoice.private = false;
     joinedAsks.yes = Boolean(shot.asksJoined);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
