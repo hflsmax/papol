@@ -123,6 +123,22 @@ test('a keeper invites, and never adds: picking someone sends an invitation they
   assert.match(invited, /withdrawInvitation\(project\.uuid, user\.uuid\)/);
 });
 
+// Every call the page makes on the projects' API is one it imports: a name
+// called and not imported is found only when its control is pressed.
+test('the project page imports every projects API call it makes', () => {
+  const exported = [...api.matchAll(/^export (?:async )?function (\w+)/gm)].map((m) => m[1]);
+  const imported = new Set([...page.matchAll(/import \{([^}]*)\} from '..\/..\/..\/shared\/api\/projects\.js';/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim()).filter(Boolean));
+  const defined = (name) => new RegExp(`(?:function|const|let) ${name}\\b`).test(page);
+  const missing = exported.filter((name) => new RegExp(`(?<![.\\w])${name}\\(`).test(page) && !imported.has(name) && !defined(name));
+  assert.deepEqual(missing, []);
+});
+
+test('a keeper makes the project private or public', () => {
+  const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
+  assert.match(manage, /checked=\{project\.is_private === true\}\s*onChange=\{\(event\) => act\(\(\) => makeProjectPrivate\(project\.uuid, event\.target\.checked\)\)\}\s*\/>\s*<strong>Private<\/strong>/);
+  assert.match(api, /export function makeProjectPrivate\(uuid, isPrivate\) \{\s*return jsonRequest\(`\/projects\/\$\{uuid\}`, 'PUT', \{ is_private: isPrivate \}\);/);
+});
+
 test('a keeper chooses whether the project shows its Boards and its Lounge, and a hidden one is no view', () => {
   const manage = page.slice(page.indexOf('function ProjectManage'), page.indexOf('function ManageField'));
   assert.match(manage, /\{keeper && \(\s*<>[\s\S]*showBoards\(project\.uuid, event\.target\.checked\)[\s\S]*Show Boards[\s\S]*showLounge\(project\.uuid, event\.target\.checked\)[\s\S]*Show Lounge/);
