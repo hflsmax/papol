@@ -868,6 +868,14 @@ function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = f
               />
               <strong>Show Lounge</strong>
             </label>
+            {/* Private, it is told to nobody outside it. */}
+            <label className="project-manage-choice">
+              <input
+                type="checkbox" checked={project.is_private === true}
+                onChange={(event) => act(() => makeProjectPrivate(project.uuid, event.target.checked))}
+              />
+              <strong>Private</strong>
+            </label>
           </>
         )}
       </section>

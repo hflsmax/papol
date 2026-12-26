@@ -38,6 +38,9 @@ export interface Project extends Row {
   // lounge. On to begin with; off, the thing is no member's to see.
   shows_boards: number;
   shows_lounge: number;
+  // Whether it is told to nobody outside it (toldTo): chosen as it is
+  // started, public unless said, and its keeper's to change.
+  is_private: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -149,7 +152,26 @@ function summaryOut(project: Project, members: (Member & Row)[], me: User | null
     // so a newcomer is not asked about a lounge it does not have.
     shows_boards: Boolean(project.shows_boards),
     shows_lounge: Boolean(project.shows_lounge),
+    is_private: Boolean(project.is_private),
   };
+}
+
+// Whether the project `pr` is told to the user `user`, in SQL: a public
+// one is to anyone; a private one only to its members, and to someone its
+// keeper invited whose answer it waits for. Everything that names a
+// project to someone who may not be in it asks this: Every project, a
+// friend's news in the Lounge, a member's nook, what Papol suggests.
+export function toldTo(pr: string, user: string): string {
+  return `(${pr}.is_private = 0
+    OR EXISTS (SELECT 1 FROM project_members tm WHERE tm.project_uuid = ${pr}.uuid AND tm.user_uuid = ${user})
+    OR EXISTS (SELECT 1 FROM project_invitations ti WHERE ti.project_uuid = ${pr}.uuid AND ti.user_uuid = ${user} AND ti.declined_at IS NULL AND ti.withdrawn_at IS NULL))`;
+}
+
+// A project by its uuid, for someone who may not be in it: one that is
+// not told to them is not found.
+export async function toldProject(env: Env, uuid: string, user: User): Promise<Project> {
+  const project = await one<Project>(env.DB, `SELECT pr.* FROM projects pr WHERE pr.uuid = ?1 AND pr.deleted_at IS NULL AND ${toldTo("pr", "?2")}`, uuid, user.uuid);
+  return project ?? refuse(404, "Project not found");
 }
 
 export async function membership(env: Env, project: Project, user: User): Promise<Member> {
@@ -704,11 +726,11 @@ async function leaving(env: Env, project: Project, member: Member): Promise<D1Pr
 }
 
 export function projectRoutes(router: Router) {
-  // Every project, the viewer's own first. With `?paper=<sha256>`, each
+  // Every project told to the viewer (toldTo), their own first. With `?paper=<sha256>`, each
   // of the viewer's projects says whether it holds that paper.
   router.on("GET", "/api/projects", async ({ request, env, url }) => {
     const me = await currentUser(request, env);
-    const projects = await all<Project>(env.DB, "SELECT * FROM projects WHERE deleted_at IS NULL ORDER BY lower(name), uuid");
+    const projects = await all<Project>(env.DB, `SELECT pr.* FROM projects pr WHERE pr.deleted_at IS NULL AND ${toldTo("pr", "?1")} ORDER BY lower(pr.name), pr.uuid`, me.uuid);
     const members = await membersOf(env, projects.map((p) => p.uuid));
     const counts = await newCounts(env, me);
     const paper = url.searchParams.get("paper")?.toLowerCase();
@@ -735,7 +757,11 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const data = await readJson<Row>(request);
     const at = now();
-    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, shows_boards: 1, shows_lounge: 1, created_at: at, updated_at: at, deleted_at: null };
+    // Private or public is said as it is started; unsaid, it is public.
+    const check = validate.checking();
+    const isPrivate = data.is_private === undefined ? false : check.boolean("is_private", data.is_private);
+    check.done();
+    const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, shows_boards: 1, shows_lounge: 1, is_private: isPrivate ? 1 : 0, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
     const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, chose_at: at, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
@@ -747,7 +773,7 @@ export function projectRoutes(router: Router) {
   router.on("GET", "/api/projects/:uuid", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
     const [project, member] = await Promise.all([
-      liveProject(env, params.uuid),
+      toldProject(env, params.uuid, me),
       one<Member>(env.DB, "SELECT * FROM project_members WHERE project_uuid = ? AND user_uuid = ?", params.uuid, me.uuid),
     ]);
     if (!member) {
@@ -799,18 +825,18 @@ export function projectRoutes(router: Router) {
     const me = await currentUser(request, env);
     const { project, member } = await keeperIn(env, params.uuid, me);
     const data = await readJson<Row>(request);
-    // A keeper renames it, says what it is about, or turns its boards or
-    // its lounge on or off, one at a time.
+    // A keeper renames it, says what it is about, turns its boards or its
+    // lounge on or off, or makes it private or public, one at a time.
     if (data.name !== undefined) project.name = projectName(data.name);
     if (data.description !== undefined) project.description = projectDescription(data.description);
-    for (const choice of ["shows_boards", "shows_lounge"] as const) {
+    for (const choice of ["shows_boards", "shows_lounge", "is_private"] as const) {
       if (data[choice] === undefined) continue;
       const check = validate.checking();
       project[choice] = check.boolean(choice, data[choice]) ? 1 : 0;
       check.done();
     }
     project.updated_at = now();
-    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, updated_at: project.updated_at })]);
+    await batch(env.DB, [update(env.DB, "projects", "uuid", project.uuid, { name: project.name, description: project.description, shows_boards: project.shows_boards, shows_lounge: project.shows_lounge, is_private: project.is_private, updated_at: project.updated_at })]);
     return json(await projectOut(env, project, me, member));
   });
 
@@ -1217,12 +1243,13 @@ export function projectHoldingsStatements(env: Env, userUuid: string): D1Prepare
   ];
 }
 
-// The projects a user is in, as their nook lists them to anyone, each
-// with how much in it is new to whoever reads the list.
+// The projects a user is in, as their nook lists them to whoever reads
+// it: the private ones only to someone they are told to (toldTo). Each
+// with how much in it is new to the reader.
 export async function projectsOfUser(env: Env, userUuid: string, me: User) {
   const projects = await all<Project>(env.DB,
     `SELECT p.* FROM projects p JOIN project_members m ON m.project_uuid = p.uuid
-     WHERE m.user_uuid = ? AND p.deleted_at IS NULL ORDER BY lower(p.name), p.uuid`, userUuid);
+     WHERE m.user_uuid = ?1 AND p.deleted_at IS NULL AND ${toldTo("p", "?2")} ORDER BY lower(p.name), p.uuid`, userUuid, me.uuid);
   // What is new to the reader in each of the projects they are in too:
   // the gold dot on the project in their nook's rail. A project's papers
   // and boards are not listed in a nook, so the dot is how the nook says

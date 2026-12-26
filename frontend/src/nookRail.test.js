@@ -16,12 +16,16 @@ test('the rail always has a Projects head with New, projects or not', () => {
   assert.doesNotMatch(desk, /\{nook\.projects\?\.length > 0 && \(\s*<section/);
 });
 
-test('a new project asks only its name and opens at once', () => {
+test('a new project asks its name and whether it is private, and opens at once', () => {
   const form = desk.slice(desk.indexOf('function DeskNew'), desk.indexOf('const youFirst'));
-  assert.match(form, /onCreated\(await create\(name\.trim\(\)\)\)/);
-  assert.equal((form.match(/<input/g) || []).length, 1);
+  assert.match(form, /onCreated\(await create\(name\.trim\(\), \{ isPrivate \}\)\)/);
+  // Its name, and Private, which only a project is asked.
+  assert.equal((form.match(/<input/g) || []).length, 2);
+  assert.match(form, /\{choosesPrivate && \(\s*<label className="project-private-choice">/);
+  // Going from the name to Private does not put the form away.
+  assert.match(form, /onBlur=\{\(e\) => \{ if \(!name\.trim\(\) && !e\.currentTarget\.form\.contains\(e\.relatedTarget\)\) onCancel\(\); \}\}/);
   assert.doesNotMatch(form, /<button/);
-  assert.match(projects, /<DeskNew\s+label="Project name"[^>]*create=\{createProject\}/);
+  assert.match(projects, /<DeskNew\s+label="Project name"[^>]*create=\{createProject\}\s+choosesPrivate/);
   assert.match(projects, /onChanged\?\.\(\); onOpenProject\?\.\(p\.uuid\)/);
   assert.match(app, /onOpenProject=\{\(uuid\) => \{\s*setProjectsRevision\(\(r\) => r \+ 1\);\s*navigate\(`\/project\/\$\{uuid\}`\);/);
 });
@@ -31,12 +35,15 @@ test('a new project asks only its name and opens at once', () => {
 test('a new board in the rail asks only its name and opens at once', () => {
   const boards = desk.slice(desk.indexOf('aria-labelledby="desk-boards"'));
   assert.match(boards, /<DeskNew\s+label="Board name"[^>]*create=\{\(name\) => createBoard\(\{ name \}\)\}/);
+  assert.doesNotMatch(boards, /choosesPrivate/);
   assert.match(boards, /onChanged\?\.\(\); onSelectBoard\(b\.uuid\)/);
   assert.doesNotMatch(desk, /BoardCreateForm/);
 });
 
 test('the Projects page starts one, and asks the keepers of the others', () => {
   assert.match(all, /projects && !naming && \(\s*<button type="button" onClick=\{\(\) => setNaming\(true\)\}>New project<\/button>/);
+  // Private or public is said as it is started.
+  assert.match(all, /createProject\(name\.trim\(\), \{ isPrivate \}\)/);
   assert.doesNotMatch(all, /Ask for an invitation/);
   // One ask at a time, the button saying it is on its way; asked, the row says so.
   assert.match(all, /disabled=\{asking === project\.uuid\} aria-busy=\{asking === project\.uuid\} onClick=\{\(\) => ask\(project\)\}>\s*\{asking === project\.uuid \? 'Asking…' : 'Ask to join'\}/);
@@ -48,7 +55,7 @@ test('the Projects page starts one, and asks the keepers of the others', () => {
 
 test('with no project, the paper menu starts one with this paper in it', () => {
   assert.doesNotMatch(picker, /appPath\('\/projects'\)/);
-  assert.match(picker, /const project = await createProject\(name\.trim\(\)\);\s*await addPaperToProject\(project\.uuid, paper\.sha256\);/);
+  assert.match(picker, /const project = await createProject\(name\.trim\(\), \{ isPrivate \}\);\s*await addPaperToProject\(project\.uuid, paper\.sha256\);/);
 });
 
 // On a phone Projects stands over the papers: its heading folds the list

@@ -20,6 +20,7 @@ export default function ProjectPicker({ paper, onThought }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const [name, setName] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
   const ref = useRef(null);
   useDismiss(open, ref, () => setOpen(false));
 
@@ -62,10 +63,11 @@ export default function ProjectPicker({ paper, onThought }) {
     setBusy('new');
     setError(null);
     try {
-      const project = await createProject(name.trim());
+      const project = await createProject(name.trim(), { isPrivate });
       await addPaperToProject(project.uuid, paper.sha256);
       setProjects([{ ...project, has_paper: true }]);
       setName('');
+      setIsPrivate(false);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,6 +99,10 @@ export default function ProjectPicker({ paper, onThought }) {
                 disabled={busy === 'new'}
                 onChange={(e) => setName(e.target.value)}
               />
+              <label className="project-private-choice">
+                <input type="checkbox" checked={isPrivate} disabled={busy === 'new'} onChange={(e) => setIsPrivate(e.target.checked)} />
+                Private
+              </label>
             </form>
           )}
           {projects?.length > 0 && !paper.thought && (

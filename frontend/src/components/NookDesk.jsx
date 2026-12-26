@@ -78,9 +78,11 @@ function Faces({ users, max }) {
 // A project or a board begins with only its name, typed in place in the
 // rail, and opens at once: a project's members, papers and boards come
 // afterwards from inside it; a board lands on the default shelf and moves
-// from its jacket.
-function DeskNew({ label, maxLength, create, onCreated, onCancel }) {
+// from its jacket. A project also says, as it begins, whether it is
+// private (`choosesPrivate`).
+function DeskNew({ label, maxLength, create, onCreated, onCancel, choosesPrivate = false }) {
   const [name, setName] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -90,7 +92,7 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel }) {
     setBusy(true);
     setError(null);
     try {
-      onCreated(await create(name.trim()));
+      onCreated(await create(name.trim(), { isPrivate }));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -108,8 +110,18 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel }) {
         disabled={busy}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
-        onBlur={() => { if (!name.trim()) onCancel(); }}
+        onBlur={(e) => { if (!name.trim() && !e.currentTarget.form.contains(e.relatedTarget)) onCancel(); }}
       />
+      {choosesPrivate && (
+        <label className="project-private-choice">
+          <input
+            type="checkbox" checked={isPrivate} disabled={busy}
+            onChange={(e) => setIsPrivate(e.target.checked)}
+            onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
+          />
+          Private
+        </label>
+      )}
       {error && <div className="error" role="alert">{error}</div>}
     </form>
   );
@@ -345,6 +357,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 label="Project name"
                 maxLength={appLimits.text.project_name}
                 create={createProject}
+                choosesPrivate
                 onCreated={(p) => { setNaming(false); onChanged?.(); onOpenProject?.(p.uuid); }}
                 onCancel={() => setNaming(false)}
               />

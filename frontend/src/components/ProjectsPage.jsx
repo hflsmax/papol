@@ -32,6 +32,7 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
   const [error, setError] = useState(null);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
     setBusy(true);
     setError(null);
     try {
-      const project = await createProject(name.trim());
+      const project = await createProject(name.trim(), { isPrivate });
       onChanged?.();
       onOpenProject(project.uuid);
     } catch (err) {
@@ -90,7 +91,7 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
     } finally { setAsking(null); }
   };
 
-  const stopNaming = () => { setNaming(false); setName(''); };
+  const stopNaming = () => { setNaming(false); setName(''); setIsPrivate(false); };
   const mine = (projects || []).filter((p) => p.is_member);
   const others = (projects || []).filter((p) => !p.is_member);
 
@@ -120,6 +121,10 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Escape') stopNaming(); }}
                 />
+                <label className="project-private-choice">
+                  <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
+                  Private
+                </label>
                 <button type="submit" className="primary" disabled={busy || !name.trim()}>Create</button>
                 <button type="button" onClick={stopNaming}>Cancel</button>
               </form>

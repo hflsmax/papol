@@ -18,7 +18,7 @@ import { queueEmail, siteUrl } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { liveProject, onPublicShelf, writingShown } from "./projects";
+import { onPublicShelf, toldProject, writingShown } from "./projects";
 
 interface Friendship extends Row {
   uuid: string;
@@ -257,10 +257,11 @@ export function friendRoutes(router: Router) {
   });
 
   // Asking a project's keeper to be let in. Once per project: asking
-  // again tells the keeper nothing new.
+  // again tells the keeper nothing new. A private project nobody told
+  // them of is not there to ask at.
   router.on("POST", "/api/projects/:uuid/ask", async ({ request, env, params }) => {
     const me = await currentUser(request, env);
-    const project = await liveProject(env, params.uuid);
+    const project = await toldProject(env, params.uuid, me);
     if (await one(env.DB, "SELECT 1 FROM project_members WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid)) refuse(400, "You are in this project already");
     if (!(await one(env.DB, "SELECT 1 FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, me.uuid))) {
       const at = now();
