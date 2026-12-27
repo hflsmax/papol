@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { aidedNow, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -393,6 +393,13 @@ const SHOTS = {
   'nook-read-aids': { path: '/?shell=web', aided: ['all'], ready: "document.querySelector('.nook .desk-tool.has-aids')", pointer: [['move', '.desk-table tbody tr:nth-child(2) td:nth-child(2)']], size: wide },
   'nook-read-aids-hover': { path: '/?shell=web', aided: ['all'], ready: "document.querySelector('.nook .desk-tool.has-aids')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
   'room-read-aids': { path: '/lounge?shell=web', aided: ['all'], ready: "document.querySelector('.room-row .row-tool.has-aids') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta']], size: wide },
+  // Read pressed with Cmd on a paper without aids: they are being
+  // prepared, the glyph beating in gold on its row with the pointer gone;
+  // and what a member the admin has not chosen is told instead.
+  'nook-read-prepare': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['cmd-click', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read'], ['move', '.desk-table tbody tr:nth-child(5) td:nth-child(2)']], shown: "document.querySelector('.desk-tool.is-preparing')", size: wide },
+  'nook-read-prepare-refused': { path: '/?shell=web', aidsOff: true, ready: "document.querySelector('.nook .desk-title')", pointer: [['cmd-click', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], shown: "document.querySelector('.read-glyph .hint-pop')", size: wide },
+  'room-read-prepare': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .row-tool.is-read') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['cmd-click', '.room-row:has(.paper-quick button.row-tool) .row-tool.is-read'], ['move', '.way-aside']], shown: "document.querySelector('.row-tool.is-preparing')", size: wide },
+  'room-read-prepare-refused': { path: '/lounge?shell=web', aidsOff: true, ready: "document.querySelector('.room-row .row-tool.is-read') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['cmd-click', '.room-row:has(.paper-quick button.row-tool) .row-tool.is-read']], shown: "document.querySelector('.read-glyph .hint-pop')", size: wide },
   'nook-remove-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-danger']], size: wide },
   'nook-pin-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-pin']], size: wide },
   'nook-fondness-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-fondness .fondness-mark']], size: wide },
@@ -858,6 +865,8 @@ try {
     held.clear();
     pinnedNow.clear();
     aidedNow.clear();
+    aidsAsked.as = shot.aidsOff ? 'off' : 'none';
+    aidsAsked.sent.clear();
     for (const sha256 of shot.aided ?? []) aidedNow.add(sha256);
     fondnessNow.clear();
     fondnessTaken.clear();
@@ -904,9 +913,11 @@ try {
         ? await browser.evaluate(`const box = document.querySelector('${at}').getBoundingClientRect(); return { x: box.x + box.width * ${across}, y: box.y + box.height / 2 };`)
         : at;
       await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-      if (act === 'click') {
-        await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-        await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+      if (act === 'click' || act === 'cmd-click') {
+        // Cmd held: the modifier's bit is 4.
+        const modifiers = act === 'cmd-click' ? 4 : 0;
+        await browser.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1, modifiers });
+        await browser.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1, modifiers });
       }
       await new Promise((done) => setTimeout(done, 400));
     }

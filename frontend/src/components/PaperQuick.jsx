@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { addToNook } from '../../../shared/api/papers.js';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
-import { useAided } from '../aided.js';
 import { appPath } from '../base';
 import Fondness from './Fondness';
 import HintPop from './HintPop';
+import ReadGlyph from './ReadGlyph';
 import RowGlyph from './RowGlyph';
 
 /**
@@ -21,7 +21,7 @@ import RowGlyph from './RowGlyph';
  * A paper I already keep says so in the same place: an arrow out of the tray,
  * leading to my own copy. `inNook` unsaid, the row does not know, and
  * offers only Read. Read is gold, and says Read with aids, for a paper with
- * reading aids (aided.js).
+ * reading aids, and Cmd-pressed has them prepared (ReadGlyph.jsx).
  *
  * With `fondness` said or null (a project's Papers), a paper I keep has
  * its heart after that arrow, as its row in my nook has: how fond I am of
@@ -36,7 +36,6 @@ export default function PaperQuick({ paper, inNook = null, read, fondness, onAdd
   const [refused, setRefused] = useState(null);
   useEffect(() => { setAdded(false); }, [paper.sha256]);
   const name = plainTitle(paper.title);
-  const aided = useAided([paper.sha256]).has(paper.sha256);
   const kept = inNook || added;
   const add = async () => {
     if (busy) return;
@@ -54,7 +53,7 @@ export default function PaperQuick({ paper, inNook = null, read, fondness, onAdd
   };
   return (
     <span className={`paper-quick${className ? ` ${className}` : ''}`} role="group" aria-label="Paper actions">
-      <a className={`row-tool is-read${aided ? ' has-aids' : ''}`} data-document aria-label={`Read ${name}${aided ? ' with aids' : ''}`} title={aided ? 'Read with aids' : 'Read'} {...read}><RowGlyph name="read" /></a>
+      <ReadGlyph paper={paper} className="row-tool" {...read} />
       {inNook != null && (kept ? (
         <>
         <a className="row-tool is-kept" href={appPath(`/paper/${paperName(paper.sha256)}`)} aria-label={`${name} is in my nook: show it there`} title="In my nook"><RowGlyph name="kept" /></a>
