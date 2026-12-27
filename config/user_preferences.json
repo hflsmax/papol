@@ -16,6 +16,6 @@
     "papol.macosDownloadBannerDismissed"
   ],
   "choices": {
-    "nook.column": ["added", "read"]
+    "nook.column": ["activity", "added", "read"]
   }
 }

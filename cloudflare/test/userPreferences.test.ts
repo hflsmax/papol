@@ -56,7 +56,7 @@ describe("user preferences", () => {
   it("keeps what the last column of a nook's papers says, and the nook gives it back", async () => {
     const ada = await register(), grace = await register();
     const column = async (who: Account = ada, whose: Account = ada) => (await ok("GET", `/api/users/${whose.uuid}/nook`, { headers: who.headers })).column;
-    expect(await column()).toBe("added");
+    expect(await column()).toBe("activity");
     expect(await send(ada, [change("nook.column", "read", MINUTE)])).toEqual({ recorded: 1, skipped: 0 });
     expect(await column()).toBe("read");
     expect((await preferencesOf(ada)).preferences).toEqual([{ name: "nook.column", value: "read", at: expect.any(String) }]);
@@ -64,7 +64,7 @@ describe("user preferences", () => {
     expect(await send(ada, [change("nook.column", "published", 0), change("nook.column", true, 0)])).toEqual({ recorded: 0, skipped: 2 });
     expect(await column()).toBe("read");
     // Theirs alone: nobody else's nook is listed by it, or says it.
-    expect(await column(grace, grace)).toBe("added");
+    expect(await column(grace, grace)).toBe("activity");
     expect(await column(grace, ada)).toBeUndefined();
     await send(ada, [change("nook.column", "added", 0)]);
     expect(await column()).toBe("added");

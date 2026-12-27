@@ -346,7 +346,7 @@ const SHOTS = {
   // The nook's last column: its head opened on what it can say, and the
   // papers listed by when each was last read.
   'nook-column-open': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-col-pick').click(); return true;", settled: "document.querySelector('.desk-col-list')", size: wide },
-  'nook-column-read': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-col-pick').click(); setTimeout(() => document.querySelector('.desk-col-list [role=option]:nth-child(2)').click(), 100); return true;", settled: "document.querySelector('.desk-col-pick').textContent.trim() === 'Last read' && (document.activeElement.blur(), true)", size: wide },
+  'nook-column-read': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", then: "document.querySelector('.desk-col-pick').click(); setTimeout(() => document.querySelector('.desk-col-list [role=option]:nth-child(3)').click(), 100); return true;", settled: "document.querySelector('.desk-col-pick').textContent.trim() === 'Last read' && (document.activeElement.blur(), true)", size: wide },
   // The nook of a member who chose, in a project's Manage, to have that
   // project listed there: its papers they do not keep among their own,
   // and its boards after theirs.

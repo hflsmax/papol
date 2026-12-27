@@ -19,6 +19,14 @@ test('the nook lists its papers by the column chosen, the pinned first', () => {
   assert.deepEqual(order('read'), ['pin', 'old', 'mid', 'new']);
 });
 
+test('last activity is the later of a paper added and a paper read', () => {
+  const papers = [...PAPERS, paper('late', '2026-11-01T10:00:00Z', '2026-12-16T18:00:00Z', 2020)];
+  assert.deepEqual(papers.sort(byNookColumn('activity')).map((p) => p.sha256), ['pin', 'late', 'new', 'old', 'mid']);
+  assert.equal(nookCell(PAPERS[0], 'activity', NOW), 'Dec 16');
+  assert.equal(nookCell(PAPERS[1], 'activity', NOW), 'Dec 16');
+  assert.equal(nookCell(PAPERS[2], 'activity', NOW), 'Dec 3');
+});
+
 test('papers the column says the same of stand newest in the nook first', () => {
   const same = [paper('a', '2026-01-01T00:00:00Z', null, 2024), paper('b', '2026-02-01T00:00:00Z', null, 2024)];
   assert.deepEqual(same.sort(byNookColumn('read')).map((p) => p.sha256), ['b', 'a']);
@@ -31,19 +39,19 @@ test('a cell reads what its column says of the paper', () => {
   assert.equal(nookCell(PAPERS[1], 'read', NOW), '—');
 });
 
-test('a column no longer known is Added', () => {
-  assert.equal(nookColumn('published').value, 'added');
+test('a column no longer known is Last activity', () => {
+  assert.equal(nookColumn('published').value, 'activity');
 });
 
-test('Last read is offered only where the nook says how its papers were read', () => {
-  assert.deepEqual(nookColumnsFor(PAPERS).map((c) => c.value), ['added', 'read']);
+test('What turns on reading is offered only where the nook says how its papers were read', () => {
+  assert.deepEqual(nookColumnsFor(PAPERS).map((c) => c.value), ['activity', 'added', 'read']);
   assert.deepEqual(nookColumnsFor([{ sha256: 'mac', created_at: '2026-01-01T00:00:00Z', year: 2020 }]).map((c) => c.value), ['added']);
 });
 
-test('a nook opens on the column it says, or on Added', () => {
+test('a nook opens on the column it says, or on Last activity', () => {
   assert.equal(nookColumnChosen({ column: 'read' }), 'read');
-  assert.equal(nookColumnChosen({ column: 'published' }), 'added');
-  assert.equal(nookColumnChosen({}), 'added');
+  assert.equal(nookColumnChosen({ column: 'published' }), 'activity');
+  assert.equal(nookColumnChosen({}), 'activity');
 });
 
 test('Papol keeps every hint and every column this build can send', () => {
