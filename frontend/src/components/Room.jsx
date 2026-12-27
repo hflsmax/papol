@@ -543,7 +543,9 @@ const SUGGESTED = 3;
 // is opened, so nothing is shown from the last visit. Someone asked from
 // here leaves the row as someone sent away does, and the next comes up in
 // their place: the row is of people yet to ask, and a request is taken
-// back on their nook.
+// back on their nook. Their card stays, and takes no press, while the
+// pointer that asked is still on it: nothing else is brought under a
+// pointer that may press again.
 //
 // On a phone those who asked stand apart, over the whole page
 // (`Requests`): `apart` leaves them out of this row, which still keeps
@@ -552,6 +554,8 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
   const [people, setPeople] = useState(null);
   const [projects, setProjects] = useState([]);
   const [error, setError] = useState(null);
+  // Whose card the pointer is on.
+  const [over, setOver] = useState(null);
   // Another draw, of which only who is not here yet comes up behind
   // those who are, so the others stay where they are.
   const fill = (drawn) => setPeople((now) => [...(now ?? []), ...drawn.filter((s) => !(now ?? []).some((have) => have.user.uuid === s.user.uuid))]);
@@ -578,13 +582,13 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
     try { fill(without(await hideSuggestion(user.uuid))); } catch (err) { setError(err.message); }
   };
 
-  // Whoever I asked from here is gone as soon as the request is sent,
-  // and another draw fills the place they left.
-  const asked = (people ?? []).filter((s) => sent.includes(s.user.uuid)).map((s) => s.user.uuid).join(' ');
+  // Whoever I asked from here is gone as soon as the request is sent and
+  // the pointer is off their card, and another draw fills the place they left.
+  const waiting = (s) => !sent.includes(s.user.uuid) || s.user.uuid === over;
+  const asked = (people ?? []).filter((s) => !waiting(s)).map((s) => s.user.uuid).join(' ');
   useEffect(() => {
     if (!asked) return undefined;
     let active = true;
-    const waiting = (s) => !sent.includes(s.user.uuid);
     setPeople((now) => now.filter(waiting));
     getSuggestions().then((drawn) => { if (active) fill(drawn.filter(waiting)); }).catch(() => {});
     return () => { active = false; };
@@ -594,7 +598,7 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
   // suggested, after the people; the people suggested take what is left
   // of the row, and nobody is in it twice.
   const suggested = (people ?? [])
-    .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && !sent.includes(s.user.uuid))
+    .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && waiting(s))
     .slice(0, Math.max(0, SUGGESTED - requests.length - projects.length));
   const asking = apart ? [] : requests;
   if (!asking.length && !suggested.length && !projects.length) return null;
@@ -607,7 +611,11 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
         {suggested.map((suggestion) => {
           const { user } = suggestion;
           return (
-            <li key={user.uuid} className="room-suggestion">
+            <li
+              key={user.uuid} className={sent.includes(user.uuid) ? 'room-suggestion is-asked' : 'room-suggestion'}
+              onPointerEnter={(event) => { if (event.pointerType === 'mouse') setOver(user.uuid); }}
+              onPointerLeave={() => setOver((now) => (now === user.uuid ? null : now))}
+            >
               <Face user={user} />
               <span className="room-suggestion-who">
                 <a className="room-found-name" href={appPath(`/u/${user.uuid}`)}>{user.display_name}</a>
