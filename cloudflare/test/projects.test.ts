@@ -121,7 +121,7 @@ describe("joining by invitation", () => {
     // what the project is about, before joining Papol: the link is the key.
     await ok("PUT", `/api/projects/${project.uuid}`, { headers: dana.headers, json: { description: "Where the loop loses phase." } });
     const visiting = await ok("GET", `/api/project-invites/${code}`);
-    expect(visiting).toMatchObject({ name: "Error dynamics", description: "Where the loop loses phase.", paper_count: 0, board_count: 0, is_member: false, is_keeper: false });
+    expect(visiting).toMatchObject({ name: "Error dynamics", description: "Where the loop loses phase.", is_member: false, is_keeper: false });
     expect(visiting.members.map((m: { user: { display_name: string }; is_keeper: boolean }) => m.is_keeper)).toEqual([true, false]);
     // Joining still takes an account.
     expect((await call("POST", `/api/project-invites/${code}`)).status).toBe(401);

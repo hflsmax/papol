@@ -157,12 +157,10 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
                 <ul className="projects-list">
                   {others.map((project) => (
                     <li key={project.uuid} className="projects-row closed">
-                      {/* Who keeps it, and how many are in it: whom the ask goes to. */}
+                      {/* Who keeps it: whom the ask goes to. */}
                       <div className="projects-row-text">
                         <a className="projects-row-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-                        <span className="projects-row-about">
-                          Kept by {keepersOf(project)} · {project.members.length} {project.members.length === 1 ? 'member' : 'members'}
-                        </span>
+                        <span className="projects-row-about">Kept by {keepersOf(project)}</span>
                       </div>
                       <Crowd members={project.members} currentUser={currentUser} />
                       {/* The one thing to do here, at the row's end so every row's lines up. */}

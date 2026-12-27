@@ -869,21 +869,16 @@ export function projectRoutes(router: Router) {
   });
 
   // What an invitation is to, before accepting it. The link is the key:
-  // whoever holds it may join, so it says what the project is about and
-  // how much is in it as well as who, and says it to a visitor who has
+  // whoever holds it may join, so it says what the project is about as
+  // well as who, and says it to a visitor who has
   // not signed in or joined Papol yet, who reads it before deciding to.
   router.on("GET", "/api/project-invites/:code", async ({ request, env, params }) => {
     const me = await optionalUser(request, env);
     const project = isShareCode(params.code)
       ? await one<Project>(env.DB, "SELECT * FROM projects WHERE invite_code = ? AND deleted_at IS NULL", params.code) : null;
     if (!project) refuse(404, "This invitation is no longer open");
-    const [members, held] = await Promise.all([
-      membersOf(env, [project.uuid]),
-      one<{ papers: number; boards: number }>(env.DB,
-        `SELECT (SELECT COUNT(*) FROM project_papers WHERE project_uuid = ?1) AS papers,
-                (SELECT COUNT(*) FROM project_boards pb JOIN boards b ON b.uuid = pb.board_uuid AND b.deleted_at IS NULL WHERE pb.project_uuid = ?1) AS boards`, project.uuid),
-    ]);
-    return json({ ...summaryOut(project, members, me), description: project.description, paper_count: held?.papers ?? 0, board_count: project.shows_boards ? held?.boards ?? 0 : 0 });
+    const members = await membersOf(env, [project.uuid]);
+    return json({ ...summaryOut(project, members, me), description: project.description });
   });
 
   router.on("POST", "/api/project-invites/:code", async ({ request, env, params }) => {

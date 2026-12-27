@@ -107,9 +107,10 @@ test('an invitation link opens on the project for a visitor, with the way to an 
   assert.match(visitor, /href=\{appPath\(`\/signin\$\{back\}`\)\}>Sign in<\/a>/);
   // No Join button for nobody: joining takes an account.
   assert.doesNotMatch(visitor, /acceptInvitation|onClick=\{join\}/);
-  // What the project holds is said on its door, where the server says.
+  // Its door says who keeps it, and counts nothing.
   const door = readFileSync(new URL('./components/ProjectDoor.jsx', import.meta.url), 'utf8');
-  assert.match(door, /\[some\(project\.paper_count, 'paper'\), some\(project\.board_count, 'board'\)\]\.filter\(Boolean\)\.join\(' · '\)/);
+  assert.match(door, /<p className="meta project-invitation-meta">Kept by \{keepersOf\(project\)\}<\/p>/);
+  assert.doesNotMatch(door, /paper_count|board_count|members\.length/);
   // A visitor's faces are not links: a nook would only ask them to sign in.
   assert.match(door, /linked=\{Boolean\(currentUser\)\}/);
 });

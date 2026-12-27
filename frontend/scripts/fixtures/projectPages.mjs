@@ -483,7 +483,7 @@ const LINKS = [
   { url: 'https://vimeo.com/76979871', site: 'Vimeo', title: 'The New Vimeo Player (You Know, For Videos)', description: 'It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player. Here\u2019s a quick rundown of some of the coolest new features:\n\n\u2022 Lightning fast playback\n\u2022 Redesigned Share screen', author: 'Vimeo', picture_url: still('#1c2a3a', '#19b7ea') },
   // Papol's own links: an invitation to the fixture project, and a paper.
   { url: 'https://github.com/ao-telemetry/window-fits/blob/main/notebooks/2026-11-window-length-per-night.ipynb', site: 'GitHub', title: 'window-fits/2026-11-window-length-per-night.ipynb', description: 'Fits of the predictor\u2019s window length to each night\u2019s telemetry, November 2026.', author: null, picture_url: null },
-  { url: 'https://papol.io/projects/join/Ab3dE5gH7j', kind: 'invitation', site: 'Papol', title: 'Adaptive optics control', description: 'Kept by Dana Okafor · 4 members', author: null, picture_url: null },
+  { url: 'https://papol.io/projects/join/Ab3dE5gH7j', kind: 'invitation', site: 'Papol', title: 'Adaptive optics control', description: 'Kept by Dana Okafor', author: null, picture_url: null },
   { url: `https://papol.io/paper/${P_SURVEY.slice(0, 32)}`, kind: 'paper', site: 'Papol', title: 'A survey of predictive control for telescopes', description: 'S. Olsen · 2023 · Annual Review of Astronomy and Astrophysics', author: null, picture_url: null },
 ];
 const threadState = () => [
@@ -910,7 +910,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
   if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
-  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.', paper_count: 14, board_count: 2 };
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.' };
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of

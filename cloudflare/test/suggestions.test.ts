@@ -214,7 +214,7 @@ describe("projects to join", () => {
     // No project is suggested until one is marked.
     expect(await suggested(ada)).toEqual([]);
     await exec("UPDATE projects SET suggested = 1 WHERE uuid = ?", workshop);
-    expect(await suggested(ada)).toEqual([{ uuid: workshop, name: "Writers Workshop", description: "Sharing and critiquing short stories.", member_count: 1 }]);
+    expect(await suggested(ada)).toEqual([{ uuid: workshop, name: "Writers Workshop", description: "Sharing and critiquing short stories." }]);
     expect((await call("GET", "/api/project-suggestions")).status).toBe(401);
     // Not to someone in it already.
     expect(await suggested(keeper)).toEqual([]);
