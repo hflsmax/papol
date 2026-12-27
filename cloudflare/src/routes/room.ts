@@ -117,8 +117,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
     statement(env.DB,
       `SELECT pr.uuid AS project_uuid, pr.name, pr.description, pr.created_at AS started_at, m.joined_at, m.is_keeper,
               EXISTS (SELECT 1 FROM project_members x WHERE x.project_uuid = pr.uuid AND x.user_uuid = ${mine}) AS is_member,
-              EXISTS (SELECT 1 FROM project_asks x WHERE x.project_uuid = pr.uuid AND x.user_uuid = ${mine}) AS asked,
-              (SELECT count(*) FROM project_members x WHERE x.project_uuid = pr.uuid) AS member_count, ${PERSON}
+              EXISTS (SELECT 1 FROM project_asks x WHERE x.project_uuid = pr.uuid AND x.user_uuid = ${mine}) AS asked, ${PERSON}
        FROM project_members m JOIN projects pr ON pr.uuid = m.project_uuid AND pr.deleted_at IS NULL JOIN users u ON u.uuid = m.user_uuid
        WHERE m.joined_at > ? AND m.user_uuid IN ${people} AND ${toldTo("pr", mine)} ORDER BY m.joined_at`, since),
   ])).map((r) => r.results);
@@ -188,7 +187,7 @@ export async function latest(env: Env, me: User, seen: string = me.room_seen_at 
   for (const j of joined) {
     const row = projects.get(String(j.project_uuid)) ?? {
       kind: "project", key: `project:${j.project_uuid}`, at: j.joined_at as string, is_new: false,
-      project: { uuid: j.project_uuid, name: j.name, description: j.description, member_count: j.member_count, is_member: Boolean(j.is_member), asked: Boolean(j.asked) },
+      project: { uuid: j.project_uuid, name: j.name, description: j.description, is_member: Boolean(j.is_member), asked: Boolean(j.asked) },
       lines: [] as { user: unknown; did: string; at: string }[],
     };
     // Whoever was there when it began started it; the rest joined.

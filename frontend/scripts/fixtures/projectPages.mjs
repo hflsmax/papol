@@ -595,7 +595,7 @@ const roomRows = () => {
     { kind: 'paper', key: `paper:${P_PYRAMID}`, paper: paperOut(papers[3]), fondness: roomFondness(papers[3]), in_my_nook: false, at: daysAgo(9), is_new: false, lines: [
       line(ana, 'added', daysAgo(9)),
     ] },
-    { kind: 'project', key: `project:${closed.uuid}`, project: { uuid: closed.uuid, name: closed.name, description: 'Which sensor for which seeing.', member_count: 3, is_member: false, asked: false }, at: daysAgo(11), is_new: false, lines: [{ user: ana, did: 'joined', at: daysAgo(11) }] },
+    { kind: 'project', key: `project:${closed.uuid}`, project: { uuid: closed.uuid, name: closed.name, description: 'Which sensor for which seeing.', is_member: false, asked: false }, at: daysAgo(11), is_new: false, lines: [{ user: ana, did: 'joined', at: daysAgo(11) }] },
   ];
   rows.push(...threadsNow.map((thread, at) => threadRow(thread, at === 0)));
   return rows.sort((a, b) => b.at.localeCompare(a.at));
