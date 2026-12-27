@@ -1326,6 +1326,7 @@ export default function PaperJacket({
                     placeholder="Your reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveThought(); return; }
                       if (e.key === 'Escape') setEditingThought(false);
                     }}
                   />
@@ -1397,6 +1398,7 @@ export default function PaperJacket({
                   onClick={summaryNaming.look}
                   onKeyDown={(e) => {
                     if (summaryNaming.keyDown(e)) return;
+                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveSummary(); return; }
                     if (e.key === 'Escape') setEditingSummary(false);
                   }}
                 />
