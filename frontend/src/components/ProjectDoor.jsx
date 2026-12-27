@@ -37,17 +37,10 @@ export function JoinPreferences({ project, choices, onChoose, disabled = false, 
   );
 }
 
-// A project from outside: what it is called, who keeps it and who is in
-// it (and what it is about and how much it holds, where the server says: to members, and to whoever holds its invitation link), over the one thing to do there (join by invitation, or ask
-// to be let in). A centred card, like the other one-decision pages.
-// How much a project holds, where the server says (to whoever holds its
-// invitation link): "12 papers", "12 papers · 2 boards"; nothing for none.
-const some = (count, one) => (count ? `${count} ${count === 1 ? one : `${one}s`}` : null);
-export const holdingsOf = (project) => [some(project.paper_count, 'paper'), some(project.board_count, 'board')].filter(Boolean).join(' · ');
-
+// A project from outside: what it is called, what it is about, who keeps
+// it and who is in it, over the one thing to do there (join by invitation,
+// or ask to be let in). A centred card, like the other one-decision pages.
 export default function ProjectDoor({ kicker, project, currentUser, children }) {
-  const count = project.members.length;
-  const holds = holdingsOf(project);
   return (
     <div className="project-invitation">
       <div className="panel project-invitation-card">
@@ -56,9 +49,7 @@ export default function ProjectDoor({ kicker, project, currentUser, children }) 
         {project.description && <p className="project-door-about">{project.description}</p>}
         <div className="project-door-people">
           <ProjectMembers members={project.members} currentUser={currentUser} linked={Boolean(currentUser)} />
-          <p className="meta project-invitation-meta">
-            Kept by {keepersOf(project)} · {count} {count === 1 ? 'member' : 'members'}{holds && ` · ${holds}`}
-          </p>
+          <p className="meta project-invitation-meta">Kept by {keepersOf(project)}</p>
         </div>
         {children}
       </div>

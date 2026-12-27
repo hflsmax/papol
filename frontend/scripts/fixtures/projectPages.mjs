@@ -910,7 +910,7 @@ function answer(method, path, search, sent = {}) {
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
   if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
-  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.', paper_count: 14, board_count: 2 };
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.' };
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of
