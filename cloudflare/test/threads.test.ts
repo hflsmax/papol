@@ -459,7 +459,7 @@ describe("links to Papol itself in a thread", () => {
     const made = await (await start(ada, { words: `Join us: ${JOIN} and read ${PAPER} first. Not these: https://papol.io/projects/join/0000000000 https://papol.io/lounge` })).json() as Record<string, any>;
     // Grace is not in the project: she is shown what anyone signed in sees of it, and not what it is about.
     expect(await previews(grace, made.uuid)).toEqual({ [made.uuid]: [
-      { url: JOIN, kind: "invitation", site: "Papol", title: "Error dynamics", description: "Kept by Ada · 1 member", author: null, picture_url: null },
+      { url: JOIN, kind: "invitation", site: "Papol", title: "Error dynamics", description: "Kept by Ada", author: null, picture_url: null },
       { url: PAPER, kind: "paper", site: "Papol", title: "Attention at depth", description: "A. Vaswani et al. · 2024 · J. Depth", author: null, picture_url: null },
     ] });
     // An invitation closed has no card. Nothing of Papol's was fetched, the links with no card included.

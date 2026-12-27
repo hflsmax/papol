@@ -390,7 +390,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
       </div>
     </div>
   ) : (
-    <p className="project-crowd"><Faces users={people} /><span>{count}</span></p>
+    <p className="project-crowd"><Faces users={people} /></p>
   );
 
   // In the Mac app a member's desk has no header: its name and its people

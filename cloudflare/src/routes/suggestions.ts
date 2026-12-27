@@ -132,7 +132,6 @@ export interface ProjectSuggestion {
   uuid: string;
   name: string;
   description: string | null;
-  member_count: number;
 }
 
 // The projects suggested to a user: those marked to be (`suggested`,
@@ -142,7 +141,7 @@ export interface ProjectSuggestion {
 // the Lounge is not there at the next visit.
 export async function projectSuggestionsFor(env: Env, userUuid: string): Promise<ProjectSuggestion[]> {
   const projects = await all<Row>(env.DB,
-    `SELECT pr.uuid, pr.name, pr.description, (SELECT count(*) FROM project_members x WHERE x.project_uuid = pr.uuid) AS member_count
+    `SELECT pr.uuid, pr.name, pr.description
      FROM projects pr
      WHERE pr.deleted_at IS NULL AND pr.suggested = 1 AND pr.is_private = 0
        AND NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_uuid = pr.uuid AND m.user_uuid = ?1)
@@ -150,7 +149,7 @@ export async function projectSuggestionsFor(env: Env, userUuid: string): Promise
        AND NOT EXISTS (SELECT 1 FROM project_invitations i WHERE i.project_uuid = pr.uuid AND i.user_uuid = ?1 AND i.declined_at IS NULL AND i.withdrawn_at IS NULL)
        AND NOT EXISTS (SELECT 1 FROM project_suggestions ps WHERE ps.user_uuid = ?1 AND ps.project_uuid = pr.uuid)
      ORDER BY lower(pr.name), pr.uuid`, userUuid);
-  return projects.map((p) => ({ uuid: String(p.uuid), name: String(p.name), description: p.description ? String(p.description) : null, member_count: Number(p.member_count) }));
+  return projects.map((p) => ({ uuid: String(p.uuid), name: String(p.name), description: p.description ? String(p.description) : null }));
 }
 
 export function suggestionRoutes(router: Router) {

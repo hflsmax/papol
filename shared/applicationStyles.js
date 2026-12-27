@@ -5396,8 +5396,7 @@ ${desktopStyles}
 a.projects-row-name::after { content: ''; position: absolute; inset: 0; }
 a.projects-row-name:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .projects-row .badge { align-self: center; }
-/* A project I am not in: who keeps it and how many are in it, on one
-   line under its name. */
+/* A project I am not in: who keeps it, on one line under its name. */
 .projects-row-about {
   flex-basis: 100%;
   min-width: 0;
@@ -5488,7 +5487,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
 .face-link { display: inline-flex; flex: none; border-radius: 50%; text-decoration: none; }
 .face-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* The members, as overlapping faces and a count; one control. */
+/* The members, as overlapping faces; one control. */
 .project-faces { display: inline-flex; align-items: center; padding-left: var(--space-1); }
 .project-faces .mini-avatar { margin-left: calc(-1 * var(--space-1)); box-shadow: 0 0 0 2px var(--paper); }
 .project-faces-more { margin-left: var(--space-1); color: var(--ink-faint); font: var(--fs-2xs) var(--font-ui); }

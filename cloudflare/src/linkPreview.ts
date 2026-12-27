@@ -340,7 +340,7 @@ async function keepPicture(env: Env, location: string): Promise<string | null> {
 // said from the database as the page it opens would say it. Two kinds are
 // said, each open to anyone who is signed in and holds the link, as
 // whoever reads the thread is and does: an invitation to a project (its
-// name, who keeps it and how many are in it: what anyone signed in sees
+// name and who keeps it: what anyone signed in sees
 // of a project, and not what it is about, which its members and whoever follows the link itself are told) and a paper (its title,
 // authors, year and journal). Anything else of Papol's is seen by some and
 // not by others, and stays the link alone. Nothing is kept: a project
@@ -362,11 +362,10 @@ export async function ownLinkPreview(env: Env, url: string): Promise<LinkPreview
   if (invitation) {
     const project = await one<Row>(env.DB, "SELECT uuid, name FROM projects WHERE invite_code = ? AND deleted_at IS NULL", invitation);
     if (!project) return null;
-    const members = await all<Row>(env.DB,
-      "SELECT u.display_name, m.is_keeper FROM project_members m JOIN users u ON u.uuid = m.user_uuid WHERE m.project_uuid = ? ORDER BY m.joined_at, m.uuid", project.uuid);
-    const keepers = members.filter((m) => m.is_keeper).map((m) => String(m.display_name));
-    const facts = [keepers.length ? `Kept by ${names(keepers)}` : null, `${members.length} ${members.length === 1 ? "member" : "members"}`].filter(Boolean).join(" · ");
-    return { url, kind: "invitation", site: "Papol", title: String(project.name), description: facts, author: null, picture_url: null };
+    const kept = await all<Row>(env.DB,
+      "SELECT u.display_name FROM project_members m JOIN users u ON u.uuid = m.user_uuid WHERE m.project_uuid = ? AND m.is_keeper = 1 ORDER BY m.joined_at, m.uuid", project.uuid);
+    const keepers = kept.map((m) => String(m.display_name));
+    return { url, kind: "invitation", site: "Papol", title: String(project.name), description: keepers.length ? `Kept by ${names(keepers)}` : null, author: null, picture_url: null };
   }
   const paper = path.match(PAPER_PAGE)?.[1];
   if (paper) {
