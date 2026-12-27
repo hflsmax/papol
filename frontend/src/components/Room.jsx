@@ -307,10 +307,7 @@ function ProjectRow({ row }) {
           <RowMark kind="project" />
           <a className="desk-title room-title" href={appPath(`/project/${row.project.uuid}`)}>{row.project.name}</a>
           {row.is_new && <NewsDot />}
-          <span className="desk-meta room-meta">
-            {row.project.member_count} {row.project.member_count === 1 ? 'member' : 'members'}
-            {row.project.description ? ` · ${row.project.description}` : ''}
-          </span>
+          {row.project.description && <span className="desk-meta room-meta">{row.project.description}</span>}
         </div>
         <span className="room-faces">
           {row.lines.map((l) => (
