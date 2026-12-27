@@ -5571,6 +5571,8 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-description-sizer::after { content: attr(data-value) ' '; visibility: hidden; box-sizing: border-box; padding: 0 var(--space-2); border: 1px solid transparent; font: var(--fs-md)/1.4 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .project-description-sizer::after, .project-description-sizer > .project-description { grid-area: 1 / 1; min-width: 0; }
 .project-description-sizer > .project-description { display: block; width: 100%; max-width: none; min-height: 0; margin: 0; overflow: hidden; resize: none; }
+/* The page starts close under the bar's last line of them. */
+.way-bar:has(.project-description) { margin-bottom: var(--space-3); }
 .project-toolbar .project-description { font-size: var(--fs-xs); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-description-input { transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-description-input::placeholder { color: var(--ink-faint); }

@@ -43,6 +43,10 @@ test("a keeper's box is as tall as its words, which stay one line of text", () =
   assert.match(styles, /\.project-description-sizer::after, \.project-description-sizer > \.project-description \{ grid-area: 1 \/ 1;/);
 });
 
+test('the page starts close under it', () => {
+  assert.match(styles, /\.way-bar:has\(\.project-description\) \{ margin-bottom: var\(--space-3\); \}/);
+});
+
 test("in the Mac's toolbar, one line tall, it is one line", () => {
   assert.match(page, /<ProjectDescription project=\{project\} oneLine=\{DESKTOP\}/);
   assert.match(styles, /\.project-toolbar \.project-description \{[^}]*text-overflow: ellipsis; white-space: nowrap; \}/);
