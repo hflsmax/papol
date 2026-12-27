@@ -5856,7 +5856,7 @@ ${talkStyles}
    wide window, laid out as the Digs tab lays out a dig. */
 .project-papers-list { min-width: 0; }
 /* The list reads its own width, so its rows fold as they do on a phone. */
-.project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+.project-row-open { display: inline; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; -webkit-user-select: text; user-select: text; }
 .project-row-open:hover:not(:disabled) { border: 0; background: none; color: inherit; }
 /* Two scrollers, and the page still: the list and what is open beside it
    are each held to the room the window has under the tabs (usePanes) and

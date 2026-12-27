@@ -12,6 +12,12 @@ export function opensRow(event, marked = '') {
   return !marked;
 }
 
+// Whether the press ended words being marked, by a drag or with Shift. A
+// key on the row's title is not one, whatever is marked elsewhere.
+export function marksWords(event, marked = window.getSelection()?.toString() ?? '') {
+  return event.detail !== 0 && Boolean(marked);
+}
+
 export function openRow(event) {
   if (!opensRow(event, window.getSelection()?.toString() ?? '')) return;
   const title = event.currentTarget.querySelector('a.desk-title, a.room-thread-open');
