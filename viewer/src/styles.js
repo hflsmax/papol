@@ -873,9 +873,17 @@ ${fileDropStyles}
 .aid-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .aid-mark { position: absolute; box-sizing: border-box; }
 /* A gloss: dotted, in the accent, heavy enough to be seen at a glance
-   down the page. A context whose card was read elsewhere keeps its
+   down the page, and as heavy as its word is tall: a page fitted to a
+   phone prints small, and a line drawn for a desk's would be a row of
+   blocks under it. A context whose card was read elsewhere keeps its
    underline and loses its tint. */
-.aid-mark.is-gloss { border-bottom: 3px dotted var(--aid-gloss); }
+.aid-mark.is-gloss { container-type: size; }
+.aid-mark.is-gloss::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-bottom: clamp(1px, 9cqh, 3px) dotted var(--aid-gloss);
+}
 .aid-mark.is-context {
   border-radius: 2px;
   background: rgba(var(--aid-context-rgb), 0.16);
