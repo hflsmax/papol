@@ -6323,10 +6323,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 :is(.desk-tool, .row-tool).is-read.has-aids:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--gold) 18%, transparent); }
 /* Read pressed with Cmd has a paper's aids prepared (ReadGlyph.jsx): the
    glyph beats, in the gold it is turning, for as long as they are being
-   written, and stays on its row with the pointer gone. What could not be
-   prepared is said under it, towards the row. */
-.read-glyph { display: inline-flex; }
-.read-glyph .hint-pop { left: auto; right: 0; text-align: left; white-space: normal; }
+   written, and stays on its row with the pointer gone. */
 :is(.desk-tool, .row-tool).is-read.is-preparing, :is(.desk-tool, .row-tool).is-read.is-preparing:is(:hover, :focus-visible) { color: var(--gold); opacity: 1; animation: aids-preparing 1.1s ease-in-out infinite alternate; }
 @keyframes aids-preparing { from { opacity: 1; } to { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { :is(.desk-tool, .row-tool).is-read.is-preparing { animation: none; } }
@@ -6509,7 +6506,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-fondness .fondness-mark { padding: 4px; }
 .desk-fondness { opacity: 0; }
 .desk-table tr:hover .desk-fondness, .desk-tools:focus-within .desk-fondness, .desk-fondness:is(.is-said, .is-open) { opacity: 1; }
-.desk-tools:has(.fondness.is-open, .hint-pop) { z-index: 5; }
+.desk-tools:has(.fondness.is-open) { z-index: 5; }
 /* On a jacket it leads the pin and the bin, a glyph of their size in a
    box of theirs, so the three stand on one line. */
 .title-tools > .jacket-fondness { align-self: center; }

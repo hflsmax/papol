@@ -394,12 +394,9 @@ const SHOTS = {
   'nook-read-aids-hover': { path: '/?shell=web', aided: ['all'], ready: "document.querySelector('.nook .desk-tool.has-aids')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], size: wide },
   'room-read-aids': { path: '/lounge?shell=web', aided: ['all'], ready: "document.querySelector('.room-row .row-tool.has-aids') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta']], size: wide },
   // Read pressed with Cmd on a paper without aids: they are being
-  // prepared, the glyph beating in gold on its row with the pointer gone;
-  // and what a member the admin has not chosen is told instead.
+  // prepared, the glyph beating in gold on its row with the pointer gone.
   'nook-read-prepare': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['cmd-click', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read'], ['move', '.desk-table tbody tr:nth-child(5) td:nth-child(2)']], shown: "document.querySelector('.desk-tool.is-preparing')", size: wide },
-  'nook-read-prepare-refused': { path: '/?shell=web', aidsOff: true, ready: "document.querySelector('.nook .desk-title')", pointer: [['cmd-click', '.desk-table tbody tr:nth-child(2) .desk-tool.is-read']], shown: "document.querySelector('.read-glyph .hint-pop')", size: wide },
   'room-read-prepare': { path: '/lounge?shell=web', ready: "document.querySelector('.room-row .row-tool.is-read') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['cmd-click', '.room-row:has(.paper-quick button.row-tool) .row-tool.is-read'], ['move', '.way-aside']], shown: "document.querySelector('.row-tool.is-preparing')", size: wide },
-  'room-read-prepare-refused': { path: '/lounge?shell=web', aidsOff: true, ready: "document.querySelector('.room-row .row-tool.is-read') && document.querySelector('.room-suggestion')", pointer: [['move', '.room-row:has(.paper-quick button.row-tool) .room-meta'], ['cmd-click', '.room-row:has(.paper-quick button.row-tool) .row-tool.is-read']], shown: "document.querySelector('.read-glyph .hint-pop')", size: wide },
   'nook-remove-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-tool.is-danger']], size: wide },
   'nook-pin-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-pin']], size: wide },
   'nook-fondness-hover': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title')", pointer: [['move', '.desk-table tbody tr:nth-child(2) .desk-fondness .fondness-mark']], size: wide },
@@ -865,7 +862,6 @@ try {
     held.clear();
     pinnedNow.clear();
     aidedNow.clear();
-    aidsAsked.as = shot.aidsOff ? 'off' : 'none';
     aidsAsked.sent.clear();
     for (const sha256 of shot.aided ?? []) aidedNow.add(sha256);
     fondnessNow.clear();
