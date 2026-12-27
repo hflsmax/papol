@@ -323,7 +323,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
 
   const title = <ProjectTitle project={project} onRename={(name) => act(() => renameProject(project.uuid, name))} />;
   const about = project.is_member && (
-    <ProjectDescription project={project} onDescribe={(text) => act(() => describeProject(project.uuid, text))} />
+    <ProjectDescription project={project} oneLine={DESKTOP} onDescribe={(text) => act(() => describeProject(project.uuid, text))} />
   );
   const anyNews = newPapers || boards.some((b) => b.is_new) || newTalk || newThreads;
   // The Library says no number: its rows are there to be seen.
@@ -1496,33 +1496,39 @@ function NewBoard({ project, act, asked = 0, onMade }) {
   );
 }
 
-// What the project is about, one quiet line in the bar under its name: a
-// keeper writes it in place, kept when left, taken back with Escape; the
-// whole of a long one shows on pointing at it. With none, a member who is
-// not a keeper sees nothing.
-function ProjectDescription({ project, onDescribe }) {
+// What the project is about, quiet in the bar under its name, on as many
+// lines as its words take: a keeper writes it in place, kept when left or
+// on Enter, taken back with Escape. The Mac's toolbar is one line tall, so
+// there it is one line, the whole of a long one shown on pointing at it.
+// With none, a member who is not a keeper sees nothing.
+function ProjectDescription({ project, oneLine = false, onDescribe }) {
   const saved = project.description ?? '';
   const [text, setText] = useState(saved);
   const reverting = useRef(false);
   useEffect(() => setText(saved), [saved]);
-  if (!project.is_keeper) return saved ? <p className="project-description" title={saved}>{saved}</p> : null;
+  if (!project.is_keeper) return saved ? <p className="project-description" title={oneLine ? saved : undefined}>{saved}</p> : null;
   const keep = async () => {
     if (reverting.current) { reverting.current = false; return; }
     if (text.trim() === saved) { setText(saved); return; }
     if (!(await onDescribe(text))) setText(saved);
   };
-  return (
-    <input
-      className="project-description project-description-input" value={text} title={saved || undefined}
+  const Field = oneLine ? 'input' : 'textarea';
+  const field = (
+    <Field
+      rows={oneLine ? undefined : 1}
+      className="project-description project-description-input" value={text} title={oneLine ? saved || undefined : undefined}
       maxLength={appLimits.text.project_description} placeholder="Description" aria-label="Project description"
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => setText(oneLine ? e.target.value : e.target.value.replace(/\s*\n\s*/g, ' '))}
       onBlur={keep}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
         if (e.key === 'Escape') { reverting.current = true; setText(saved); e.currentTarget.blur(); }
       }}
     />
   );
+  // The box is as tall as its words: a hidden copy of them sizes the cell
+  // both share.
+  return oneLine ? field : <div className="project-description-sizer" data-value={text || 'Description'}>{field}</div>;
 }
 
 // The name, which a keeper renames in place: kept when left, taken back

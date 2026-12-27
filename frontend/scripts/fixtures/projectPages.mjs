@@ -214,7 +214,10 @@ const myDigs = () => [
 const personalOf = (d) => ({ uuid: d.uuid, created_at: d.created_at, updated_at: d.created_at, edited_at: d.edited_at ?? null, project: null, subject: d.subject, owner: me, is_mine: true, text: d.text, can_moderate: false, can_post: true, mentionable: [], files: d.files ?? [], posts: postedNow.get(d.uuid) ?? [] });
 
 // The keeper's choice for the project: whether it shows fondness.
-export const projectChoice = { fondness: true, private: false };
+export const projectChoice = { fondness: true, private: false, longAbout: false, reader: false };
+// What the project is about, and the same said at length.
+const ABOUT = 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.';
+const ABOUT_LONG = `${ABOUT} We read the controllers worth building, keep the error budgets that decide between them, and plan the nights on the bench where the strongest candidates are tried against the integrator we run today.`;
 
 // Whether the member has just joined the project by its invitation link,
 // and is still to be asked their preferences.
@@ -226,7 +229,7 @@ const PROJECT_NAME = 'Adaptive optics control';
 const project = {
   get asks_preferences() { return joined.asks; },
   uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20),
-  description: 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.',
+  get description() { return projectChoice.longAbout ? ABOUT_LONG : ABOUT; },
   get shows_fondness() { return projectChoice.fondness; },
   get is_private() { return projectChoice.private; },
   members: [
@@ -235,7 +238,7 @@ const project = {
     { user: ben, is_keeper: false, joined_at: daysAgo(12) },
     { user: mia, is_keeper: false, joined_at: daysAgo(2) },
   ],
-  is_member: true, is_keeper: true, invite_code: 'Ab3dE5gH7j',
+  is_member: true, get is_keeper() { return !projectChoice.reader; }, invite_code: 'Ab3dE5gH7j',
   // Someone who pressed Ask to join, waiting for the keeper's answer.
   asks: [{ user: leo, asked_at: hoursAgo(1) }],
   // Someone the keeper invited by name, who has not answered yet.

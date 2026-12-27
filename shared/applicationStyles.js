@@ -5561,11 +5561,17 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-title-sizer::after { content: attr(data-value) ' '; visibility: hidden; white-space: pre; overflow: hidden; padding: 0 var(--space-2); border: 1px solid transparent; }
 .project-title-sizer::after, .project-title-sizer > .project-title-input { grid-area: 1 / 1; min-width: 0; }
 .project-title-sizer > .project-title-input { text-overflow: ellipsis; }
-/* What the project is about, one quiet line under the name, as a paper's
-   authors are under its title: level with the name, cut with an ellipsis
-   when long. A keeper's is written in place, bare until pointed at. */
-.project-description { max-width: 48rem; box-sizing: border-box; margin: 0 0 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: var(--fs-md)/1.4 var(--font-serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.project-toolbar .project-description { font-size: var(--fs-xs); line-height: 1.3; }
+/* What the project is about, quiet under the name, as a paper's authors
+   are under its title: level with the name, on as many lines as its words
+   take. A keeper's is written in place, bare until pointed at, in a box a
+   hidden copy of the words makes as tall as they are. The Mac's toolbar is
+   one line tall: there it is one line, cut with an ellipsis when long. */
+.project-description { max-width: 48rem; box-sizing: border-box; margin: 0 0 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); font: var(--fs-md)/1.4 var(--font-serif); overflow-wrap: anywhere; }
+.project-description-sizer { display: grid; max-width: 48rem; margin-left: calc(-1 * var(--space-2)); }
+.project-description-sizer::after { content: attr(data-value) ' '; visibility: hidden; box-sizing: border-box; padding: 0 var(--space-2); border: 1px solid transparent; font: var(--fs-md)/1.4 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.project-description-sizer::after, .project-description-sizer > .project-description { grid-area: 1 / 1; min-width: 0; }
+.project-description-sizer > .project-description { display: block; width: 100%; max-width: none; min-height: 0; margin: 0; overflow: hidden; resize: none; }
+.project-toolbar .project-description { font-size: var(--fs-xs); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-description-input { transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out); }
 .project-description-input::placeholder { color: var(--ink-faint); }
 .project-description-input:hover { border-color: var(--line); background: var(--card); }
