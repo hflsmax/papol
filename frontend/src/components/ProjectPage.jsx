@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import GhostRows from './GhostRows';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -522,7 +523,6 @@ function JoinedPreferences({ project, act, onLater }) {
           <p className="kicker">You joined {project.name}</p>
           <h3 id="project-joined-title">My preferences</h3>
           <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={saving} />
-          <p className="meta project-join-note">You can change these any time under Manage.</p>
           <div className="form-actions">
             <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save'}
@@ -633,9 +633,6 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
         </div>
       ) : (
         <>
-          <p className="project-door-note">
-            Its papers, boards and digs are for members. Your ask goes to {keepersOf(project)}, who can let you in.
-          </p>
           <button type="button" className="primary full-width project-door-ask" onClick={ask} disabled={asking} aria-busy={asking}>
             {asking ? 'Asking…' : 'Ask to join'}
           </button>
@@ -1260,7 +1257,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       <section className="project-section project-papers-empty" aria-label="Papers">
         <div className="project-papers-list">
           {adder}
-          <p className="project-papers-none">No papers yet. Add one from your nook, or drop PDFs on this page; everyone in the project reads them here.</p>
+          <GhostRows label="No papers yet" />
         </div>
       </section>
     );

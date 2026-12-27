@@ -321,11 +321,6 @@ export function DesktopBrowser({
       <div className="desktop-empty">
         <Glyph name={digsView ? 'digs' : boardsView ? 'boards' : 'document'} />
         <strong>{digsView ? 'No dig selected' : boardsView ? 'No board selected' : 'No paper selected'}</strong>
-        <span>
-          {digsView ? 'Choose a dig to open what it is on.' : boardsView
-            ? 'Choose a board to see its details and continue where you left off.'
-            : 'Choose a paper from the list.'}
-        </span>
       </div>
     );
   }

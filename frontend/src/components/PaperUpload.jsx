@@ -544,7 +544,6 @@ export default function PaperUpload({
                 </span>
               </>}
             </p>
-            {!compact && <p className="hint">DOI will be extracted automatically</p>}
           </>
         )}
       </div>

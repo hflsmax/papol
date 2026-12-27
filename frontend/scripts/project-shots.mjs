@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { bare, aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -845,6 +845,30 @@ const SHOTS = {
   // to the pretend project.
   'desk-paper-typed': { ...desk('papers', '.project-paper-open .is-yours .md-field:not([data-empty])', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-paper-open .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.focus(); document.execCommand('insertText', false, TYPED); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
   'desk-paper-sent': { ...desk('papers', '.project-paper-open .paper-brief-dig[data-kept]:first-child:not(.is-yours) .talk-post', `document.querySelector('[data-paper^="${paper}"]').click(); const go = () => { const b = document.querySelector('.project-paper-open .is-yours .md-field'); if (!b) { setTimeout(go, 100); return; } b.closest('.paper-brief-dig').dataset.kept = ''; b.focus(); document.execCommand('insertText', false, TYPED); setTimeout(() => { document.querySelector('.project-paper-open .is-yours .talk-send').click(); document.activeElement?.blur(); }, 200); }; go(); return true;`.replace('TYPED', JSON.stringify(TYPED))), size: wide },
+  // The places where words once explained what the layout now shows:
+  // a member with nothing yet (bare), and the forms and cards that
+  // carried a line under their controls.
+  'plain-lounge-alone': { path: '/lounge?shell=web', bare: true, ready: "document.querySelector('.room .desk-main') && !document.querySelector('.loading')", size: wide },
+  'plain-lounge-quiet': { path: '/lounge?shell=web', bare: 'friends', ready: "document.querySelector('.thread-composer')", size: wide },
+  'plain-projects': { path: '/projects?shell=web', bare: true, ready: "document.querySelector('.projects-head button')", size: wide },
+  'plain-project-papers': { path: `/project/${PROJECT}?shell=web`, bare: true, ready: "document.querySelector('.project-papers-empty')", size: wide },
+  'plain-project-add': { ...desk('papers', '.project-paper-found-row', ADD_OPEN + 'return true;'), size: wide },
+  'plain-passing': { path: '/passing?shell=web', ready: "document.querySelector('.desk-marked .desk-title')", size: wide },
+  'plain-passing-none': { path: '/passing?shell=web', bare: true, ready: "document.querySelector('.desk-marked') && !document.querySelector('.loading')", size: wide },
+  'plain-digs': { path: '/digs?shell=web', bare: true, ready: "document.querySelector('#desk-digs') && !document.querySelector('.loading')", size: wide },
+  'plain-announcements': { path: '/profile?shell=web', bare: true, ready: "document.querySelector('.you-page')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "document.querySelector('.you-view .ghost-rows')", size: wide },
+  'plain-board-new': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-list-pane, .desktop-list')", then: "const go = (n) => { const b = [...document.querySelectorAll('a, button')].find((x) => x.textContent.trim().startsWith('Boards')); if (b) { b.click(); setTimeout(() => document.querySelector('[aria-label=\"New board\"]')?.click(), 500); } else if (n) setTimeout(() => go(n - 1), 100); }; go(30); return true;", settled: "document.querySelector('.board-create')", size: wide },
+  'plain-mac-empty': { path: '/digs?shell=desktop', ready: "document.querySelector('.desktop-dig-row')", size: wide },
+  'plain-joined': { ...desk('papers', '.project-joined'), asksJoined: true, size: wide },
+  'plain-invited': { path: `/project/${INVITED}?shell=web`, ready: "document.querySelector('.project-door-answer')", size: wide },
+  'plain-door': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", size: wide },
+  'plain-invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
+  'plain-account': { path: '/profile?shell=web', ready: "document.querySelector('.you-page')", then: "document.getElementById('you-tab-account').click(); return true;", settled: "document.querySelector('.profile-page')", size: { width: 1440, height: 1500 } },
+  'plain-effort': { path: '/?shell=web', ready: "document.querySelector('.desk-col-effort .nook-effort')", then: "document.querySelector('.desk-col-effort .nook-effort').click(); return true;", settled: "document.querySelector('.effort-pop-total')", size: wide },
+  'plain-activity': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", size: { width: 1440, height: 1500 } },
+  'plain-share': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions .share-control > button')", pointer: [['click', '.paper-actions .share-control > button']], shown: "document.querySelector('.share-links-menu')", size: wide },
+  'plain-summary': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .summary-block')", then: "[...document.querySelectorAll('.summary-block button, .summary-block a, .summary-block [role=button]')].find((b) => /summary|edit/i.test(b.textContent)).click(); return true;", settled: "document.querySelector('.summary-block .inline-edit')", size: wide },
+  'plain-activity-papers': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "[...document.querySelectorAll('.you-page button')].find((b) => b.textContent === 'By paper').click(); return true;", settled: "document.querySelector('.activity-row-total')", size: { width: 1440, height: 1500 } },
 };
 
 const [outDir, ...asked] = process.argv.slice(2);
@@ -885,6 +909,8 @@ try {
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);
     noProjects.yes = Boolean(shot.noProjects);
+    bare.yes = Boolean(shot.bare);
+    bare.friends = shot.bare === 'friends';
     listedInLounge.yes = Boolean(shot.inLounge);
     shelvesAsk.yes = Boolean(shot.shelvesAsk);
     shelvesAsk.shelves = new Set(shot.shelvesAsk ?? []);

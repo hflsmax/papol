@@ -1,1 +1,1 @@
-export { default, MarkdownHint } from '../../../shared/ui/Markdown.jsx';
+export { default } from '../../../shared/ui/Markdown.jsx';

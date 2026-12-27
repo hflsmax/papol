@@ -18,7 +18,7 @@ import HintPop from './HintPop';
 import Avatar from './Avatar';
 import ReaderPop from './ReaderPop';
 import ProjectPicker from './ProjectPicker';
-import Markdown, { MarkdownHint } from './Markdown';
+import Markdown from './Markdown';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
 import appLimits from '../../../shared/appLimits.js';
@@ -1142,10 +1142,6 @@ export default function PaperJacket({
                         <span className="share-menu-heading">This PDF</span>
                         {paper.sharable_uuid ? (
                           <>
-                            <p className="share-note">
-                              Opens in Papol’s viewer, with your anchors, paint and
-                              clips on it.
-                            </p>
                             <div className="share-link-row">
                               <input
                                 id="menu-share-url"
@@ -1165,9 +1161,6 @@ export default function PaperJacket({
                           </>
                         ) : (
                           <>
-                            <p className="share-note">
-                              A read-only link that opens this PDF in Papol’s viewer.
-                            </p>
                             {/* The one decision worth making here, named by what
                                 it gives away rather than by what we call it. */}
                             <label className="share-annotations-choice">
@@ -1403,7 +1396,6 @@ export default function PaperJacket({
                   }}
                 />
                 {summaryNaming.list}
-                <MarkdownHint />
                 <div className="inline-edit-actions">
                   <button className="primary" onClick={saveSummary}>
                     Save

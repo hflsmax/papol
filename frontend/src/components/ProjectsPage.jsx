@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import GhostRows from './GhostRows';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { acceptProjectInvitation, createProject, listProjects } from '../../../shared/api/projects.js';
 import { askToJoinProject } from '../../../shared/api/friends.js';
@@ -143,9 +144,7 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
               </ul>
             ) : (
               !naming && (
-                <p className="projects-empty">
-                  A project gathers papers and thinking for one question. Start one alone; invite others when you like.
-                </p>
+                <GhostRows shape="project" label="No projects yet" />
               )
             )}
           </div>

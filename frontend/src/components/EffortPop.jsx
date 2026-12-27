@@ -64,6 +64,8 @@ function EffortDetail({ subject, onClose }) {
       <LevelKey level={effortLevel(data.seconds)} />
       {since && <p className="effort-pop-note">Since {since}, last {lastWhen(data.last_at)}</p>}
 
+      <div className="effort-grid">
+      <span className="effort-days" aria-hidden="true"><b>M</b><b /><b>W</b><b /><b>F</b><b /><b /></span>
       <div
         className="effort-weeks"
         role="img"
@@ -77,7 +79,7 @@ function EffortDetail({ subject, onClose }) {
           />
         ))}
       </div>
-      <p className="effort-pop-note">Last {WEEKS} weeks · a column a week, Monday at the top</p>
+      </div>
 
       {days.length > 0 && (
         <>
