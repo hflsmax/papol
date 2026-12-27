@@ -42,6 +42,7 @@ import { sendProjectAids } from '../shelfAids.js';
 import { PaperPlaced } from '../usePaperDrop.jsx';
 import { setDropTarget } from '../dropTarget.js';
 import { useRowStays } from '../rowStays.js';
+import { marksWords } from '../rowOpen.js';
 import { READ_FAILED, useProjectRead } from '../projectReads.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 
@@ -1303,14 +1304,14 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
               <li
                 data-subject={`paper:${paper.sha256}`}
                 className={`project-row project-paper${selected ? ' is-selected' : ''}`}
-                onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
+                onClick={(e) => { if (!e.target.closest('a, button, input, textarea') && !marksWords(e)) choose(); }}
               >
                 <div className="project-row-text">
                   <div className="project-row-words">
                     <h4 className="project-card-title">
                       <button
                         type="button" className="project-row-open" data-paper={paper.sha256}
-                        aria-expanded={selected} onClick={choose}
+                        aria-expanded={selected} onClick={(e) => { if (!marksWords(e)) choose(); }}
                       >
                         <PaperTitle title={paper.title} />
                         {paper.is_new && <NewsDot />}
@@ -1410,14 +1411,14 @@ function ProjectBoards({ project, board, act, hasNews, naming, onOpenBoard, onOp
               <li
                 data-subject={`board:${b.uuid}`}
                 className={`project-row project-board${selected ? ' is-selected' : ''}`}
-                onClick={(e) => { if (!e.target.closest('a, button, input, textarea')) choose(); }}
+                onClick={(e) => { if (!e.target.closest('a, button, input, textarea') && !marksWords(e)) choose(); }}
               >
                 <div className="project-row-text">
                   <div className="project-row-words">
                     <h4 className="project-card-title">
                       <button
                         type="button" className="project-row-open" data-board={b.uuid}
-                        aria-expanded={selected} onClick={choose}
+                        aria-expanded={selected} onClick={(e) => { if (!marksWords(e)) choose(); }}
                       >
                         {b.name}
                         {b.is_new && <NewsDot />}
