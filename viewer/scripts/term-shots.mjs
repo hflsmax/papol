@@ -88,6 +88,8 @@ const drawn = [
 ];
 
 const SCENES = {
+  // The brush's sheet, open under the brush.
+  brush: { steps: [`const b = [...document.querySelectorAll('button')].find((x) => /brush/i.test((x.getAttribute('aria-label') || '') + (x.title || ''))); b.click(); setTimeout(() => { if (!document.querySelector('.brush-pop')) b.click(); }, 400); return true;`, { waitFor: `document.querySelector('.brush-pop')` }] },
   select: { steps: [select(1, 'evaluation context'), { waitFor: `document.querySelector('.selection-actions button')` }] },
   choose: { needs: true, steps: [select(1, 'evaluation context'), { waitFor: defineButton }, `${defineButton}.click(); return true;`, { waitFor: `document.querySelector('.define-choice')` }, { wait: 1200 }] },
   hover: { needs: true, steps: [...define(1, 'evaluation context', 'Definition 2'), `document.querySelector('.pdf-page[data-page="3"]').scrollIntoView({ block: 'center' }); return true;`, { waitFor: termLink(3) }, hover(3), { waitFor: `document.querySelector('.paper-clip.telescope canvas')` }] },

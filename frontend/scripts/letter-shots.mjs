@@ -17,6 +17,16 @@ const SHOTS = {
     ready: "document.body.innerText.includes('Drop PDFs or a folder')",
     crop: '.library-page',
   },
+  'folder-start': {
+    page: '/__folder_test?styled&start',
+    ready: "document.querySelector('.folder-dropzone')",
+    crop: '.library-page',
+  },
+  'folder-loose': {
+    page: '/__folder_test?styled&loose',
+    ready: "document.querySelector('.folder-agent-hint')",
+    crop: '.library-page',
+  },
   'folder-review': {
     page: '/__folder_test?styled',
     ready: "document.body.innerText.includes('Already in your nook')",

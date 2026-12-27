@@ -171,10 +171,6 @@ function AdminMessagePanel() {
 
   return (
     <form className="admin-message-compose" onSubmit={send}>
-      <p className="panel-note">
-        This appears when each recipient next opens Papol. Once dismissed, it
-        will not appear to that user again.
-      </p>
       <AudiencePicker
         name="admin-message-audience"
         audience={audience}
@@ -450,14 +446,6 @@ function EmailPanel() {
   return (
     <>
       <form className="admin-message-compose" onSubmit={(event) => { event.preventDefault(); send(false); }}>
-        <p className="panel-note">
-          Each recipient gets an email of their own
-          {record?.from ? <>, from <code>{record.from}</code></> : null}.
-          Write it in Markdown: <code>**bold**</code>, <code>[a link](https://…)</code>,{' '}
-          <code>![a picture](https://papol.io/letter-pictures/…)</code>. It arrives as a formatted email,
-          pictures and all, with a plain-text copy for mail apps that show no formatting.
-          Send yourself a test copy first.
-        </p>
         {!configured && (
           <div className="error" role="alert">Email is not configured on this server.</div>
         )}
@@ -718,17 +706,16 @@ function FeatureStatesPanel() {
 
   return (
     <>
-      <p className="panel-note">
-        Kept with your account; a window already open picks up a change the next time it opens.{' '}
-        {anySet && (
+      {anySet && (
+        <p className="panel-note">
           <button
             className="link-button"
             onClick={() => apply(FEATURE_STATES.map((state) => [state, false]))}
           >
             Reset all
           </button>
-        )}
-      </p>
+        </p>
+      )}
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="feature-state-list">
         {FEATURE_STATES.map((state) => {
@@ -881,10 +868,6 @@ function AidsPanel() {
 
   return (
     <>
-      <p className="panel-note">
-        Preparing a paper’s aids is a paid request to Claude, so it is for the people and projects listed here.
-        Aids already prepared can be read by anyone who can open the paper. Admins can always prepare them.
-      </p>
       {!data.configured && (
         <p className="panel-note">Reading aids are not set up on this Papol (no ANTHROPIC_API_KEY), so nobody can prepare them yet.</p>
       )}
@@ -893,7 +876,6 @@ function AidsPanel() {
       <div className="admin-users-head">
         <h3>People <span className="admin-users-count">{data.people.length}</span></h3>
       </div>
-      <p className="panel-note">A person on this list can prepare aids for the papers in their own nook.</p>
       <AidsList
         id="aids-find" label="People who can prepare aids" addLabel="Add a person" placeholder="Search by name, email, or affiliation…"
         empty="Nobody yet." none="No other matching users."
@@ -907,7 +889,6 @@ function AidsPanel() {
       <div className="admin-users-head">
         <h3>Projects <span className="admin-users-count">{data.projects.length}</span></h3>
       </div>
-      <p className="panel-note">For a paper held by a project on this list, anyone signed in can prepare aids.</p>
       <AidsList
         id="aids-find-project" label="Projects whose papers can have aids prepared" addLabel="Add a project" placeholder="Search by project name or keeper…"
         empty="No projects yet." none="No other matching projects."

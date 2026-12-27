@@ -1373,7 +1373,7 @@ ${fileDropStyles}
 .folder-agent-hint summary { cursor: pointer; }
 .folder-agent-hint .folder-import-instructions { margin: 8px 0 0; }
 .folder-import h3 { margin: 0; }
-.folder-import-lede { margin: 8px 0 14px; color: var(--ink-soft); }
+.folder-import > .kicker { margin: 8px 0 4px; }
 .folder-import-instructions {
   margin: 0 0 16px;
   padding: 10px 12px;

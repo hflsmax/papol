@@ -848,6 +848,10 @@ const SHOTS = {
   // The places where words once explained what the layout now shows:
   // a member with nothing yet (bare), and the forms and cards that
   // carried a line under their controls.
+  'plain-admin-aids': { path: '/admin?shell=web&at=aids#aids', ready: "document.querySelector('.admin-section.active') && !document.querySelector('.loading')", size: { width: 1440, height: 1200 } },
+  'plain-admin-message': { path: '/admin?shell=web&at=message#message', ready: "document.querySelector('.admin-section.active') && !document.querySelector('.loading')", size: { width: 1440, height: 1200 } },
+  'plain-admin-email': { path: '/admin?shell=web&at=email#email', ready: "document.querySelector('.admin-section.active') && !document.querySelector('.loading')", size: { width: 1440, height: 1200 } },
+  'plain-admin-introductions': { path: '/admin?shell=web&at=introductions#introductions', ready: "document.querySelector('.admin-section.active') && !document.querySelector('.loading')", size: { width: 1440, height: 1200 } },
   'plain-lounge-alone': { path: '/lounge?shell=web', bare: true, ready: "document.querySelector('.room .desk-main') && !document.querySelector('.loading')", size: wide },
   'plain-lounge-quiet': { path: '/lounge?shell=web', bare: 'friends', ready: "document.querySelector('.thread-composer')", size: wide },
   'plain-projects': { path: '/projects?shell=web', bare: true, ready: "document.querySelector('.projects-head button')", size: wide },

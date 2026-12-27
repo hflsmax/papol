@@ -5793,10 +5793,6 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  {/* The one thing about the brush that is not in this
-                      sheet, said where someone setting the brush up will
-                      see it. */}
-                  <p className="brush-tip">Try holding shift while drawing.</p>
                 </div>
               )}
 
@@ -6626,8 +6622,7 @@ export default function App() {
               </label>
               {definitions.length ? (
                 <>
-                  <p className="define-ask" id="define-ask">Choose its definition in this paper, each shown as printed, or draw a box around it yourself. Wherever the term is printed, pointing at it will show the definition and a press will go there.</p>
-                  <ul className="define-list" aria-labelledby="define-ask">
+                  <ul className="define-list" aria-label="Definitions in this paper">
                     {definitions.map((definition) => (
                       <li key={definition.uuid} className="define-item">
                         <button

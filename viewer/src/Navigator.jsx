@@ -945,13 +945,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                   </button>
                 </span>
               )}
-              {aids.status === 'off' && (
-                <>
-                  <p className="navigator-aids-note">This paper has no reading aids yet. They can be prepared by the readers and in the projects Papol’s admin has chosen.</p>
-                  <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>
-                </>
-              )}
-              {aids.status !== 'off' && AID_KINDS.map((kind) => (
+              {AID_KINDS.map((kind) => (
                 <button
                   key={kind}
                   type="button"
@@ -965,6 +959,8 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                 >
                   <AidGlyph kind={kind} />
                   <span className="navigator-kind-name">{AID_KIND_NAMES[kind]}</span>
+                  {/* How many of the kind this paper has, beside its name. */}
+                  {aids.status === 'ready' && <span className="navigator-kind-count">{aids.data[kind]?.length ?? 0}</span>}
                   <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
                     <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
                   </svg>
@@ -973,7 +969,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               {/* The story's shape, on the bar and down the pages
                   (storyMap.js): on or off as the kinds are, where the aids
                   say a shape. */}
-              {aids.status !== 'off' && (
+              {(
                 <button
                   type="button"
                   className="navigator-kind navigator-story"
@@ -989,22 +985,19 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                     <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" d="M1 2.5h2.6v7H1zM4.700 2.500h2.600v7H4.700zM8.400 2.500H11v7H8.400z" />
                   </svg>
                   <span className="navigator-kind-name">Story map</span>
+                  {storyReady && <span className="navigator-kind-count">{aids.data.structure.parts.length}</span>}
                   <svg className="navigator-kind-on" viewBox="0 0 12 12" aria-hidden="true">
                     <path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" d="m2.5 6.3 2.3 2.3 4.7-5" />
                   </svg>
                 </button>
               )}
-              {aids.status === 'ready' && (
-                <p className="navigator-aids-note">
-                  {aids.data.glosses.length} {aids.data.glosses.length === 1 ? 'gloss' : 'glosses'}, {aids.data.cards.length} {aids.data.cards.length === 1 ? 'context card' : 'context cards'} and {aids.data.characters?.length ?? 0} {aids.data.characters?.length === 1 ? 'character' : 'characters'} in this paper{hasStory(aids.data) ? `, and its story in ${aids.data.structure.parts.length} parts` : ''}.
-                </p>
-              )}
               {aids.status === 'pending' && (
                 <p className="navigator-aids-note is-working" role="status">
                   <span className="aid-spinner" aria-hidden="true" />
-                  Preparing this paper’s aids. It takes a few minutes; they appear when ready.
+                  Preparing…
                 </p>
               )}
+              {aids.status === 'off' && <button type="button" className="navigator-aids-prepare" disabled>Prepare aids</button>}
               {(aids.status === 'none' || aids.status === 'failed') && (
                 <>
                   {(aids.status === 'failed' || aids.why) && (
@@ -1041,12 +1034,9 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
               </button>
             </div>
           )}
-          {terms && (
+          {terms?.length > 0 && (
             <div className="navigator-section navigator-terms" role="group" aria-labelledby="navigator-section-terms">
               <span className="navigator-section-name" id="navigator-section-terms">Defined terms</span>
-              {terms.length === 0 && (
-                <p className="navigator-terms-none">None yet. Select a word in the paper and press Define (≔).</p>
-              )}
               {terms.map((term) => (
                 <div key={term.uuid} className="navigator-term">
                   <button

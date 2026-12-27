@@ -712,13 +712,6 @@ ${fileDropStyles}
    its definition, with the definition's name after it and a cross that
    removes the term. */
 .navigator-terms { max-width: 300px; }
-.navigator-terms-none {
-  margin: 0;
-  padding: 2px 8px 6px;
-  color: var(--ink-faint);
-  font: var(--fs-xs)/1.4 var(--font-ui);
-  white-space: normal;
-}
 .navigator-term { display: flex; align-items: center; gap: 2px; }
 .viewer-bar .navigator-choices .navigator-term-go,
 .viewer-bar .navigator-choices .navigator-term-go:hover:not(:disabled) { flex: 1; min-width: 0; color: var(--ink); }
@@ -798,6 +791,7 @@ ${fileDropStyles}
   pointer-events: none;
 }
 .navigator-aids-note.is-working { display: flex; gap: 8px; align-items: flex-start; }
+.navigator-kind-count { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 .aid-spinner {
   flex: none;
   width: 11px;
@@ -1746,16 +1740,6 @@ ${fileDropStyles}
   white-space: nowrap;
 }
 
-.brush-pop .brush-tip {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-  font-family: var(--font-ui);
-  font-size: var(--fs-xs);
-  color: var(--ink-faint);
-  white-space: nowrap;
-}
 
 .viewer-bar .tool {
   position: relative;
