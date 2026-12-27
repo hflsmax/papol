@@ -17,7 +17,7 @@ import { paperText } from '../../shared/paperText.js';
 
 // The text of a paper's pages, read from its PDF. PDF.js is brought in
 // when the first paper is read, as the upload brings it in.
-async function textOf(paper) {
+export async function textOf(paper) {
   const [{ pdfjs }, { pdfFetchCredentials }] = await Promise.all([import('./pdfIdentifier.js'), import('./pdfFetch.js')]);
   const { lib, worker } = await pdfjs();
   const href = pdfHref(paper);

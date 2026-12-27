@@ -342,6 +342,9 @@ export const listedInLounge = { yes: false };
 export const shelvesAsk = { yes: false, shelves: new Set() };
 // The papers that have reading aids kept, in the pictures that show any.
 export const aidedNow = new Set();
+// How the aids of a paper asked for from its row stand (ReadGlyph.jsx):
+// none until its text is sent, then being written.
+export const aidsAsked = { sent: new Set() };
 // Whether the Inbox has shown its lines in this visit: they are read after.
 export const inboxSeen = { yes: false };
 
@@ -1034,6 +1037,11 @@ function answer(method, path, search, sent = {}) {
   const someone = [ana, ben, mia, ...outsiders].find((u) => path === `/users/${u.uuid}/nook`);
   if (someone) return theirNook(someone);
   if (path === '/papers/aided') return { sha256s: aidedNow.has('all') ? sent.sha256s ?? [] : [...aidedNow] };
+  const aids = path.match(/^\/papers\/([0-9a-f]+)\/aids$/);
+  if (aids) {
+    if (method === 'POST') aidsAsked.sent.add(aids[1]);
+    return aidsAsked.sent.has(aids[1]) ? { status: 'pending' } : { status: 'none', can_prepare: true };
+  }
   if (path === '/papers') return papers.map((p) => listed(p));
   // A paper added to the nook from its row (PaperQuick.jsx): the paper, as
   // the server answers. Nothing is kept; the row says it was added.

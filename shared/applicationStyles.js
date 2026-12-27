@@ -6321,6 +6321,12 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    other list. */
 :is(.desk-tool, .row-tool).is-read.has-aids, :is(.desk-tool, .row-tool).is-read.has-aids:is(:hover, :focus-visible) { color: var(--gold); }
 :is(.desk-tool, .row-tool).is-read.has-aids:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+/* Read pressed with Cmd has a paper's aids prepared (ReadGlyph.jsx): the
+   glyph beats, in the gold it is turning, for as long as they are being
+   written, and stays on its row with the pointer gone. */
+:is(.desk-tool, .row-tool).is-read.is-preparing, :is(.desk-tool, .row-tool).is-read.is-preparing:is(:hover, :focus-visible) { color: var(--gold); opacity: 1; animation: aids-preparing 1.1s ease-in-out infinite alternate; }
+@keyframes aids-preparing { from { opacity: 1; } to { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { :is(.desk-tool, .row-tool).is-read.is-preparing { animation: none; } }
 .room-quick { margin: -4px -1px -4px 0; }
 /* Where no heart follows them, the faces do, at that same step however
    few they are: the faces then take only their own width, at the same
@@ -6357,7 +6363,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    words' width to them, and every other row keeps its own. */
 @media (hover: hover) {
   .paper-quick { display: none; }
-  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop, .fondness.is-open) { display: inline-flex; }
+  :is(.room-row, .project-row, .desk-table tr, .their-list li):is(:hover, :focus-within) .paper-quick, .paper-quick:has(.hint-pop, .fondness.is-open, .is-preparing) { display: inline-flex; }
 }
 @media (any-pointer: coarse) { .row-tool { padding: 8px; } }
 /* On a phone the words fill the row's width, and the glyphs stand at the
@@ -6492,7 +6498,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-end .paper-quick { margin: -4px 0; }
 @media (hover: hover) and (min-width: 641px) {
   .their-end .paper-quick { display: inline-flex; visibility: hidden; }
-  .their-list li:is(:hover, :focus-within) .paper-quick, .their-end .paper-quick:has(.hint-pop) { visibility: visible; }
+  .their-list li:is(:hover, :focus-within) .paper-quick, .their-end .paper-quick:has(.hint-pop, .is-preparing) { visibility: visible; }
 }
 /* In a row of the nook it stands before the pin among the row's tools, drawn at
    their size, and stays once it says something, as a pin that is on

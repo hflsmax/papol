@@ -45,10 +45,18 @@ export function aidedStore({ ask = aidedPapers, wait = (send) => setTimeout(send
       return () => told.delete(tell);
     },
     have: () => have,
+    // A paper whose aids were seen to be kept some other way (asked for
+    // from its row: aidsAsked.js).
+    add(digest) {
+      if (have.has(digest)) return;
+      asked.add(digest);
+      have = new Set([...have, digest]);
+      told.forEach((tell) => tell());
+    },
   };
 }
 
-const store = aidedStore();
+export const store = aidedStore();
 
 // The papers, of those named, known to have aids: a set of digests.
 export function useAided(digests) {
