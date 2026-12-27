@@ -225,6 +225,12 @@ const SHOTS = {
   'desk-lounge-mention': { ...desk('lounge', '.mention-list li', "const type = () => { const f = document.querySelector('.project-lounge .thread-composer .md-field'); if (!f) return setTimeout(type, 100); f.focus(); if (!document.querySelector('.project-lounge .thread-composer-tool')) return setTimeout(type, 100); document.execCommand('insertText', false, 'Telemetry from the 14th is uploaded. @m'); }; type(); return true;", '?shell=web'), size: wide },
   // A keeper writing what the project is about, under its name.
   'desk-description': { ...desk('papers', '.project-description-input:focus', "document.querySelector('.project-description-input').focus(); return true;"), size: wide },
+  // A description that runs long: on the web and a phone, for its keeper
+  // and for another member, and in the Mac's toolbar.
+  'desk-description-long': { ...desk('papers', '.project-description'), longAbout: true, size: wide },
+  'desk-description-long-member': { ...desk('papers', '.project-description'), longAbout: true, reader: true, size: wide },
+  'phone-desk-description-long': { ...desk('papers', '.project-description', null, '?shell=web'), longAbout: true, size: phone },
+  'mac-desk-description-long': { ...desk('papers', '.project-description', null, '?shell=desktop'), longAbout: true, size: wide },
   // The Boards tab: a row per board, the latest's jacket beside them.
   'desk-boards': { ...desk('boards', '.project-board-open .board-jacket-heading', "const go = () => { const b = document.querySelector('.project-boards [data-board]'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;"), size: wide },
   'mac-desk-boards': { ...desk('boards', '.project-board-open .board-jacket-heading', "const go = () => { const b = document.querySelector('.project-boards [data-board]'); if (b) b.click(); else setTimeout(go, 100); }; go(); return true;", '?shell=desktop'), size: wide },
@@ -868,6 +874,8 @@ try {
     fondnessTaken.clear();
     projectChoice.fondness = !shot.fondOff;
     projectChoice.private = false;
+    projectChoice.longAbout = Boolean(shot.longAbout);
+    projectChoice.reader = Boolean(shot.reader);
     joinedAsks.yes = Boolean(shot.asksJoined);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
