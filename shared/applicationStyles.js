@@ -6717,7 +6717,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* A project in the rail: its colour and its name, pressed to list its
    rows here or not. Its mark is the bar its rows wear. Unlisted, the bar
    loses its colour and the name is faint. */
-.room-project-mark { flex: none; width: 4px; height: 16px; margin: 0 var(--space-1) 0 2px; border-radius: 2px; background: currentColor; transition: opacity var(--motion-fast) var(--ease-out); }
+.room-project-mark { flex: none; width: 4px; height: 16px; margin: 0 8px 0 2px; border-radius: 2px; background: currentColor; transition: opacity var(--motion-fast) var(--ease-out); }
 .room-project:not(.is-shown) .room-project-mark { background: var(--line-strong); }
 .room-project:not(.is-shown) .desk-row-name { color: var(--ink-faint); }
 .room-friend-item { position: relative; }
