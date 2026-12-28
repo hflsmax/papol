@@ -413,9 +413,6 @@ export default function ProfilePage({ user, onUserUpdated, onLogout, onSync, wit
                 Sign out
               </button>
             </div>
-            <p className="panel-note">
-              These settings are saved to your account and apply wherever you sign in.
-            </p>
           </>
         )}
         {profileError && <div className="error" role="alert">{profileError}</div>}
