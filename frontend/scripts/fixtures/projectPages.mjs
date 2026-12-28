@@ -268,8 +268,10 @@ const summary = {
   get name() { return project.name; },
   get description() { return project.description; },
   get new_count() { return [...papers, ...boards, ...digs, ...project.threads].filter((x) => x.is_new).length; },
+  get shows_in_lounge() { return Boolean(project.shows_in_lounge); },
+  shows_lounge: true,
 };
-const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0 };
+const other = { uuid: 'b1b2c3d4-0000-4000-8000-000000000011', name: 'Reading group', color: '#8463b8', created_at: daysAgo(60), members: [{ user: me, is_keeper: false, joined_at: daysAgo(60) }, { user: mia, is_keeper: true, joined_at: daysAgo(60) }], is_member: true, is_keeper: false, new_count: 0, shows_in_lounge: false, shows_lounge: true };
 // A project the member is not in, as the Projects page lists it.
 // One I am not in: its name and who is in it are on show, and its keeper
 // is whom an ask to join goes to.

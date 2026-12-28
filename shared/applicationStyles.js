@@ -6714,6 +6714,11 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-more:hover, .room-more:focus-visible { background: var(--paper-sunken); }
 .room-more-left { margin-left: var(--space-2); color: var(--ink-faint); font-weight: 400; }
 .room button.desk-row { cursor: pointer; }
+/* A project in the rail: a tick, its colour, its name; the whole line is pressed. */
+.room-project { cursor: pointer; }
+.room-project input { flex: none; margin: 0; accent-color: var(--accent); }
+/* Its mark is the bar its rows wear: whole, and as wide. */
+.room-project .desk-dot.is-project::before { width: 4px; background: currentColor; box-shadow: none; }
 .room-friend-item { position: relative; }
 .room-friend-item > .face-link { position: absolute; z-index: 1; top: 50%; left: calc(var(--space-2) - 6px); transform: translateY(-50%); }
 .room-friend-item .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
@@ -6772,14 +6777,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
    height. The rest of the row is pressed too, by rowOpen.js. An open row folds
    from the same place it unfolds from: a paper's ways in stand in that
    column once it is unfolded (.room-row-lead holds its words and them),
-   and the link is spread over all of it. What else the column holds to
-   press comes after the title and stands over the link: the project a row
-   is from. On a phone the column is
+   and the link is spread over all of it. On a phone the column is
    the row's width and the rest wraps under it, so the link is the whole
    row there (it is placed in the head), with the glyphs and the faces
    over it. */
 .room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
-.room-row :is(.room-in-project, .paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
+.room-row :is(.paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
 /* The mark keeps its place: the column is at the middle of the head, as
    the mark is, and starts at the head's left edge. */
 @media (min-width: 641px) {

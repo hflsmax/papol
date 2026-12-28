@@ -4,7 +4,7 @@ import { Working } from '../../../shared/ui/Waiting.js';
 import {
   askToJoinProject, findPeople, friendDigsOn, getProjectSuggestions, getRoom, getSuggestions, hideProjectSuggestion, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
-import { annotationViewerPath, markDigsOn } from '../../../shared/api/projects.js';
+import { annotationViewerPath, listProjects, markDigsOn, showInLounge } from '../../../shared/api/projects.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
@@ -738,7 +738,7 @@ function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, o
     <RoomLinks.Provider value={links}>
       <Row
         row={row} currentUser={currentUser} open={open} from={row.project ? project.color : null}
-        tail={row.project && <>{' · '}<a className="room-in-project" href={appPath(`/project/${project.uuid}#lounge`)}>in {project.name}</a></>}
+        tail={row.project && <span className="visually-hidden"> in {project.name}</span>}
         ways={open && paper ? <PaperWays project={project} paper={paper} currentUser={currentUser} inLounge className="room-ways" onChanged={onChanged} onRead={onReadPaper} /> : null}
       />
       {open && row.kind !== 'thread' && (
@@ -952,6 +952,31 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
     const theirs = (room?.projects ?? []).flatMap((project) => inLounge(project, room?.since ?? ''));
     return theirs.length ? [...own, ...theirs].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key)) : own;
   }, [room]);
+  // My projects that have a lounge, for the rail: which of them are listed
+  // here is mine to tick, and the room is read again with the choice.
+  const [projects, setProjects] = useState(() => kept('room-projects') ?? []);
+  useEffect(() => {
+    let live = true;
+    listProjects().then((all) => {
+      if (!live) return;
+      const have = all.filter((p) => p.is_member && p.shows_lounge);
+      keep('room-projects', have);
+      setProjects(have);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const listProject = async (uuid, shows) => {
+    const set = (value) => setProjects((now) => now.map((p) => (p.uuid === uuid ? { ...p, shows_in_lounge: value } : p)));
+    set(shows);
+    setError(null);
+    try {
+      await showInLounge(uuid, shows);
+      await reload();
+    } catch (failed) {
+      set(!shows);
+      setError(failed.message);
+    }
+  };
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to. The
@@ -1023,6 +1048,27 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
               </ul>
               )}
             </section>
+            {/* My projects that have a lounge, each with my colour for it,
+                which its rows wear here; the tick is my own choice to have
+                what is done in it listed here (the one in its Manage). */}
+            {projects.length > 0 && friendsShown && (
+              <section className="desk-rail-part room-projects" aria-labelledby="room-projects">
+                <div className="desk-rail-head">
+                  <h3 id="room-projects">Projects</h3>
+                </div>
+                <ul className="desk-rail-list">
+                  {projects.map((p) => (
+                    <li key={p.uuid}>
+                      <label className="desk-row room-project">
+                        <input type="checkbox" checked={p.shows_in_lounge} onChange={(e) => listProject(p.uuid, e.target.checked)} />
+                        <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />
+                        <span className="desk-row-name">{p.name}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {/* Whom I asked and who has not accepted: each leads to their
                 nook, and the button beside them takes the request back. */}
             {waiting.length > 0 && friendsShown && (

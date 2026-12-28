@@ -59,9 +59,9 @@ const PINNED = ['c2'.repeat(32), P_SURVEY];
 const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.repeat(32), 1], ['c4'.repeat(32), 2]];
 // The Lounge with the fixture project listed in it, and what shows once
 // one of the project's rows was pressed: unfolded in the Lounge.
-const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-in-project')" };
-const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:has(.room-in-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
-const OWN_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:not(:has(.room-in-project))${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-row.is-from-project')" };
+const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}.is-from-project${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const OWN_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:not(.is-from-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
 const IN_PROJECT_OPENED = (what) => `location.pathname.endsWith('/lounge') && document.querySelector('.room ${what}')`;
 // The pieces of the page a jacket's digs are on, all drawn.
 const JACKET_SHOWN = "document.querySelectorAll('.paper-jacket .dig-shown canvas').length === 3";
