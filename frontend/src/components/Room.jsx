@@ -1051,7 +1051,7 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
             {/* My projects that have a lounge, each with my colour for it,
                 which its rows wear here. Pressing one is my own choice to have
                 what is done in it listed here (the one in its Manage): its
-                mark is whole while it is, and hollow while it is not. */}
+                mark keeps its colour while it is, and loses it while it is not. */}
             {projects.length > 0 && friendsShown && (
               <section className="desk-rail-part room-projects" aria-labelledby="room-projects">
                 <div className="desk-rail-head">
