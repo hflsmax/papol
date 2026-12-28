@@ -22,7 +22,7 @@ export function ExtractingLine({ label = 'Extracting…', onCancel }) {
   return (
     <div className="metadata-reading">
       <Working label={label} />
-      <button type="button" className="link-button" onClick={onCancel}>Cancel extraction</button>
+      <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function PaperDetailsFields({ idPrefix, values, onChange, authorOptions =
 
       <div className="form-group">
         <div className="field-label-row">
-          <label htmlFor={`${idPrefix}-authors`}>Authors (comma-separated)</label>
+          <label htmlFor={`${idPrefix}-authors`}>Authors</label>
           {authorOptions}
         </div>
         <input type="text" placeholder="John Doe, Jane Smith" {...field('authors')} />

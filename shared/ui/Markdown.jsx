@@ -278,13 +278,3 @@ export default function Markdown({ text, className, mentions, shortLinks, tagHre
     </div>
   );
 }
-
-// The one-line reminder that sits under an edit box, so the syntax is
-// discoverable without a help page.
-export function MarkdownHint() {
-  return (
-    <p className="md-hint">
-      Markdown supported
-    </p>
-  );
-}

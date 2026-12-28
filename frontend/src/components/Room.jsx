@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
   askToJoinProject, findPeople, friendDigsOn, getProjectSuggestions, getRoom, getSuggestions, hideProjectSuggestion, hideSuggestion, markRoomSeen, startThread,
@@ -1058,15 +1059,15 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
           {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} apart={narrow} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
-            <p className="room-empty">The Lounge shows your friends’ activities, and your own as they see them.</p>
+            <EmptyPlace glyph="room" label="No friends yet" />
           )}
           {room && room.friend_count > 0 && rows.length === 0 && (
-            <p className="room-empty">You and your friends have been quiet this month. Start a thread above, or select something in a paper and send it here.</p>
+            <EmptyPlace glyph="room" label="Quiet this month" />
           )}
           {rows.length > 0 && (
             <>
               {shown.length === 0 ? (
-                <p className="room-empty">Nothing here yet.</p>
+                <EmptyPlace glyph="room" label="Nothing here yet" />
               ) : (
                 // Narrowed, the rows start from the top again.
                 <LoungeRows

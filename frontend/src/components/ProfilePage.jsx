@@ -413,9 +413,6 @@ export default function ProfilePage({ user, onUserUpdated, onLogout, onSync, wit
                 Sign out
               </button>
             </div>
-            <p className="panel-note">
-              These settings are saved to your account and apply wherever you sign in.
-            </p>
           </>
         )}
         {profileError && <div className="error" role="alert">{profileError}</div>}
@@ -438,7 +435,6 @@ export default function ProfilePage({ user, onUserUpdated, onLogout, onSync, wit
                       : 'Upload image'}
                 </button>
               </div>
-              <p className="avatar-hint">PNG, JPEG, or WebP · 2 MB max.</p>
               <input
                 type="file"
                 ref={avatarFileRef}
@@ -595,12 +591,6 @@ export default function ProfilePage({ user, onUserUpdated, onLogout, onSync, wit
           </p>
         )}
 
-        <p className="panel-note">
-        A ZIP file containing all your Papol data: your profile, 
-        papers and PDFs in your nook, summaries, annotations
-        and digs in both data and readable formats.
-        </p>
-
         <div className="form-actions">
           <button onClick={handleExport} disabled={isExporting}>
             {isExporting ? exportLabel(exportStep) : 'Download my data'}
@@ -617,11 +607,6 @@ export default function ProfilePage({ user, onUserUpdated, onLogout, onSync, wit
           This permanently deletes your profile, annotations
           and digs. It cannot be undone.
           Download your data first if you want to keep it.
-        </p>
-
-        <p className="panel-note">
-          To confirm, type{' '}
-          <span className="confirm-address">{user.email}</span> below.
         </p>
 
         <form onSubmit={handleClose}>

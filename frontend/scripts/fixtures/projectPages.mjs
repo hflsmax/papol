@@ -340,6 +340,12 @@ export const listedInNook = { yes: false };
 export const noProjects = { yes: false };
 // Whether the member lists the project's activity in their own Lounge.
 export const listedInLounge = { yes: false };
+// Whether the member has nothing yet: no friends (unless `friends`), no
+// projects, digs, passing papers or announcements, and a project with no
+// papers in it.
+export const bare = { yes: false, friends: false };
+// A paper whose reading is out on a link, for the bar that says so.
+export const shared = { yes: false };
 // Whether the member is someone chosen to have reading aids prepared, so
 // that their shelves may ask for them; and the shelves that do.
 export const shelvesAsk = { yes: false, shelves: new Set() };
@@ -606,6 +612,14 @@ const roomRows = () => {
 
 let emailsNow = {};
 function answer(method, path, search, sent = {}) {
+  if (bare.yes && method === 'GET') {
+    if (path === '/friends' || path === '/friends/settings') return bare.friends ? { ...friendState(), requests: [] } : { friends: [], requests: [], sent: [], sent_people: [] };
+    if (path === '/friends/suggestions') return [];
+    if (path === '/room') return { friend_count: bare.friends ? 2 : 0, seen_at: daysAgo(1), since: daysAgo(28), rows: [], projects: [] };
+    if (path === '/projects' || path === '/my/digs' || path === '/announcements') return [];
+    if (path === `/projects/${PROJECT}`) return { ...project, papers: [], digs: [], threads: [] };
+    if (path === `/users/${ME}/nook`) { bare.yes = false; try { return { ...answer(method, path, search, sent), unkept: [] }; } finally { bare.yes = true; } }
+  }
   // A pin pressed on one of the member's papers: kept, as Papol would.
   // A paper removed from the member's nook: gone from it, and still a paper.
   const removing = method === 'DELETE' && path.match(/^\/papers\/([0-9a-f]+)$/);
@@ -1056,7 +1070,7 @@ function answer(method, path, search, sent = {}) {
     const mine = (found.in_my_nook ?? true) && !removedNow.has(found.sha256);
     // The paper's tags are those its row in the nook shows.
     const tagged = [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][papers.filter((p) => p.in_my_nook).indexOf(found)] ?? [];
-    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, fondness: u.fondness ?? null, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
+    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, fondness: u.fondness ?? null, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: shared.yes ? 'ac000000-0000-4000-8000-0000000000aa' : null };
   }
   // A paper's time, from its Effort in the nook: two sittings a day apart.
   const time = path.match(/^\/activity\/paper\/([0-9a-f]+)$/);

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { EmptyBody } from './EmptyPlace';
 import { forgetMyDigs, listMyDigs, onMyDigsChanged } from '../../../shared/api/projects.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 import { digMatches, tagCounts, tagPieces, tagsIn } from '../../../shared/digTags.js';
@@ -143,8 +144,7 @@ export default function DigsPlace({ digs, error, bare = false }) {
         </div>
       )}
       {digs == null ? (error && <p className="desk-none" role="alert">Your digs could not be read. {error}</p>)
-        : digs.length === 0 ? <p className="desk-none">Nothing yet. A dig you write on a paper, a mark or a card shows up here. Type # in one to tag it.</p>
-          : shown.length === 0 ? <p className="desk-none">No dig matches.</p> : (
+          : shown.length === 0 && digs.length > 0 ? <p className="desk-none">No dig matches.</p> : (
             <table className="desk-table desk-digs-table">
               <thead>
                 <tr>
@@ -152,6 +152,7 @@ export default function DigsPlace({ digs, error, bare = false }) {
                   <th scope="col" className="desk-col-date">Written</th>
                 </tr>
               </thead>
+              {digs.length === 0 ? <EmptyBody columns={2} glyph="digs" label="No digs yet" /> : (
               <tbody>
                 {shown.map((dig) => {
                   const where = digWhere(dig);
@@ -173,6 +174,7 @@ export default function DigsPlace({ digs, error, bare = false }) {
                   );
                 })}
               </tbody>
+              )}
             </table>
           )}
     </>

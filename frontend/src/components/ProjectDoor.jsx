@@ -29,10 +29,9 @@ export function JoinPreferences({ project, choices, onChoose, disabled = false, 
   return (
     <div className="project-join-choices" role="group" aria-label="My preferences">
       {headed && <h3>My preferences</h3>}
-      {choice('shows_in_nook', 'Show this project’s content in my Nook')}
-      {project?.shows_lounge !== false && choice('shows_in_lounge', 'Show this project’s activity in my Lounge')}
-      {choice('shows_private_shelf', 'Let this project’s members see my digs on papers in my private shelves')}
-      {headed && <p className="meta project-join-note">You can change these any time under Manage.</p>}
+      {choice('shows_in_nook', 'Show in my Nook')}
+      {project?.shows_lounge !== false && choice('shows_in_lounge', 'Show in my Lounge')}
+      {choice('shows_private_shelf', 'Share my private-shelf digs')}
     </div>
   );
 }

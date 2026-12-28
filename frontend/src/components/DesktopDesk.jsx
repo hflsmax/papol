@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { getNook } from '../../../shared/api/people.js';
 import { paperName } from '../../../shared/paperName.js';
@@ -189,18 +190,14 @@ export function DesktopBrowser({
   let emptyList = null;
   if (loading) emptyList = <Working label="Loading…" />;
   else if (digsView && myDigs.digs == null) emptyList = `Your digs could not be read. ${myDigs.error}`;
-  else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = digsView ? 'No dig matches.' : 'Nothing matches your search.';
-  else if (digsView && total === 0) emptyList = 'Nothing yet. A dig you write on a paper, a mark or a card shows up here. Type # in one to tag it.';
+  else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = 'No matches';
+  else if (digsView && total === 0) emptyList = <EmptyPlace glyph="digs" label="No digs yet" />;
   else if (total === 0 && syncing) {
-    emptyList = boardsView
-      ? 'Syncing your nook… Boards will appear here as they arrive.'
-      : 'Syncing your nook… Papers will appear here as they arrive.';
+    emptyList = <Working label="Syncing…" />;
   }
   else if (total === 0) {
-    emptyList = boardsView ? 'You have no boards yet.'
-        : shelf ? 'Nothing is on this shelf yet.'
-          : tag ? 'None of your papers carry this tag.'
-            : 'Your nook has no papers yet.';
+    emptyList = boardsView ? <EmptyPlace glyph="boards" label="No boards yet" />
+      : <EmptyPlace glyph="papers" label={shelf || tag ? 'No papers' : 'No papers yet'} />;
   }
 
   let detail;
@@ -321,11 +318,6 @@ export function DesktopBrowser({
       <div className="desktop-empty">
         <Glyph name={digsView ? 'digs' : boardsView ? 'boards' : 'document'} />
         <strong>{digsView ? 'No dig selected' : boardsView ? 'No board selected' : 'No paper selected'}</strong>
-        <span>
-          {digsView ? 'Choose a dig to open what it is on.' : boardsView
-            ? 'Choose a board to see its details and continue where you left off.'
-            : 'Choose a paper from the list.'}
-        </span>
       </div>
     );
   }

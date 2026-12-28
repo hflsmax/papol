@@ -133,7 +133,8 @@ function folderFixture(server) {
           }) : React.createElement(FolderImport, {
             currentUser: {uuid: 'u-1'},
             // ?loose: two PDFs dropped together, with no folder around them.
-            incomingFolder: location.search.includes('described') ? {uuid: 'drop-4', entry}
+            // ?start: no folder yet, so the place to drop one.
+            incomingFolder: location.search.includes('start') ? null : location.search.includes('described') ? {uuid: 'drop-4', entry}
               : location.search.includes('several')
               ? {uuid: 'drop-3', files: [pdf('attention.pdf'), pdf('bert_naacl.pdf', '\\n'), pdf('scan-0042.pdf', '\\n\\n')]}
               : location.search.includes('loose')

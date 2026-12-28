@@ -11,7 +11,6 @@ import { feedbackContext } from '../feedbackTrail.js';
 export default function FeedbackDialog({
   submit,
   prompt = 'What went wrong, or what would you like Papol to do?',
-  errorNote = 'Papol encountered an unexpected error. Review or edit the diagnostic details below, then choose whether to send them to the developer.',
   initialContent = '',
   reportError = false,
   context = null,
@@ -62,14 +61,14 @@ export default function FeedbackDialog({
       className="sheet-back"
       role="dialog"
       aria-modal="true"
-      aria-label={reportError ? 'Send an error report' : 'Report a bug or ask for a feature'}
+      aria-label={reportError ? 'Send an error report' : 'Feedback'}
       tabIndex="-1"
       onClick={onClose}
     >
       <div className="sheet feedback-sheet" onClick={(e) => e.stopPropagation()}>
         <h3>{sent
           ? (reportError ? 'Report sent' : 'Thank you')
-          : (reportError ? 'Send an error report?' : 'Report a bug or ask for a feature')}</h3>
+          : (reportError ? 'Send an error report?' : 'Feedback')}</h3>
         {sent ? (
           <div className="feedback-actions">
             <button type="button" className="primary" onClick={onClose}>
@@ -78,7 +77,6 @@ export default function FeedbackDialog({
           </div>
         ) : (
           <>
-            {reportError && <p className="feedback-note">{errorNote}</p>}
             <div className="feedback-field">
               <label htmlFor="feedback-content">
                 {reportError ? 'Diagnostic details' : prompt}
@@ -89,7 +87,6 @@ export default function FeedbackDialog({
                 maxLength={appLimits.text.feedback}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder={reportError ? undefined : 'I clicked … and the page …, or: it would help if …'}
                 autoFocus
               />
             </div>

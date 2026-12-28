@@ -73,7 +73,6 @@ export default function AuthPage({ onAuth, initialMode = 'login', resetToken = '
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Use your real name for a professional profile"
                   autoComplete="name"
                   required
                 />

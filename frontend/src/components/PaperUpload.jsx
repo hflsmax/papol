@@ -445,7 +445,6 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your reason for keeping this paper"
               />
             </div>
           </div>}
@@ -544,7 +543,6 @@ export default function PaperUpload({
                 </span>
               </>}
             </p>
-            {!compact && <p className="hint">DOI will be extracted automatically</p>}
           </>
         )}
       </div>

@@ -18,7 +18,7 @@ import HintPop from './HintPop';
 import Avatar from './Avatar';
 import ReaderPop from './ReaderPop';
 import ProjectPicker from './ProjectPicker';
-import Markdown, { MarkdownHint } from './Markdown';
+import Markdown from './Markdown';
 import MarkdownField from '../../../shared/ui/MarkdownField.jsx';
 import { useMentions } from '../../../shared/ui/MentionPicker.jsx';
 import appLimits from '../../../shared/appLimits.js';
@@ -1142,10 +1142,6 @@ export default function PaperJacket({
                         <span className="share-menu-heading">This PDF</span>
                         {paper.sharable_uuid ? (
                           <>
-                            <p className="share-note">
-                              Opens in Papol’s viewer, with your anchors, paint and
-                              clips on it.
-                            </p>
                             <div className="share-link-row">
                               <input
                                 id="menu-share-url"
@@ -1165,9 +1161,6 @@ export default function PaperJacket({
                           </>
                         ) : (
                           <>
-                            <p className="share-note">
-                              A read-only link that opens this PDF in Papol’s viewer.
-                            </p>
                             {/* The one decision worth making here, named by what
                                 it gives away rather than by what we call it. */}
                             <label className="share-annotations-choice">
@@ -1229,12 +1222,7 @@ export default function PaperJacket({
           {hasEntry && paper.sharable_uuid && (
             <div className="shared-reading-bar">
               <div className="shared-reading-head">
-                <span className="badge visibility-badge shared">reading shared</span>
-                <p>
-                  Anyone with this link can read this PDF with your anchors, paint
-                  and clips on it. They cannot change anything, and what they see
-                  keeps up with what you write.
-                </p>
+                <span className="badge visibility-badge shared">Anyone with the link</span>
               </div>
               <div className="share-link-row">
                 <input
@@ -1264,10 +1252,6 @@ export default function PaperJacket({
                   does not. Only a link carrying annotations has both to offer. */}
               {stoppingShare && (
                 <div className="shared-reading-ask" role="group" aria-label="Stop sharing">
-                  <p>
-                    Keep the link and take your anchors, paint and clips out of it,
-                    or revoke the link altogether?
-                  </p>
                   <div className="shared-reading-ask-actions">
                     <button type="button" className="primary" onClick={dropSharedAnnotations}>
                       Share the paper only
@@ -1323,7 +1307,6 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveThought(); return; }
@@ -1403,7 +1386,6 @@ export default function PaperJacket({
                   }}
                 />
                 {summaryNaming.list}
-                <MarkdownHint />
                 <div className="inline-edit-actions">
                   <button className="primary" onClick={saveSummary}>
                     Save
@@ -1441,7 +1423,7 @@ export default function PaperJacket({
           {yourDig}
         </div>
       )}
-      {friendDigs.length > 0 && (
+      {friendDigs.length > 0 && editMode !== 'metadata' && (
         <section className="paper-dig paper-friend-digs" aria-labelledby="paper-friend-digs-title">
           {/* They follow mine as more of the same list: each dig's own
               line says whose it is, so no heading is drawn over them. */}

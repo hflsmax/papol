@@ -249,14 +249,13 @@ function PaperRows({ period, spans, papers, data, paint, onTip, onOpenDay }) {
           </div>
         );
       })}
-      <p className="activity-papers-note">
-        One scale for every row: the tallest column is {formatDuration(most)} in a day.
-        {papers.length > LISTED && (
+      {papers.length > LISTED && (
+        <p className="activity-papers-note">
           <button type="button" className="activity-more" onClick={() => setAll(!all)}>
             {all ? 'Show fewer' : `Show all ${papers.length}`}
           </button>
-        )}
-      </p>
+        </p>
+      )}
     </div>
   );
 }

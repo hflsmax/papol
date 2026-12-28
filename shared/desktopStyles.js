@@ -850,10 +850,6 @@ export const desktopStyles = `
   justify-content: center;
 }
 
-[data-shell='desktop'] .profile-editor .avatar-hint {
-  max-width: 150px;
-}
-
 [data-shell='desktop'] .profile-form .form-group:last-of-type {
   margin-bottom: 0;
 }
@@ -873,9 +869,6 @@ export const desktopStyles = `
     justify-content: flex-start;
   }
 
-  [data-shell='desktop'] .profile-editor .avatar-hint {
-    max-width: none;
-  }
 }
 
 [data-shell='desktop'] .back-button {

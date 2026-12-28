@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -21,7 +22,7 @@ import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
 import Face from '../../../shared/ui/Face.jsx';
-import ProjectDoor, { JOINING_CHOICES, JoinPreferences, keepersOf } from './ProjectDoor';
+import ProjectDoor, { JOINING_CHOICES, JoinPreferences } from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
@@ -522,7 +523,6 @@ function JoinedPreferences({ project, act, onLater }) {
           <p className="kicker">You joined {project.name}</p>
           <h3 id="project-joined-title">My preferences</h3>
           <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={saving} />
-          <p className="meta project-join-note">You can change these any time under Manage.</p>
           <div className="form-actions">
             <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
               {saving ? 'Saving…' : 'Save'}
@@ -601,7 +601,6 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
     } catch (err) { setError(err.message); } finally { setAsking(false); }
   };
   const [error, setError] = useState(null);
-  const keepers = project.members.filter((m) => m.is_keeper).length;
   const ask = async () => {
     setAsking(true);
     setError(null);
@@ -626,16 +625,10 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
       ) : project.asked ? (
         <div className="project-door-asked" role="status">
           <ActionGlyph name="seen" />
-          <p>
-            <strong>You asked to join</strong>
-            {keepersOf(project)} {keepers === 1 ? 'has' : 'have'} your ask. If you’re let in, your Inbox will say so.
-          </p>
+          <p><strong>Asked to join</strong></p>
         </div>
       ) : (
         <>
-          <p className="project-door-note">
-            Its papers, boards and digs are for members. Your ask goes to {keepersOf(project)}, who can let you in.
-          </p>
           <button type="button" className="primary full-width project-door-ask" onClick={ask} disabled={asking} aria-busy={asking}>
             {asking ? 'Asking…' : 'Ask to join'}
           </button>
@@ -910,7 +903,7 @@ function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = f
             type="checkbox" checked={Boolean(project.shows_in_nook)}
             onChange={(event) => act(() => showInNook(project.uuid, event.target.checked))}
           />
-          <strong>Show this project&rsquo;s content in my Nook</strong>
+          <strong>Show in my Nook</strong>
         </label>
         {project.shows_lounge !== false && (
           <label className="project-manage-choice">
@@ -918,7 +911,7 @@ function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = f
               type="checkbox" checked={Boolean(project.shows_in_lounge)}
               onChange={(event) => act(() => showInLounge(project.uuid, event.target.checked))}
             />
-            <strong>Show this project&rsquo;s activity in my Lounge</strong>
+            <strong>Show in my Lounge</strong>
           </label>
         )}
         <label className="project-manage-choice">
@@ -926,14 +919,12 @@ function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = f
             type="checkbox" checked={Boolean(project.shows_private_shelf)}
             onChange={(event) => act(() => showPrivateShelf(project.uuid, event.target.checked))}
           />
-          <strong>Let this project&rsquo;s members see my digs on papers in my private shelves</strong>
+          <strong>Share my private-shelf digs</strong>
         </label>
       </section>
       {keeper && (
-        <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
-          <h3 id="project-manage-end">Delete project</h3>
+        <section className="project-manage-section project-manage-danger" aria-label="Delete project">
           <div className="project-manage-row">
-            <p>The papers stay in each member&rsquo;s nook.</p>
             <button type="button" className="danger project-manage-delete" onClick={remove}>Delete project</button>
           </div>
         </section>
@@ -1260,7 +1251,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       <section className="project-section project-papers-empty" aria-label="Papers">
         <div className="project-papers-list">
           {adder}
-          <p className="project-papers-none">No papers yet. Add one from your nook, or drop PDFs on this page; everyone in the project reads them here.</p>
+          <EmptyPlace glyph="papers" label="No papers yet" />
         </div>
       </section>
     );

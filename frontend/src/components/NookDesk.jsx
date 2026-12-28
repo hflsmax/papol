@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyBody } from './EmptyPlace';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 import RowGlyph from './RowGlyph';
@@ -530,9 +531,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
           {!(paper || reviewing) && (
             <InWay><h2 id="desk-marked" className="desk-main-title">Passing<span className="desk-count">{markedPapers.length}</span></h2></InWay>
           )}
-          <p className="desk-marked-note">Read but not kept.</p>
-          {markedPapers.length > 0 ? (
-            <table className="desk-table">
+          <table className="desk-table">
               <thead>
                 <tr>
                   <th scope="col" className="desk-col-title">Title</th>
@@ -540,6 +539,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   <th scope="col" className="desk-col-date">Last read</th>
                 </tr>
               </thead>
+              {markedPapers.length === 0 ? <EmptyBody columns={3} glyph="document" label="Nothing passing" /> : (
               <tbody>
                 {markedPapers.map((p) => (
                   <tr key={p.sha256} className="opens" onClick={openRow}>
@@ -559,8 +559,8 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   </tr>
                 ))}
               </tbody>
-            </table>
-          ) : <p className="desk-none">Nothing yet. A paper you read without adding it shows up here.</p>}
+              )}
+          </table>
         </section>
       )}
       {digging && (

@@ -85,9 +85,6 @@ export default function ProjectAddPapers({ project, currentUser, onAdd, onFiles,
         <button type="button" className="project-quiet" onClick={close}>Done</button>
       </div>
       {papers === null && <p className="project-paper-adder-note">Reading your nook…</p>}
-      {papers !== null && papers.length === 0 && !error && (
-        <p className="project-paper-adder-note">Your nook has no papers yet. Choose a PDF below and it goes to both.</p>
-      )}
       {papers?.length > 0 && found.length === 0 && (
         <p className="project-paper-adder-note">Nothing in your nook matches “{query.trim()}”.</p>
       )}
@@ -117,13 +114,11 @@ export default function ProjectAddPapers({ project, currentUser, onAdd, onFiles,
         </ul>
       )}
       {found.length > SHOWN && (
-        <p className="project-paper-adder-note">{found.length - SHOWN} more. Type to narrow the list.</p>
+        <p className="project-paper-adder-note">+{found.length - SHOWN}</p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="project-paper-adder-foot">
-        Not in your nook yet?{' '}
         <button type="button" className="project-paper-choose" onClick={() => files.current?.click()}>Choose PDFs</button>
-        {' '}or drop them anywhere on this page.
         <input
           ref={files} type="file" accept="application/pdf,.pdf" multiple hidden
           onChange={(e) => {

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import EmptyPlace from './EmptyPlace';
 import { getAnnouncements } from '../../../shared/api/notifications.js';
 import { inboxWhen, inboxWhenFull } from '../inboxWhen.js';
 import { letterBody } from '../letter.js';
@@ -57,7 +58,7 @@ export default function AnnouncementsPanel() {
   if (!letters.length) {
     return (
       <div className="panel">
-        <p className="panel-note announcements-none">No announcements yet. What Papol emails you about new features is kept here.</p>
+        <EmptyPlace glyph="inbox" label="No announcements yet" />
       </div>
     );
   }

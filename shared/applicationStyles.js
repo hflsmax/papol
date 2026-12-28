@@ -1337,13 +1337,6 @@ button.full-width {
   text-align: left;
 }
 
-.dropzone .hint {
-  font-size: var(--fs-sm);
-  color: var(--ink-faint);
-  margin-top: 6px;
-  font-style: italic;
-}
-
 ${fileDropStyles}
 
 /* A sync that did not finish, said where the user is (SyncAttention). */
@@ -1380,7 +1373,7 @@ ${fileDropStyles}
 .folder-agent-hint summary { cursor: pointer; }
 .folder-agent-hint .folder-import-instructions { margin: 8px 0 0; }
 .folder-import h3 { margin: 0; }
-.folder-import-lede { margin: 8px 0 14px; color: var(--ink-soft); }
+.folder-import > .kicker { margin: 8px 0 4px; }
 .folder-import-instructions {
   margin: 0 0 16px;
   padding: 10px 12px;
@@ -1678,7 +1671,6 @@ ${inDark([[
 .nook-inline-board-create { margin-bottom: 18px; font-family: var(--font-ui); }
 .board-create-heading { margin-bottom: 16px; }
 .board-create-heading h3 { font-size: var(--fs-xl); }
-.board-create-heading p { margin-top: 2px; color: var(--ink-faint); font-size: var(--fs-sm); }
 .board-create-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, .65fr); gap: 14px; }
 .board-create-fields .form-group { margin-bottom: 0; }
 /* One shelf picker, wherever a shelf is being chosen: the accent ring and
@@ -1688,7 +1680,6 @@ ${inDark([[
 .shelf-select .papol-select > button.papol-select-field { border-color: var(--accent-line); }
 .shelf-select .papol-select > button.papol-select-field:focus-visible, .shelf-select .papol-select.is-open > button.papol-select-field { border-color: var(--accent); }
 .shelf-select .papol-select-chevron { stroke: var(--accent); stroke-width: 2; }
-.board-create-shelf-hint { margin-top: 4px; color: var(--ink-faint); font-size: var(--fs-xs); }
 
 .paper-title-link {
   color: inherit;
@@ -1794,12 +1785,6 @@ ${inDark([[
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.avatar-hint {
-  font-size: var(--fs-xs);
-  font-style: italic;
-  margin-top: 4px;
 }
 
 .summary-edit {
@@ -3117,17 +3102,10 @@ ${inDark([[
    words. In the sentence above the field it is simply prose and one
    identifier. Mono at --fs-sm beside --fs-md prose, as .md code does,
    because mono reads a size larger than it is set. */
-.profile-page .confirm-address {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  color: var(--ink);
-}
-
 /* Explanatory text in a settings panel is an instruction, not an aside.
    Italic earns its keep on a one-line empty state; over three lines of
    sans it is just harder to read. */
-.profile-page .panel-note,
-.profile-page .avatar-hint {
+.profile-page .panel-note {
   font-style: normal;
 }
 
@@ -3632,6 +3610,13 @@ ${inDark([[
 
 /* Twelve weeks as twelve columns, Monday at the top: the month view's
    shading, at a size that fits in the hand. */
+/* The weeks, with the days named down their side: Monday, Wednesday and
+   Friday, a row each. */
+.effort-grid { display: flex; gap: 6px; margin-top: var(--space-3); }
+.effort-days { display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; }
+.effort-days b { color: var(--ink-faint); font: 500 9px/12px var(--font-ui); }
+.effort-grid .effort-weeks { margin-top: 0; }
+
 .effort-weeks {
   display: grid;
   grid-auto-flow: column;
@@ -4261,7 +4246,6 @@ a.button:hover {
 .announcement-subject { overflow: hidden; font-size: var(--fs-base); line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
 .announcement.is-open .announcement-subject { font: 600 var(--fs-xl)/1.3 var(--font-serif); white-space: normal; }
 .announcement-date { color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.announcements-none { margin: 0; }
 
 /* The letter itself: a column a line of words is easy to read across,
    its pictures no wider than it. */
@@ -4711,21 +4695,6 @@ a.button:hover {
   border: none;
   border-top: 1px solid var(--line);
   margin: 8px 0;
-}
-
-/* The syntax reminder under an edit box: fine print, never competing with
-   the Save it sits beside. */
-.md-hint {
-  margin: -2px 0 0;
-  font-family: var(--font-ui);
-  font-size: var(--fs-xs);
-  color: var(--ink-faint);
-}
-
-.md-hint code {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--ink-soft);
 }
 
 .metrics-subtitle {
@@ -5452,7 +5421,6 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
 .desk-new .project-private-choice { padding: 2px 0 var(--space-1) 2px; }
 .paper-actions .project-picker form.share-menu-section { display: grid; gap: var(--space-2); }
 .project-picker .project-private-choice { padding-left: 2px; }
-.projects-empty { margin: 0; padding: var(--space-5) 0; color: var(--ink-faint); font-size: var(--fs-md); font-style: italic; }
 
 @media (max-width: 640px) {
   .projects-row { flex-wrap: wrap; row-gap: var(--space-2); }
@@ -5648,13 +5616,11 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-join-choices .project-manage-choice { align-items: flex-start; }
 .project-join-choices .project-manage-choice input { margin-top: 1px; }
 .project-join-choices .project-manage-choice strong { line-height: 1.3; }
-.project-join-note { margin: var(--space-3) 0 0; font-family: var(--font-ui); }
 /* And for whoever joined without seeing a card, in a dialog over the
    project's desk. */
 .project-joined { max-width: 520px; }
 .project-joined .kicker { margin-bottom: var(--space-1); }
 .project-joined h3 { margin: 0 0 var(--space-4); }
-.project-joined .project-join-note { margin: var(--space-4) 0; }
 .project-joined .form-actions { justify-content: flex-end; }
 .project-manage-danger { border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
 .project-manage-danger .project-manage-row { padding-top: 0; }
@@ -5766,7 +5732,6 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-row-facts { display: contents; }
 .project-row .project-card-added { margin: 0; padding: 0; white-space: nowrap; }
 .project-row-end { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.project-papers-none { margin: var(--space-5) var(--space-3); color: var(--ink-faint); font: var(--fs-sm) var(--font-ui); }
 .project-paper { cursor: pointer; }
 .project-card-kind { display: inline-flex; align-items: center; color: var(--ink-faint); font: 650 var(--fs-2xs) var(--font-ui); letter-spacing: .045em; text-transform: uppercase; }
 .project-card-title { display: -webkit-box; margin: 0; overflow: hidden; color: var(--ink); font: 600 var(--fs-md)/1.35 var(--font-serif); -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
@@ -5796,7 +5761,7 @@ textarea.project-manage-input { display: block; min-height: 0; resize: none; fie
 .project-paper-search { font: var(--fs-base) var(--font-ui); }
 .project-paper-adder-note, .project-paper-adder-foot { margin: 0; color: var(--ink-soft); font: var(--fs-sm) var(--font-ui); }
 .project-paper-adder-note { padding: 0 var(--space-1); }
-.project-paper-adder-foot { padding: var(--space-2) var(--space-1) 0; border-top: 1px solid var(--line); }
+.project-paper-adder-foot { display: flex; justify-content: flex-end; padding: var(--space-2) var(--space-1) 0; border-top: 1px solid var(--line); }
 button.project-paper-choose { display: inline; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 button.project-paper-choose:hover:not(:disabled) { border: 0; background: none; color: var(--accent-strong); }
 .project-paper-found { display: grid; gap: 1px; max-height: 360px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
@@ -5814,7 +5779,6 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-paper-arriving-state { flex: none; color: var(--ink-soft); }
 .project-paper-arriving .is-failed .project-paper-arriving-state { color: var(--red); white-space: normal; }
 .project-paper-arriving li > button { padding: var(--cap-room, 0px) var(--space-2); }
-.project-papers-empty .project-papers-list { max-width: 440px; }
 
 /* Digs as rows, the soft tiles of the Papers tab; a dig opens beside its
    row on a wide window, under it on a narrow one. */
@@ -6011,6 +5975,7 @@ ${talkStyles}
 .project-door-people { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
 /* Over a newcomer's preferences there is no rule: they follow the people closely. */
 .project-door-people:has(~ .project-join-choices) { padding-bottom: 0; border-bottom: 0; }
+.project-invitation-card h2 + .project-door-way { margin-top: var(--space-4); }
 .project-door-note { margin: var(--space-4) 0; color: var(--ink-soft); font-size: var(--fs-sm); line-height: 1.5; }
 .project-invitation-card .error { margin-top: var(--space-4); }
 /* An invitation answered at the door: Accept takes the width, Not now beside it. */
@@ -6523,6 +6488,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .paper-actions-row > .title-tools { gap: 0; }
 .paper-actions-row > .title-tools > :is(.icon-button, .pin-button), .paper-actions-row > .title-tools > .jacket-fondness .fondness-mark { width: 28px; }
 .effort-pop:empty { visibility: hidden; }
+/* Where a list has nothing yet: its glyph over a few words (EmptyPlace.jsx). */
+.empty-place { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-6) var(--space-4); color: var(--ink-soft); font: 600 var(--fs-sm) var(--font-ui); text-align: center; }
+.empty-place svg { width: 40px; height: 40px; margin-bottom: var(--space-1); fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.desk-table .empty-body td { height: auto; }
+.desk-table .empty-body tr:hover td { background: none; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .desk-marked .desk-col-date { width: 6rem; }
@@ -6544,7 +6514,6 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-dig-where .desk-dig-on { flex: none; color: var(--accent); }
 .desk-dig-where > span:nth-child(2) { color: var(--ink-soft); }
 .desk-dig-when { display: none; }
-.desk-marked-note { max-width: 46rem; margin: 0 0 var(--space-4); color: var(--ink-soft); font-size: var(--fs-sm); }
 /* A project on the web is laid out as the nook is (.nook-desk): its rail
    beside whichever of its things is open, in the nook's own columns, so
    stepping from one to the other moves nothing. Square as the nook is:
@@ -6739,9 +6708,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* The Lounge is laid out as the nook is (.nook-desk): a rail that says
    whose news and what kind, and the rows in the nook's card beside it. */
 .app:has(.room) { max-width: 1180px; }
-.room-note, .room-empty { margin: 0; color: var(--ink-soft); font: 400 var(--fs-sm)/1.5 var(--font-ui); }
+.room-note { margin: 0; color: var(--ink-soft); font: 400 var(--fs-sm)/1.5 var(--font-ui); }
 .room-note { padding: var(--space-3) var(--space-4); border-left: 2px solid var(--gold-line); background: var(--gold-soft); border-radius: 0 var(--radius) var(--radius) 0; }
-.room-empty { padding: var(--space-6) 0; text-align: center; }
 .room-more { display: block; width: 100%; padding: var(--space-3); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; color: var(--accent); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
 .room-more:hover, .room-more:focus-visible { background: var(--paper-sunken); }
 .room-more-left { margin-left: var(--space-2); color: var(--ink-faint); font-weight: 400; }

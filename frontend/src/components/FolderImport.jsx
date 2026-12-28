@@ -246,10 +246,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
     return (
       <div className="panel folder-import">
         <h3>Add a folder</h3>
-        <p className="folder-import-lede">
-          Ask your agent to gather the PDFs of a literature review into one folder, then drop the folder here.
-          You choose the shelf and the tags when they arrive. You may use the prompt below.
-        </p>
+        <p className="kicker">Prompt for your agent</p>
         <pre className="folder-import-instructions">{agentInstructions()}</pre>
         <div
           className={`dropzone folder-dropzone${dragging ? ' dragging' : ''}`}
@@ -297,7 +294,7 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
         // No manifest: likely PDFs gathered by hand. Where an agent could
         // have gathered them, with a word on each, say how — once, folded.
         <details className="folder-agent-hint">
-          <summary>From an agent? Ask it for a folder instead, with a word on why each paper is there.</summary>
+          <summary>Prompt for an agent</summary>
           <pre className="folder-import-instructions">{agentInstructions()}</pre>
         </details>
       )}
@@ -385,7 +382,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                       className="folder-row-field"
                       rows={1}
                       maxLength={appLimits.text.paper_thought}
-                      placeholder="Your reason for keeping this paper"
                       value={rowWhy(row)}
                       onChange={(event) => update(row.key, { editedWhy: event.target.value })}
                     />

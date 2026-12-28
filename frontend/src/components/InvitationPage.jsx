@@ -31,9 +31,6 @@ export default function InvitationPage({ code, currentUser, onOpenProject, onCha
   if (closed) {
     return (
       <ProjectDoorClosed kicker="Invitation" title="This invitation is closed">
-        <p className="project-door-note">
-          The link was stopped, or its project is gone. Ask whoever sent it for a new one, or find the project and ask to join.
-        </p>
         <a className="button project-door-way" href={appPath('/projects')}>See all projects</a>
       </ProjectDoorClosed>
     );
