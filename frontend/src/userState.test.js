@@ -27,7 +27,8 @@ const { hydrateCredential } = await import('../../shared/credentials.js');
 const { deviceOutbox } = await import('../../shared/deviceOutbox.js');
 const { placeFromPapol, rememberState, sendUserStateNow, waitingState } = await import('../../shared/userState.js');
 const {
-  LINK_NAVIGATION_TIP, LOUNGE_TIP, hintsKnown, isFeatureStateSet, isHintDue, setFeatureState, takeFeatureStatesFromPapol,
+  LINK_NAVIGATION_TIP, LOUNGE_TIP, featureStatesVersion, hintsKnown, isFeatureStateSet, isHintDue, setFeatureState,
+  takeFeatureStatesFromPapol, watchFeatureStates,
 } = await import('../../shared/featureStates.js');
 
 // Papol, as these tests need it: it keeps the change made last, a hint
@@ -150,6 +151,25 @@ test('a hint set in this window is not undone by an answer asked for before it',
   papol.delete(`hint:${LOUNGE_TIP.key}`);
 });
 
+test('whoever watches is told of Papol\'s answer and of each hint set here, and reads it at once', async () => {
+  const seen = [];
+  const stop = watchFeatureStates(() => seen.push([featureStatesVersion(), isFeatureStateSet(LOUNGE_TIP)]));
+  const before = featureStatesVersion();
+  setFeatureState(LOUNGE_TIP, true);
+  assert.deepEqual(seen, [[before + 1, true]], 'told as it is set, and it reads as set');
+  await settle();
+  await takeFeatureStatesFromPapol();
+  assert.deepEqual(seen.at(-1), [before + 2, true], 'told as the answer is taken');
+  // A screen drawn before the answer and watching only after it missed
+  // nothing: the count it compares has moved, and what it reads is current.
+  stop();
+  setFeatureState(LOUNGE_TIP, false);
+  assert.equal(seen.length, 2, 'not told once it stops watching');
+  assert.equal(featureStatesVersion(), before + 3);
+  await settle();
+  papol.delete(`hint:${LOUNGE_TIP.key}`);
+});
+
 test('a hint left waiting by a build before user_preferences still reaches Papol', async () => {
   rememberState('flag', LOUNGE_TIP.key, 'seen');
   await sendUserStateNow();
@@ -180,6 +200,17 @@ test('signed out, hints are this browser\'s', async () => {
   assert.equal(localStorage.getItem(LOUNGE_TIP.key), LOUNGE_TIP.value);
   assert.equal(isHintDue(LOUNGE_TIP), false);
   assert.equal(papol.has(`hint:${LOUNGE_TIP.key}`), false);
+});
+
+test('signed out, a hint the browser will not keep still holds for the visit', () => {
+  const setItem = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('storage is full'); };
+  try {
+    assert.equal(setFeatureState(LINK_NAVIGATION_TIP, true), false, 'not kept');
+    assert.equal(isFeatureStateSet(LINK_NAVIGATION_TIP), true, 'but held here');
+  } finally { localStorage.setItem = setItem; }
+  assert.equal(setFeatureState(LINK_NAVIGATION_TIP, false), true);
+  assert.equal(isFeatureStateSet(LINK_NAVIGATION_TIP), false);
 });
 
 test('what one account kept is never sent as another', async () => {

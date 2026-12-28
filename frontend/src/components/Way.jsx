@@ -10,8 +10,8 @@ import BackLink from '../../../shared/ui/BackLink.jsx';
 import LoungeTip from './LoungeTip';
 import NookTip from './NookTip';
 import JacketTip from './JacketTip';
-import { useHintsKnown } from '../../../shared/useHintsKnown.js';
-import { JACKET_TIP, LOUNGE_TIP, NOOK_TIP, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates.js';
+import { useFeatureState } from '../../../shared/useFeatureState.js';
+import { JACKET_TIP, LOUNGE_TIP, NOOK_TIP, setFeatureState } from '../../../shared/featureStates.js';
 
 // A member's nook is the centre of Papol: Papol itself leads there, and
 // every page is a trail back to it. Beside it sits, quietly, the one place
@@ -46,9 +46,8 @@ export const ROOM_PATH = '/lounge';
 // bar teaches one thing at a time, and is left out where the mark does not
 // lead back (`from`: a friend's nook, which is named beside the mark).
 export function WayBar({ user, route, trail = [], from = null, inLounge = route.page === 'room', onJacket = false, unreadCount = 0, roomNews = false }) {
-  // Looked at again once Papol has said which tips were answered.
-  useHintsKnown();
-  const jacketTip = Boolean(user) && onJacket && !from && isFeatureStateSet(inLounge ? NOOK_TIP : LOUNGE_TIP);
+  const [roomTipTold] = useFeatureState(inLounge ? NOOK_TIP : LOUNGE_TIP);
+  const jacketTip = Boolean(user) && onJacket && !from && roomTipTold;
   return (
     <header className="way-bar">
       <nav className="way" aria-label="Where this is">
