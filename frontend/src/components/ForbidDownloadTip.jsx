@@ -18,10 +18,6 @@ export default function ForbidDownloadTip() {
     <span className="learn-papol no-download-tip" role="dialog" aria-labelledby="no-download-tip-title">
       <span className="learn-papol-kicker">Tip</span>
       <strong id="no-download-tip-title">Keep this PDF view-only</strong>
-      <span>
-        Turn this on for copyrighted content or a draft not ready for release.
-        It can still be viewed, but nobody can download it.
-      </span>
       <button type="button" className="learn-papol-close" onClick={() => { setFeatureState(FORBID_DOWNLOAD_TIP, true); setTold(true); }} aria-label="Dismiss this tip">
         Got it
       </button>

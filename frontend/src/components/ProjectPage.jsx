@@ -930,7 +930,6 @@ function ProjectManage({ project, currentUser, act, inviting = 0, asksInRail = f
         <section className="project-manage-section project-manage-danger" aria-labelledby="project-manage-end">
           <h3 id="project-manage-end">Delete project</h3>
           <div className="project-manage-row">
-            <p>The papers stay in each member&rsquo;s nook.</p>
             <button type="button" className="danger project-manage-delete" onClick={remove}>Delete project</button>
           </div>
         </section>

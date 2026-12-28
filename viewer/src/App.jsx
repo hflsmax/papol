@@ -5988,12 +5988,6 @@ export default function App() {
                   <span className="learn-papol project-view-tip" role="dialog" aria-labelledby="project-view-tip-title">
                     <span className="kicker">Tip</span>
                     <strong id="project-view-tip-title">Switch views here</strong>
-                    <span>
-                      {projectsHolding.length === 1
-                        ? <>This paper is also in <em>{projectsHolding[0].name}</em>. </>
-                        : <>This paper is also in {projectsHolding.length} of your projects. </>}
-                      Choose to see others’ remarks by selecting a project view.
-                    </span>
                     <button type="button" className="learn-papol-close" onClick={tellProjectViewTip} aria-label="Dismiss this tip">
                       Got it
                     </button>
@@ -6580,7 +6574,6 @@ export default function App() {
           <FeedbackDialog
             submit={submitFeedback}
             prompt="What went wrong, or what would you like the viewer to do?"
-            errorNote="Papol encountered an unexpected error while opening this PDF. Review the details below and choose whether to send them to the developer."
             initialContent={feedbackContent}
             reportError={feedbackReportError}
             context={{ project: projectView?.name }}

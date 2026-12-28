@@ -775,12 +775,6 @@ button:disabled {
   resize: vertical;
 }
 
-.feedback-note {
-  margin: 0 0 14px;
-  font-size: var(--fs-sm);
-  color: var(--ink-faint);
-}
-
 .feedback-error {
   margin: 0 0 12px;
   font-size: var(--fs-sm);

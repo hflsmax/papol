@@ -939,7 +939,6 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
                 <span className="learn-papol aids-tip" role="dialog" aria-labelledby="aids-tip-title">
                   <span className="kicker">Tip</span>
                   <strong id="aids-tip-title">This paper has reading aids</strong>
-                  <span>Notes on its unfamiliar words, its background and its characters.</span>
                   <button type="button" className="learn-papol-close" onClick={() => setPointing(false)} aria-label="Dismiss this tip">
                     Got it
                   </button>
