@@ -6891,6 +6891,10 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
    the words start on one edge. */
 .room-row-text { flex: 1; min-width: 0; padding-left: 36px; }
 .room-mark { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 24px; height: 24px; translate: 0 -50%; color: var(--ink-faint); }
+/* A row from a project: that project's colour for its reader, as a bar
+   down the row's left edge and on the row's mark. */
+.room-row.is-from-project { box-shadow: inset 4px 0 0 var(--from-project); }
+.room-row.is-from-project .room-mark { color: var(--from-project); }
 .room-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }

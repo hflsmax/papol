@@ -162,6 +162,12 @@ const MARKS = {
   board: ['Board', <><rect x="3.5" y="4" width="7.5" height="9" rx="1" /><rect x="13" y="4" width="7.5" height="5.5" rx="1" /><rect x="13" y="11.5" width="7.5" height="8.5" rx="1" /><rect x="3.5" y="15" width="7.5" height="5" rx="1" /></>],
   project: ['Project', <path d="M3.5 7a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1Z" />],
 };
+// A row that comes from a project wears the colour that project has for
+// its reader, down its left edge and on its mark: the rows of one project
+// are told from the friends' rows, and from another project's, before a
+// word of them is read.
+const fromStyle = (color) => (color ? { '--from-project': color } : undefined);
+
 export function RowMark({ kind }) {
   const [name, paths] = MARKS[kind];
   return <span className={`room-mark is-${kind}`} role="img" aria-label={name} title={name}><svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg></span>;
@@ -210,7 +216,7 @@ function dugOn(row) {
 // Unfolded, it is the paper's own row whatever led it, since the digs are
 // whole just below, and it carries the paper's ways in (`ways`) where its
 // glyphs were: the same things to do, said in words.
-export function PaperRow({ row, currentUser, tail = null, open = false, ways = null }) {
+export function PaperRow({ row, currentUser, tail = null, open = false, ways = null, from = null }) {
   const links = useContext(RoomLinks);
   const dug = dugOn(row);
   const led = !open && dug.lead;
@@ -233,7 +239,7 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
     </div>
   );
   return (
-    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
+    <li className={`room-row is-paper${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}${from ? ' is-from-project' : ''}`} style={fromStyle(from)} onClick={openRow}>
       <div className="room-row-head">
         {/* Unfolded, the ways in are part of the title's column: the row folds
             from the room beside them as it unfolds from there. */}
@@ -259,12 +265,12 @@ export function PaperRow({ row, currentUser, tail = null, open = false, ways = n
 // A board says who put it on a public shelf; in a project's lounge its row
 // carries lines of its own (`said`): who made it and who last added a card.
 // There a dig on one of its cards leads the row as it does a paper's.
-export function BoardRow({ row, tail = null, open = false }) {
+export function BoardRow({ row, tail = null, open = false, from = null }) {
   const links = useContext(RoomLinks);
   const uuids = (row.digs ?? []).map((each) => each.dig.uuid);
   const led = !open && row.dig_line;
   return (
-    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
+    <li className={`room-row is-board${row.is_new ? ' is-new' : ''}${led ? ' is-dig-led' : ''}${open ? ' is-open' : ''}${from ? ' is-from-project' : ''}`} style={fromStyle(from)} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           {led ? (
@@ -327,7 +333,7 @@ function ProjectRow({ row }) {
 // and what was replied to it. The row says what it is about, in the
 // sender's words if they wrote any, and opens its thread under itself
 // (`open`), where it is read and replied in.
-export function ThreadRow({ row, open = false, tail = null }) {
+export function ThreadRow({ row, open = false, tail = null, from = null }) {
   const links = useContext(RoomLinks);
   const { thread, paper } = row;
   const replies = thread.replies.length;
@@ -338,7 +344,7 @@ export function ThreadRow({ row, open = false, tail = null }) {
   const carried = attached.length === 0 ? '' : attached.length === 1 ? attached[0].name
     : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : `${attached.length} files`;
   return (
-    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}`} onClick={openRow}>
+    <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}${from ? ' is-from-project' : ''}`} style={fromStyle(from)} onClick={openRow}>
       <div className="room-row-head">
         <div className="room-row-text">
           <RowMark kind="thread" />
@@ -731,7 +737,7 @@ function Unfolding({ row, project = null, currentUser, open, onToggle, onRead, o
   return (
     <RoomLinks.Provider value={links}>
       <Row
-        row={row} currentUser={currentUser} open={open}
+        row={row} currentUser={currentUser} open={open} from={row.project ? project.color : null}
         tail={row.project && <>{' · '}<a className="room-in-project" href={appPath(`/project/${project.uuid}#lounge`)}>in {project.name}</a></>}
         ways={open && paper ? <PaperWays project={project} paper={paper} currentUser={currentUser} inLounge className="room-ways" onChanged={onChanged} onRead={onReadPaper} /> : null}
       />

@@ -228,7 +228,7 @@ export const joinedAsks = { yes: false };
 const PROJECT_NAME = 'Adaptive optics control';
 const project = {
   get asks_preferences() { return joined.asks; },
-  uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20),
+  uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20), color: '#c0623f',
   get description() { return projectChoice.longAbout ? ABOUT_LONG : ABOUT; },
   get shows_fondness() { return projectChoice.fondness; },
   get is_private() { return projectChoice.private; },

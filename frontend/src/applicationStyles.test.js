@@ -52,7 +52,7 @@ test('shared application styles reference only declared or runtime tokens', () =
   const runtime = new Set([
     'active-shelf-color', 'activity-days', 'board-card-paint-state', 'board-grid-dot',
     'board-grid-size', 'board-grid-x', 'board-grid-y', 'board-ui-scale',
-    'desk-bar', 'desk-filter-h', 'preview-ratio', 'project-panes-height', 'shelf-color',
+    'desk-bar', 'desk-filter-h', 'from-project', 'preview-ratio', 'project-panes-height', 'shelf-color',
   ]);
   const unresolved = [...new Set(
     [...applicationStyles.matchAll(/var\(--([\w-]+)/g)].map((match) => match[1]),
