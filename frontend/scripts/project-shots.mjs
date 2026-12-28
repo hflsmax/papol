@@ -356,6 +356,9 @@ const SHOTS = {
   // The nook of a member who chose, in a project's Manage, to have that
   // project listed there: its papers they do not keep among their own,
   // and its boards after theirs.
+  // The eye at the end of a project's row in the rail, pressed: the
+  // project is now listed in the nook, and its eye is whole and stays.
+  'nook-project-list-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-project-shown')", then: "document.querySelector('.desk-project-shown').click()", size: wide },
   'nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: wide, listed: true },
   // The pointer on a row of the nook that is a project's paper the member
   // does not keep, on a row of Passing, and on a row of someone else's

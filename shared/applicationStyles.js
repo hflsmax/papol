@@ -6152,6 +6152,18 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-project.is-on { background: var(--accent-soft); }
 .desk-project-name { font: 600 var(--fs-sm) var(--font-serif); line-height: 1.3; }
 .desk-project-foot { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+/* Whether its Library is listed in this nook: an eye at the end of its
+   row, beside its faces. Listed, the eye stays; unlisted, it is struck
+   through and shows only while the pointer or the keyboard is on the row. */
+.desk-project-item { position: relative; }
+.desk-project-shown {
+  position: absolute; right: var(--space-2); bottom: var(--space-2); display: grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: var(--radius); background: transparent; box-shadow: none; color: var(--ink-soft); cursor: pointer; opacity: 0;
+}
+.desk-project-shown.is-on, .desk-project-item:hover .desk-project-shown, .desk-project-shown:focus-visible { opacity: 1; }
+.desk-project-shown:not(.is-on) { color: var(--ink-faint); }
+.desk-project-shown:hover, .desk-project-shown:focus-visible { background: transparent; color: var(--accent); }
+@media (hover: none) { .desk-project-shown:not(.is-on) { opacity: 1; } }
 /* An invitation to a project, waiting for the member's answer: a card at
    the head of Projects, outlined as nothing else in the rail is, with
    who asked and the two answers. */
@@ -6618,6 +6630,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
   .desk-project { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; padding: 0 var(--space-2); box-sizing: border-box; }
   .desk-project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-project-foot { flex: none; flex-direction: row-reverse; gap: var(--space-2); }
+  .desk-project { padding-right: calc(var(--space-2) + 28px); }
+  .desk-project-shown { bottom: 8px; opacity: 1; }
   .desk-filter { gap: var(--space-2); }
   .desk-search { flex: 1 1 0; }
   .desk-actions { order: 1; }

@@ -9,7 +9,7 @@ import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
 import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
-import { acceptProjectInvitation, annotationViewerPath, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, annotationViewerPath, createProject, declineProjectInvitation, showInNook } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
@@ -131,6 +131,41 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel, choosesPrivate
 // Everyone in a project, the member among them and first, so their own face
 // is never the one cut off.
 const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users.filter((u) => u.uuid !== me)];
+
+// Whether a project's Library is listed in my nook, said from the nook's
+// own rail: an eye at the end of the project's row, whole while its papers
+// and boards are listed here and struck through while they are not. It is
+// the choice in the project's Manage (Show in my Nook). The press shows at
+// once and is taken back if it could not be kept.
+function ProjectShown({ project, onChanged }) {
+  const [shown, setShown] = useState(Boolean(project.shows_in_nook));
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setShown(Boolean(project.shows_in_nook)); }, [project.shows_in_nook]);
+  const label = shown ? `Stop listing ${project.name} in my nook` : `List ${project.name} in my nook`;
+  const press = async () => {
+    if (busy) return;
+    const next = !shown;
+    setShown(next);
+    setBusy(true);
+    try {
+      await showInNook(project.uuid, next);
+      onChanged?.();
+    } catch {
+      setShown(!next);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className={`desk-project-shown${shown ? ' is-on' : ''}`} aria-pressed={shown} aria-label={label} title={label} onClick={press}>
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M1.8 8S4 3.9 8 3.9 14.2 8 14.2 8 12 12.1 8 12.1 1.8 8 1.8 8z" />
+        <circle cx="8" cy="8" r="1.9" />
+        {!shown && <path d="M3 13 13 3" />}
+      </svg>
+    </button>
+  );
+}
 
 // A member's own nook on the web: a rail of places beside the main area.
 // The projects a keeper invited the member to, which wait for their
@@ -367,7 +402,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
             {nook.projects?.length > 0 && projectsShown && (
               <ul className="desk-rail-list" id="desk-projects-list">
                 {nook.projects.map((p) => (
-                  <li key={p.uuid}>
+                  <li key={p.uuid} className="desk-project-item">
                     <a
                       className={`desk-project${p.uuid === project ? ' is-on' : ''}${isOver({ kind: 'project', uuid: p.uuid }) ? ' is-drop' : ''}`}
                       href={appPath(`/project/${p.uuid}`)}
@@ -381,6 +416,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         <Faces users={youFirst((p.members ?? []).map((m) => m.user), me)} max={4} />
                       </span>
                     </a>
+                    <ProjectShown project={p} onChanged={onChanged} />
                   </li>
                 ))}
               </ul>
