@@ -382,7 +382,6 @@ export default function FolderImport({ currentUser, incomingFolder = null, onInc
                       className="folder-row-field"
                       rows={1}
                       maxLength={appLimits.text.paper_thought}
-                      placeholder="Your reason for keeping this paper"
                       value={rowWhy(row)}
                       onChange={(event) => update(row.key, { editedWhy: event.target.value })}
                     />

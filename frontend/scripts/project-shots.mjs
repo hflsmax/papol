@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { bare, aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { bare, shared, aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -874,6 +874,10 @@ const SHOTS = {
   'plain-account': { path: '/profile?shell=web', ready: "document.querySelector('.you-page')", then: "document.getElementById('you-tab-account').click(); return true;", settled: "document.querySelector('.profile-page')", size: { width: 1440, height: 1500 } },
   'plain-effort': { path: '/?shell=web', ready: "document.querySelector('.desk-col-effort .nook-effort')", then: "document.querySelector('.desk-col-effort .nook-effort').click(); return true;", settled: "document.querySelector('.effort-pop-total')", size: wide },
   'plain-activity': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", size: { width: 1440, height: 1500 } },
+  'plain-shared-bar': { path: `/paper/${paper}?shell=web`, shared: true, ready: "document.querySelector('.shared-reading-bar')", then: "document.querySelector('.shared-reading-bar').scrollIntoView({ block: 'center' }); return true;", size: wide },
+  'plain-asked': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", then: "document.querySelector('.project-door-ask').click(); return true;", settled: "document.querySelector('.project-door-asked')", size: wide },
+  'plain-feedback': { path: '/?shell=web', ready: "document.querySelector('.feedback-button')", then: "document.querySelector('.feedback-button').click(); return true;", settled: "document.querySelector('.feedback-sheet')", size: wide },
+  'plain-mac-shelf-none': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-row-title')", then: "[...document.querySelectorAll('.desktop-sidebar-item')].find((x) => x.textContent.trim().startsWith('Drafts')).click(); return true;", settled: "document.querySelector('.desktop-list-empty')", size: wide },
   'plain-share': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .paper-actions .share-control > button')", pointer: [['click', '.paper-actions .share-control > button']], shown: "document.querySelector('.share-links-menu')", size: wide },
   'plain-summary': { path: `/paper/${paper}?shell=web`, ready: "document.querySelector('.paper-jacket .summary-block')", then: "[...document.querySelectorAll('.summary-block button, .summary-block a, .summary-block [role=button]')].find((b) => /summary|edit/i.test(b.textContent)).click(); return true;", settled: "document.querySelector('.summary-block .inline-edit')", size: wide },
   'plain-activity-papers': { path: '/profile?shell=web', ready: "document.querySelector('.you-page .activity-block')", then: "[...document.querySelectorAll('.you-page button')].find((b) => b.textContent === 'By paper').click(); return true;", settled: "document.querySelector('.activity-row-total')", size: { width: 1440, height: 1500 } },
@@ -917,6 +921,7 @@ try {
     inboxSeen.yes = false;
     listedInNook.yes = Boolean(shot.listed);
     noProjects.yes = Boolean(shot.noProjects);
+    shared.yes = Boolean(shot.shared);
     bare.yes = Boolean(shot.bare);
     bare.friends = shot.bare === 'friends';
     listedInLounge.yes = Boolean(shot.inLounge);

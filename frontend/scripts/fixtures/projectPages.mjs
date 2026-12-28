@@ -344,6 +344,8 @@ export const listedInLounge = { yes: false };
 // projects, digs, passing papers or announcements, and a project with no
 // papers in it.
 export const bare = { yes: false, friends: false };
+// A paper whose reading is out on a link, for the bar that says so.
+export const shared = { yes: false };
 // Whether the member is someone chosen to have reading aids prepared, so
 // that their shelves may ask for them; and the shelves that do.
 export const shelvesAsk = { yes: false, shelves: new Set() };
@@ -1068,7 +1070,7 @@ function answer(method, path, search, sent = {}) {
     const mine = (found.in_my_nook ?? true) && !removedNow.has(found.sha256);
     // The paper's tags are those its row in the nook shows.
     const tagged = [[TAGS[0]], [TAGS[0], TAGS[1]], [TAGS[2]]][papers.filter((p) => p.in_my_nook).indexOf(found)] ?? [];
-    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, fondness: u.fondness ?? null, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: null };
+    return { ...listed(found, mine), tags: mine ? tagged : [], in_nook: mine, also_read_by: found.users.filter((u) => u.user.uuid !== ME).map((u) => ({ ...u, fondness: u.fondness ?? null, is_author: false, tags: [] })), boards: [], projects: [], sharable_uuid: shared.yes ? 'ac000000-0000-4000-8000-0000000000aa' : null };
   }
   // A paper's time, from its Effort in the nook: two sittings a day apart.
   const time = path.match(/^\/activity\/paper\/([0-9a-f]+)$/);

@@ -445,7 +445,6 @@ export default function PaperUpload({
                 value={formData.thought}
                 onChange={handleInputChange}
                 maxLength={appLimits.text.paper_thought}
-                placeholder="Your reason for keeping this paper"
               />
             </div>
           </div>}

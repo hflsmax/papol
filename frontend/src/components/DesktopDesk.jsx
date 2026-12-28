@@ -190,18 +190,14 @@ export function DesktopBrowser({
   let emptyList = null;
   if (loading) emptyList = <Working label="Loading…" />;
   else if (digsView && myDigs.digs == null) emptyList = `Your digs could not be read. ${myDigs.error}`;
-  else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = digsView ? 'No dig matches.' : 'Nothing matches your search.';
+  else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = 'No matches';
   else if (digsView && total === 0) emptyList = <EmptyPlace glyph="digs" label="No digs yet" />;
   else if (total === 0 && syncing) {
-    emptyList = boardsView
-      ? 'Syncing your nook… Boards will appear here as they arrive.'
-      : 'Syncing your nook… Papers will appear here as they arrive.';
+    emptyList = <Working label="Syncing…" />;
   }
   else if (total === 0) {
-    emptyList = boardsView ? 'You have no boards yet.'
-        : shelf ? 'Nothing is on this shelf yet.'
-          : tag ? 'None of your papers carry this tag.'
-            : 'Your nook has no papers yet.';
+    emptyList = boardsView ? <EmptyPlace glyph="boards" label="No boards yet" />
+      : <EmptyPlace glyph="papers" label={shelf || tag ? 'No papers' : 'No papers yet'} />;
   }
 
   let detail;

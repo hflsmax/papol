@@ -1222,12 +1222,7 @@ export default function PaperJacket({
           {hasEntry && paper.sharable_uuid && (
             <div className="shared-reading-bar">
               <div className="shared-reading-head">
-                <span className="badge visibility-badge shared">reading shared</span>
-                <p>
-                  Anyone with this link can read this PDF with your anchors, paint
-                  and clips on it. They cannot change anything, and what they see
-                  keeps up with what you write.
-                </p>
+                <span className="badge visibility-badge shared">Anyone with the link</span>
               </div>
               <div className="share-link-row">
                 <input
@@ -1257,10 +1252,6 @@ export default function PaperJacket({
                   does not. Only a link carrying annotations has both to offer. */}
               {stoppingShare && (
                 <div className="shared-reading-ask" role="group" aria-label="Stop sharing">
-                  <p>
-                    Keep the link and take your anchors, paint and clips out of it,
-                    or revoke the link altogether?
-                  </p>
                   <div className="shared-reading-ask-actions">
                     <button type="button" className="primary" onClick={dropSharedAnnotations}>
                       Share the paper only
@@ -1316,7 +1307,6 @@ export default function PaperJacket({
                     maxLength={appLimits.text.paper_thought}
                     rows={2}
                     autoFocus
-                    placeholder="Your reason for keeping this paper"
                     onChange={(e) => setThoughtDraft(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveThought(); return; }
