@@ -20,7 +20,7 @@ const EVERY = ['now', 'daily', 'weekly', 'never'];
 const SCHEDULED = ['daily', 'weekly', 'never'];
 const EMAILS = [
   ['lounge_activity', 'Lounge activity', SCHEDULED],
-  ['thread_activity', 'Your threads activity', EVERY],
+  ['thread_activity', 'Thread activity', EVERY],
   ['friend_request', 'Friend requests', EVERY],
   ['project_invitation', 'Project invitations', EVERY],
   ['feedback_report', 'Feedback reports', EVERY],
@@ -72,7 +72,7 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
       <section className="panel preferences-block" aria-labelledby="preferences-privacy">
         <h2 className="panel-title" id="preferences-privacy">Privacy</h2>
         {choice('preference-email', 'My email on my nook', Boolean(user.email_public), 'Shown', 'Hidden', (on) => ({ email_public: on }))}
-        {choice('preference-findable', 'People searching my name', user.findable ?? true, 'Can find me', 'Cannot find me', (on) => ({ findable: on }))}
+        {choice('preference-findable', 'Name search', user.findable ?? true, 'On', 'Off', (on) => ({ findable: on }))}
       </section>
       <section className="panel preferences-block" aria-labelledby="preferences-email">
         <h2 className="panel-title" id="preferences-email">Email</h2>
@@ -89,9 +89,9 @@ export default function PreferencesPanel({ user, onUserUpdated }) {
             dropdown. */}
         {mine.length > 0 && (
           <div className="local-setting-row preferences-row preferences-email-all">
-            <span id="preference-email-all-label"><strong>All automatic emails</strong></span>
+            <span id="preference-email-all-label"><strong>All emails</strong></span>
             <button type="button" id="preference-email-all" aria-describedby="preference-email-all-label" disabled={busy || allOff} onClick={() => keep({ emails: Object.fromEntries(mine.map((kind) => [kind, 'never'])) })}>
-              {allOff ? 'Unsubscribed' : 'Unsubscribe from all'}
+              {allOff ? 'Unsubscribed' : 'Unsubscribe'}
             </button>
           </div>
         )}

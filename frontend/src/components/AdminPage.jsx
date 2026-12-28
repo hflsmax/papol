@@ -75,7 +75,7 @@ function AudiencePicker({ name, audience, setAudience, recipients, loading, sele
             checked={audience === 'all'}
             onChange={() => setAudience('all')}
           />
-          <span>Everyone <small>All current users</small></span>
+          <span>Everyone</span>
         </label>
         <label className="checkbox-row">
           <input
@@ -84,7 +84,7 @@ function AudiencePicker({ name, audience, setAudience, recipients, loading, sele
             checked={audience === 'selected'}
             onChange={() => setAudience('selected')}
           />
-          <span>Selected users <small>Choose one or more users</small></span>
+          <span>Selected users</span>
         </label>
       </fieldset>
       {audience === 'selected' && (
@@ -725,7 +725,6 @@ function FeatureStatesPanel() {
             <li key={state.key} className="feature-state">
               <div className="feature-state-body">
                 <strong>{state.name}</strong>
-                <span>{state.description}</span>
                 <code>{state.key}</code>
               </div>
               <button
@@ -1006,9 +1005,7 @@ function UsersPanel() {
   return (
     <>
       <p className="panel-note">
-        {data.total_users} {data.total_users === 1 ? 'account' : 'accounts'}.{' '}
-        {data.active_count} active in the {windowLabel(data.active_days)},{' '}
-        {data.new_count} joined in the {windowLabel(data.new_days)}.
+        {data.total_users} {data.total_users === 1 ? 'account' : 'accounts'}
       </p>
       <div className="admin-users-head">
         <h3>Recently active <span className="admin-users-count">{data.active_count}</span></h3>
