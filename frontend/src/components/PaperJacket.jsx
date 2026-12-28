@@ -1423,7 +1423,7 @@ export default function PaperJacket({
           {yourDig}
         </div>
       )}
-      {friendDigs.length > 0 && (
+      {friendDigs.length > 0 && editMode !== 'metadata' && (
         <section className="paper-dig paper-friend-digs" aria-labelledby="paper-friend-digs-title">
           {/* They follow mine as more of the same list: each dig's own
               line says whose it is, so no heading is drawn over them. */}
