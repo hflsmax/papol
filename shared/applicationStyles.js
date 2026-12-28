@@ -6714,11 +6714,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-more:hover, .room-more:focus-visible { background: var(--paper-sunken); }
 .room-more-left { margin-left: var(--space-2); color: var(--ink-faint); font-weight: 400; }
 .room button.desk-row { cursor: pointer; }
-/* A project in the rail: a tick, its colour, its name; the whole line is pressed. */
-.room-project { cursor: pointer; }
-.room-project input { flex: none; margin: 0; accent-color: var(--accent); }
-/* Its mark is the bar its rows wear: whole, and as wide. */
-.room-project .desk-dot.is-project::before { width: 4px; background: currentColor; box-shadow: none; }
+/* A project in the rail: its colour and its name, pressed to list its
+   rows here or not. Listed, its mark is the bar its rows wear, whole;
+   unlisted, the mark is hollow and the name faint. */
+.room-project-mark { flex: none; box-sizing: border-box; width: 12px; height: 12px; margin: 0 2px; border: 1.5px solid currentColor; border-radius: 3px; transition: background-color var(--motion-fast) var(--ease-out); }
+.room-project.is-shown .room-project-mark { background: currentColor; }
+.room-project:not(.is-shown) .desk-row-name { color: var(--ink-faint); }
 .room-friend-item { position: relative; }
 .room-friend-item > .face-link { position: absolute; z-index: 1; top: 50%; left: calc(var(--space-2) - 6px); transform: translateY(-50%); }
 .room-friend-item .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }

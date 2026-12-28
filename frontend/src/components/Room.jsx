@@ -1049,8 +1049,9 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
               )}
             </section>
             {/* My projects that have a lounge, each with my colour for it,
-                which its rows wear here; the tick is my own choice to have
-                what is done in it listed here (the one in its Manage). */}
+                which its rows wear here. Pressing one is my own choice to have
+                what is done in it listed here (the one in its Manage): its
+                mark is whole while it is, and hollow while it is not. */}
             {projects.length > 0 && friendsShown && (
               <section className="desk-rail-part room-projects" aria-labelledby="room-projects">
                 <div className="desk-rail-head">
@@ -1059,11 +1060,10 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
                 <ul className="desk-rail-list">
                   {projects.map((p) => (
                     <li key={p.uuid}>
-                      <label className="desk-row room-project">
-                        <input type="checkbox" checked={p.shows_in_lounge} onChange={(e) => listProject(p.uuid, e.target.checked)} />
-                        <span className="desk-dot is-project" style={{ color: p.color }} aria-hidden="true" />
+                      <button type="button" className={p.shows_in_lounge ? 'desk-row room-project is-shown' : 'desk-row room-project'} aria-pressed={p.shows_in_lounge} onClick={() => listProject(p.uuid, !p.shows_in_lounge)}>
+                        <span className="room-project-mark" style={{ color: p.color }} aria-hidden="true" />
                         <span className="desk-row-name">{p.name}</span>
-                      </label>
+                      </button>
                     </li>
                   ))}
                 </ul>
