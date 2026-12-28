@@ -6639,7 +6639,7 @@ export default function App() {
                           disabled={defining.busy || !definableTerm(defining.term)}
                           onClick={() => boxTerm(definition)}
                         >
-                          Adjust its box
+                          Adjust
                         </button>
                       </li>
                     ))}
@@ -6659,7 +6659,7 @@ export default function App() {
                   disabled={defining.busy || !definableTerm(defining.term)}
                   onClick={() => boxTerm(null)}
                 >
-                  Draw a box on any page instead
+                  Draw a box
                 </button>
               )}
               {defining.error && <p className="feedback-error">{defining.error}</p>}

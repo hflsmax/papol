@@ -107,11 +107,7 @@ export default function TermBoxer({ scrollerRef, term, value, scale, busy, error
         </div>
       )}
       <div className="term-boxer-bar" role="dialog" aria-label={`Box the definition of ${term}`}>
-        <p>
-          {value
-            ? 'Pull the box’s corners until it holds the definition.'
-            : <>Go to where <strong>{term}</strong> is defined and draw a box around the definition.</>}
-        </p>
+        <p><strong>{term}</strong></p>
         {error && <p className="feedback-error">{error}</p>}
         <button type="button" onClick={onCancel} disabled={busy}>Cancel</button>
         <button type="button" className="primary" onClick={onSave} disabled={busy || !boxEnough(value?.box)}>Define</button>
