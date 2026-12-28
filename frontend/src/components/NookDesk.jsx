@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GhostBody } from './GhostRows';
+import { EmptyBody } from './EmptyPlace';
 import { paperName } from '../../../shared/paperName.js';
 import { plainTitle } from '../../../shared/texTitle.js';
 import RowGlyph from './RowGlyph';
@@ -539,7 +539,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                   <th scope="col" className="desk-col-date">Last read</th>
                 </tr>
               </thead>
-              {markedPapers.length === 0 ? <GhostBody columns={3} /> : (
+              {markedPapers.length === 0 ? <EmptyBody columns={3} glyph="document" label="Nothing passing" /> : (
               <tbody>
                 {markedPapers.map((p) => (
                   <tr key={p.sha256} className="opens" onClick={openRow}>

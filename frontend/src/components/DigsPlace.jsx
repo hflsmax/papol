@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { GhostBody } from './GhostRows';
+import { EmptyBody } from './EmptyPlace';
 import { forgetMyDigs, listMyDigs, onMyDigsChanged } from '../../../shared/api/projects.js';
 import { oncePerReturn } from '../../../shared/onReturn.js';
 import { digMatches, tagCounts, tagPieces, tagsIn } from '../../../shared/digTags.js';
@@ -152,7 +152,7 @@ export default function DigsPlace({ digs, error, bare = false }) {
                   <th scope="col" className="desk-col-date">Written</th>
                 </tr>
               </thead>
-              {digs.length === 0 ? <GhostBody columns={2} /> : (
+              {digs.length === 0 ? <EmptyBody columns={2} glyph="digs" label="No digs yet" /> : (
               <tbody>
                 {shown.map((dig) => {
                   const where = digWhere(dig);

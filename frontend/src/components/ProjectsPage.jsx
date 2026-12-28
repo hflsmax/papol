@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import GhostRows from './GhostRows';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { acceptProjectInvitation, createProject, listProjects } from '../../../shared/api/projects.js';
 import { askToJoinProject } from '../../../shared/api/friends.js';
@@ -144,7 +144,7 @@ export default function ProjectsPage({ currentUser, onOpenProject, onChanged }) 
               </ul>
             ) : (
               !naming && (
-                <GhostRows shape="project" label="No projects yet" />
+                <EmptyPlace glyph="projects" label="No projects yet" />
               )
             )}
           </div>

@@ -5779,7 +5779,6 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-paper-arriving-state { flex: none; color: var(--ink-soft); }
 .project-paper-arriving .is-failed .project-paper-arriving-state { color: var(--red); white-space: normal; }
 .project-paper-arriving li > button { padding: var(--cap-room, 0px) var(--space-2); }
-.project-papers-empty .ghost-rows { margin-top: var(--space-3); }
 
 /* Digs as rows, the soft tiles of the Papers tab; a dig opens beside its
    row on a wide window, under it on a narrow one. */
@@ -6489,24 +6488,11 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .paper-actions-row > .title-tools { gap: 0; }
 .paper-actions-row > .title-tools > :is(.icon-button, .pin-button), .paper-actions-row > .title-tools > .jacket-fondness .fondness-mark { width: 28px; }
 .effort-pop:empty { visibility: hidden; }
-/* Where a list has nothing yet: the rows it will hold, drawn empty and
-   fading out (GhostRows.jsx). */
-.ghost-rows { display: grid; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); -webkit-mask-image: linear-gradient(#000 20%, transparent); mask-image: linear-gradient(#000 20%, transparent); }
-.panel > .ghost-rows { border: 0; }
-.ghost-row { display: flex; align-items: center; gap: var(--space-3); height: 52px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line); }
-.ghost-row:last-child { border-bottom: 0; }
-.ghost-lines { flex: 1; display: grid; gap: 8px; min-width: 0; }
-.ghost-lines i, .ghost-end { display: block; height: 8px; border-radius: 4px; background: var(--line); }
-.ghost-lines i:last-child { height: 6px; opacity: .6; }
-.ghost-end { flex: none; width: 2.5rem; margin-left: auto; }
-.ghost-face { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--line); }
-.ghost-crowd { display: flex; flex: none; }
-.ghost-crowd .ghost-face { width: 20px; height: 20px; margin-left: -5px; box-shadow: 0 0 0 2px var(--card); }
-.ghost-body tr:hover td { background: none; }
-.desk-table .ghost-body td { height: 52px; }
-.ghost-body tr:nth-child(2) { opacity: .6; }
-.ghost-body tr:nth-child(3) { opacity: .3; }
-.ghost-body td.desk-col-title::before { background: var(--line); }
+/* Where a list has nothing yet: its glyph over a few words (EmptyPlace.jsx). */
+.empty-place { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-6) var(--space-4); color: var(--ink-soft); font: 600 var(--fs-sm) var(--font-ui); text-align: center; }
+.empty-place svg { width: 40px; height: 40px; margin-bottom: var(--space-1); fill: none; stroke: var(--line-strong); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.desk-table .empty-body td { height: auto; }
+.desk-table .empty-body tr:hover td { background: none; }
 .desk-none { color: var(--ink-faint); font-size: var(--fs-sm); }
 .desk-mark { flex: none; width: 14px; height: 14px; margin: 0 -3px; fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
 .desk-marked .desk-col-date { width: 6rem; }

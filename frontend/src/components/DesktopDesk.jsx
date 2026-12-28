@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import GhostRows from './GhostRows';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { getNook } from '../../../shared/api/people.js';
 import { paperName } from '../../../shared/paperName.js';
@@ -191,7 +191,7 @@ export function DesktopBrowser({
   if (loading) emptyList = <Working label="Loading…" />;
   else if (digsView && myDigs.digs == null) emptyList = `Your digs could not be read. ${myDigs.error}`;
   else if (total === 0 && (search.trim() || (digsView && digTag))) emptyList = digsView ? 'No dig matches.' : 'Nothing matches your search.';
-  else if (digsView && total === 0) emptyList = <GhostRows label="No digs yet" />;
+  else if (digsView && total === 0) emptyList = <EmptyPlace glyph="digs" label="No digs yet" />;
   else if (total === 0 && syncing) {
     emptyList = boardsView
       ? 'Syncing your nook… Boards will appear here as they arrive.'

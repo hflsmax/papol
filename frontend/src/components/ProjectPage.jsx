@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import GhostRows from './GhostRows';
+import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import BackLink from '../../../shared/ui/BackLink.jsx';
 import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
@@ -1257,7 +1257,7 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
       <section className="project-section project-papers-empty" aria-label="Papers">
         <div className="project-papers-list">
           {adder}
-          <GhostRows label="No papers yet" />
+          <EmptyPlace glyph="papers" label="No papers yet" />
         </div>
       </section>
     );
