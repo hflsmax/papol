@@ -4,8 +4,8 @@ import {
   DOWNLOAD_URL,
   attemptHandoff, deferDocument, handoffCapableMac, handoffOffer,
 } from '../macHandoff.js';
-import { MAC_HANDOFF_RETIRED, isHintDue, setFeatureState } from '../featureStates.js';
-import { useHintsKnown } from '../useHintsKnown.js';
+import { MAC_HANDOFF_RETIRED } from '../featureStates.js';
+import { useHint } from '../useFeatureState.js';
 
 // Shown at the top of a document the Mac app could open better, in the
 // browser only (USER_STORIES.md §7d). It is a bar and not a dialog because
@@ -18,9 +18,9 @@ export default function MacHandoffBar() {
 
   // "Don't ask again" is kept with the account (featureStates.js): the
   // bar is not offered before it is known whether that was answered.
-  const hintsAreKnown = useHintsKnown();
+  const [due, retired] = useHint(MAC_HANDOFF_RETIRED);
   useEffect(() => {
-    if (!hintsAreKnown || !isHintDue(MAC_HANDOFF_RETIRED)) { setOffer(null); return; }
+    if (!due) { setOffer(null); return; }
     const made = handoffOffer({
       href: window.location.href,
       desktop: DESKTOP,
@@ -29,7 +29,7 @@ export default function MacHandoffBar() {
     });
     if (!made) return;
     setOffer(made);
-  }, [hintsAreKnown]);
+  }, [due]);
 
   if (!offer) return null;
 
@@ -48,7 +48,7 @@ export default function MacHandoffBar() {
   };
 
   const retire = () => {
-    setFeatureState(MAC_HANDOFF_RETIRED, true);
+    retired();
     setOffer(null);
   };
 

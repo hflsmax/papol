@@ -100,12 +100,12 @@ import {
   DESKTOP, DOCUMENT_WINDOW, MAC, closeDesktopDocumentWindow, focusDesktopDeskWindow,
 } from '../../shared/desktopShell';
 import {
-  FEATURE_STATES_TAKEN, LINK_CLIP_TIP, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
+  LINK_CLIP_TIP, LINK_NAVIGATION_TIP, PROJECT_VIEW_TIP, PROJECT_VISIBILITY_TIP, RETURN_PILL_HIDDEN,
   isFeatureStateSet,
   isHintDue,
   setFeatureState,
 } from '../../shared/featureStates';
-import { useHintsKnown } from '../../shared/useHintsKnown.js';
+import { useFeatureState, useHint } from '../../shared/useFeatureState.js';
 import DesktopNav from '../../shared/ui/DesktopNav.jsx';
 import DesktopSyncingStatus from '../../shared/ui/DesktopSyncingStatus.jsx';
 import CompatibilityGate from '../../shared/ui/CompatibilityGate.jsx';
@@ -907,28 +907,22 @@ export default function App() {
   // Who sees what you write with a project on, told beside the project pill
   // the first time a paper opens that way, until the reader dismisses it.
   // No hint is shown before it is known which this reader has answered.
-  const hintsAreKnown = useHintsKnown();
-  const [projectVisibilityTipAnswered, setProjectVisibilityTipDismissed] = useState(
-    () => isFeatureStateSet(PROJECT_VISIBILITY_TIP));
-  const projectVisibilityTipDismissed = projectVisibilityTipAnswered || !hintsAreKnown;
+  const [projectVisibilityTipDue, tellProjectVisibilityTip] = useHint(PROJECT_VISIBILITY_TIP);
   // Dismiss hides it for this paper; with "Do not show again" ticked it
   // stays hidden on every paper after.
+  const [projectVisibilityTipPutAway, setProjectVisibilityTipPutAway] = useState(false);
+  const projectVisibilityTipDismissed = projectVisibilityTipPutAway || !projectVisibilityTipDue;
   const [projectVisibilityTipNever, setProjectVisibilityTipNever] = useState(false);
   const dismissProjectVisibilityTip = () => {
-    if (projectVisibilityTipNever) setFeatureState(PROJECT_VISIBILITY_TIP, true);
-    setProjectVisibilityTipDismissed(true);
+    if (projectVisibilityTipNever) tellProjectVisibilityTip();
+    setProjectVisibilityTipPutAway(true);
   };
   // That the project pill switches whose view the pages show, said under it
   // the first time the reader opens, on their own, a paper one of their
   // projects holds: once for the reader, not once a paper. They have been
   // told once they dismiss the card or press the pill.
-  const [projectViewTipTold, setProjectViewTipTold] = useState(() => isFeatureStateSet(PROJECT_VIEW_TIP));
-  const tellProjectViewTip = () => {
-    if (projectViewTipTold) return;
-    setFeatureState(PROJECT_VIEW_TIP, true);
-    setProjectViewTipTold(true);
-  };
-  const projectViewTipUp = hintsAreKnown && !projectViewTipTold && !projectView && projectsHolding.length > 0 && !projectMenuOpen;
+  const [projectViewTipDue, tellProjectViewTip] = useHint(PROJECT_VIEW_TIP);
+  const projectViewTipUp = projectViewTipDue && !projectView && projectsHolding.length > 0 && !projectMenuOpen;
   const [movingShelf, setMovingShelf] = useState(false);
   // The shelves of the other kind, offered once the reader asks to move:
   // null while not choosing.
@@ -984,19 +978,7 @@ export default function App() {
   // is a nook paper.
   const activitySubject = source?.openedFile && !nookCopy ? null : (paper?.sha256 ?? null);
   useEffect(() => recordActivity(activitySubject), [activitySubject]);
-  const [returnPillHidden, setReturnPillHidden] = useState(() => isFeatureStateSet(RETURN_PILL_HIDDEN));
-  // A tip dismissed on another device, heard of after this one opened, is
-  // put away here too.
-  useEffect(() => {
-    const look = () => {
-      if (isFeatureStateSet(PROJECT_VISIBILITY_TIP)) setProjectVisibilityTipDismissed(true);
-      if (isFeatureStateSet(PROJECT_VIEW_TIP)) setProjectViewTipTold(true);
-      setReturnPillHidden(isFeatureStateSet(RETURN_PILL_HIDDEN));
-    };
-    look();
-    window.addEventListener(FEATURE_STATES_TAKEN, look);
-    return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
-  }, []);
+  const [returnPillHidden, setReturnPillHidden] = useFeatureState(RETURN_PILL_HIDDEN);
   const [returnPillNotice, setReturnPillNotice] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackReportError, setFeedbackReportError] = useState(false);
@@ -2681,14 +2663,11 @@ export default function App() {
     setReturnPillNotice(true);
     setLearnLinkNavigation(false);
     setLearnLinkClip(null);
-    // Unremembered, the choice still holds for this visit.
-    setFeatureState(RETURN_PILL_HIDDEN, true);
   };
 
   const showReturnPill = () => {
     setReturnPillHidden(false);
     setReturnPillNotice(false);
-    setFeatureState(RETURN_PILL_HIDDEN, false);
   };
 
   // A marker clicked on the page. Another citation is somewhere the reader

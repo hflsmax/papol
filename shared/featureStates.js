@@ -8,6 +8,12 @@
 // to keep them with, and they are this browser's, in its storage under
 // each state's key.
 //
+// This file is the one place a window holds them. A screen keeps no copy
+// of its own: it reads here and is told here of every change, Papol's
+// answer arriving and a hint set in this window alike (watchFeatureStates;
+// useFeatureState.js is that for a component). So a screen cannot hold an
+// answer older than this one, whenever it was drawn.
+//
 // Admin can flip them to see a lesson again or bring back what was
 // hidden. A new remembered state belongs here, so Admin lists it without
 // changes, and its key in config/user_preferences.json, where Papol reads
@@ -187,6 +193,30 @@ let changed = new Map();
 let asking = null;
 let askedAt = 0;
 const ASK_AGAIN_MS = 30_000;
+// Signed out, what this window was told and the browser's storage would
+// not take: it holds for the visit.
+const unkept = new Map();
+
+// Who is told when what is held here changes, and how many times it has:
+// a number that is different after every change, for a screen to compare.
+const watching = new Set();
+let version = 0;
+
+// Call `told` on every change to what is held here: Papol's answer taken,
+// or a state set in this window. Returns how to stop.
+export function watchFeatureStates(told) {
+  watching.add(told);
+  return () => { watching.delete(told); };
+}
+
+export function featureStatesVersion() {
+  return version;
+}
+
+function tellWatching() {
+  version += 1;
+  for (const told of [...watching]) told();
+}
 
 function forSession(session) {
   if (heldFor !== session) { held = null; changed = new Map(); heldFor = session; askedAt = 0; }
@@ -195,20 +225,29 @@ function forSession(session) {
 // Whether a state is set. Signed in, as Papol said and this window has
 // changed since; not set while Papol has yet to answer. Signed out, as
 // this browser's storage has it: storage can be unavailable in a
-// locked-down browser, and a state that cannot be read counts as not set.
+// locked-down browser, and a state that cannot be read counts as not set,
+// unless this window set it and storage would not take it.
 export function isFeatureStateSet(state) {
   const session = sessionMark();
   if (session) {
     forSession(session);
     return changed.get(state.key) ?? held?.get(state.key) ?? false;
   }
+  if (unkept.has(state.key)) return unkept.get(state.key);
   try { return localStorage.getItem(state.key) === state.value; }
   catch { return false; }
 }
 
 // Signed in, held here and told to Papol at once; signed out, written to
-// this browser's storage, and false if it would not take it.
+// this browser's storage, and false if it would not take it: the change
+// then holds in this window only. Either way every watcher is told.
 export function setFeatureState(state, on) {
+  const kept = keep(state, on);
+  tellWatching();
+  return kept;
+}
+
+function keep(state, on) {
   const session = sessionMark();
   if (session) {
     forSession(session);
@@ -219,21 +258,28 @@ export function setFeatureState(state, on) {
   try {
     if (on) localStorage.setItem(state.key, state.value);
     else localStorage.removeItem(state.key);
+    unkept.delete(state.key);
     return true;
   } catch {
+    unkept.set(state.key, on);
     return false;
   }
 }
 
 // Whether it is known which hints this user has answered. Signed out it
-// always is. Signed in, it is once Papol has answered in this window;
-// until then Papol is asked, and FEATURE_STATES_TAKEN says when the
-// answer is here.
-export function hintsKnown() {
+// always is. Signed in, it is once Papol has answered in this window.
+// Only a reading: it asks nothing.
+export function hintsHeld() {
   const session = sessionMark();
   if (!session) return true;
   forSession(session);
-  if (held) return true;
+  return held != null;
+}
+
+// The same, and where it is not known Papol is asked: the watchers are
+// told when the answer is here.
+export function hintsKnown() {
+  if (hintsHeld()) return true;
   if (Date.now() - askedAt > ASK_AGAIN_MS) void takeFeatureStatesFromPapol().catch(() => {});
   return false;
 }
@@ -244,11 +290,6 @@ export function hintsKnown() {
 export function isHintDue(state) {
   return hintsKnown() && !isFeatureStateSet(state);
 }
-
-// Told on `window` when Papol's hints have been taken here, for a screen
-// that is holding a tip back, or showing what was since changed, to look
-// again.
-export const FEATURE_STATES_TAKEN = 'papol:feature-states-taken';
 
 // Papol's hints for the signed-in user, taken into this window: asked as
 // Papol opens, and again whenever a hint is wanted and Papol has not yet
@@ -267,9 +308,7 @@ async function take() {
   try { answer = await getUserPreferences(); } catch { return false; }
   if (sessionMark() !== session || !Array.isArray(answer?.preferences)) return false;
   held = new Map(answer.preferences.map((one) => [one.name, one.value === true]));
-  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-    window.dispatchEvent(new Event(FEATURE_STATES_TAKEN));
-  }
+  tellWatching();
   return true;
 }
 

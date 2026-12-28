@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Working } from '../../../shared/ui/Waiting.js';
 import { confirmAction } from '../../../shared/confirmAction';
-import { FEATURE_STATES, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../../shared/featureStates';
+import { FEATURE_STATES, setFeatureState } from '../../../shared/featureStates';
+import { useFeatureStates } from '../../../shared/useFeatureState.js';
 import {
   adminListTables,
   adminGetTable,
@@ -679,28 +680,15 @@ function FeedbackPanel({ onOpenCount }) {
   );
 }
 
-const readFeatureStates = () => Object.fromEntries(
-  FEATURE_STATES.map((state) => [state.key, isFeatureStateSet(state)])
-);
-
 // Lessons Papol has shown and choices the user made, as Papol remembers
 // them for this account (shared/featureStates.js), each on a switch.
 function FeatureStatesPanel() {
-  const [states, setStates] = useState(readFeatureStates);
+  const states = useFeatureStates(FEATURE_STATES);
   const [error, setError] = useState(null);
-
-  // Papol's answer comes after the page is up.
-  useEffect(() => {
-    const refresh = () => setStates(readFeatureStates());
-    refresh();
-    window.addEventListener(FEATURE_STATES_TAKEN, refresh);
-    return () => window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
-  }, []);
 
   const apply = (changes) => {
     const saved = changes.map(([state, on]) => setFeatureState(state, on)).every(Boolean);
     setError(saved ? null : 'The change could not be saved.');
-    setStates(readFeatureStates());
   };
 
   const anySet = FEATURE_STATES.some((state) => states[state.key]);

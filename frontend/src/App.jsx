@@ -41,8 +41,9 @@ import { useMyDigs } from './components/DigsPlace';
 import { forgetMyDigs } from '../../shared/api/projects.js';
 import { isBrowsing, lastShownListing, listingPath, rememberListing, resolveListing } from './desktopListings';
 import {
-  FEATURE_STATES_TAKEN, MACOS_DOWNLOAD_BANNER_DISMISSED, isHintDue, setFeatureState,
+  MACOS_DOWNLOAD_BANNER_DISMISSED,
 } from '../../shared/featureStates.js';
+import { useHint } from '../../shared/useFeatureState.js';
 import { onAMac } from '../../shared/macHandoff.js';
 import NookManager from './components/NookManager';
 import SyncAttention from './components/SyncAttention';
@@ -82,7 +83,6 @@ export const PROJECT_PAGES = new Set(['project']);
 // is named in shared/featureStates.js rather than here, and Admin can bring
 // the banner back without knowing anything about this file.
 // Only a Mac is told of Papol for Mac (onAMac, macHandoff.js).
-const macosBannerIsDue = () => onAMac() && isHintDue(MACOS_DOWNLOAD_BANNER_DISMISSED);
 
 // A path as the address bar spells it: under the base the app is served from.
 const mountedPath = (path) => appPath(path);
@@ -267,17 +267,10 @@ export default function App({ startupUser = null, startupError = null }) {
   const deskDragDepth = useRef(0);
   const deskDropNoticeTimer = useRef(null);
   const offeredErrorReports = useRef(new Set());
-  const [showMacosDownloadBanner, setShowMacosDownloadBanner] = useState(
-    () => !DESKTOP && macosBannerIsDue(),
-  );
-  // Papol's answer, heard after this window opened: closed on another
-  // device, or never closed and held back until that was known.
-  useEffect(() => {
-    const look = () => setShowMacosDownloadBanner(!DESKTOP && macosBannerIsDue());
-    look();
-    window.addEventListener(FEATURE_STATES_TAKEN, look);
-    return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
-  }, []);
+  // Not shown before Papol has said whether it was closed, on this device
+  // or another.
+  const [macosBannerDue, macosBannerClosed] = useHint(MACOS_DOWNLOAD_BANNER_DISMISSED);
+  const showMacosDownloadBanner = !DESKTOP && onAMac() && macosBannerDue;
 
   // An authenticated user is signed in; guest is the public fallback.
   const mode = user ? 'signed-in' : 'guest';
@@ -912,12 +905,7 @@ export default function App({ startupUser = null, startupError = null }) {
         type="button"
         className="dismiss-button macos-download-banner-dismiss"
         aria-label="Dismiss macOS app announcement"
-        onClick={() => {
-          // The banner can still be dismissed for this visit when storage
-          // is unavailable, which is what a refused write reports.
-          setFeatureState(MACOS_DOWNLOAD_BANNER_DISMISSED, true);
-          setShowMacosDownloadBanner(false);
-        }}
+        onClick={macosBannerClosed}
       >
         ×
       </button>

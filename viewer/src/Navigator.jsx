@@ -14,8 +14,8 @@ import { barHidden, chooseBarHidden, subscribeBarHidden } from './barHidden.js';
 import { AID_KINDS, AID_KIND_NAMES, aidKinds, showAidKind, subscribeAidKinds } from './readingAids.js';
 import { hasStory, showStory, storyMarks, storyShown, storyStops, subscribeStory } from './storyMap.js';
 import ExperimentalBadge from '../../shared/ui/ExperimentalBadge.jsx';
-import { AIDS_TIP, DARK_PAGES_TIP, FEATURE_STATES_TAKEN, isFeatureStateSet, setFeatureState } from '../../shared/featureStates.js';
-import { useHintsKnown } from '../../shared/useHintsKnown.js';
+import { AIDS_TIP, DARK_PAGES_TIP } from '../../shared/featureStates.js';
+import { useHint } from '../../shared/useFeatureState.js';
 
 /**
  * The paper, drawn to length across the bar.
@@ -795,37 +795,17 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
   // been told: by dismissing the card, by opening the gear, or by already
   // reading that way. `hint` is the bar's leave to say it, withheld while
   // another card of the bar's is up where this one would stand.
-  const hintsAreKnown = useHintsKnown();
-  const [told, setTold] = useState(() => isFeatureStateSet(DARK_PAGES_TIP));
-  const tell = () => {
-    if (told) return;
-    setFeatureState(DARK_PAGES_TIP, true);
-    setTold(true);
-  };
+  const [darkPagesTipDue, tell] = useHint(DARK_PAGES_TIP);
   // That this paper has reading aids, said the first time a reader opens
   // one that has: the gear's choices open by themselves, and a card beside
   // their Aids section points at it (`pointing`). Once for a reader, and
   // not at all for one who has already opened the gear on such a paper.
   // It waits its turn as the dark pages' card does (`hint`).
   const aidsReady = aids?.status === 'ready';
-  const [aidsTold, setAidsTold] = useState(() => isFeatureStateSet(AIDS_TIP));
+  const [aidsTipDue, tellAids] = useHint(AIDS_TIP);
   const [pointing, setPointing] = useState(false);
-  const tellAids = () => {
-    if (aidsTold) return;
-    setFeatureState(AIDS_TIP, true);
-    setAidsTold(true);
-  };
   useEffect(() => {
-    const look = () => {
-      if (isFeatureStateSet(DARK_PAGES_TIP)) setTold(true);
-      if (isFeatureStateSet(AIDS_TIP)) setAidsTold(true);
-    };
-    look();
-    window.addEventListener(FEATURE_STATES_TAKEN, look);
-    return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
-  }, []);
-  useEffect(() => {
-    if (!aidsReady || aidsTold || !hintsAreKnown || !hint) return;
+    if (!aidsReady || !aidsTipDue || !hint) return;
     if (!open) { setOpen(true); setPointing(true); }
     tellAids();
   });
@@ -866,7 +846,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
       >
         <Gear />
       </button>
-      {hint && hintsAreKnown && !told && !open && !darkPages && (
+      {hint && darkPagesTipDue && !open && !darkPages && (
         <span className="learn-papol dark-pages-tip" role="dialog" aria-labelledby="dark-pages-tip-title">
           <span className="kicker">Tip</span>
           <strong id="dark-pages-tip-title">Turn on Dark Mode here</strong>
