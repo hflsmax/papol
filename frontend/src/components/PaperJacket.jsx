@@ -872,7 +872,8 @@ export default function PaperJacket({
             </div>
           )}
           <div className="warning metadata-shared-warning">
-            Shared with every user
+            These paper details are shared. Changes you make here update them
+            for every user.
           </div>
 
           {foundToShow && (
