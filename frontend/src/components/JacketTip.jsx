@@ -11,6 +11,7 @@ export default function JacketTip({ lounge = false }) {
   const [told, setTold] = useState(() => isFeatureStateSet(JACKET_TIP));
   useEffect(() => {
     const look = () => { if (isFeatureStateSet(JACKET_TIP)) setTold(true); };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

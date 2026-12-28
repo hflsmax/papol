@@ -692,6 +692,7 @@ function FeatureStatesPanel() {
   // Papol's answer comes after the page is up.
   useEffect(() => {
     const refresh = () => setStates(readFeatureStates());
+    refresh();
     window.addEventListener(FEATURE_STATES_TAKEN, refresh);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, refresh);
   }, []);

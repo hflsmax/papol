@@ -10,6 +10,7 @@ export default function ForbidDownloadTip() {
   const [told, setTold] = useState(() => isFeatureStateSet(FORBID_DOWNLOAD_TIP));
   useEffect(() => {
     const look = () => { if (isFeatureStateSet(FORBID_DOWNLOAD_TIP)) setTold(true); };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

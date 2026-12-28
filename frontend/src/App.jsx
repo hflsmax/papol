@@ -274,6 +274,7 @@ export default function App({ startupUser = null, startupError = null }) {
   // device, or never closed and held back until that was known.
   useEffect(() => {
     const look = () => setShowMacosDownloadBanner(!DESKTOP && macosBannerIsDue());
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

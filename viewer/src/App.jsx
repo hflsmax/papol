@@ -993,6 +993,7 @@ export default function App() {
       if (isFeatureStateSet(PROJECT_VIEW_TIP)) setProjectViewTipTold(true);
       setReturnPillHidden(isFeatureStateSet(RETURN_PILL_HIDDEN));
     };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

@@ -10,6 +10,7 @@ export default function NookTip() {
   const [told, setTold] = useState(() => isFeatureStateSet(NOOK_TIP));
   useEffect(() => {
     const look = () => { if (isFeatureStateSet(NOOK_TIP)) setTold(true); };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

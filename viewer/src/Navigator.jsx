@@ -820,6 +820,7 @@ function MarkChoices({ shown, onShown, debug = false, hint, terms = null, onRemo
       if (isFeatureStateSet(DARK_PAGES_TIP)) setTold(true);
       if (isFeatureStateSet(AIDS_TIP)) setAidsTold(true);
     };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);

@@ -15,6 +15,7 @@ export default function LoungeTip({ here = false }) {
   };
   useEffect(() => {
     const look = () => { if (isFeatureStateSet(LOUNGE_TIP)) setTold(true); };
+    look();
     window.addEventListener(FEATURE_STATES_TAKEN, look);
     return () => window.removeEventListener(FEATURE_STATES_TAKEN, look);
   }, []);
