@@ -59,9 +59,9 @@ const PINNED = ['c2'.repeat(32), P_SURVEY];
 const FOND = [[P_SURVEY, 5], ['c2'.repeat(32), 3], ['c1'.repeat(32), 4], ['c3'.repeat(32), 1], ['c4'.repeat(32), 2]];
 // The Lounge with the fixture project listed in it, and what shows once
 // one of the project's rows was pressed: unfolded in the Lounge.
-const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-in-project')" };
-const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:has(.room-in-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
-const OWN_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:not(:has(.room-in-project))${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const IN_PROJECT = { path: '/lounge?shell=web', inLounge: true, ready: "document.querySelector('.room-row.is-from-project')" };
+const IN_PROJECT_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}.is-from-project${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
+const OWN_PRESS = (kind, which = '') => `const row = document.querySelector('.room-row.is-${kind}:not(.is-from-project)${which}'); row.scrollIntoView({ block: 'start' }); row.querySelector('a.desk-title, a.room-thread-open, a').click(); return true;`;
 const IN_PROJECT_OPENED = (what) => `location.pathname.endsWith('/lounge') && document.querySelector('.room ${what}')`;
 // The pieces of the page a jacket's digs are on, all drawn.
 const JACKET_SHOWN = "document.querySelectorAll('.paper-jacket .dig-shown canvas').length === 3";
@@ -279,11 +279,13 @@ const SHOTS = {
   'desk-manage-invite-find': { ...desk('manage', '.project-manage-invite .project-add-found .project-person', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); }; go(); return true;", '?shell=web'), size: wide },
   'desk-manage-invited': { ...desk('manage', '.project-invited .project-person:nth-child(2)', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); const press = () => { const b = document.querySelector('.project-add-found button'); if (!b) return setTimeout(press, 100); b.click(); }; press(); }; go(); return true;", '?shell=web'), size: wide },
   'phone-desk-manage-invited': { ...desk('manage', '.project-invited .project-person:nth-child(2)', "const go = () => { const f = document.querySelector('.project-manage-invite .project-add-field'); if (!f) return setTimeout(go, 100); f.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(f, 'mar'); f.dispatchEvent(new Event('input', { bubbles: true })); const press = () => { const b = document.querySelector('.project-add-found button'); if (!b) return setTimeout(press, 100); b.click(); }; press(); }; go(); return true;", '?shell=web'), size: phone },
-  // An invitation waiting for the member: in their nook's rail, in their
+  // An invitation waiting for the member: in their Lounge, beside whoever
+  // asked to be friends, in their
   // inbox, at the project's door and on the Projects page; and answered.
-  'nook-invitation': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", size: wide },
-  'phone-nook-invitation': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", size: phone },
-  'nook-invitation-accepted': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-title') && document.querySelector('.desk-invitation')", then: "document.querySelector('.desk-invitation .friend-accept').click(); return true;", settled: "location.pathname.includes('/project/') && document.querySelector('.project-tabs') && !document.querySelector('.desk-invitation')", size: wide },
+  'room-invitation': { path: '/lounge?shell=web', ready: "document.querySelector('.room .room-invitation')", size: wide },
+  'phone-room-invitation': { path: '/lounge?shell=web', ready: "document.querySelector('.room .room-invitation')", size: phone },
+  'room-invitation-accepted': { path: '/lounge?shell=web', ready: "document.querySelector('.room .room-invitation')", then: "document.querySelector('.room-invitation .friend-accept').click(); return true;", settled: "location.pathname.includes('/project/') && document.querySelector('.project-tabs')", size: wide },
+  'room-invitation-declined': { path: '/lounge?shell=web', ready: "document.querySelector('.room .room-invitation')", then: "document.querySelector('.room-invitation .room-request-not-now').click(); return true;", settled: "!document.querySelector('.room-invitation')", size: wide },
   'inbox-invitation': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item .friend-accept')", size: wide },
   'inbox-invitation-accepted': { path: '/inbox?shell=web', ready: "document.querySelector('.you-page .notification-item .friend-accept')", then: "document.querySelector('.notification-item .friend-accept').click(); return true;", settled: "document.querySelector('.notification-answered')", size: wide },
   'project-invited': { path: `/project/${INVITED}?shell=web`, ready: "document.querySelector('.project-door-answer')", size: wide },
@@ -356,6 +358,9 @@ const SHOTS = {
   // The nook of a member who chose, in a project's Manage, to have that
   // project listed there: its papers they do not keep among their own,
   // and its boards after theirs.
+  // The eye at the end of a project's row in the rail, pressed: the
+  // project is now listed in the nook, and its eye is whole and stays.
+  'nook-project-list-pressed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-project-shown')", then: "document.querySelector('.desk-project-shown').click()", size: wide },
   'nook-project-listed': { path: '/?shell=web', ready: "document.querySelector('.nook .desk-row-project')", size: wide, listed: true },
   // The pointer on a row of the nook that is a project's paper the member
   // does not keep, on a row of Passing, and on a row of someone else's

@@ -9,7 +9,7 @@ import Avatar from './Avatar';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import BoardJacket from './BoardJacket';
 import DigsPlace, { DigsRailRow, useMyDigs } from './DigsPlace';
-import { acceptProjectInvitation, annotationViewerPath, createProject, declineProjectInvitation } from '../../../shared/api/projects.js';
+import { annotationViewerPath, createProject, showInNook } from '../../../shared/api/projects.js';
 import { createBoard } from '../../../shared/api/boards.js';
 import appLimits from '../../../shared/appLimits.js';
 import Effort from './EffortPop';
@@ -19,6 +19,7 @@ import { formatAuthors } from '../paperFormat';
 import { Select } from '../../../shared/ui/Select.jsx';
 import { byNookColumn, nookCell, nookColumnsFor, nookColumnChosen, rememberNookColumn } from '../nookColumn.js';
 import PinButton from './PinButton';
+import ShownButton from './ShownButton';
 import { deletePaper } from '../../../shared/api/papers.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import { askEdit } from '../editAsked.js';
@@ -132,45 +133,33 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel, choosesPrivate
 // is never the one cut off.
 const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users.filter((u) => u.uuid !== me)];
 
-// A member's own nook on the web: a rail of places beside the main area.
-// The projects a keeper invited the member to, which wait for their
-// answer: at the head of Projects in the rail, never folded away, each
-// with who asked and the two answers their Inbox has too. Accepted, the
-// project opens; Not now takes the card away and tells nobody.
-function ProjectInvitations({ invitations, onChanged, onOpenProject }) {
-  const [answering, setAnswering] = useState(null);
-  const [error, setError] = useState(null);
-  const answer = async (project, call, then) => {
-    if (answering) return;
-    setAnswering(project.uuid);
-    setError(null);
+// Whether a project's Library is listed in my nook, said from the nook's
+// own rail with the eye the Lounge's rail has too (ShownButton.jsx). It is
+// the choice in the project's Manage (Show in my Nook). The press shows at
+// once and is taken back if it could not be kept.
+function ProjectShown({ project, onChanged }) {
+  const [shown, setShown] = useState(Boolean(project.shows_in_nook));
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setShown(Boolean(project.shows_in_nook)); }, [project.shows_in_nook]);
+  const label = shown ? `Stop listing ${project.name} in my nook` : `List ${project.name} in my nook`;
+  const press = async () => {
+    if (busy) return;
+    const next = !shown;
+    setShown(next);
+    setBusy(true);
     try {
-      await call(project.uuid);
+      await showInNook(project.uuid, next);
       onChanged?.();
-      then?.();
-    } catch (err) { setError({ uuid: project.uuid, message: err.message }); } finally { setAnswering(null); }
+    } catch {
+      setShown(!next);
+    } finally {
+      setBusy(false);
+    }
   };
-  return (
-    <ul className="desk-rail-list desk-invitations" aria-label="Project invitations">
-      {invitations.map(({ project, invited_by: by }) => (
-        <li key={project.uuid} className="desk-invitation">
-          <span className="desk-invitation-head">
-            <a className="desk-project-name" href={appPath(`/project/${project.uuid}`)}>{project.name}</a>
-          </span>
-          <span className="desk-invitation-by">{by.display_name} invites you</span>
-          <span className="friend-button">
-            <button type="button" className="primary friend-accept" disabled={answering === project.uuid}
-              onClick={() => answer(project, acceptProjectInvitation, () => onOpenProject?.(project.uuid))}>Accept</button>
-            <button type="button" className="friend-not-now" disabled={answering === project.uuid}
-              onClick={() => answer(project, declineProjectInvitation)}>Not now</button>
-          </span>
-          {error?.uuid === project.uuid && <span className="desk-invitation-error" role="alert">{error.message}</span>}
-        </li>
-      ))}
-    </ul>
-  );
+  return <ShownButton shown={shown} label={label} onPress={press} />;
 }
 
+// A member's own nook on the web: a rail of places beside the main area.
 // Every place in the rail opens in the main area: a project its desk, a
 // shelf (or all papers) its papers, a board its jacket; and a paper picked
 // from a shelf's papers or a board's jacket its jacket, the shelf or board
@@ -361,13 +350,10 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                 onCancel={() => setNaming(false)}
               />
             )}
-            {nook.project_invitations?.length > 0 && (
-              <ProjectInvitations invitations={nook.project_invitations} onChanged={onChanged} onOpenProject={onOpenProject} />
-            )}
             {nook.projects?.length > 0 && projectsShown && (
               <ul className="desk-rail-list" id="desk-projects-list">
                 {nook.projects.map((p) => (
-                  <li key={p.uuid}>
+                  <li key={p.uuid} className="desk-project-item">
                     <a
                       className={`desk-project${p.uuid === project ? ' is-on' : ''}${isOver({ kind: 'project', uuid: p.uuid }) ? ' is-drop' : ''}`}
                       href={appPath(`/project/${p.uuid}`)}
@@ -381,6 +367,7 @@ export default function NookDesk({ nook, adding, reviewing, onSelectBoard, onMan
                         <Faces users={youFirst((p.members ?? []).map((m) => m.user), me)} max={4} />
                       </span>
                     </a>
+                    <ProjectShown project={p} onChanged={onChanged} />
                   </li>
                 ))}
               </ul>

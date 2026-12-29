@@ -184,6 +184,7 @@ describe("a keeper's invitation", () => {
   const send = (keeper: Account, project: { uuid: string }, to: Account, path = "invitations") =>
     ok("POST", `/api/projects/${project.uuid}/${path}`, { headers: keeper.headers, json: { user_uuid: to.uuid } });
   const nookOf = (who: Account) => ok("GET", `/api/users/${who.uuid}/nook`, { headers: who.headers });
+  const invitedTo = async (who: Account) => (await ok("GET", "/api/room", { headers: who.headers })).project_invitations;
 
   it("is told in the inbox and by email at once, and makes nobody a member until they accept", async () => {
     const tag = crypto.randomUUID().slice(0, 8);
@@ -205,10 +206,11 @@ describe("a keeper's invitation", () => {
     expect(sent).toMatchObject([{ to: ana.email, subject: "Dana invites you to Error dynamics on Papol" }]);
     expect(sent[0].body).toContain("How errors grow.");
     expect(sent[0].body).toContain("/inbox");
-    // Their nook shows it waiting, to them alone.
-    expect((await nookOf(ana)).project_invitations).toMatchObject([{ project: { uuid: project.uuid, name: "Error dynamics" }, invited_by: { uuid: dana.uuid } }]);
+    // Their Lounge shows it waiting, to them alone; their nook does not.
+    expect(await invitedTo(ana)).toMatchObject([{ project: { uuid: project.uuid, name: "Error dynamics" }, invited_by: { uuid: dana.uuid } }]);
     expect((await nookOf(ana)).projects).toEqual([]);
-    expect(await ok("GET", `/api/users/${ana.uuid}/nook`, { headers: dana.headers })).not.toHaveProperty("project_invitations");
+    expect(await nookOf(ana)).not.toHaveProperty("project_invitations");
+    expect(await invitedTo(dana)).toEqual([]);
 
     // Inviting again says nothing new, and the route that once added a member is gone.
     await send(dana, project, ana);
@@ -223,7 +225,7 @@ describe("a keeper's invitation", () => {
     expect(joined.members.map((m: any) => [m.user.uuid, m.is_keeper])).toEqual([[dana.uuid, true], [ana.uuid, false]]);
     expect(await count("project_invitations", "project_uuid = ?", project.uuid)).toBe(0);
     expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
-    expect((await nookOf(ana)).project_invitations).toEqual([]);
+    expect(await invitedTo(ana)).toEqual([]);
     expect((await inbox(dana))[0]).toMatchObject({ content: "Ana joined Error dynamics.", kind: "project_joined", actor: { uuid: ana.uuid }, link: `/project/${project.uuid}` });
     expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).invitations).toEqual([]);
     expect((await call("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ana.headers })).status).toBe(404);
@@ -261,7 +263,7 @@ describe("a keeper's invitation", () => {
     expect((await inbox(dana)).length).toBe(told);
     expect(await invitedNow()).toEqual([ana.uuid, ben.uuid]);
     expect((await inbox(ana)).some((n: any) => n.kind === "project_invitation")).toBe(false);
-    expect((await nookOf(ana)).project_invitations).toEqual([]);
+    expect(await invitedTo(ana)).toEqual([]);
     expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).invitation).toBeNull();
     expect((await call("POST", `/api/projects/${project.uuid}/invitation/decline`, { headers: ana.headers })).status).toBe(404);
     // Taken back and sent again, a declined invitation is not a second one.

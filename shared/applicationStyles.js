@@ -6152,6 +6152,17 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-project.is-on { background: var(--accent-soft); }
 .desk-project-name { font: 600 var(--fs-sm) var(--font-serif); line-height: 1.3; }
 .desk-project-foot { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
+/* Whether its Library is listed in this nook: a small button at the end
+   of its row, beside its faces, an eye on a soft round ground with no
+   edge. Listed, the ground is tinted and the eye open; unlisted, the
+   ground is plain and the eye closed and faint. */
+.desk-project-item { position: relative; }
+.desk-project-shown {
+  position: absolute; right: var(--space-2); bottom: calc(var(--space-2) - 2px); display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--paper-sunken); box-shadow: none; color: var(--ink-faint); cursor: pointer;
+}
+.desk-project-shown.is-on { background: var(--accent-soft); color: var(--accent); }
+.desk-project-shown:hover, .desk-project-shown:focus-visible { background: var(--accent-soft); color: var(--accent); }
 /* An invitation to a project, waiting for the member's answer: a card at
    the head of Projects, outlined as nothing else in the rail is, with
    who asked and the two answers. */
@@ -6618,6 +6629,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
   .desk-project { display: flex; align-items: center; gap: var(--space-3); min-height: 36px; padding: 0 var(--space-2); box-sizing: border-box; }
   .desk-project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .desk-project-foot { flex: none; flex-direction: row-reverse; gap: var(--space-2); }
+  .desk-project { padding-right: calc(var(--space-2) + 36px); }
+  .desk-project-shown { bottom: 6px; }
   .desk-filter { gap: var(--space-2); }
   .desk-search { flex: 1 1 0; }
   .desk-actions { order: 1; }
@@ -6714,6 +6727,13 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-more:hover, .room-more:focus-visible { background: var(--paper-sunken); }
 .room-more-left { margin-left: var(--space-2); color: var(--ink-faint); font-weight: 400; }
 .room button.desk-row { cursor: pointer; }
+/* A project in the rail: the bar its rows wear, in its colour, and its
+   name, which leads into it; at the row's end the eye that lists its rows
+   here or not, the one the nook's rail has (.desk-project-shown). */
+.room-project-item { position: relative; }
+.room-project { padding-right: calc(var(--space-2) + 36px); }
+.room-project-mark { flex: none; width: 4px; height: 16px; margin: 0 8px 0 2px; border-radius: 2px; background: currentColor; }
+.room-project-item .desk-project-shown { top: 50%; bottom: auto; transform: translateY(-50%); }
 .room-friend-item { position: relative; }
 .room-friend-item > .face-link { position: absolute; z-index: 1; top: 50%; left: calc(var(--space-2) - 6px); transform: translateY(-50%); }
 .room-friend-item .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
@@ -6772,14 +6792,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
    height. The rest of the row is pressed too, by rowOpen.js. An open row folds
    from the same place it unfolds from: a paper's ways in stand in that
    column once it is unfolded (.room-row-lead holds its words and them),
-   and the link is spread over all of it. What else the column holds to
-   press comes after the title and stands over the link: the project a row
-   is from. On a phone the column is
+   and the link is spread over all of it. On a phone the column is
    the row's width and the rest wraps under it, so the link is the whole
    row there (it is placed in the head), with the glyphs and the faces
    over it. */
 .room-row-text > :is(a.room-title, a.room-thread-open)::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
-.room-row :is(.room-in-project, .paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
+.room-row :is(.paper-quick, .room-ways :is(a, button, .hint-anchor), .room-who-face) { position: relative; }
 /* The mark keeps its place: the column is at the middle of the head, as
    the mark is, and starts at the head's left edge. */
 @media (min-width: 641px) {
@@ -6891,6 +6909,10 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
    the words start on one edge. */
 .room-row-text { flex: 1; min-width: 0; padding-left: 36px; }
 .room-mark { position: absolute; top: 50%; left: 0; display: grid; place-items: center; width: 24px; height: 24px; translate: 0 -50%; color: var(--ink-faint); }
+/* A row from a project: that project's colour for its reader, as a bar
+   down the row's left edge and on the row's mark. */
+.room-row.is-from-project { box-shadow: inset 4px 0 0 var(--from-project); }
+.room-row.is-from-project .room-mark { color: var(--from-project); }
 .room-mark svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* A row's dot follows its title, so it is measured in the title's letters. */
 .room-row .news-dot { margin-left: var(--space-2); font: 400 var(--fs-md) var(--font-serif); }
