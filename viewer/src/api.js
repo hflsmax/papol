@@ -56,7 +56,7 @@ function unreadNotice(uploaded) {
     }).content
     : null;
   return {
-    message: `Added to your nook, but ${why}; its title is the file name. Edit the details on the paper's page.`,
+    message: `Added to your nook, but ${why}; its title is the file name. Edit the details on the paper’s page.`,
     report,
   };
 }

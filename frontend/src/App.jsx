@@ -775,9 +775,9 @@ export default function App({ startupUser = null, startupError = null }) {
       let pending = null;
       try { pending = await pendingLocalChanges(); } catch { /* still allow sign-out */ }
       const warning = pending > 0
-        ? `Signing out deletes this account's downloaded data and local changes from this Mac. ` +
+        ? `Signing out deletes this account’s downloaded data and local changes from this Mac. ` +
           `${pending} unsynced ${pending === 1 ? 'change will' : 'changes will'} be permanently lost. Sign out?`
-        : `Signing out deletes this account's downloaded data and local changes from this Mac. ` +
+        : `Signing out deletes this account’s downloaded data and local changes from this Mac. ` +
           'Any unsynced changes will be permanently lost. Sign out?';
       const leave = await confirmAction(warning, { confirmLabel: 'Sign out' });
       if (!leave) return;

@@ -258,7 +258,7 @@ export default function PaperList({ papers, boards = [], isOwn, tags = [], shelv
                   <span>
                     {formatAuthors(paper.authors)}
                     {paper.year && ` (${paper.year})`}
-                    {paper.journal && ` - ${paper.journal}`}
+                    {paper.journal && ` · ${paper.journal}`}
                   </span>
                   <Effort effort={paper.effort} subject={paper.sha256} />
                 </p>

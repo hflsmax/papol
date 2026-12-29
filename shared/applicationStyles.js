@@ -178,7 +178,7 @@ html:has(.app.has-way):not(:has(body.board-workspace-open)) { scrollbar-gutter: 
 .way > #way-slot { align-self: flex-start; }
 #way-slot > h2,
 #way-slot .project-title,
-#way-slot .detail-title-row h2 { margin: 0; font: 600 var(--fs-hero)/1.15 var(--font-serif); color: var(--ink); }
+#way-slot .detail-title-row h2 { margin: 0; font: 600 var(--fs-hero)/1.15 var(--font-serif); letter-spacing: -0.01em; color: var(--ink); }
 #way-slot > h2 { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 #way-slot > h2 .desk-count { font: 400 var(--fs-md) var(--font-ui); }
 #way-slot > .project-title-row { flex: 1 1 18rem; }
@@ -762,8 +762,8 @@ ${inDark([
   height: 28px;
   border-radius: 50%;
   color: inherit;
-  font-size: 24px;
-  font-weight: 300;
+  font-size: 1.5rem;
+  font-weight: 400;
 }
 
 .macos-download-banner-dismiss:hover {
@@ -1520,7 +1520,7 @@ textarea.folder-row-field { min-height: 0; resize: none; field-sizing: content; 
 .shelf-manager-head h3 { font-size: var(--fs-lg); }
 .shelf-manager-head p { margin-top: 2px; color: var(--ink-faint); font-size: var(--fs-xs); }
 .nook-manager-error { margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--red); border-radius: var(--radius); background: var(--red-soft); color: var(--red); font-size: var(--fs-xs); }
-.shelf-paper-count { color: var(--ink-faint); font-size: var(--fs-xs); }
+.shelf-paper-count { color: var(--ink-faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
 .shelf-manager-close { flex: 0 0 auto; }
 .shelf-manager .icon-button svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shelf-manager-list { display: grid; gap: 5px; }
@@ -2970,6 +2970,7 @@ ${inDark([[
   color: var(--accent);
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .admin-recipient-list {
@@ -4086,7 +4087,7 @@ a.button:hover {
 @keyframes specimen-zoom { from { opacity: 0; transform: scale(0.45) translate(30%, 10%); } }
 
 .landing-close { display: grid; justify-items: center; padding: 40px 24px 28px; border-radius: var(--radius-lg); background: var(--accent-soft); text-align: center; }
-.landing-close h2 { color: var(--ink); font-size: var(--fs-hero); font-weight: 600; }
+.landing-close h2 { color: var(--ink); font-size: var(--fs-hero); font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
 .landing-close .landing-doors { justify-content: center; margin-top: 20px; }
 .landing-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: -28px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
 .landing-footer a { color: inherit; text-decoration: none; }
@@ -4137,7 +4138,7 @@ a.button:hover {
 
 .about-story p {
   margin: 0;
-  max-width: 62ch;
+  max-width: 32em;
   font-size: var(--fs-base);
   line-height: 1.7;
 }
@@ -4249,7 +4250,11 @@ a.button:hover {
 
 /* The letter itself: a column a line of words is easy to read across,
    its pictures no wider than it. */
-.letter { max-width: 640px; padding: 0 var(--space-4) var(--space-4); font-size: var(--fs-base); line-height: 1.55; overflow-wrap: anywhere; }
+.letter { max-width: 640px; padding: 0 var(--space-4) var(--space-4); font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+/* Its words keep to a line of some seventy letters, counted in em because
+   a ch of Georgia is far wider than its average letter; a picture may run
+   to the column's edge. */
+.letter :is(p, ul, ol, h3, h4, blockquote) { max-width: 32em; }
 .letter p { margin: 0 0 var(--space-3); }
 .letter h3 { margin: var(--space-5) 0 var(--space-2); font: 600 var(--fs-lg)/1.35 var(--font-serif); }
 .letter h4 { margin: var(--space-4) 0 var(--space-1); font: 600 var(--fs-base)/1.4 var(--font-ui); }
@@ -4311,7 +4316,8 @@ a.button:hover {
   background: var(--red);
   color: var(--ink-inverse);
   font-size: var(--fs-2xs);
-  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
   text-align: center;
 }
 
@@ -4332,6 +4338,7 @@ a.button:hover {
 
 .admin-table-count {
   color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A draft's long name must not push its picker past the panel. */
@@ -4447,6 +4454,7 @@ a.button:hover {
   margin-left: 4px;
   color: var(--ink-faint);
   font-weight: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .admin-users-table {
@@ -5518,7 +5526,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-head > .project-title-row { flex: 1 1 22rem; }
 .project-head > .project-tabs-row { margin: 0; }
 .project-head:has(> .project-title-row) > .project-tabs-row { order: 3; flex-basis: 100%; }
-.is-desk .project-title { font: 600 var(--fs-hero)/1.15 var(--font-serif); }
+.is-desk .project-title { font: 600 var(--fs-hero)/1.15 var(--font-serif); letter-spacing: -0.01em; }
 /* The name and its badge, and under them what the project is about. */
 .project-title-row { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
 .project-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }

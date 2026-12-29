@@ -12,57 +12,57 @@ const MINUTE = 60;
 const PAPERS = [
   {
     title: 'RustBelt: Securing the Foundations of the Rust Programming Language',
-    meta: 'Ralf Jung et al. (2018) - Proceedings of the ACM on Programming Languages',
+    meta: 'Ralf Jung et al. (2018) · Proceedings of the ACM on Programming Languages',
     tag: 'programming-languages', seconds: 6 * HOUR + 20 * MINUTE,
   },
   {
     title: 'Attention Is All You Need',
-    meta: 'Ashish Vaswani et al. (2017) - Neural Information Processing Systems',
+    meta: 'Ashish Vaswani et al. (2017) · Neural Information Processing Systems',
     tag: 'machine-learning', seconds: 3 * HOUR + 15 * MINUTE,
   },
   {
     title: 'Time, Clocks, and the Ordering of Events in a Distributed System',
-    meta: 'Leslie Lamport (1978) - Communications of the ACM',
+    meta: 'Leslie Lamport (1978) · Communications of the ACM',
     tag: 'distributed-systems', seconds: 2 * HOUR + 45 * MINUTE,
   },
   {
     title: 'An Axiomatic Basis for Computer Programming',
-    meta: 'C. A. R. Hoare (1969) - Communications of the ACM',
+    meta: 'C. A. R. Hoare (1969) · Communications of the ACM',
     tag: 'programming-languages', seconds: 1 * HOUR + 40 * MINUTE,
   },
   {
     title: 'A Mathematical Theory of Communication',
-    meta: 'C. E. Shannon (1948) - Bell System Technical Journal',
+    meta: 'C. E. Shannon (1948) · Bell System Technical Journal',
     tag: 'information-theory', seconds: 11 * HOUR + 5 * MINUTE,
   },
   {
     title: 'Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid',
-    meta: 'J. D. Watson, F. H. C. Crick (1953) - Nature',
+    meta: 'J. D. Watson, F. H. C. Crick (1953) · Nature',
     tag: 'biology', seconds: 25 * MINUTE,
   },
   {
     title: 'Deep Residual Learning for Image Recognition',
-    meta: 'Kaiming He et al. (2016) - Computer Vision and Pattern Recognition',
+    meta: 'Kaiming He et al. (2016) · Computer Vision and Pattern Recognition',
     tag: 'machine-learning', seconds: 1 * HOUR + 10 * MINUTE,
   },
   {
     title: 'New Directions in Cryptography',
-    meta: 'Whitfield Diffie, Martin E. Hellman (1976) - IEEE Transactions on Information Theory',
+    meta: 'Whitfield Diffie, Martin E. Hellman (1976) · IEEE Transactions on Information Theory',
     tag: 'cryptography', seconds: 2 * HOUR + 5 * MINUTE,
   },
   {
     title: 'A Theory of Type Polymorphism in Programming',
-    meta: 'Robin Milner (1978) - Journal of Computer and System Sciences',
+    meta: 'Robin Milner (1978) · Journal of Computer and System Sciences',
     tag: 'programming-languages', seconds: 5 * HOUR + 30 * MINUTE,
   },
   {
     title: 'The Google File System',
-    meta: 'Sanjay Ghemawat et al. (2003) - Symposium on Operating Systems Principles',
+    meta: 'Sanjay Ghemawat et al. (2003) · Symposium on Operating Systems Principles',
     tag: 'distributed-systems', seconds: 50 * MINUTE,
   },
   {
     title: 'Can Quantum-Mechanical Description of Physical Reality Be Considered Complete?',
-    meta: 'A. Einstein et al. (1935) - Physical Review',
+    meta: 'A. Einstein et al. (1935) · Physical Review',
     tag: 'physics', seconds: 40 * MINUTE,
   },
 ];

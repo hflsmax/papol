@@ -454,7 +454,7 @@ export default function PaperUpload({
               Cancel
             </button>
             <button type="submit" className="primary" disabled={isLoading}>
-              {isLoading ? 'Saving...' : 'Save Paper'}
+              {isLoading ? 'Saving…' : 'Save Paper'}
             </button>
           </div>
         </form>
