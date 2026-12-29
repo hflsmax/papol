@@ -67,14 +67,58 @@ function Attached({ files }) {
 // are in it; a paper's title, authors, year and journal).
 const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
 
-// A post on X, whole, as X itself draws one: its own embedded post, in a
-// frame from X, which Papol cannot draw for itself (X gives a post's
-// words and what it carries to its own frame alone). The frame says how
+// A post on X, whole, as Papol draws one from what X gives its Worker of
+// it (cloudflare/src/linkPreview.ts: readPost): who wrote it and when, which is the link to it;
+// every word of it; what it carries, each photo opening whole in a tab of
+// its own, a video played here, a GIF playing as it does there; and the
+// post it quotes, set behind a rule of its own. A video too long for
+// Papol to keep is its still, leading to the post.
+function PostCard({ link }) {
+  const { posted_at: at, media, quoted } = link.post;
+  const out = { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+  const shape = (each) => (media.length === 1 && each.width && each.height ? { aspectRatio: `${each.width} / ${each.height}` } : undefined);
+  return (
+    <div className="link-card is-post">
+      <span className="link-card-text">
+        <a className="link-card-head" {...out}>
+          <span className="link-card-site">{link.site}</span>
+          <b className="link-card-title">{link.title}</b>
+          <time className="link-card-when" dateTime={at}>{when(at, { time: false })}</time>
+        </a>
+        {link.description && <span className="link-card-description">{link.description}</span>}
+        {media.length > 0 && (
+          <span className={`link-card-media${media.length === 1 ? ' is-one' : ''}`}>
+            {media.map((each) => {
+              const still = fetched(each.picture_url);
+              if (each.video_url && each.kind === 'gif') return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} autoPlay loop muted playsInline />;
+              if (each.video_url) return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} controls preload="none" playsInline />;
+              const photo = each.kind === 'photo';
+              return (
+                <a key={still} className={photo ? undefined : 'is-video'} {...(photo ? { ...out, href: still } : out)} aria-label={photo ? undefined : 'Play on X'}>
+                  <img src={still} alt={each.alt ?? ''} style={shape(each)} loading="lazy" />
+                </a>
+              );
+            })}
+          </span>
+        )}
+        {quoted && (
+          <span className="link-card-quoted">
+            <b className="link-card-title">{quoted.author}</b>
+            {quoted.words && <span className="link-card-description">{quoted.words}</span>}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+// A post on X, whole, as X itself draws one, where X gave Papol's Worker
+// nothing of it to draw: its own embedded post, in a frame from X. The frame says how
 // tall its post is, and is made that tall. Until it does, and for a
 // reader whose browser keeps X out, the post's short card stands.
 const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
 const X_FRAMES = 'https://platform.twitter.com';
-export const xPost = (link) => (link.site === 'X' ? link.url.match(X_POST)?.[1] ?? null : null);
+export const xPost = (link) => (link.site === 'X' && !link.post ? link.url.match(X_POST)?.[1] ?? null : null);
 
 function PostFrame({ id, title, height, setHeight }) {
   const frame = useRef(null);
@@ -105,6 +149,7 @@ function LinkCard({ link }) {
   const own = OWN_KINDS[link.kind];
   const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
   const post = xPost(link);
+  if (link.post) return <PostCard link={link} />;
   // How tall X says the post is, once its frame has drawn it.
   const [tall, setTall] = useState(0);
   return (
