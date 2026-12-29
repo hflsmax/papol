@@ -179,9 +179,13 @@ differ:
 - **Punctuation** in words Papol shows is typographic: ’ “ ” … and a
   middle dot or dash between parts, never `'`, `...` or a spaced hyphen.
   Code keeps straight quotes.
-- **Words a person wrote** (a thread, a reply, a dig) are prose: 1.45 to
-  1.55 line height, paragraphs half an em or more apart, a column of about
-  seventy-five letters (`33rem` at `--fs-base`). Their keyboard quotes and
+- **Words a person wrote** (a thread, a reply, a dig, a summary, a
+  letter) are prose, set from three tokens and no other number:
+  `--lh-prose` (1.55) where they are read at length, `--lh-prose-compact`
+  (1.45) in a small card or a margin, and `--prose-gap` (0.6em) between
+  two paragraphs, lists or quotes. The box that edits or answers them
+  takes the same line height. Their column is about seventy-five letters
+  (`33rem` at `--fs-base`). Their keyboard quotes and
   three full stops are set typographically as they are shown
   (`shared/typeset.js`); what was typed is kept.
 

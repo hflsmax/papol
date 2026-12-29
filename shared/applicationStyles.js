@@ -4140,10 +4140,10 @@ a.button:hover {
   margin: 0;
   max-width: 32em;
   font-size: var(--fs-base);
-  line-height: 1.7;
+  line-height: var(--lh-prose);
 }
 
-.about-story p + p { margin-top: 14px; }
+.about-story p + p { margin-top: var(--prose-gap); }
 
 .about-story a {
   color: var(--accent);
@@ -4250,18 +4250,18 @@ a.button:hover {
 
 /* The letter itself: a column a line of words is easy to read across,
    its pictures no wider than it. */
-.letter { max-width: 640px; padding: 0 var(--space-4) var(--space-4); font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.letter { max-width: 640px; padding: 0 var(--space-4) var(--space-4); font-size: 1rem; line-height: var(--lh-prose); overflow-wrap: anywhere; }
 /* Its words keep to a line of some seventy letters, counted in em because
    a ch of Georgia is far wider than its average letter; a picture may run
    to the column's edge. */
 .letter :is(p, ul, ol, h3, h4, blockquote) { max-width: 32em; }
-.letter p { margin: 0 0 var(--space-3); }
+.letter p { margin: 0 0 var(--prose-gap); }
 .letter h3 { margin: var(--space-5) 0 var(--space-2); font: 600 var(--fs-lg)/1.35 var(--font-serif); }
 .letter h4 { margin: var(--space-4) 0 var(--space-1); font: 600 var(--fs-base)/1.4 var(--font-ui); }
 .letter > :first-child { margin-top: 0; }
 .letter > :last-child { margin-bottom: 0; }
 .letter img { display: block; max-width: 100%; height: auto; margin: var(--space-1) 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); }
-.letter ul { margin: 0 0 var(--space-3); padding-left: 22px; }
+.letter ul { margin: 0 0 var(--prose-gap); padding-left: 22px; }
 .letter hr { margin: var(--space-4) 0; border: 0; border-top: 1px solid var(--line); }
 .letter code { font: var(--fs-sm) var(--font-mono); }
 
@@ -4634,7 +4634,7 @@ a.button:hover {
 }
 
 .md p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--prose-gap);
 }
 
 /* Headings inside a dig are subordinate to the section heading above the
@@ -4654,7 +4654,7 @@ a.button:hover {
 }
 
 .md-list {
-  margin: 0 0 6px 18px;
+  margin: 0 0 var(--prose-gap) 18px;
 }
 
 .md-list .md-list {
@@ -4677,7 +4677,7 @@ a.button:hover {
 }
 
 .md-code {
-  margin: 0 0 6px;
+  margin: 0 0 var(--prose-gap);
   padding: 6px 9px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -4693,7 +4693,7 @@ a.button:hover {
 }
 
 .md-quote {
-  margin: 0 0 6px;
+  margin: 0 0 var(--prose-gap);
   padding-left: 10px;
   border-left: 2px solid var(--line-strong);
   color: var(--ink-soft);
@@ -4853,8 +4853,8 @@ a.button:hover {
 /* Written, the dig is carded like the summary: private, so tinted blue. */
 .paper-dig .talk-posts { padding: 0; }
 .paper-dig .talk-post { margin: 0; padding: 6px 12px 8px; border-radius: var(--radius); background: var(--accent-soft); }
-.paper-dig .talk-post-body { max-width: 34em; font-size: var(--fs-md); line-height: 1.5; }
-.paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: .5em; }
+.paper-dig .talk-post-body { max-width: 34em; font-size: var(--fs-md); line-height: var(--lh-prose); }
+.paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--prose-gap); }
 .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 .paper-dig .talk-dig-new { padding: 0; }
 
@@ -6885,8 +6885,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head { font-size: var(--fs-sm); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head b { font-size: var(--fs-base); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { max-width: 33rem; font-size: var(--fs-base); line-height: 1.55; }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { max-width: 33rem; font-size: var(--fs-base); line-height: 1.55; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { max-width: 33rem; font-size: var(--fs-base); line-height: var(--lh-prose); }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { max-width: 33rem; font-size: var(--fs-base); line-height: var(--lh-prose); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
@@ -7011,7 +7011,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 /* A thread's jacket: the passage it started from set as the page's
    subject, then who sent it, the paper, and everything said. */
 .thread-jacket-from { margin: var(--space-3) 0 0; padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
-.thread-jacket-from blockquote { margin: 0; color: var(--ink); font: 400 var(--fs-lg)/1.5 var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.thread-jacket-from blockquote { margin: 0; color: var(--ink); font: 400 var(--fs-lg)/var(--lh-prose) var(--font-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread-jacket-from img { display: block; max-width: 100%; max-height: 28rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .thread-jacket-from blockquote + img { margin-top: var(--space-3); }
 .room-reactions { margin-left: var(--space-2); }
@@ -7041,16 +7041,16 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
 .thread-jacket-said .talk-post-head { font-size: var(--fs-sm); }
 .thread-jacket-said .talk-post-head b { font-size: var(--fs-base); }
-.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: 1.55; }
-.thread-jacket-said .talk-post-body :is(p, ol, ul, blockquote, pre) { margin-bottom: .65em; }
+.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: var(--lh-prose); }
+.thread-jacket-said .talk-post-body :is(p, ol, ul, blockquote, pre) { margin-bottom: var(--prose-gap); }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
-.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: var(--lh-prose); }
 .thread-jacket-said .reactions { margin-top: 6px; }
 .thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
 .thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); }
 .thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; font-size: 13px; }
 .thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-2); }
-.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: var(--lh-prose); }
 .thread-jacket-replies .talk-post { padding-top: 6px; padding-bottom: 6px; padding-left: calc(var(--space-2) + var(--thread-step)); }
 .thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
 .thread-jacket-replies .talk-post-head { margin: 0 0 0 calc(-1 * var(--thread-step)); }
@@ -7081,7 +7081,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
 /* Its face stands under the replies' faces, and its line is set at the
    size the thread is read at. */
-.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: 1.55; }
+.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: var(--lh-prose); }
 .thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-1) var(--space-2); }
 .thread-composer.thread-jacket-reply .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr); }
 .thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr) auto; }
@@ -7112,7 +7112,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .paper-jacket .paper-notes > .summary-block + .paper-dig { margin-top: var(--apart); }
 .paper-jacket :is(.inline-thought, .paper-notes) h4 { margin-bottom: var(--with); }
 .paper-jacket .paper-dig .talk-post-head { margin-bottom: var(--near); }
-.paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: 0; }
+.paper-jacket .paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: var(--prose-gap); }
 .paper-jacket .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 /* A dig's last line ends at its letters' feet, so the space under it is the gap alone and not the line's own leading too; reactions under it keep the line whole. */
 .paper-jacket .paper-dig .talk-post-body:last-child { text-box: trim-end cap alphabetic; }

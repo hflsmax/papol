@@ -106,8 +106,8 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post + .talk-post { margin-top: 0; padding-left: 24px; }
 .talk-card.is-conversation .talk-post-head { margin-bottom: 2px; }
 .talk-card.is-conversation .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 9px; }
-.talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.5; }
-.talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .5em; }
+.talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: var(--lh-prose-compact); }
+.talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: var(--prose-gap); }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
 /* All that is done to what was said stands together, in every place it
    is read: the emoji button, Reply (on the last thing said in a dig),
@@ -140,7 +140,7 @@ export const talkStyles = `
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
   .talk-post-edit-foot > button.project-quiet { --cap-room: calc((1lh - 1cap) / 2); padding-block: calc(6px + var(--cap-room)); align-content: center; text-box: trim-both cap alphabetic; }
 }
-.talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.45 var(--font-serif); resize: vertical; }
+.talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/var(--lh-prose-compact) var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* The bar that formats stands at the start of the foot. A dig's own
@@ -152,7 +152,7 @@ export const talkStyles = `
 /* Your dig, still to be written: it stands in the body, where its words will go. */
 .talk-dig-new { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-2) 0; }
 .talk-dig-new .mini-avatar { width: 22px; height: 22px; margin-top: 7px; font-size: 11px; }
-.talk-dig-new :is(textarea, .md-field) { width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: var(--fs-md)/1.45 var(--font-serif); resize: none; max-height: 40vh; overflow-y: auto; }
+.talk-dig-new :is(textarea, .md-field) { width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: var(--fs-md)/var(--lh-prose-compact) var(--font-serif); resize: none; max-height: 40vh; overflow-y: auto; }
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
    the hand, and nothing shrinks from under a press on Dig. */
@@ -191,9 +191,9 @@ export const talkStyles = `
 /* What is said is prose, however small its card: lines far enough apart
    to be read across when they run to three or more, and a paragraph set
    off from the next by more than a line is from a line. */
-.talk-post-body { color: var(--ink); font: var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
-.talk-post-body p { margin: 0 0 .45em; }
-.talk-post-body :is(ol, ul) { margin: 0 0 .45em; padding-left: 1.3em; }
+.talk-post-body { color: var(--ink); font: var(--fs-sm)/var(--lh-prose-compact) var(--font-serif); overflow-wrap: anywhere; }
+.talk-post-body p { margin: 0 0 var(--prose-gap); }
+.talk-post-body :is(ol, ul) { margin: 0 0 var(--prose-gap); padding-left: 1.3em; }
 .talk-post-body li { margin-bottom: 0; }
 .talk-post-body > :first-child { margin-top: 0; }
 .talk-post-body > :last-child { margin-bottom: 0; }
@@ -222,7 +222,7 @@ export const talkStyles = `
 .thread-composer.is-over { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .thread-composer-write { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
 .thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; font-size: 11px; }
-.thread-composer-write .md-field { width: 100%; max-height: 22rem; margin: 0; padding: 3px 2px; border: 0; background: none; color: var(--ink); font: 400 var(--fs-md)/1.5 var(--font-serif); outline: none; box-shadow: none; }
+.thread-composer-write .md-field { width: 100%; max-height: 22rem; margin: 0; padding: 3px 2px; border: 0; background: none; color: var(--ink); font: 400 var(--fs-md)/var(--lh-prose) var(--font-serif); outline: none; box-shadow: none; }
 .thread-composer-bar-row { display: flex; align-items: center; gap: var(--space-2); padding-left: calc(22px + var(--space-2) - 6px); }
 .thread-composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; flex: 1; min-width: 0; }
 .thread-composer-tool { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink-soft); font: 500 var(--fs-sm)/1 var(--font-serif); }
@@ -283,7 +283,7 @@ export const talkStyles = `
 .talk-card .thread-composer.talk-reply-box { flex: none; margin: var(--space-2) var(--space-3) var(--space-3); padding: var(--space-2); }
 .talk-card .thread-composer.talk-reply-box:not(.is-open) { padding: 5px var(--space-2); }
 .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-1) 0 0 24px; }
-.talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-sm); line-height: 1.5; }
+.talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-sm); line-height: var(--lh-prose-compact); }
 .talk-card .thread-composer.talk-reply-box.is-open .md-field { min-height: 2.9em; }
 .talk-card .thread-composer.talk-reply-box .mini-avatar { width: 18px; height: 18px; margin-top: 3px; font-size: 9px; }
 .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: 18px minmax(0, 1fr); }

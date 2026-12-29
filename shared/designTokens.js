@@ -91,6 +91,13 @@ export const designTokens = `
   --fs-2xl: 1.4rem;
   --fs-3xl: 1.5rem;
   --fs-hero: 2.1rem;
+  /* Words a person wrote, read as prose (a thread, a reply, a dig, a
+     summary, a letter): the room between their lines where they are read
+     at length, the same in a small card, and the room between two
+     paragraphs, lists or quotes. */
+  --lh-prose: 1.55;
+  --lh-prose-compact: 1.45;
+  --prose-gap: 0.6em;
 
   /* Shape */
   --radius: 3px;
