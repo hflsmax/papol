@@ -14,6 +14,7 @@ import PaperTitle from './PaperTitle.jsx';
 import { ReactionAdd, ReactionChips } from './Reactions.jsx';
 import { AttachedDraft, AttachTools, fetched, FileGlyph, useAttaching } from './Attaching.jsx';
 import { when } from './when.js';
+import { darkShown } from '../theme.js';
 
 /**
  * One thing said, wherever talk is read: a thread's own words and each
@@ -66,29 +67,67 @@ function Attached({ files }) {
 // are in it; a paper's title, authors, year and journal).
 const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
 
+// A post on X, whole, as X itself draws one: its own embedded post, in a
+// frame from X, which Papol cannot draw for itself (X gives a post's
+// words and what it carries to its own frame alone). The frame says how
+// tall its post is, and is made that tall. Until it does, and for a
+// reader whose browser keeps X out, the post's short card stands.
+const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
+const X_FRAMES = 'https://platform.twitter.com';
+export const xPost = (link) => (link.site === 'X' ? link.url.match(X_POST)?.[1] ?? null : null);
+
+function PostFrame({ id, title, height, setHeight }) {
+  const frame = useRef(null);
+  useEffect(() => {
+    const told = (event) => {
+      if (event.origin !== X_FRAMES || event.source !== frame.current?.contentWindow) return;
+      let said = event.data;
+      try { if (typeof said === 'string') said = JSON.parse(said); } catch { return; }
+      const asked = said?.['twttr.embed'];
+      const tall = asked?.method === 'twttr.private.resize' ? Number(asked.params?.[0]?.height) : NaN;
+      if (tall > 0) setHeight(Math.ceil(tall));
+    };
+    window.addEventListener('message', told);
+    return () => window.removeEventListener('message', told);
+  }, [setHeight]);
+  return (
+    <iframe
+      ref={frame} className="link-card-frame" title={title} style={{ height: height || 240 }} scrolling="no" allowFullScreen tabIndex={height ? undefined : -1}
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"
+      src={`${X_FRAMES}/embed/Tweet.html?dnt=true&lang=en&theme=${darkShown() ? 'dark' : 'light'}&id=${id}`}
+    />
+  );
+}
+
+function LinkCard({ link }) {
+  // A link to Papol itself opens here, in this window, on whichever
+  // Papol the reader is in; any other opens in a tab of its own.
+  const own = OWN_KINDS[link.kind];
+  const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+  const post = xPost(link);
+  // How tall X says the post is, once its frame has drawn it.
+  const [tall, setTall] = useState(0);
+  return (
+    <>
+      {post && <div className={`link-post${tall ? '' : ' is-waiting'}`} aria-hidden={tall ? undefined : true}><PostFrame id={post} title={`Post on X by ${link.title}`} height={tall} setHeight={setTall} /></div>}
+      {!tall && <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
+        <span className="link-card-text">
+          <span className="link-card-head">
+            <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
+            <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
+          </span>
+          {link.description && <span className="link-card-description">{link.description}</span>}
+        </span>
+        {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
+      </a>}
+    </>
+  );
+}
+
 function LinkCards({ links }) {
   return (
     <ul className="thread-links">
-      {links.map((link) => {
-        // A link to Papol itself opens here, in this window, on whichever
-        // Papol the reader is in; any other opens in a tab of its own.
-        const own = OWN_KINDS[link.kind];
-        const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
-        return (
-          <li key={link.url}>
-            <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
-              <span className="link-card-text">
-                <span className="link-card-head">
-                  <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
-                  <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
-                </span>
-                {link.description && <span className="link-card-description">{link.description}</span>}
-              </span>
-              {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
-            </a>
-          </li>
-        );
-      })}
+      {links.map((link) => <li key={link.url}><LinkCard link={link} /></li>)}
     </ul>
   );
 }

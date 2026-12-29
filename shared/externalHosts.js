@@ -14,6 +14,8 @@
 // `plugin` hosts are asked through the HTTP plugin (shared/connectivity.js
 // `runtimeFetch`), which goes out through the application, not the page;
 // they belong in the capabilities' `http:default` scope.
+// `frame` hosts are shown in a frame on the page: another site's own
+// drawing of something of its own. They belong in `frame-src`.
 
 // The Cloudflare account the bucket lives in: part of R2's S3 hostname,
 // which an upload PUTs to by a signed address (cloudflare/src/files.ts).
@@ -40,7 +42,13 @@ export const EXTERNAL_HOSTS = [
     by: 'plugin',
     why: 'Papol itself: every request the application makes of the service',
   },
+  {
+    host: 'https://platform.twitter.com',
+    by: 'frame',
+    why: "a post on X shown whole in a thread's link card, as X's own embedded post (shared/ui/Said.jsx)",
+  },
 ];
 
+export const frameHosts = () => EXTERNAL_HOSTS.filter((entry) => entry.by === 'frame').map((entry) => entry.host);
 export const pageHosts = () => EXTERNAL_HOSTS.filter((entry) => entry.by === 'page').map((entry) => entry.host);
 export const pluginHosts = () => EXTERNAL_HOSTS.filter((entry) => entry.by === 'plugin').map((entry) => entry.host);
