@@ -116,9 +116,11 @@ function PostCard({ link }) {
 // nothing of it to draw: its own embedded post, in a frame from X. The frame says how
 // tall its post is, and is made that tall. Until it does, and for a
 // reader whose browser keeps X out, the post's short card stands.
+// A link as last read (`awaited`) keeps to its short card until it is asked
+// for again, since the answer may bring the post whole.
 const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
 const X_FRAMES = 'https://platform.twitter.com';
-export const xPost = (link) => (link.site === 'X' && !link.post ? link.url.match(X_POST)?.[1] ?? null : null);
+export const xPost = (link) => (link.site === 'X' && !link.post && !link.awaited ? link.url.match(X_POST)?.[1] ?? null : null);
 
 function PostFrame({ id, title, height, setHeight }) {
   const frame = useRef(null);

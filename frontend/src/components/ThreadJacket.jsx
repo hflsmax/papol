@@ -44,6 +44,14 @@ import ThreadComposer from '../../../shared/ui/ThreadComposer.jsx';
 
 const metaOf = (paper) => [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
 
+// A thread's links as last read, each marked as not yet asked for again:
+// a post on X waits for that answer before X's own frame is drawn for it,
+// so the frame never shows only to give way to the post read whole.
+function lastRead(threadUuid) {
+  const found = kept(`thread-links:${threadUuid}`) ?? {};
+  return Object.fromEntries(Object.entries(found).map(([uuid, list]) => [uuid, Array.isArray(list) ? list.map((link) => ({ ...link, awaited: true })) : list]));
+}
+
 // The Lounge as last read, kept in step with what was done here, so
 // stepping back shows the thread as it now stands, or gone.
 function tellLounge(uuid, next) {
@@ -80,11 +88,11 @@ export default function ThreadJacket({ threadUuid, currentUser, onRemoved }) {
   // The links in what was said, as their pages describe themselves: asked
   // for once the thread is read, and again when its words change. As last
   // read meanwhile; a link that cannot be read is the link alone.
-  const [links, setLinks] = useState(() => kept(`thread-links:${threadUuid}`) ?? {});
+  const [links, setLinks] = useState(() => lastRead(threadUuid));
   const said = thread?.uuid === threadUuid
     ? JSON.stringify([thread.words, ...thread.replies.map((reply) => reply.body)].map((words) => (/https?:\/\//.test(words ?? '') ? words : null)))
     : null;
-  useEffect(() => { setLinks(kept(`thread-links:${threadUuid}`) ?? {}); }, [threadUuid]);
+  useEffect(() => { setLinks(lastRead(threadUuid)); }, [threadUuid]);
   useEffect(() => {
     if (!said || !said.includes('http')) return undefined;
     let gone = false;
