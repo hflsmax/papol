@@ -11,7 +11,7 @@ import { paperListEntries } from "../papers/list";
 import { writeSynced } from "../sync/write";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
-import { invitationsFor, projectHoldingsStatements, projectsOfUser } from "./projects";
+import { projectHoldingsStatements, projectsOfUser } from "./projects";
 import { choiceOf, NOOK_COLUMN } from "./userPreferences";
 
 // When a tag was last used: the latest time it went onto one of its owner's
@@ -121,12 +121,10 @@ export function nookRoutes(router: Router) {
         own(`SELECT value FROM user_preferences WHERE user_uuid = ? AND name = '${NOOK_COLUMN}'`),
       ]),
     ];
-    // The projects a keeper invited them to, which wait for their answer:
-    // theirs alone.
     // Someone else's nook says which of its papers its reader keeps too,
     // so a row there can offer to add the ones they do not.
-    const [results, projects, invitations, readerKeeps] = await Promise.all([
-      env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me), hidePrivate ? [] : invitationsFor(env, me),
+    const [results, projects, readerKeeps] = await Promise.all([
+      env.DB.batch<Row>(reads), projectsOfUser(env, user.uuid, me),
       hidePrivate ? all<Row>(env.DB, "SELECT paper_sha256 FROM copies WHERE user_uuid = ? AND deleted_at IS NULL AND kept", me.uuid) : [],
     ]);
     const inMine = new Set(readerKeeps.map((c) => c.paper_sha256 as string));
@@ -206,7 +204,6 @@ export function nookRoutes(router: Router) {
         },
         // What the last column of their papers says, and lists them by.
         column: choiceOf(NOOK_COLUMN, columnRows?.[0]?.value),
-        project_invitations: invitations,
         // The papers they do not keep of the projects they chose to have
         // listed here, and those projects' boards: on no shelf, each
         // saying its projects.

@@ -4,7 +4,7 @@ import { Working } from '../../../shared/ui/Waiting.js';
 import {
   askToJoinProject, findPeople, friendDigsOn, getProjectSuggestions, getRoom, getSuggestions, hideProjectSuggestion, hideSuggestion, markRoomSeen, startThread,
 } from '../../../shared/api/friends.js';
-import { annotationViewerPath, listProjects, markDigsOn, showInLounge } from '../../../shared/api/projects.js';
+import { acceptProjectInvitation, annotationViewerPath, declineProjectInvitation, listProjects, markDigsOn, showInLounge } from '../../../shared/api/projects.js';
 import { plainWords } from '../../../shared/markdownFormat.js';
 import { paperName } from '../../../shared/paperName.js';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
@@ -448,10 +448,12 @@ export function requestReason(request) {
 }
 
 // What the row is called: by who and what is in it.
-export function peopleHeading(requests, suggested, projects = 0) {
+export function peopleHeading(requests, suggested, projects = 0, invitations = 0) {
   const may = suggested && projects ? 'people and projects you may like' : suggested ? 'people you may know' : projects ? 'projects you may like' : '';
-  if (requests && suggested && projects) return 'Friend requests and suggestions';
-  if (requests) return may ? `Friend requests and ${may}` : 'Friend requests';
+  const owed = requests && invitations ? 'Friend requests and project invitations' : requests ? 'Friend requests' : invitations ? 'Project invitations' : '';
+  if (requests && invitations && may) return 'Requests, invitations and suggestions';
+  if (owed && suggested && projects) return `${owed} and suggestions`;
+  if (owed) return may ? `${owed} and ${may}` : owed;
   return may[0].toUpperCase() + may.slice(1);
 }
 
@@ -491,6 +493,40 @@ function Request({ request, onError }) {
         {/* The dot the Lounge wears for a request, on the card it is for. */}
         <NewsDot /> <strong>{requestAsk(request)}</strong>
         {reason && <span title={request.common.map((paper) => paper.title).join('\n')}> · {reason}</span>}
+      </span>
+    </li>
+  );
+}
+
+// A project a keeper invited me to, which waits for my answer: a card in
+// the row beside whoever asked to be friends, tinted and edged as theirs
+// is, with the project's mark for a face, its name (which leads to its
+// door) over who invites me, and the two answers my Inbox has too. Accept
+// makes me a member and opens the project; Not now, the cross, takes the
+// card away and tells nobody.
+function ProjectInvitation({ invitation, onAnswered, onOpenProject, onError }) {
+  const { project, invited_by: by } = invitation;
+  const [busy, setBusy] = useState(false);
+  const answer = (act, then) => async () => {
+    if (busy) return;
+    setBusy(true);
+    onError(null);
+    try { await act(project.uuid); onAnswered(project.uuid); then?.(); } catch (err) { onError(err.message); setBusy(false); }
+  };
+  return (
+    <li className="room-suggestion room-request room-invitation">
+      <span className="room-suggestion-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{MARKS.project[1]}</svg></span>
+      <span className="room-suggestion-who">
+        <a className="room-found-name" href={appPath(`/project/${project.uuid}`)} title={project.name}>{project.name}</a>
+      </span>
+      <span className="friend-button" data-relation="asked">
+        <button type="button" className="primary friend-accept" disabled={busy} onClick={answer(acceptProjectInvitation, () => onOpenProject?.(project.uuid))}>Accept</button>
+      </span>
+      <button type="button" className="room-suggestion-hide room-request-not-now" disabled={busy} title={`Not now: ${first(by)} is not told`} aria-label={`Not now: do not join ${project.name}`} onClick={answer(declineProjectInvitation)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>
+      </button>
+      <span className="room-suggestion-why room-request-ask">
+        <NewsDot /> <strong>{by.display_name} invites you</strong>
       </span>
     </li>
   );
@@ -557,7 +593,7 @@ const SUGGESTED = 3;
 // On a phone those who asked stand apart, over the whole page
 // (`Requests`): `apart` leaves them out of this row, which still keeps
 // their places, so no more are suggested than beside them on a wide window.
-function Suggestions({ currentUser, requests, sent, apart = false }) {
+function Suggestions({ currentUser, requests, invitations, onAnswered, onOpenProject, sent, apart = false }) {
   const [people, setPeople] = useState(null);
   const [projects, setProjects] = useState([]);
   const [error, setError] = useState(null);
@@ -606,15 +642,17 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
   // of the row, and nobody is in it twice.
   const suggested = (people ?? [])
     .filter((s) => !requests.some((r) => r.user.uuid === s.user.uuid) && waiting(s))
-    .slice(0, Math.max(0, SUGGESTED - requests.length - projects.length));
+    .slice(0, Math.max(0, SUGGESTED - requests.length - invitations.length - projects.length));
   const asking = apart ? [] : requests;
-  if (!asking.length && !suggested.length && !projects.length) return null;
+  const invited = apart ? [] : invitations;
+  if (!asking.length && !invited.length && !suggested.length && !projects.length) return null;
   return (
     <section className="room-suggested" aria-labelledby="room-suggested">
-      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length, projects.length)}</h3>
+      <h3 id="room-suggested" className="room-suggested-head">{peopleHeading(asking.length, suggested.length, projects.length, invited.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
         {asking.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
+        {invited.map((invitation) => <ProjectInvitation key={invitation.project.uuid} invitation={invitation} onAnswered={onAnswered} onOpenProject={onOpenProject} onError={setError} />)}
         {suggested.map((suggestion) => {
           const { user } = suggestion;
           return (
@@ -645,15 +683,16 @@ function Suggestions({ currentUser, requests, sent, apart = false }) {
 // On a phone, whoever asked me to be friends comes first on the page, over
 // the folded Friends and the box to start a thread: an answer owed is not
 // left under what can wait. The cards are the row's own.
-function Requests({ requests }) {
+function Requests({ requests, invitations, onAnswered, onOpenProject }) {
   const [error, setError] = useState(null);
-  if (!requests.length) return null;
+  if (!requests.length && !invitations.length) return null;
   return (
     <section className="room-requests" aria-labelledby="room-requests">
-      <h3 id="room-requests" className="room-suggested-head">{peopleHeading(requests.length, 0)}</h3>
+      <h3 id="room-requests" className="room-suggested-head">{peopleHeading(requests.length, 0, 0, invitations.length)}</h3>
       {error && <div className="error" role="alert">{error}</div>}
       <ul className="room-suggestions">
         {requests.map((request) => <Request key={request.user.uuid} request={request} onError={setError} />)}
+        {invitations.map((invitation) => <ProjectInvitation key={invitation.project.uuid} invitation={invitation} onAnswered={onAnswered} onOpenProject={onOpenProject} onError={setError} />)}
       </ul>
     </section>
   );
@@ -865,7 +904,7 @@ export function LoungeRows({ rows, who, keptAs, arrived = null, onArrived, proje
 // and in view, and the address is then the Lounge's own (`onArrived`). One
 // of a project's is read in the project (`onProjectThread`). The Lounge's
 // email names a paper's row and a board's the same way (`paper`, `board`).
-export default function Room({ currentUser, onSeen, thread = null, paper = null, board = null, onArrived, onProjectThread, onOpenCanvas }) {
+export default function Room({ currentUser, onSeen, thread = null, paper = null, board = null, onArrived, onProjectThread, onOpenProject, onOpenCanvas }) {
   const [room, setRoom] = useState(() => kept('room'));
   const [error, setError] = useState(null);
   const friends = useFriends();
@@ -977,6 +1016,11 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
       setError(failed.message);
     }
   };
+  // The projects I am invited to and have not answered; one answered is
+  // gone at once.
+  const [answeredTo, setAnsweredTo] = useState([]);
+  const invitations = (room?.project_invitations ?? []).filter((i) => !answeredTo.includes(i.project.uuid));
+  const answered = (uuid) => setAnsweredTo((now) => [...now, uuid]);
   const mine = friends?.friends ?? [];
   const waiting = friends?.sent_people ?? [];
   // A friend who has since left the list is no longer narrowed to. The
@@ -1098,7 +1142,7 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
   return (
     <FacesLead.Provider value>
       <div className={`nook-desk room${DESKTOP ? ' is-railless' : ''}`}>
-        {requestsApart && <Requests requests={friends?.requests ?? []} />}
+        {requestsApart && <Requests requests={friends?.requests ?? []} invitations={invitations} onAnswered={answered} onOpenProject={onOpenProject} />}
         {!narrow && rail}
 
         <section className="desk-main" aria-label="The Lounge">
@@ -1108,7 +1152,7 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
           )}
           {error && <div className="error" role="alert">{error}</div>}
           {room && room.friend_count > 0 && !chosen && <ThreadComposer currentUser={currentUser} people={(friends?.friends ?? []).map((f) => f.user)} onSend={async ({ words, files, mentions }) => onStarted(await startThread(words, files, mentions))} />}
-          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} sent={friends?.sent ?? []} apart={narrow} />}
+          {room && !chosen && <Suggestions currentUser={currentUser} requests={friends?.requests ?? []} invitations={invitations} onAnswered={answered} onOpenProject={onOpenProject} sent={friends?.sent ?? []} apart={narrow} />}
           {!room && !error && <div className="loading"><Working label="Loading the Lounge…" /></div>}
           {room && room.friend_count === 0 && rows.length === 0 && (
             <EmptyPlace glyph="room" label="No friends yet" />

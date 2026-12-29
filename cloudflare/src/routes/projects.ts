@@ -303,7 +303,7 @@ async function invitedTo(env: Env, project: Project, user: User) {
 }
 
 // The invitations that wait for a user's answer, newest first: what
-// their nook shows them, each with the project as anyone signed in sees it.
+// their Lounge shows them, each with the project as anyone signed in sees it.
 export async function invitationsFor(env: Env, me: User) {
   const rows = await all<Project & Row>(env.DB,
     `SELECT p.*, i.created_at AS invited_at, u.uuid AS by_uuid, u.display_name, u.affiliation, u.avatar_path, u.email, u.email_public

@@ -115,7 +115,10 @@ test('on a phone friend requests come first on the Lounge', () => {
   const room = readFileSync(new URL('./components/Room.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../../shared/applicationStyles.js', import.meta.url), 'utf8');
   assert.match(room, /const requestsApart = narrow && Boolean\(room\) && !chosen;/);
-  assert.match(room, /\{requestsApart && <Requests requests=\{friends\?\.requests \?\? \[\]\} \/>\}\s*\{!narrow && rail\}/);
+  assert.match(room, /\{requestsApart && <Requests requests=\{friends\?\.requests \?\? \[\]\} invitations=\{invitations\} [^>]*\/>\}\s*\{!narrow && rail\}/);
+  // And so does a project's invitation, which is answered here and not in the nook.
+  assert.match(room, /const invited = apart \? \[\] : invitations;/);
+  assert.doesNotMatch(readFileSync(new URL('./components/NookDesk.jsx', import.meta.url), 'utf8'), /project_invitations/);
   // The Friends themselves come after the news, at the foot of the page.
   assert.match(room, /<\/section>\s*\{narrow && rail\}/);
   assert.match(styles, /\.room \.desk-rail-part:first-child \{ order: 0; \}/);

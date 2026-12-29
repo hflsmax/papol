@@ -1062,6 +1062,10 @@ export default function App({ startupUser = null, startupError = null }) {
         <Room
           currentUser={user}
           onSeen={() => setRoomNews(false)}
+          onOpenProject={(uuid) => {
+            setProjectsRevision((r) => r + 1);
+            navigate(`/project/${uuid}`);
+          }}
           onOpenCanvas={openBoardCanvas}
           thread={route.page === 'thread' ? route.uuid : null}
           paper={route.page === 'room' ? route.paper ?? null : null}

@@ -21,7 +21,7 @@ import { all, allIn, one, statement, type Row } from "../db";
 import { json, type Router } from "../http";
 import { userPublic } from "./boards";
 import { friendsOf, friendSees, friendsSeeOf, PERSON, userLiteral } from "./friends";
-import { excerpt, onPublicShelf, projectsInLounge, toldTo } from "./projects";
+import { excerpt, invitationsFor, onPublicShelf, projectsInLounge, toldTo } from "./projects";
 import { paperFileUrl } from "../files";
 import { seesThread, threadRows } from "./threads";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -48,6 +48,9 @@ const PUBLIC_SHELF = "JOIN shelves s ON s.uuid = c.shelf_uuid AND s.is_public = 
 async function hasNews(env: Env, me: User): Promise<{ news: boolean }> {
   if (await one(env.DB, `SELECT 1 FROM friendships f JOIN users u ON u.uuid = f.asker_uuid AND u.deleted_at IS NULL
     WHERE f.asked_uuid = ? AND f.state = 'asked' LIMIT 1`, me.uuid)) return { news: true };
+  // A project's invitation that waits for my answer is answered there too.
+  if (await one(env.DB, `SELECT 1 FROM project_invitations i JOIN projects p ON p.uuid = i.project_uuid AND p.deleted_at IS NULL
+    WHERE i.user_uuid = ? AND i.declined_at IS NULL AND i.withdrawn_at IS NULL LIMIT 1`, me.uuid)) return { news: true };
   // Asked of the rows themselves, so the dot is lit exactly when a row
   // in the room wears one.
   return { news: (await latest(env, me)).rows.some((row) => row.is_new) };
@@ -222,15 +225,18 @@ export function roomRoutes(router: Router) {
     const given = new URL(request.url).searchParams.get("thread")?.toLowerCase();
     const thread = given && UUID.test(given) ? given : undefined;
     // The three are asked for together: none waits on another.
-    const [counted, feed, projects, elsewhere] = await Promise.all([
+    const [counted, feed, projects, elsewhere, invitations] = await Promise.all([
       statement(env.DB, `SELECT count(*) AS n FROM ${friendsOf(mine)}`).first<{ n: number }>(),
       latest(env, me, undefined, true, thread),
       // And the projects the member asked to read here too, whole: their
       // rows are composed by the page, as in the project's own lounge.
       projectsInLounge(env, me),
       thread ? one<{ project_uuid: string | null }>(env.DB, `SELECT t.project_uuid FROM threads t WHERE t.uuid = ? AND ${seesThread(mine)}`, thread) : null,
+      // The projects a keeper invited them to, which wait for their answer
+      // beside whoever asked to be friends.
+      invitationsFor(env, me),
     ]);
-    return json({ friend_count: counted?.n ?? 0, seen_at: me.room_seen_at ?? null, ...feed, projects, ...(thread ? { thread_project: elsewhere?.project_uuid ?? null } : {}) });
+    return json({ friend_count: counted?.n ?? 0, seen_at: me.room_seen_at ?? null, ...feed, projects, project_invitations: invitations, ...(thread ? { thread_project: elsewhere?.project_uuid ?? null } : {}) });
   });
 
   // The room was opened: what is in it now is no longer new.

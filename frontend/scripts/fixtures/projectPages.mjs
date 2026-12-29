@@ -618,7 +618,7 @@ function answer(method, path, search, sent = {}) {
   if (bare.yes && method === 'GET') {
     if (path === '/friends' || path === '/friends/settings') return bare.friends ? { ...friendState(), requests: [] } : { friends: [], requests: [], sent: [], sent_people: [] };
     if (path === '/friends/suggestions') return [];
-    if (path === '/room') return { friend_count: bare.friends ? 2 : 0, seen_at: daysAgo(1), since: daysAgo(28), rows: [], projects: [] };
+    if (path === '/room') return { friend_count: bare.friends ? 2 : 0, seen_at: daysAgo(1), since: daysAgo(28), rows: [], projects: [], project_invitations: [] };
     if (path === '/projects' || path === '/my/digs' || path === '/announcements') return [];
     if (path === `/projects/${PROJECT}`) return { ...project, papers: [], digs: [], threads: [] };
     if (path === `/users/${ME}/nook`) { bare.yes = false; try { return { ...answer(method, path, search, sent), unkept: [] }; } finally { bare.yes = true; } }
@@ -762,6 +762,8 @@ function answer(method, path, search, sent = {}) {
       rows: roomRows(),
       // The project, when the member listed it in their Lounge (Manage).
       projects: project.shows_in_lounge ? [project] : [],
+      // The project a keeper invited the member to, until they answer.
+      project_invitations: invitationWaits() ? [{ project: invitedTo, invited_by: leo, invited_at: hoursAgo(0.2) }] : [],
     };
   }
   if (/^\/papers\/[0-9a-f]+\/mark-digs$/.test(path)) return { digs: P_SURVEY.startsWith(path.split('/')[2]) ? personalMarks.map((d) => ({ ...personalOf(d), project_uuid: null, excerpt: d.text, post_count: 0, unread: 0, is_new: false, voices: [me], last_post: { user: me, excerpt: d.text, created_at: d.created_at }, whole: personalOf(d) })) : [] };
@@ -1037,7 +1039,6 @@ function answer(method, path, search, sent = {}) {
       }))),
       boards: NOOK_BOARDS,
       projects: [...(left ? [other] : [summary, other]), ...(invitationAnswer === 'accept' ? [invitedNow()] : [])],
-      project_invitations: invitationWaits() ? [{ project: invitedTo, invited_by: leo, invited_at: hoursAgo(0.2) }] : [],
       // What the project holds that the member does not keep, and its
       // boards, once they chose to have it listed here.
       project_papers: left || !listedInNook.yes ? [] : papers.filter((p) => !p.in_my_nook).map((p, i) => ({
