@@ -6081,7 +6081,10 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .their-list li:last-child { border-bottom: 0; }
 .their-title { display: block; }
 .nook-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
-.desk-rail { position: sticky; top: var(--space-4); }
+/* The rail keeps its place while the rows beside it scroll, and scrolls
+   by itself where it is taller than the window. Its box is a little wider
+   than its rows, so what a row draws past its own edge is not cut off. */
+.desk-rail { position: sticky; top: var(--space-2); box-sizing: border-box; max-height: calc(100vh - 2 * var(--space-2)); max-height: calc(100dvh - 2 * var(--space-2)); margin: calc(-1 * var(--space-2)); padding: var(--space-2); overflow-y: auto; scrollbar-width: thin; }
 .desk-rail-body { display: grid; gap: var(--space-5); }
 .desk-rail-part { display: grid; gap: var(--space-1); }
 .desk-rail-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; margin: 0; padding: 0 var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
