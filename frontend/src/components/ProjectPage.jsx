@@ -447,6 +447,7 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
             hasNews={hasNews}
             currentUser={currentUser}
             picked={focusedPaper}
+            arrived={paper ? focusedPaper : null}
             onPick={(sha256) => {
               pick(sha256);
               if (paper) onOpenPaper(sha256, { replace: true });
@@ -1205,8 +1206,23 @@ function DeskTabs({ views, view, onView, counts, fresh }) {
 // it has in the project, how fond its members are of it, and who brought
 // it in and when. Pressing a row unfolds the paper's brief under it, as a
 // row of the project's lounge unfolds, and pressing it again folds it.
-function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChanged, onRead, onReadDig, adder }) {
+function ProjectPapers({ project, currentUser, hasNews, picked, arrived = null, onPick, onChanged, onRead, onReadDig, adder }) {
   const papers = project.papers;
+  // A paper come to by its address is unfolded (`picked`) and its row
+  // brought to the top of the window once, however far down the list it
+  // is; rows pressed from there on stay where they are pressed.
+  const list = useRef(null);
+  const pressed = useRef(null);
+  const there = Boolean(arrived && papers.some((p) => p.sha256 === arrived));
+  useEffect(() => {
+    if (!there || pressed.current === arrived) return undefined;
+    const go = () => list.current?.querySelector(`[data-subject="paper:${arrived}"]`)?.scrollIntoView({ block: 'start' });
+    go();
+    // What is over the row is still filling, which moves it down the
+    // page: it is gone to again as that settles.
+    const again = [300, 900].map((after) => setTimeout(go, after));
+    return () => again.forEach(clearTimeout);
+  }, [arrived, there]);
   // An open brief shows the paper's digs, so they are read, as they are
   // unfolded under its row in the lounge, and read again as more is
   // written in them while the brief is open.
@@ -1282,12 +1298,15 @@ function ProjectPapers({ project, currentUser, hasNews, picked, onPick, onChange
             <option value="active">Last active</option>
           </select>
         </div>
-        <ul className="project-papers project-rows" onClickCapture={keepRow}>
+        <ul className="project-papers project-rows" ref={list} onClickCapture={keepRow}>
         {papersBy(project, dateBy, orderBy).map((paper) => {
           const where = [formatAuthors(paper.authors), paper.year, paper.journal].filter(Boolean).join(' · ');
           const selected = chosen?.sha256 === paper.sha256;
           const whys = (paper.users ?? []).filter((entry) => entry.thought);
-          const choose = () => onPick(selected ? null : paper.sha256);
+          const choose = () => {
+            pressed.current = selected ? null : paper.sha256;
+            onPick(pressed.current);
+          };
           const digs = digsInBrief(project, paper.sha256).length;
           const dated = dateBy === 'active' ? paperLastActive(project, paper) : paper.added_at;
           return (
