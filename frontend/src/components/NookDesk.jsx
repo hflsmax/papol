@@ -19,6 +19,7 @@ import { formatAuthors } from '../paperFormat';
 import { Select } from '../../../shared/ui/Select.jsx';
 import { byNookColumn, nookCell, nookColumnsFor, nookColumnChosen, rememberNookColumn } from '../nookColumn.js';
 import PinButton from './PinButton';
+import ShownButton from './ShownButton';
 import { deletePaper } from '../../../shared/api/papers.js';
 import { confirmAction } from '../../../shared/confirmAction';
 import { askEdit } from '../editAsked.js';
@@ -133,9 +134,7 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel, choosesPrivate
 const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users.filter((u) => u.uuid !== me)];
 
 // Whether a project's Library is listed in my nook, said from the nook's
-// own rail: a small button at the end of the project's row, its eye whole
-// while its papers and boards are listed here and struck through while they
-// are not. It is
+// own rail with the eye the Lounge's rail has too (ShownButton.jsx). It is
 // the choice in the project's Manage (Show in my Nook). The press shows at
 // once and is taken back if it could not be kept.
 function ProjectShown({ project, onChanged }) {
@@ -157,15 +156,7 @@ function ProjectShown({ project, onChanged }) {
       setBusy(false);
     }
   };
-  return (
-    <button type="button" className={`desk-project-shown${shown ? ' is-on' : ''}`} aria-pressed={shown} aria-label={label} title={label} onClick={press}>
-      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M1.8 8S4 3.9 8 3.9 14.2 8 14.2 8 12 12.1 8 12.1 1.8 8 1.8 8z" />
-        <circle cx="8" cy="8" r="1.9" />
-        {!shown && <path d="M3 13 13 3" />}
-      </svg>
-    </button>
-  );
+  return <ShownButton shown={shown} label={label} onPress={press} />;
 }
 
 // A member's own nook on the web: a rail of places beside the main area.

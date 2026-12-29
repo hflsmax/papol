@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import ShownButton from './ShownButton';
 import EmptyPlace from './EmptyPlace';
 import { Working } from '../../../shared/ui/Waiting.js';
 import {
@@ -1094,8 +1095,8 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
             </section>
             {/* My projects that have a lounge, each with my colour for it,
                 which its rows wear here. Pressing one is my own choice to have
-                what is done in it listed here (the one in its Manage): its
-                mark keeps its colour while it is, and loses it while it is not. */}
+                what is done in it listed here (the one in its Manage): the
+                eye my nook's rail has for it too. Its name leads into it. */}
             {projects.length > 0 && friendsShown && (
               <section className="desk-rail-part room-projects" aria-labelledby="room-projects">
                 <div className="desk-rail-head">
@@ -1103,11 +1104,12 @@ export default function Room({ currentUser, onSeen, thread = null, paper = null,
                 </div>
                 <ul className="desk-rail-list">
                   {projects.map((p) => (
-                    <li key={p.uuid}>
-                      <button type="button" className={p.shows_in_lounge ? 'desk-row room-project is-shown' : 'desk-row room-project'} aria-pressed={p.shows_in_lounge} onClick={() => listProject(p.uuid, !p.shows_in_lounge)}>
+                    <li key={p.uuid} className="room-project-item">
+                      <a className="desk-row room-project" href={appPath(`/project/${p.uuid}`)}>
                         <span className="room-project-mark" style={{ color: p.color }} aria-hidden="true" />
                         <span className="desk-row-name">{p.name}</span>
-                      </button>
+                      </a>
+                      <ShownButton shown={Boolean(p.shows_in_lounge)} label={p.shows_in_lounge ? `Stop listing ${p.name} in my Lounge` : `List ${p.name} in my Lounge`} onPress={() => listProject(p.uuid, !p.shows_in_lounge)} />
                     </li>
                   ))}
                 </ul>
