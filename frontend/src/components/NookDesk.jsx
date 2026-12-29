@@ -133,8 +133,9 @@ function DeskNew({ label, maxLength, create, onCreated, onCancel, choosesPrivate
 const youFirst = (users, me) => [...users.filter((u) => u.uuid === me), ...users.filter((u) => u.uuid !== me)];
 
 // Whether a project's Library is listed in my nook, said from the nook's
-// own rail: an eye at the end of the project's row, whole while its papers
-// and boards are listed here and struck through while they are not. It is
+// own rail: a small button at the end of the project's row, its eye whole
+// while its papers and boards are listed here and struck through while they
+// are not. It is
 // the choice in the project's Manage (Show in my Nook). The press shows at
 // once and is taken back if it could not be kept.
 function ProjectShown({ project, onChanged }) {
