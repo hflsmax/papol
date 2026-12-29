@@ -70,16 +70,14 @@ const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
 // A post on X, whole, as X itself draws one: its own embedded post, in a
 // frame from X, which Papol cannot draw for itself (X gives a post's
 // words and what it carries to its own frame alone). The frame says how
-// tall its post is, and is made that tall. It is asked for only when the
-// reader asks to see the post, so opening a thread still sends their
-// browser nowhere else.
+// tall its post is, and is made that tall. Until it does, and for a
+// reader whose browser keeps X out, the post's short card stands.
 const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
 const X_FRAMES = 'https://platform.twitter.com';
 export const xPost = (link) => (link.site === 'X' ? link.url.match(X_POST)?.[1] ?? null : null);
 
-function PostFrame({ id, title }) {
+function PostFrame({ id, title, height, setHeight }) {
   const frame = useRef(null);
-  const [height, setHeight] = useState(240);
   useEffect(() => {
     const told = (event) => {
       if (event.origin !== X_FRAMES || event.source !== frame.current?.contentWindow) return;
@@ -91,10 +89,10 @@ function PostFrame({ id, title }) {
     };
     window.addEventListener('message', told);
     return () => window.removeEventListener('message', told);
-  }, []);
+  }, [setHeight]);
   return (
     <iframe
-      ref={frame} className="link-card-frame" title={title} style={{ height }} scrolling="no" allowFullScreen
+      ref={frame} className="link-card-frame" title={title} style={{ height: height || 240 }} scrolling="no" allowFullScreen tabIndex={height ? undefined : -1}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"
       src={`${X_FRAMES}/embed/Tweet.html?dnt=true&lang=en&theme=${darkShown() ? 'dark' : 'light'}&id=${id}`}
     />
@@ -107,11 +105,12 @@ function LinkCard({ link }) {
   const own = OWN_KINDS[link.kind];
   const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
   const post = xPost(link);
-  const [whole, setWhole] = useState(false);
-  if (post && whole) return <div className="link-card is-post"><PostFrame id={post} title={`Post on X by ${link.title}`} /></div>;
+  // How tall X says the post is, once its frame has drawn it.
+  const [tall, setTall] = useState(0);
   return (
     <>
-      <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
+      {post && <div className={`link-post${tall ? '' : ' is-waiting'}`} aria-hidden={tall ? undefined : true}><PostFrame id={post} title={`Post on X by ${link.title}`} height={tall} setHeight={setTall} /></div>}
+      {!tall && <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
         <span className="link-card-text">
           <span className="link-card-head">
             <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
@@ -120,8 +119,7 @@ function LinkCard({ link }) {
           {link.description && <span className="link-card-description">{link.description}</span>}
         </span>
         {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
-      </a>
-      {post && <button type="button" className="link-card-show" onClick={() => setWhole(true)}>Show post</button>}
+      </a>}
     </>
   );
 }
