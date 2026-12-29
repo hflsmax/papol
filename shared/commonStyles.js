@@ -10,6 +10,16 @@ body {
   background: var(--paper);
   color: var(--ink);
   line-height: 1.65;
+  /* A word longer than its line (an address, an identifier) breaks rather
+     than runs out of its box. */
+  overflow-wrap: break-word;
+}
+
+/* Said once, at the root: letters are drawn with the same weight on a
+   light ground and a dark one. */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* A sideways swipe scrolls what can scroll and never goes back through the
@@ -38,6 +48,11 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   line-height: 1.3;
 }
+
+/* A heading that wraps has lines of like length; a paragraph does not end
+   on a word alone. Where a browser knows neither, nothing changes. */
+:where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
+:where(p, li, blockquote, dd, figcaption) { text-wrap: pretty; }
 
 /* Links take their colour from the app, never from the browser's
    blue/purple/red link states — a chip flashing red on click is the

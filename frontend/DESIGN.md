@@ -157,6 +157,38 @@ Scale (use the nearest step, never a bespoke rem value):
 Section kickers (mini-titles) are
 `font-variant: small-caps` with slight letter-spacing at `--fs-sm`/`--fs-xs`.
 
+Setting, said once in `shared/commonStyles.js` unless a rule has cause to
+differ:
+
+- **Wrapping.** Headings are `text-wrap: balance`; paragraphs and list
+  items are `text-wrap: pretty`; a word longer than its line breaks
+  (`overflow-wrap: break-word` on `body`).
+- **Smoothing** is set on `html` and nowhere else.
+- **Line height** is unitless: about 1.1 for a display line, 1.2 to 1.3
+  for headings and one-line chrome, 1.4 or more for anything that runs to
+  three lines, 1.5 to 1.7 for prose.
+- **Tracking** is in `em`: `-0.01em` on headings at `--fs-hero` and
+  larger, about `0.05em` on small capitals and uppercase labels, none on
+  body text.
+- **Measure.** Long-form prose (the About page, a letter) keeps to about
+  seventy letters a line, written as `max-width: 32em`: a `ch` of Georgia
+  is far wider than its average letter, so `ch` runs long.
+- **Figures** that change or stand in a column (counts, times, dates) are
+  `font-variant-numeric: tabular-nums`.
+- **Weight** is 400 or heavier under 18px.
+- **Punctuation** in words Papol shows is typographic: ’ “ ” … and a
+  middle dot or dash between parts, never `'`, `...` or a spaced hyphen.
+  Code keeps straight quotes.
+- **Words a person wrote** (a thread, a reply, a dig, a summary, a
+  letter) are prose, set from three tokens and no other number:
+  `--lh-prose` (1.55) where they are read at length, `--lh-prose-compact`
+  (1.45) in a small card or a margin, and `--prose-gap` (0.6em) between
+  two paragraphs, lists or quotes. The box that edits or answers them
+  takes the same line height. Their column is about seventy-five letters
+  (`33rem` at `--fs-base`). Their keyboard quotes and
+  three full stops are set typographically as they are shown
+  (`shared/typeset.js`); what was typed is kept.
+
 ## Shape
 
 - `--radius` (3px) — everything: panels, buttons, inputs, cards.

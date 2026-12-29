@@ -91,7 +91,7 @@ export async function videoPreview(url, { ask = askCloudflareWorker, fetch = glo
   const link = videoLink(url);
   if (!link) throw new Error('This is not a video link Papol knows');
   if (link.kind === 'youtube') return ask(url);
-  if (!IS_DESKTOP) throw new Error("Only the Mac app can fetch a Bilibili video's details");
+  if (!IS_DESKTOP) throw new Error("Only the Mac app can fetch a Bilibili video’s details");
   return bilibiliPreview(url, link.id, { fetch, videoPage });
 }
 
@@ -119,9 +119,9 @@ async function bilibiliPreview(url, id, { fetch, videoPage }) {
       throw new Error('The video has no cover Papol can show');
     }
     const picture = await fetch(parsed.href, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
-    if (!picture.ok) throw new Error(`The video's cover answered ${picture.status}`);
+    if (!picture.ok) throw new Error(`The video’s cover answered ${picture.status}`);
     const bytes = await picture.arrayBuffer();
-    if (!bytes.byteLength) throw new Error("The video's cover was empty");
+    if (!bytes.byteLength) throw new Error("The video’s cover was empty");
     return new Blob([bytes], { type: 'image/jpeg' });
   }
 }

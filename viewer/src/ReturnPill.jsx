@@ -46,7 +46,7 @@ export default function ReturnPill({
               type="button"
               className="link-return-button"
               onClick={onForward}
-              title={onwardView.marked ? 'Go forward to where you came back from (])' : "Go forward to the link's destination again (])"}
+              title={onwardView.marked ? 'Go forward to where you came back from (])' : "Go forward to the link’s destination again (])"}
             >
               <kbd aria-hidden="true">]</kbd>
               <span>{returnView ? pageName(onwardView) : `Forward to ${pageName(onwardView).toLowerCase()}`}</span>

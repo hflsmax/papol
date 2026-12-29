@@ -3,6 +3,7 @@ import { appPath } from '../appUrls.js';
 import { shortLink } from '../markdownFormat.js';
 import { isTag, tagKey, TAG_SOURCE } from '../digTags.js';
 import { isPaperMention, mentionPattern } from '../mentions.js';
+import { typeset } from '../typeset.js';
 
 // A small Markdown subset for the prose a user writes — summaries and
 // digs. It renders to React elements, never to HTML, so nothing typed in
@@ -84,7 +85,9 @@ function renderInline(text, key, ctx) {
       re.lastIndex = m.index + 1;
       continue;
     }
-    if (m.index > last) out.push(text.slice(last, m.index));
+    // The words between the marks are set as prose (typeset.js); code, an
+    // address and a name stay as typed.
+    if (m.index > last) out.push(typeset(text.slice(last, m.index), { afterMark: last > 0 }));
     if (m[11] !== undefined)
       out.push(<a key={k} className="md-tag" href={ctx.tagHref(tagKey(m[11]))}>{m[11]}</a>);
     else if (m[1] !== undefined) out.push(<code key={k}>{m[1]}</code>);
@@ -106,7 +109,7 @@ function renderInline(text, key, ctx) {
       out.push(<a key={k} className="md-mention" href={appPath(`/u/${ctx.people.get(m[10].slice(1))}`)}>{m[10]}</a>);
     last = m.index + m[0].length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(typeset(text.slice(last), { afterMark: last > 0 }));
   return withBreaks(out, key);
 }
 

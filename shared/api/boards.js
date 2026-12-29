@@ -227,7 +227,7 @@ export async function addBoardVideo(uuid, url, x, y) {
   }
   const item = await makeVideoCard(uuid, url, link, x, y, preview);
   if (failure) {
-    const error = new Error(`The video's title and thumbnail could not be fetched: ${failure.message || failure}`);
+    const error = new Error(`The video’s title and thumbnail could not be fetched: ${failure.message || failure}`);
     error.item = item;
     throw error;
   }
@@ -407,7 +407,7 @@ export async function addBoardWebpage(uuid, url, x, y) {
     throw error;
   }
   if (failure) {
-    const error = new Error(`The page's picture could not be taken: ${failure.message || failure}`);
+    const error = new Error(`The page’s picture could not be taken: ${failure.message || failure}`);
     error.item = item;
     throw error;
   }

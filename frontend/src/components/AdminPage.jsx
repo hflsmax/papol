@@ -1067,7 +1067,7 @@ const USAGE_USER_COLUMNS = [
   { key: 'display_name', label: 'User', className: 'admin-user', cell: (u) => (u.nobody ? (
     <>
       <strong>{u.display_name}</strong>
-      <small className="admin-usage-wrap">Signed-out readers, and Papol's own work</small>
+      <small className="admin-usage-wrap">Signed-out readers, and Papol’s own work</small>
     </>
   ) : (
     <>
