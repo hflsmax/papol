@@ -67,7 +67,7 @@ function Attached({ files }) {
 // are in it; a paper's title, authors, year and journal).
 const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
 
-// A post on X, whole, as Papol draws one from what X gives its Worker of
+// A post on X, whole, as Papol draws one from what its Worker read of
 // it (cloudflare/src/linkPreview.ts: readPost): who wrote it and when, which is the link to it;
 // every word of it; what it carries, each photo opening whole in a tab of
 // its own, a video played here, a GIF playing as it does there; and the
@@ -112,7 +112,7 @@ function PostCard({ link }) {
   );
 }
 
-// A post on X, whole, as X itself draws one, where X gave Papol's Worker
+// A post on X, whole, as X itself draws one, where Papol's Worker was given
 // nothing of it to draw: its own embedded post, in a frame from X. The frame says how
 // tall its post is, and is made that tall. Until it does, and for a
 // reader whose browser keeps X out, the post's short card stands.
