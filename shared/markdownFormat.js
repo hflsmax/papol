@@ -4,6 +4,8 @@
 // without a browser. A button pressed again takes its mark back off. And
 // what Return and Backspace do in a list or a quote.
 
+import { typeset } from './typeset.js';
+
 // Wrap the selection in a mark (`**`, `*`, `` ` ``, `~~`), or take the
 // mark off when it is already there. With nothing selected, the mark goes
 // around a word to write over.
@@ -124,7 +126,7 @@ const WRITTEN = /https?:\/\/(?:[^\s<()]|\([^\s<()]*\))*(?:[^\s<.,:;"'()\]]|\([^\
 // what it leads to: a title is one line, and the whole address is in the
 // thread it opens.
 export function plainWords(text) {
-  return String(text ?? '')
+  const words = String(text ?? '')
     .split('\n')
     .map((line) => line.replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+|```.*$)/, ''))
     .join(' ')
@@ -134,4 +136,5 @@ export function plainWords(text) {
     .replace(/(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?![\w*])/g, '$1$2')
     .replace(/\s+/g, ' ')
     .trim();
+  return typeset(words);
 }

@@ -4853,8 +4853,8 @@ a.button:hover {
 /* Written, the dig is carded like the summary: private, so tinted blue. */
 .paper-dig .talk-posts { padding: 0; }
 .paper-dig .talk-post { margin: 0; padding: 6px 12px 8px; border-radius: var(--radius); background: var(--accent-soft); }
-.paper-dig .talk-post-body { font-size: var(--fs-md); line-height: 1.45; }
-.paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
+.paper-dig .talk-post-body { max-width: 34em; font-size: var(--fs-md); line-height: 1.5; }
+.paper-dig .talk-post-body :is(p, ol, ul) { margin-bottom: .5em; }
 .paper-dig .talk-post-body > :last-child { margin-bottom: 0; }
 .paper-dig .talk-dig-new { padding: 0; }
 
@@ -6885,8 +6885,8 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head { font-size: var(--fs-sm); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head b { font-size: var(--fs-base); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { font-size: var(--fs-base); }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { max-width: 33rem; font-size: var(--fs-base); line-height: 1.55; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { max-width: 33rem; font-size: var(--fs-base); line-height: 1.55; }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
@@ -7021,7 +7021,9 @@ a.thread-jacket-paper:hover .thread-jacket-paper-title, a.thread-jacket-paper:fo
 a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .thread-jacket-paper-title { color: var(--ink); font: 400 var(--fs-md)/1.4 var(--font-serif); }
 .thread-jacket-paper-meta { color: var(--ink-faint); font: 400 var(--fs-xs)/1.45 var(--font-ui); }
-.thread-jacket-said { max-width: 44rem; margin-top: 0; padding-top: 0; border-top: 0; }
+/* A thread is read as a column of some seventy-five letters, the measure
+   prose is read across without losing the next line. */
+.thread-jacket-said { max-width: 33rem; margin-top: 0; padding-top: 0; border-top: 0; }
 .thread-jacket-said .talk-posts { padding: 0; }
 .thread-jacket-said .talk-posts:empty { display: none; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
@@ -7039,16 +7041,16 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
 .thread-jacket-said .talk-post-head { font-size: var(--fs-sm); }
 .thread-jacket-said .talk-post-head b { font-size: var(--fs-base); }
-.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: 1.45; }
-.thread-jacket-said .talk-post-body :is(p, ol, ul) { margin-bottom: .35em; }
+.thread-jacket-said .talk-post-body { font-size: var(--fs-base); line-height: 1.55; }
+.thread-jacket-said .talk-post-body :is(p, ol, ul, blockquote, pre) { margin-bottom: .65em; }
 .thread-jacket-said .talk-post-body > :last-child { margin-bottom: 0; }
-.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.45; }
+.thread-jacket-said .talk-post-edit :is(textarea, .md-field) { font-size: var(--fs-base); line-height: 1.55; }
 .thread-jacket-said .reactions { margin-top: 6px; }
 .thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
 .thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); }
 .thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; font-size: 13px; }
 .thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-2); }
-.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: 1.45; }
+.thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: 1.55; }
 .thread-jacket-replies .talk-post { padding-top: 6px; padding-bottom: 6px; padding-left: calc(var(--space-2) + var(--thread-step)); }
 .thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
 .thread-jacket-replies .talk-post-head { margin: 0 0 0 calc(-1 * var(--thread-step)); }
@@ -7079,7 +7081,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-composer.thread-jacket-reply { margin: var(--space-3) 0 0; }
 /* Its face stands under the replies' faces, and its line is set at the
    size the thread is read at. */
-.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: 1.45; }
+.thread-composer.thread-jacket-reply .md-field { font-size: var(--fs-base); line-height: 1.55; }
 .thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-1) var(--space-2); }
 .thread-composer.thread-jacket-reply .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr); }
 .thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr) auto; }

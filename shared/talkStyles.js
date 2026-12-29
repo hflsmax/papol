@@ -90,6 +90,7 @@ export const talkStyles = `
    the face before them and the buttons after them. */
 .talk-post-head > :is(b, time, .friend-dig-focus) { position: relative; top: 1px; }
 .talk-post-head b { color: var(--ink); font-weight: 600; }
+.talk-post-head time { font-variant-numeric: tabular-nums; }
 .talk-post.is-mine .talk-post-head b { color: var(--accent); }
 /* The dot after a new post's time, at the middle of its capitals (.news-dot). */
 .talk-post.is-new .talk-post-head time::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
@@ -105,8 +106,8 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post + .talk-post { margin-top: 0; padding-left: 24px; }
 .talk-card.is-conversation .talk-post-head { margin-bottom: 2px; }
 .talk-card.is-conversation .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 9px; }
-.talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.45; }
-.talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .3em; }
+.talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: 1.5; }
+.talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: .5em; }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
 /* All that is done to what was said stands together, in every place it
    is read: the emoji button, Reply (on the last thing said in a dig),
@@ -139,7 +140,7 @@ export const talkStyles = `
 @supports (text-box: trim-both cap alphabetic) and (height: 1cap) and (height: 1lh) {
   .talk-post-edit-foot > button.project-quiet { --cap-room: calc((1lh - 1cap) / 2); padding-block: calc(6px + var(--cap-room)); align-content: center; text-box: trim-both cap alphabetic; }
 }
-.talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.4 var(--font-serif); resize: vertical; }
+.talk-post-edit :is(textarea, .md-field) { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--card); color: var(--ink); font: var(--fs-sm)/1.45 var(--font-serif); resize: vertical; }
 .talk-post-edit :is(textarea:focus, .md-field:focus-within) { outline: none; }
 .talk-post-edit-foot { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 /* The bar that formats stands at the start of the foot. A dig's own
@@ -184,12 +185,15 @@ export const talkStyles = `
    moves nothing around it. */
 .talk-dig-new.is-tucked { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; }
 .talk-dig-new.is-tucked .mini-avatar { margin-top: 3px; }
-.talk-dig-new.is-tucked :is(textarea, .md-field) { box-sizing: border-box; scroll-margin-bottom: 16px; min-height: 28px; padding: 4px 10px; font-size: var(--fs-sm); line-height: 1.35; }
+.talk-dig-new.is-tucked :is(textarea, .md-field) { box-sizing: border-box; scroll-margin-bottom: 16px; min-height: 28px; padding: 4px 10px; font-size: var(--fs-sm); line-height: 1.4; }
 .talk-dig-new.is-tucked .talk-send { width: 28px; height: 28px; }
 .talk-dig-new.is-tucked .talk-send svg { width: 15px; height: 15px; }
-.talk-post-body { color: var(--ink); font: var(--fs-sm)/1.32 var(--font-serif); overflow-wrap: anywhere; }
-.talk-post-body p { margin: 0 0 3px; }
-.talk-post-body :is(ol, ul) { margin: 0 0 3px; padding-left: 1.3em; }
+/* What is said is prose, however small its card: lines far enough apart
+   to be read across when they run to three or more, and a paragraph set
+   off from the next by more than a line is from a line. */
+.talk-post-body { color: var(--ink); font: var(--fs-sm)/1.45 var(--font-serif); overflow-wrap: anywhere; }
+.talk-post-body p { margin: 0 0 .45em; }
+.talk-post-body :is(ol, ul) { margin: 0 0 .45em; padding-left: 1.3em; }
 .talk-post-body li { margin-bottom: 0; }
 .talk-post-body > :first-child { margin-top: 0; }
 .talk-post-body > :last-child { margin-bottom: 0; }
@@ -279,7 +283,7 @@ export const talkStyles = `
 .talk-card .thread-composer.talk-reply-box { flex: none; margin: var(--space-2) var(--space-3) var(--space-3); padding: var(--space-2); }
 .talk-card .thread-composer.talk-reply-box:not(.is-open) { padding: 5px var(--space-2); }
 .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-1) 0 0 24px; }
-.talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-sm); line-height: 1.45; }
+.talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-sm); line-height: 1.5; }
 .talk-card .thread-composer.talk-reply-box.is-open .md-field { min-height: 2.9em; }
 .talk-card .thread-composer.talk-reply-box .mini-avatar { width: 18px; height: 18px; margin-top: 3px; font-size: 9px; }
 .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: 18px minmax(0, 1fr); }
