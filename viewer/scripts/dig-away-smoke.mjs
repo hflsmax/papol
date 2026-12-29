@@ -50,7 +50,19 @@ try {
   // The box is woken by its focus, then written in as typing would.
   const field = (within) => `const f = document.querySelector('${within} .md-field'); f.blur(); f.focus();`;
   const type = (within, text) => browser.evaluate(`${field(within)} document.execCommand('insertText', false, ${JSON.stringify(text)}); return true;`);
-  const clear = (within) => browser.evaluate(`${field(within)} document.execCommand('selectAll'); document.execCommand('delete'); return f.textContent;`);
+  // The words in the box taken out. The box is there before it holds its
+  // words and before it takes typing: cleared then, it kept them, and what
+  // was typed next came after them. So it is cleared once it holds them,
+  // and again until it holds nothing.
+  const clear = async (within) => {
+    await browser.waitFor(`document.querySelector('${within} .md-field')?.textContent.trim()`, { timeout: 4000, what: 'the words in the box' }).catch(() => {});
+    for (let tries = 0; tries < 20; tries++) {
+      const left = await browser.evaluate(`${field(within)} document.execCommand('selectAll'); document.execCommand('delete'); return f.textContent.trim();`);
+      if (!left) return;
+      await pause(100);
+    }
+    throw new Error(`The box in ${within} could not be cleared`);
+  };
   const open = async () => {
     await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: outDir ? 2 : 1, mobile: false, width: 1440, height: 900 });
     await browser.navigate(`${origin}/viewer/?pdf=${PAPER}`);

@@ -211,7 +211,8 @@ export async function linkPreviews(env: Env, urls: string[]): Promise<Map<string
   const at = Date.now();
   const due = wanted.filter((url) => {
     const row = kept.get(url);
-    return !row || at - Date.parse(String(row.fetched_at)) > (row.title ? REFRESH_MS : RETRY_MS);
+    // A post on X kept as its embed's first words was not read whole, and is asked again as soon as a link that said nothing.
+    return !row || at - Date.parse(String(row.fetched_at)) > (row.title && !(row.site === "X" && !row.posted_at) ? REFRESH_MS : RETRY_MS);
   }).slice(0, FRESH_PER_REQUEST);
   await Promise.all(due.map(async (url) => {
     const before = kept.get(url);
@@ -284,7 +285,7 @@ async function readLink(env: Env, url: string): Promise<Read | null> {
   // A platform with an embedding service of its own is asked there first.
   const platform = PLATFORMS.find((each) => each.link.test(url));
   if (platform) {
-    // A post on X is read whole; where X gives it only as an embed, the embed's first words stand.
+    // A post on X is read whole; where it cannot be, the embed's first words stand.
     const post = platform.site === "X" ? await readPost(env, url.match(platform.link)![2]).catch(() => null) : null;
     if (post) return post;
     const read = await readEmbed(env, platform, url).catch(() => null);
@@ -366,74 +367,79 @@ async function readEmbed(env: Env, platform: Platform, url: string): Promise<Rea
 // ------------------------------------------------------------ a post on X
 //
 // X's embedding service (oEmbed, above) gives a post's first paragraph and
-// none of what it carries. The post whole is what X's own embedded post
-// draws from: cdn.syndication.twimg.com/tweet-result, asked by the post's
-// number with a token worked out from it, answering JSON with the words,
-// the writer, the photos and videos, and the post it quotes. It is the
-// service behind platform.twitter.com's widget and Vercel's react-tweet
-// (whose token this is); it has no published contract, so anything it
-// does not answer as expected falls back to the embed.
-const postAddress = (id: string) => `https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "")}&lang=en`;
+// none of what it carries, and X gives the post whole to its own frame
+// alone: what that frame draws from (cdn.syndication.twimg.com) answered
+// Papol's Worker 403 in production (2026-12-29). So the post is asked of
+// FxTwitter (github.com/FixTweet/FxTwitter), a free service that reads X
+// and gives a post as JSON: its words whole, its writer, its photos and
+// videos, the post it quotes (its Status Fetch API, read 2026-12-29). It
+// asks no key and promises nothing: where it gives no post, the embed's
+// first words stand, and the reader's browser shows X's own frame
+// (shared/ui/Said.jsx).
+const postAddress = (id: string) => `https://api.fxtwitter.com/status/${id}`;
 
 type Given = Record<string, any>;
 
-// A post's words as its reader sees them: without the names it answers
-// and the address of what it carries (X counts neither as the words),
-// each shortened address as the one it stands for, and nothing escaped.
-function postWords(post: Given): string | null {
-  const points = Array.from(String(post.text ?? ""));
-  const [from, to] = Array.isArray(post.display_text_range) ? post.display_text_range as number[] : [0, points.length];
-  let words = points.slice(from, to).join("");
-  for (const media of post.entities?.media ?? []) if (media?.url) words = words.split(String(media.url)).join("");
-  for (const link of post.entities?.urls ?? []) if (link?.url && link.expanded_url) words = words.split(String(link.url)).join(String(link.expanded_url));
-  return clean(plain(words), POST_MAX);
-}
-
 const postWriter = (post: Given): string | null => {
-  const name = clean(post.user?.name, NAME_MAX), handle = String(post.user?.screen_name ?? "").match(/^[A-Za-z0-9_]{1,15}$/)?.[0];
+  const name = clean(post.author?.name, NAME_MAX), handle = String(post.author?.screen_name ?? "").match(/^[A-Za-z0-9_]{1,15}$/)?.[0];
   return handle ? (name ? `${name} (@${handle})` : `@${handle}`) : name;
+};
+
+// A post's words as written: its lines and the spaces in them kept (a
+// post may be code, or a figure drawn in characters), and no longer than
+// a card shows.
+const postWords = (text: unknown): string | null => {
+  const said = String(text ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+  if (!said) return null;
+  return said.length > POST_MAX ? `${said.slice(0, POST_MAX - 1).trimEnd()}…` : said;
 };
 
 const whole = (n: unknown): number | null => (Number.isInteger(n) && (n as number) > 0 ? n as number : null);
 
-// The video to keep: the sharpest MP4 that fits. X says how many bits a
-// second each is and how long the video runs. A GIF is a short MP4, and
-// X gives it as one.
+// The video to keep: the sharpest MP4 that fits, where the post says how
+// many bits a second each is and how long the video runs; else the one
+// the post names, kept if it turns out to fit. A GIF on X is a short MP4.
 function videoToKeep(media: Given): string | null {
-  const seconds = Number(media.video_info?.duration_millis ?? 0) / 1000;
-  const fitting = ((media.video_info?.variants ?? []) as Given[])
-    .filter((each) => each?.content_type === "video/mp4" && typeof each.url === "string" && (Number(each.bitrate ?? 0) / 8) * seconds <= LINK_VIDEO_LIMIT * 0.9)
+  const seconds = Number(media.duration ?? 0);
+  // H.264, which every browser plays; X also gives some videos as HEVC.
+  const fitting = ((Array.isArray(media.formats) ? media.formats : []) as Given[])
+    .filter((each) => each?.container === "mp4" && (each.codec ?? "h264") === "h264" && typeof each.url === "string" && (Number(each.bitrate ?? 0) / 8) * seconds <= LINK_VIDEO_LIMIT * 0.9)
     .sort((a, b) => Number(b.bitrate ?? 0) - Number(a.bitrate ?? 0));
-  return fitting[0]?.url ?? null;
+  return fitting[0]?.url ?? (typeof media.url === "string" && String(media.format ?? "video/mp4") === "video/mp4" ? media.url : null);
 }
 
 async function readPost(env: Env, id: string): Promise<Read | null> {
-  const answered = await outbound.fetch(postAddress(id), { headers: { accept: "application/json" }, signal: AbortSignal.timeout(limits.timeouts_ms.link_preview) })
-    .catch((error) => { meter("link_preview", "X", { ok: false }); throw error; });
-  meter("link_preview", "X", outcome(answered.status));
+  const answered = await outbound.fetch(postAddress(id), { headers: { accept: "application/json", "user-agent": POST_READER }, signal: AbortSignal.timeout(limits.timeouts_ms.link_preview) })
+    .catch((error) => { meter("link_preview", "FxTwitter", { ok: false }); throw error; });
+  meter("link_preview", "FxTwitter", outcome(answered.status));
   if (!answered.ok) return null;
-  const post = await answered.json<Given>();
-  const title = post?.__typename === "Tweet" ? postWriter(post) : null;
-  const at = Date.parse(String(post?.created_at ?? ""));
-  if (!title || !Number.isFinite(at)) return null;
-  // One at a time: a video is held whole while it is kept.
+  const given = await answered.json<Given>();
+  const post = given?.code === 200 ? given.tweet as Given | undefined : undefined;
+  const title = post ? postWriter(post) : null;
+  const at = Number(post?.created_timestamp) * 1000;
+  if (!post || !title || !Number.isFinite(at) || at <= 0) return null;
+  // What it carries, in the post's own order. One at a time: a video is held whole while it is kept.
+  const carried = (Array.isArray(post.media?.all) ? post.media.all : [...(post.media?.photos ?? []), ...(post.media?.videos ?? [])]) as Given[];
   const media: KeptMedia[] = [];
-  for (const each of ((post.mediaDetails ?? []) as Given[]).slice(0, POST_MEDIA)) {
-    const kind = each?.type === "photo" ? "photo" : each?.type === "video" ? "video" : each?.type === "animated_gif" ? "gif" : null;
-    const picture = kind && typeof each.media_url_https === "string" ? await keepPicture(env, each.media_url_https).catch(() => null) : null;
+  for (const each of carried.slice(0, POST_MEDIA)) {
+    const kind = each?.type === "photo" ? "photo" : each?.type === "video" ? "video" : each?.type === "gif" ? "gif" : null;
+    const still = kind === "photo" ? each.url : each?.thumbnail_url;
+    const picture = kind && typeof still === "string" ? await keepPicture(env, still).catch(() => null) : null;
     if (!kind || !picture) continue;
     const video = kind === "photo" ? null : videoToKeep(each);
     media.push({
       kind, picture_sha256: picture, video_sha256: video ? await keep(env, video, LINK_VIDEO, LINK_VIDEO_LIMIT).catch(() => null) : null,
-      width: whole(each.original_info?.width), height: whole(each.original_info?.height), alt: clean(each.ext_alt_text, ALT_MAX),
+      width: whole(each.width), height: whole(each.height), alt: clean(each.altText, ALT_MAX),
     });
   }
-  const quotedBy = post.quoted_tweet ? postWriter(post.quoted_tweet) : null;
+  const quotedBy = post.quote ? postWriter(post.quote) : null;
   return {
-    site: "X", title, description: postWords(post), author: null, picture_sha256: null,
-    post: { posted_at: new Date(at).toISOString(), media, quoted: quotedBy ? { author: quotedBy, words: postWords(post.quoted_tweet) } : null },
+    site: "X", title, description: postWords(post.text), author: null, picture_sha256: null,
+    post: { posted_at: new Date(at).toISOString(), media, quoted: quotedBy ? { author: quotedBy, words: postWords(post.quote.text) } : null },
   };
 }
+// FxTwitter asks whoever reads it to say what they are.
+const POST_READER = "link-preview-reader";
 
 // Markup as the words it shows: a break is a new line, a tag is nothing,
 // and a character written by name or number is the character.

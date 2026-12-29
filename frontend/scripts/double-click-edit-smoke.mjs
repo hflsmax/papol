@@ -29,11 +29,22 @@ const doubleClick = async (x, y) => {
   await pause(300);
 };
 // The middle of the first word of what `selector` finds, brought into
-// sight; or of the first thing `within` it finds there.
-const wordOf = (selector, within = null) => browser.evaluate(`
+// sight; or of the first thing `within` it finds there. Read once the
+// page has come to rest: a link's card arrives after the words that
+// carry it and moves whatever is under it, and a word read before then
+// is no longer where the double-click lands.
+const wordOf = (selector, within = null) => browser.evaluate(`return (async () => {
   const words = document.querySelector(${JSON.stringify(selector)});
   if (!words) return null;
   words.scrollIntoView({ block: 'center' });
+  const place = () => { const b = words.getBoundingClientRect(); return [b.left, b.top, b.width, b.height, document.documentElement.scrollHeight].join(); };
+  for (let last = '', held = 0, tries = 0; held < 6 && tries < 100; tries++) {
+    await new Promise((done) => setTimeout(done, 50));
+    const now = place();
+    if (now !== last) words.scrollIntoView({ block: 'center' });
+    held = now === last ? held + 1 : 0;
+    last = now;
+  }
   const inner = ${within ? `words.querySelector(${JSON.stringify(within)})` : 'null'};
   if (${JSON.stringify(within)} && !inner) return null;
   let r;
@@ -47,7 +58,8 @@ const wordOf = (selector, within = null) => browser.evaluate(`
     range.setStart(node, start); range.setEnd(node, start + node.data.slice(start).search(/\\s|$/));
     r = range.getBoundingClientRect();
   }
-  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+})();`);
 const count = (selector) => browser.evaluate(`return document.querySelectorAll(${JSON.stringify(selector)}).length;`);
 const shot = async (name) => {
   if (!out) return;
@@ -62,9 +74,16 @@ try {
   const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
   await browser.send('Emulation.setDeviceMetricsOverride', { deviceScaleFactor: out ? 2 : 1, mobile: false, width: 1280, height: 860 });
 
-  // A thread: another's reply, then the reader's own.
+  // A post on X is drawn by X, in a frame that takes its card's place
+  // when X has answered, whenever that is: X is kept out, so the page
+  // comes to rest with the card.
+  await browser.send('Network.enable');
+  await browser.send('Network.setBlockedURLs', { urls: ['*://platform.twitter.com/*'] });
+
+  // A thread: another's reply, then the reader's own, with the cards of the links in it.
   await browser.navigate(`${origin}/thread/${THREAD}?shell=web`);
   await browser.waitFor("document.querySelectorAll('.thread-jacket .talk-post').length === 4 && document.querySelector('.thread-jacket .talk-post.is-mine .talk-post-body')", { timeout: 40_000, what: 'the thread' });
+  await browser.waitFor("document.querySelector('.thread-jacket .talk-post.is-mine .link-card')", { timeout: 20_000, what: "the cards of the thread's links" });
   await pause(800);
   const theirs = await wordOf('.thread-jacket-replies .talk-post:not(.is-mine) .talk-post-body');
   await doubleClick(theirs.x, theirs.y);

@@ -68,7 +68,7 @@ export const SERVICES: Service[] = [
   },
   {
     key: "link_preview", label: "Link previews", purpose: "Reads the page or embed a link in a thread or a video card leads to", unit: null,
-    terms: "Free; each site limits how often it is asked (X, YouTube, Bluesky, Vimeo, TikTok, Reddit, and any page).", secrets: [],
+    terms: "Free; each site limits how often it is asked (X, FxTwitter for a post on X whole, YouTube, Bluesky, Vimeo, TikTok, Reddit, and any page).", secrets: [],
   },
 ];
 
