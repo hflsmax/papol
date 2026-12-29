@@ -143,10 +143,20 @@ try {
   // writer's face there opens, in the same place, and no second card
   // beside the paint.
   const theirs = "[...document.querySelectorAll('.dig-margin-card .talk-card')].some((card) => card.textContent.includes('3.5 days on eight GPUs'))";
-  const shape = `
+  // Read once the card has come to rest: it is placed as it opens and
+  // moved when what it shows is laid out, and a card read between the
+  // two was 60px lower than where it settles.
+  const shape = `return (async () => {
     const card = document.querySelector('.dig-margin-card');
+    const place = () => { const b = card.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].join(); };
+    for (let last = '', held = 0, tries = 0; held < 5 && tries < 100; tries++) {
+      await new Promise((done) => setTimeout(done, 50));
+      const now = place();
+      held = now === last ? held + 1 : 0;
+      last = now;
+    }
     const box = card.getBoundingClientRect();
-    return { key: card.dataset.key, at: [Math.round(box.left), Math.round(box.top), Math.round(box.width)], look: card.querySelector('.talk-card').className, cards: document.querySelectorAll('.talk-card').length, open: document.querySelector('.dig-margin-face.is-open')?.dataset.dig ?? null };`;
+    return { key: card.dataset.key, at: [Math.round(box.left), Math.round(box.top), Math.round(box.width)], look: card.querySelector('.talk-card').className, cards: document.querySelectorAll('.talk-card').length, open: document.querySelector('.dig-margin-face.is-open')?.dataset.dig ?? null };})();`;
   await browser.evaluate(press('d1b2c3d4-0000-4000-8000-000000000008'));
   await browser.waitFor(theirs, { what: 'the dig of the picked paint, in the margin' });
   check('picking dug paint opens its dig in the margin', true);
