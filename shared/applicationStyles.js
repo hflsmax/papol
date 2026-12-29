@@ -6960,11 +6960,11 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .link-card-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .link-card-picture { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .link-card-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A post on X, whole, as X draws it: a frame the width of a card, behind
-   the card's rule. Until X has drawn it the frame lies unseen behind the post's short
+/* A post on X, whole, as X draws it: a frame as wide as X draws a post
+   (550px at most), behind the card's rule. Until X has drawn it the frame lies unseen behind the post's short
    card, at the width it will have: a browser leaves a frame with no
    room on the page undrawn, and X would never say how tall its post is. */
-.link-post { max-width: 30rem; padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.link-post { max-width: 562px; padding-left: 10px; border-left: 2px solid var(--line-strong); }
 .thread-links > li { position: relative; }
 .link-post.is-waiting { position: absolute; inset: 0 0 auto; height: 100%; overflow: hidden; opacity: 0; pointer-events: none; }
 .link-card-frame { display: block; width: 100%; border: 0; color-scheme: normal; }
