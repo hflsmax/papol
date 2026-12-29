@@ -6960,24 +6960,12 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .link-card-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .link-card-picture { flex: none; width: 3.25rem; height: 3.25rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .link-card-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* A post read whole: every word of it as written, what it carries under
-   the words (one thing in its own shape, several side by side), and the
-   post it quotes behind a rule of its own. Its head is the link. */
-.link-card.is-post { align-items: start; }
-.link-card.is-post .link-card-text { gap: 4px; }
-.link-card.is-post .link-card-head { color: inherit; text-decoration: none; }
-.link-card-when { color: var(--ink-faint); }
-.link-card-when::before { content: " · "; }
-.link-card.is-post .link-card-description { display: block; overflow: visible; white-space: pre-wrap; }
-.link-card-media { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px; }
-.link-card-media.is-one { grid-template-columns: 1fr; justify-items: start; }
-.link-card-media > a { position: relative; display: block; min-width: 0; }
-.link-card-media :is(img, video) { display: block; width: 100%; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; object-fit: cover; }
-.link-card-media.is-one :is(img, video) { width: auto; max-width: 100%; max-height: 22rem; object-fit: contain; }
-.link-card-media.is-one > a { max-width: 100%; }
-/* A video that plays on X: its still, marked as one. */
-.link-card-media > a.is-video::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: rgb(0 0 0 / .6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M16 12v16l13-8z' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; transform: translate(-50%, -50%); }
-.link-card-quoted { display: grid; gap: 1px; margin-top: 2px; padding-left: 8px; border-left: 2px solid var(--line); }
+/* A post on X: its short card, and under it the button that shows the
+   post whole, as X draws it, in a frame the width of a card. */
+.link-card-show { display: block; margin: 3px 0 0 12px; padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.45 var(--font-ui); cursor: pointer; }
+.link-card-show:hover { border-color: var(--accent); color: var(--accent); }
+.link-card.is-post { display: block; }
+.link-card-frame { display: block; width: 100%; border: 0; color-scheme: normal; }
 .room-thread-open { display: block; text-decoration: none; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; line-height: inherit; text-align: left; cursor: pointer; }
 .room-thread-open:hover:not(:disabled) { background: none; }
 .room-thread-open:hover .room-thread-about, .room-thread-open:focus-visible .room-thread-about { color: var(--accent); text-decoration: underline; }

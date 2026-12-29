@@ -31,7 +31,7 @@ import { blobKey, boardFileKey, DIGEST, stored } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
-import { linkPicture, linkPreviews, linkVideo, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
+import { linkPicture, linkPreviews, linksIn, ownLink, ownLinkPreview, type LinkPreview } from "../linkPreview";
 import * as validate from "../validate";
 import { userPublic } from "./boards";
 import { friendsOf, notice, PERSON, userLiteral } from "./friends";
@@ -227,13 +227,11 @@ async function tellThread(env: Env, me: User, thread: Row, replyUuid: string, bo
 
 // A file's bytes go when nothing names its digest any more: no card on a
 // board, no thread's picture, no thread's attachment, no attachment of a
-// post in a dig, no link's picture, nothing a post behind a link carries.
+// post in a dig, no link's picture.
 export async function dropUnnamedFiles(env: Env, digests: string[]) {
   for (const sha256 of new Set(digests)) {
     if (!DIGEST.test(sha256)) continue;
     if (await one(env.DB, "SELECT 1 FROM board_items WHERE sha256 = ?1 UNION ALL SELECT 1 FROM threads WHERE picture_sha256 = ?1 UNION ALL SELECT 1 FROM thread_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM dig_post_files WHERE sha256 = ?1 UNION ALL SELECT 1 FROM link_previews WHERE picture_sha256 = ?1 LIMIT 1", sha256)) continue;
-    // D1 takes five SELECTs in one statement.
-    if (await one(env.DB, "SELECT 1 FROM link_preview_media WHERE picture_sha256 = ?1 OR video_sha256 = ?1 LIMIT 1", sha256)) continue;
     await env.FILES.delete(boardFileKey(blobKey(sha256)));
   }
 }
@@ -445,9 +443,6 @@ export function threadRoutes(router: Router) {
 
   // A link's picture.
   router.on("GET", "/api/link-pictures/:sha256", async ({ env, params }) => linkPicture(env, params.sha256));
-
-  // A video a post behind a link carries.
-  router.on("GET", "/api/link-videos/:sha256", async ({ request, env, params }) => linkVideo(env, request, params.sha256));
 
   // Reply in a thread the reader sees.
   router.on("POST", "/api/threads/:uuid/replies", async ({ request, env, params }) => {

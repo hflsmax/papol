@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXTERNAL_HOSTS, pageHosts, pluginHosts } from '../../shared/externalHosts.js';
+import { EXTERNAL_HOSTS, frameHosts, pageHosts, pluginHosts } from '../../shared/externalHosts.js';
 
 // What the application lets its own pages and its HTTP plugin reach.
 // Papol's code asks a handful of hosts by name (shared/externalHosts.js);
@@ -26,6 +26,13 @@ test('the pages may connect to every host Papol asks for, in both the shipped ap
   }
 });
 
+test('the pages may frame what Papol shows in a frame, and nothing else', async () => {
+  const { app: { security } } = await read('tauri.conf.json');
+  for (const [which, policy] of Object.entries({ csp: security.csp, devCsp: security.devCsp })) {
+    assert.deepEqual(policy['frame-src'].split(/\s+/).sort(), frameHosts().sort(), `${which} frame-src is not the hosts Papol frames`);
+  }
+});
+
 test('the HTTP plugin may reach every host Papol asks it for, from every window', async () => {
   for (const file of ['desk.json', 'documents.json']) {
     const capability = await read('capabilities', file);
@@ -41,7 +48,7 @@ test('the HTTP plugin may reach every host Papol asks it for, from every window'
 test('every host Papol asks for says which way it is asked, and why', () => {
   for (const entry of EXTERNAL_HOSTS) {
     assert.match(entry.host, /^https:\/\/[a-z0-9*.-]+$/, `${entry.host} is not a plain https host`);
-    assert.ok(['page', 'plugin'].includes(entry.by), `${entry.host} is asked in no known way`);
+    assert.ok(['page', 'plugin', 'frame'].includes(entry.by), `${entry.host} is asked in no known way`);
     assert.ok(entry.why.length > 20, `${entry.host} does not say why`);
   }
   // The R2 upload address is one a release shipped without. Uploads are

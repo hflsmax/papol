@@ -14,6 +14,7 @@ import PaperTitle from './PaperTitle.jsx';
 import { ReactionAdd, ReactionChips } from './Reactions.jsx';
 import { AttachedDraft, AttachTools, fetched, FileGlyph, useAttaching } from './Attaching.jsx';
 import { when } from './when.js';
+import { darkShown } from '../theme.js';
 
 /**
  * One thing said, wherever talk is read: a thread's own words and each
@@ -57,7 +58,7 @@ function Attached({ files }) {
 // The links in something said in a thread, each as its page describes itself: the
 // site and whose it is with a title on one line, its first words on two
 // more, and its picture, if it names one, as a thumbnail: a post headed by
-// its writer, a video by its title. A post on X is shown whole (PostCard). Set small behind a rule, as an aside
+// its writer, a video by its title. Set small behind a rule, as an aside
 // to the talk. The
 // whole card is the link. The picture is one Papol keeps, so opening a
 // thread sends the reader's browser nowhere else.
@@ -66,74 +67,69 @@ function Attached({ files }) {
 // are in it; a paper's title, authors, year and journal).
 const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
 
-// A post on X, whole: who wrote it and when, which is the link to it;
-// every word of it; what it carries, each photo opening whole in a tab of
-// its own, a video played here, a GIF playing as it does there; and the
-// post it quotes, set behind a rule of its own. A video too long for
-// Papol to keep is its still, leading to the post.
-function PostCard({ link }) {
-  const { posted_at: at, media, quoted } = link.post;
-  const out = { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
-  const shape = (each) => (media.length === 1 && each.width && each.height ? { aspectRatio: `${each.width} / ${each.height}` } : undefined);
+// A post on X, whole, as X itself draws one: its own embedded post, in a
+// frame from X, which Papol cannot draw for itself (X gives a post's
+// words and what it carries to its own frame alone). The frame says how
+// tall its post is, and is made that tall. It is asked for only when the
+// reader asks to see the post, so opening a thread still sends their
+// browser nowhere else.
+const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status(?:es)?\/(\d{1,25})(?:[/?#]|$)/i;
+const X_FRAMES = 'https://platform.twitter.com';
+export const xPost = (link) => (link.site === 'X' ? link.url.match(X_POST)?.[1] ?? null : null);
+
+function PostFrame({ id, title }) {
+  const frame = useRef(null);
+  const [height, setHeight] = useState(240);
+  useEffect(() => {
+    const told = (event) => {
+      if (event.origin !== X_FRAMES || event.source !== frame.current?.contentWindow) return;
+      let said = event.data;
+      try { if (typeof said === 'string') said = JSON.parse(said); } catch { return; }
+      const asked = said?.['twttr.embed'];
+      const tall = asked?.method === 'twttr.private.resize' ? Number(asked.params?.[0]?.height) : NaN;
+      if (tall > 0) setHeight(Math.ceil(tall));
+    };
+    window.addEventListener('message', told);
+    return () => window.removeEventListener('message', told);
+  }, []);
   return (
-    <div className="link-card is-post">
-      <span className="link-card-text">
-        <a className="link-card-head" {...out}>
-          <span className="link-card-site">{link.site}</span>
-          <b className="link-card-title">{link.title}</b>
-          <time className="link-card-when" dateTime={at}>{when(at, { time: false })}</time>
-        </a>
-        {link.description && <span className="link-card-description">{link.description}</span>}
-        {media.length > 0 && (
-          <span className={`link-card-media${media.length === 1 ? ' is-one' : ''}`}>
-            {media.map((each) => {
-              const still = fetched(each.picture_url);
-              if (each.video_url && each.kind === 'gif') return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} autoPlay loop muted playsInline />;
-              if (each.video_url) return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} controls preload="none" playsInline />;
-              const photo = each.kind === 'photo';
-              return (
-                <a key={still} className={photo ? undefined : 'is-video'} {...(photo ? { ...out, href: still } : out)} aria-label={photo ? undefined : 'Play on X'}>
-                  <img src={still} alt={each.alt ?? ''} style={shape(each)} loading="lazy" />
-                </a>
-              );
-            })}
+    <iframe
+      ref={frame} className="link-card-frame" title={title} style={{ height }} scrolling="no" allowFullScreen
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"
+      src={`${X_FRAMES}/embed/Tweet.html?dnt=true&lang=en&theme=${darkShown() ? 'dark' : 'light'}&id=${id}`}
+    />
+  );
+}
+
+function LinkCard({ link }) {
+  // A link to Papol itself opens here, in this window, on whichever
+  // Papol the reader is in; any other opens in a tab of its own.
+  const own = OWN_KINDS[link.kind];
+  const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+  const post = xPost(link);
+  const [whole, setWhole] = useState(false);
+  if (post && whole) return <div className="link-card is-post"><PostFrame id={post} title={`Post on X by ${link.title}`} /></div>;
+  return (
+    <>
+      <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
+        <span className="link-card-text">
+          <span className="link-card-head">
+            <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
+            <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
           </span>
-        )}
-        {quoted && (
-          <span className="link-card-quoted">
-            <b className="link-card-title">{quoted.author}</b>
-            {quoted.words && <span className="link-card-description">{quoted.words}</span>}
-          </span>
-        )}
-      </span>
-    </div>
+          {link.description && <span className="link-card-description">{link.description}</span>}
+        </span>
+        {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
+      </a>
+      {post && <button type="button" className="link-card-show" onClick={() => setWhole(true)}>Show post</button>}
+    </>
   );
 }
 
 function LinkCards({ links }) {
   return (
     <ul className="thread-links">
-      {links.map((link) => {
-        // A link to Papol itself opens here, in this window, on whichever
-        // Papol the reader is in; any other opens in a tab of its own.
-        const own = OWN_KINDS[link.kind];
-        const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
-        if (link.post) return <li key={link.url}><PostCard link={link} /></li>;
-        return (
-          <li key={link.url}>
-            <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
-              <span className="link-card-text">
-                <span className="link-card-head">
-                  <span className="link-card-site">{[link.site, own ?? (link.author !== link.site && link.author)].filter(Boolean).join(' · ')}</span>
-                  <b className="link-card-title">{own ? <PaperTitle title={link.title} /> : link.title}</b>
-                </span>
-                {link.description && <span className="link-card-description">{link.description}</span>}
-              </span>
-              {link.picture_url && <span className="link-card-picture"><img src={fetched(link.picture_url)} alt="" loading="lazy" /></span>}
-            </a>
-          </li>
-        );
-      })}
+      {links.map((link) => <li key={link.url}><LinkCard link={link} /></li>)}
     </ul>
   );
 }

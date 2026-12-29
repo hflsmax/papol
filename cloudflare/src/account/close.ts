@@ -148,8 +148,6 @@ export async function closeAccount(env: Env, user: User): Promise<Record<string,
     if (file.sha256 && await one(db, "SELECT 1 FROM dig_post_files WHERE sha256 = ? LIMIT 1", file.sha256)) continue;
     // Nor while a link's preview shows it as its picture.
     if (file.sha256 && await one(db, "SELECT 1 FROM link_previews WHERE picture_sha256 = ? LIMIT 1", file.sha256)) continue;
-    // Nor while a post behind a link carries it.
-    if (file.sha256 && await one(db, "SELECT 1 FROM link_preview_media WHERE picture_sha256 = ?1 OR video_sha256 = ?1 LIMIT 1", file.sha256)) continue;
     await env.FILES.delete(boardFileKey(file.file_path));
     removed.board_files++;
   }

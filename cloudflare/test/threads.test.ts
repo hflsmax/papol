@@ -355,8 +355,6 @@ describe("links in a thread", () => {
   const X = "https://x.com/aomeeting/status/1803412345678901234";
   const embed = (service: string, link: string, extra = "") => `${service}?url=${encodeURIComponent(link)}${extra}`;
   const X_EMBED = embed("https://publish.twitter.com/oembed", "https://twitter.com/aomeeting/status/1803412345678901234", "&omit_script=1&dnt=1");
-  // Where X gives a post whole, by its number and the token worked out from it.
-  const X_POST = `https://cdn.syndication.twimg.com/tweet-result?id=1803412345678901234&token=${((1803412345678901234 / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "")}&lang=en`;
 
   it("are shown as the pages they lead to describe themselves, read once and kept", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace"), alan = await register("alan@example.test", "Alan");
@@ -375,10 +373,10 @@ describe("links in a thread", () => {
     const digest = await sha256("jpg loop");
     expect(read).toEqual({
       [made.uuid]: [{ url: MASTODON, site: "Mastodon", title: "Sky Loop (@skyloop@mastodon.example)", description: "First light & a closed loop.\n\nStrehl 0.6 in K.", author: null, picture_url: `/api/link-pictures/${digest}` }],
-      // A post X does not give whole is asked of X's own embedding service, and of nothing else; a page that says nothing of itself has no preview.
+      // A post on X is asked of X's own embedding service, and of nothing else; a page that says nothing of itself has no preview.
       [second]: [{ url: X, site: "X", title: "AO Meeting (@AOmeeting)", description: "The programme is out & it's full.\nPosters on day two: pic.twitter.com/x", author: null, picture_url: null }],
     });
-    expect([...asked].sort()).toEqual([MASTODON, "https://files.mastodon.example/img/loop.jpg", X_POST, X_EMBED, "https://quiet.example/page"].sort());
+    expect([...asked].sort()).toEqual([MASTODON, "https://files.mastodon.example/img/loop.jpg", X_EMBED, "https://quiet.example/page"].sort());
     // The picture is Papol's own to serve.
     const picture = await call("GET", `/api/link-pictures/${digest}`);
     expect(picture.headers.get("content-type")).toBe("image/jpeg");
@@ -393,68 +391,6 @@ describe("links in a thread", () => {
     // Whoever does not see the thread has none of it.
     expect((await call("GET", `/api/threads/${made.uuid}/link-previews`, { headers: alan.headers })).status).toBe(404);
     expect((await call("GET", `/api/threads/${made.uuid}/link-previews`)).status).toBe(401);
-  });
-
-  // The answer is shaped as X's embedded post is given one (react-tweet's types, read 2026-12-29); the post is made up.
-  it("show a post on X whole: every word, when it was written, what it carries and the post it quotes", async () => {
-    const ada = await register("ada@example.test", "Ada");
-    const words = `@skyloop @keck The programme is out &amp; it&#39;s full &lt;3\n\n${"Posters on day two. ".repeat(40)}https://t.co/prog https://t.co/pics`;
-    const video = (bitrate: number, name: string) => ({ bitrate, content_type: "video/mp4", url: `https://video.twimg.com/ext_tw_video/1/vid/${name}.mp4` });
-    const asked = theWeb({
-      [X_POST]: () => Response.json({
-        __typename: "Tweet", id_str: "1803412345678901234", created_at: "2026-06-19T14:03:22.000Z", text: words, display_text_range: [15, Array.from(words).length - 18],
-        user: { name: "AO Meeting", screen_name: "AOmeeting" },
-        entities: { urls: [{ url: "https://t.co/prog", expanded_url: "https://aomeeting.example/programme", display_url: "aomeeting.example/programme" }], media: [{ url: "https://t.co/pics" }] },
-        mediaDetails: [
-          { type: "photo", media_url_https: "https://pbs.twimg.com/media/hall.jpg", original_info: { width: 1600, height: 900 }, ext_alt_text: "The poster hall" },
-          { type: "video", media_url_https: "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/talk.jpg", original_info: { width: 1280, height: 720 },
-            // Ten minutes: the sharpest would be 75 MB, the next 19 MB, the last 9 MB, which is kept.
-            video_info: { duration_millis: 600_000, variants: [{ content_type: "application/x-mpegURL", url: "https://video.twimg.com/ext_tw_video/1/pl/talk.m3u8" }, video(1_000_000, "1280x720"), video(256_000, "480x270"), video(120_000, "320x180")] } },
-          { type: "animated_gif", media_url_https: "https://pbs.twimg.com/tweet_video_thumb/loop.jpg", original_info: { width: 480, height: 270 }, video_info: { variants: [{ bitrate: 0, content_type: "video/mp4", url: "https://video.twimg.com/tweet_video/loop.mp4" }] } },
-          { type: "photo", media_url_https: "https://pbs.twimg.com/media/gone.jpg", original_info: { width: 800, height: 800 } },
-        ],
-        quoted_tweet: { user: { name: "Sky Loop", screen_name: "skyloop" }, text: "Who is going this year? https://t.co/q", display_text_range: [0, 23], entities: {} },
-      }),
-      "https://pbs.twimg.com/media/hall.jpg": () => new Response("jpg hall", { headers: { "content-type": "image/jpeg" } }),
-      "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/talk.jpg": () => new Response("jpg talk", { headers: { "content-type": "image/jpeg" } }),
-      "https://video.twimg.com/ext_tw_video/1/vid/320x180.mp4": () => new Response("mp4 talk, small", { headers: { "content-type": "video/mp4" } }),
-      "https://pbs.twimg.com/tweet_video_thumb/loop.jpg": () => new Response("jpg loop", { headers: { "content-type": "image/jpeg" } }),
-      "https://video.twimg.com/tweet_video/loop.mp4": () => new Response("mp4 loop", { headers: { "content-type": "video/mp4" } }),
-    });
-    const made = await (await start(ada, { words: `The programme: ${X}` })).json() as Record<string, any>;
-    const read = await previews(ada, made.uuid);
-    const [hall, talk, talkVideo, loop, loopVideo] = await Promise.all(["jpg hall", "jpg talk", "mp4 talk, small", "jpg loop", "mp4 loop"].map(sha256));
-    expect(read).toEqual({ [made.uuid]: [{
-      url: X, site: "X", title: "AO Meeting (@AOmeeting)", author: null, picture_url: null,
-      // All of it, past where an embed stops: without the names it answers or the address of its pictures, and each short address as the one it stands for.
-      description: `The programme is out & it's full <3\n\n${"Posters on day two. ".repeat(40)}https://aomeeting.example/programme`,
-      post: {
-        posted_at: "2026-06-19T14:03:22.000Z",
-        // A picture X no longer has is left out.
-        media: [
-          { kind: "photo", picture_url: `/api/link-pictures/${hall}`, video_url: null, width: 1600, height: 900, alt: "The poster hall" },
-          { kind: "video", picture_url: `/api/link-pictures/${talk}`, video_url: `/api/link-videos/${talkVideo}`, width: 1280, height: 720, alt: null },
-          { kind: "gif", picture_url: `/api/link-pictures/${loop}`, video_url: `/api/link-videos/${loopVideo}`, width: 480, height: 270, alt: null },
-        ],
-        quoted: { author: "Sky Loop (@skyloop)", words: "Who is going this year?" },
-      },
-    }] });
-    // The embed was not asked, nor a video too large to keep.
-    expect(asked).not.toContain(X_EMBED);
-    expect(asked.filter((url) => url.endsWith(".mp4")).sort()).toEqual(["https://video.twimg.com/ext_tw_video/1/vid/320x180.mp4", "https://video.twimg.com/tweet_video/loop.mp4"]);
-
-    // A video is Papol's own to serve, whole or the piece a player asks for; a picture is no video.
-    const whole = await call("GET", `/api/link-videos/${talkVideo}`);
-    expect([whole.status, whole.headers.get("content-type"), whole.headers.get("accept-ranges"), await whole.text()]).toEqual([200, "video/mp4", "bytes", "mp4 talk, small"]);
-    const piece = await call("GET", `/api/link-videos/${talkVideo}`, { headers: { range: "bytes=4-7" } });
-    expect([piece.status, piece.headers.get("content-range"), await piece.text()]).toEqual([206, "bytes 4-7/15", "talk"]);
-    expect(await (await call("GET", `/api/link-pictures/${talk}`)).text()).toBe("jpg talk");
-    expect((await call("GET", `/api/link-videos/${talk}`)).status).toBe(404);
-
-    // Read again, nothing is asked of anyone.
-    asked.length = 0;
-    expect(await previews(ada, made.uuid)).toEqual(read);
-    expect(asked).toEqual([]);
   });
 
   // Each answer below is the platform's own, as read on 2026-12-02 (YouTube's and Vimeo's shortened).

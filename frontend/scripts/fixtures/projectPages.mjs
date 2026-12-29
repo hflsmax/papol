@@ -485,25 +485,11 @@ const CLIP = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3
 // The links in a thread as each platform's own embedding service
 // describes them: a post is headed by its writer with its words under, a
 // video by its title with whose it is. The words are the platforms' own
-// answers (read 2026-12-02); the pictures are drawn here, so the fixture
-// needs no file. The post on X is read whole and is made up: its words,
-// when it was written, two photos and a video's still, and the post it quotes.
-const photo = (ground, ink, w = 1200, h = 800) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${ground}"/><circle cx="${w * 0.7}" cy="${h * 0.3}" r="${h * 0.12}" fill="${ink}" opacity=".9"/><path d="M0 ${h}L${w * 0.3} ${h * 0.45}l${w * 0.2} ${h * 0.25}l${w * 0.15} -${h * 0.15}L${w} ${h}z" fill="${ink}" opacity=".55"/></svg>`)}`;
+// answers (read 2026-12-02; X's is as its documentation gives one); the
+// pictures are drawn here, so the fixture needs no file.
 const still = (ground, mark) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><rect width="480" height="360" fill="${ground}"/><circle cx="240" cy="180" r="46" fill="rgb(0 0 0 / .55)"/><path d="M226 156v48l40-24z" fill="${mark}"/></svg>`)}`;
 const LINKS = [
-  {
-    url: 'https://x.com/aomeeting/status/1803412345678901234', site: 'X', title: 'AO Meeting (@AOmeeting)', author: null, picture_url: null,
-    description: 'The programme for June is out, and the poster hall is full: 212 posters over two evenings, the most we have had.\n\nDay one is wavefront sensing and control, day two is instruments and on-sky results. Poster boards are A0 portrait; bring your own pins. Talks are recorded, posters are not, so come and argue in person.\n\nFull programme: https://aomeeting.example/programme',
-    post: {
-      posted_at: '2026-06-19T14:03:22.000Z',
-      media: [
-        { kind: 'photo', picture_url: photo('#2b3a55', '#f1c27d'), video_url: null, width: 1200, height: 800, alt: 'The poster hall before the doors open' },
-        { kind: 'photo', picture_url: photo('#5b7a66', '#f4f1e8'), video_url: null, width: 1200, height: 800, alt: 'The dome at dusk' },
-        { kind: 'video', picture_url: photo('#7a4b3a', '#f6e7d2', 1280, 720), video_url: null, width: 1280, height: 720, alt: null },
-      ],
-      quoted: { author: 'Sky Loop (@skyloop)', words: 'Who is going this year? We are bringing the predictive controller results from the spring run.' },
-    },
-  },
+  { url: 'https://x.com/jack/status/20', site: 'X', title: 'jack (@jack)', description: 'just setting up my twttr', author: null, picture_url: null },
   { url: 'https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', site: 'Bluesky', title: 'Bluesky (@bsky.app)', description: '👋 Bluesky is an open social network that gives creators independence from platforms, developers the freedom to build, and users a choice in their experience. We\u2019re so excited to have you here!\n\nWe share Bluesky updates & news from this account. A quick orientation thread: 🧵✨', author: null, picture_url: null },
   { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', site: 'YouTube', title: 'Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)', description: null, author: 'Rick Astley', picture_url: still('#7d8ea3', '#fff') },
   { url: 'https://vimeo.com/76979871', site: 'Vimeo', title: 'The New Vimeo Player (You Know, For Videos)', description: 'It may look (mostly) the same on the surface, but under the hood we totally rebuilt our player. Here\u2019s a quick rundown of some of the coolest new features:\n\n\u2022 Lightning fast playback\n\u2022 Redesigned Share screen', author: 'Vimeo', picture_url: still('#1c2a3a', '#19b7ea') },
@@ -536,7 +522,7 @@ const threadState = () => [
     excerpt: null, picture_url: null, words: 'Who is going to the adaptive optics meeting in June? I could use someone to split a **poster session** with. Draft and abstract attached:\n\n- the figure is the one from our last run\n- the abstract is due on the 12th', created_at: hoursAgo(50),
     files: [{ uuid: 'e2b2c3d4-0000-4000-8000-000000000101', name: 'poster-figure.png', mime: 'image/png', size: 184320, is_picture: true, url: CLIP }, { uuid: 'e2b2c3d4-0000-4000-8000-000000000102', name: 'abstract-draft.pdf', mime: 'application/pdf', size: 412877, is_picture: false, url: '/thread-files/e2b2c3d4-0000-4000-8000-000000000102' }],
     replies: [
-      { uuid: 'e2b2c3d4-0000-4000-8000-000000000079', user: ben, body: 'Me, if the travel money comes through. Two posts to try the cards on: https://x.com/aomeeting/status/1803412345678901234 and https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', created_at: hoursAgo(47), is_mine: false },
+      { uuid: 'e2b2c3d4-0000-4000-8000-000000000079', user: ben, body: 'Me, if the travel money comes through. Two posts to try the cards on: https://x.com/jack/status/20 and https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l', created_at: hoursAgo(47), is_mine: false },
       { uuid: 'e2b2c3d4-0000-4000-8000-00000000007a', user: ana, body: 'And two videos, one from each place: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nhttps://vimeo.com/76979871', created_at: hoursAgo(44), is_mine: false },
       { uuid: 'e2b2c3d4-0000-4000-8000-00000000007b', user: me, body: `If you come, join the project first: https://papol.io/projects/join/Ab3dE5gH7j and skim https://papol.io/paper/${P_SURVEY.slice(0, 32)} on the way.`, created_at: hoursAgo(40), is_mine: true },
     ],
