@@ -57,7 +57,7 @@ function Attached({ files }) {
 // The links in something said in a thread, each as its page describes itself: the
 // site and whose it is with a title on one line, its first words on two
 // more, and its picture, if it names one, as a thumbnail: a post headed by
-// its writer, a video by its title. Set small behind a rule, as an aside
+// its writer, a video by its title. A post on X is shown whole (PostCard). Set small behind a rule, as an aside
 // to the talk. The
 // whole card is the link. The picture is one Papol keeps, so opening a
 // thread sends the reader's browser nowhere else.
@@ -65,6 +65,50 @@ function Attached({ files }) {
 // these from what it holds (a project's name, who keeps it and how many
 // are in it; a paper's title, authors, year and journal).
 const OWN_KINDS = { invitation: 'Invitation to a project', paper: 'Paper' };
+
+// A post on X, whole: who wrote it and when, which is the link to it;
+// every word of it; what it carries, each photo opening whole in a tab of
+// its own, a video played here, a GIF playing as it does there; and the
+// post it quotes, set behind a rule of its own. A video too long for
+// Papol to keep is its still, leading to the post.
+function PostCard({ link }) {
+  const { posted_at: at, media, quoted } = link.post;
+  const out = { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+  const shape = (each) => (media.length === 1 && each.width && each.height ? { aspectRatio: `${each.width} / ${each.height}` } : undefined);
+  return (
+    <div className="link-card is-post">
+      <span className="link-card-text">
+        <a className="link-card-head" {...out}>
+          <span className="link-card-site">{link.site}</span>
+          <b className="link-card-title">{link.title}</b>
+          <time className="link-card-when" dateTime={at}>{when(at, { time: false })}</time>
+        </a>
+        {link.description && <span className="link-card-description">{link.description}</span>}
+        {media.length > 0 && (
+          <span className={`link-card-media${media.length === 1 ? ' is-one' : ''}`}>
+            {media.map((each) => {
+              const still = fetched(each.picture_url);
+              if (each.video_url && each.kind === 'gif') return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} autoPlay loop muted playsInline />;
+              if (each.video_url) return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} controls preload="none" playsInline />;
+              const photo = each.kind === 'photo';
+              return (
+                <a key={still} className={photo ? undefined : 'is-video'} {...(photo ? { ...out, href: still } : out)} aria-label={photo ? undefined : 'Play on X'}>
+                  <img src={still} alt={each.alt ?? ''} style={shape(each)} loading="lazy" />
+                </a>
+              );
+            })}
+          </span>
+        )}
+        {quoted && (
+          <span className="link-card-quoted">
+            <b className="link-card-title">{quoted.author}</b>
+            {quoted.words && <span className="link-card-description">{quoted.words}</span>}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
 
 function LinkCards({ links }) {
   return (
@@ -74,6 +118,7 @@ function LinkCards({ links }) {
         // Papol the reader is in; any other opens in a tab of its own.
         const own = OWN_KINDS[link.kind];
         const to = own ? { href: appPath(new URL(link.url).pathname) } : { href: link.url, target: '_blank', rel: 'noopener noreferrer' };
+        if (link.post) return <li key={link.url}><PostCard link={link} /></li>;
         return (
           <li key={link.url}>
             <a className={`link-card${own ? ' is-own' : ''}`} {...to}>
