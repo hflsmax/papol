@@ -985,6 +985,7 @@ export default function App({ startupUser = null, startupError = null }) {
                 key={uuid}
                 projectUuid={uuid}
                 board={route.board ?? null}
+                paper={route.paper ?? null}
                 thread={route.thread ?? null}
                 onOpenThread={openProjectThread(uuid)}
                 currentUser={user}
@@ -995,6 +996,7 @@ export default function App({ startupUser = null, startupError = null }) {
                 // on leaving, so the one just left is not still a card there.
                 onLeft={() => { refreshNook?.(); navigate('/', { replace: true }); }}
                 onOpenBoard={openProjectBoard(uuid)}
+                onOpenPaper={openProjectPaper(uuid)}
                 onOpenCanvas={openBoardCanvas}
               />
             )}
