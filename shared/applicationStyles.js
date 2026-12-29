@@ -6153,17 +6153,16 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-project-name { font: 600 var(--fs-sm) var(--font-serif); line-height: 1.3; }
 .desk-project-foot { display: flex; align-items: center; justify-content: space-between; min-height: 20px; }
 /* Whether its Library is listed in this nook: a small button at the end
-   of its row, beside its faces, an eye in a bordered square as the page's
-   other buttons are. Listed, the square is tinted and the eye whole;
-   unlisted, the square is plain and the eye faint and struck through. */
+   of its row, beside its faces, an eye on a soft round ground with no
+   edge. Listed, the ground is tinted and the eye open; unlisted, the
+   ground is plain and the eye closed and faint. */
 .desk-project-item { position: relative; }
 .desk-project-shown {
-  position: absolute; right: var(--space-2); bottom: calc(var(--space-2) - 2px); display: grid; place-items: center; width: 28px; height: 24px; padding: 0;
-  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-sm); color: var(--ink-faint); cursor: pointer;
+  position: absolute; right: var(--space-2); bottom: calc(var(--space-2) - 2px); display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 999px; background: var(--paper-sunken); box-shadow: none; color: var(--ink-faint); cursor: pointer;
 }
-.desk-project-shown.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.desk-project-shown:hover, .desk-project-shown:focus-visible { border-color: var(--accent); background: var(--paper); color: var(--accent); }
-.desk-project-shown.is-on:hover, .desk-project-shown.is-on:focus-visible { background: var(--accent-soft); }
+.desk-project-shown.is-on { background: var(--accent-soft); color: var(--accent); }
+.desk-project-shown:hover, .desk-project-shown:focus-visible { background: var(--accent-soft); color: var(--accent); }
 /* An invitation to a project, waiting for the member's answer: a card at
    the head of Projects, outlined as nothing else in the rail is, with
    who asked and the two answers. */
