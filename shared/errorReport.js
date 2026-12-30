@@ -15,7 +15,16 @@ export function environmentLines(environment = {}) {
     `Backend: ${BACKEND_BASE || 'not configured'}`,
     `Surface: ${environment.surface || 'desk'}`,
     `Platform: ${environment.platform || 'unknown'}`,
+    // Which script the browser says raised it. Papol's own is under its
+    // address; an extension's or the browser's own controls are not.
+    ...(environment.raisedIn ? [`Raised in: ${diagnosticText(environment.raisedIn)}`] : []),
   ];
+}
+
+// Where an error event says its error was raised.
+export function raisedIn(event) {
+  const place = [event?.lineno, event?.colno].filter(Boolean).join(':');
+  return `${event?.filename || 'no script named'}${place ? `:${place}` : ''}`;
 }
 
 export function unexpectedDesktopErrorReport(error, area, environment = {}) {
