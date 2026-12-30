@@ -7,7 +7,7 @@ import worker from "../src/index";
 import { claim, type Job } from "../src/jobs/queue";
 import { runOne } from "../src/jobs/run";
 import { DAILY_CRON, WEEKLY_CRON } from "../src/jobs/digests";
-import { newsSince } from "../src/jobs/lounge";
+import { itemsOf, newsSince } from "../src/jobs/lounge";
 import { call, count, defaultShelf, exec, ok, paperWithCopy, register, row, rows, type Account } from "./helpers";
 
 const DIGEST = "d".repeat(64);
@@ -75,14 +75,15 @@ describe("the email of the Lounge", () => {
     const hers = to(ada);
     expect(hers).toMatchObject({ from: "papol@example.test", subject: "New in the Lounge" });
     expect(hers.text).toContain("Hi Ada,");
-    // Her own thread, by what her friends said in it: not that she started it, nor her own reply.
+    // Her own thread, by the latest her friends said in it: not that she started it, nor her own
+    // reply, nor a reply before the latest.
     expect(hers.text).toContain([
       "Thread: Split a poster session?",
-      "  Alan replied: “Yes, the call is out”",
       "  Grace <b>Hopper</b> replied: “<i>Count me in</i>”",
       `  https://papol.io/thread/${thread}`,
     ].join("\n"));
     expect(hers.text).not.toContain("Ada replied");
+    expect(hers.text).not.toContain("Alan replied");
     expect(hers.text).not.toContain("started it");
     // The paper, in one sentence, with its short name under it, and
     // nothing of why it matters to her.
@@ -106,7 +107,8 @@ describe("the email of the Lounge", () => {
 
     // Grace hears of Ada's thread and the replies there, not of her own paper.
     expect(to(grace).subject).toBe("New in the Lounge");
-    expect(to(grace).text).toContain("  Ada started it\n  Alan replied");
+    expect(to(grace).text).toContain("  Ada started it\n  Ada replied: “Good”\n");
+    expect(to(grace).text).not.toContain("Alan replied");
     expect(to(grace).text).not.toContain("Attention at depth");
     // Alan is not Grace's friend: her paper is not his news, the thread is.
     expect(to(alan).text).not.toContain("Attention at depth");
@@ -240,6 +242,20 @@ describe("the email of the Lounge", () => {
       expect(to(ada).text, often).toContain("Grace posted in your dig");
       expect(to(ada).text, often).toContain("Grace replied");
     }
+  });
+
+  it("says one post of a dig, the latest, and every dig of a paper", () => {
+    const user = (name: string) => ({ uuid: name, display_name: name });
+    const post = (who: string, dig: string, at: string, words: string) => ({ user: user(who), did: "posted", at, words, dig: { uuid: dig, page: 3, on: null, owner: user("Ada"), involved: true } });
+    // The room's lines, newest first.
+    const rows = [{
+      kind: "paper", is_new: true, at: "2026-03-04", paper: { sha256: DIGEST, title: "Attention at depth" },
+      lines: [post("Alan", "one", "2026-03-04", "Agreed"), post("Grace", "two", "2026-03-03", "Elsewhere"), post("Grace", "one", "2026-03-02", "Tight for d = 2")],
+    }] as unknown as Parameters<typeof itemsOf>[0];
+    expect(itemsOf(rows, "Ada", "2026-03-01")[0].lines).toEqual([
+      { who: "Grace", did: "posted in your dig on page 3", words: "Elsewhere" },
+      { who: "Alan", did: "posted in your dig on page 3", words: "Agreed" },
+    ]);
   });
 
   it("is sent as often as each user chose in Preferences", async () => {
