@@ -1,6 +1,6 @@
 import { APP_ENV, DESKTOP_VERSION, IS_DESKTOP } from './appEnvironment.js';
 import appLimits from './appLimits.js';
-import { diagnosticText, raisedOutsidePapol } from './errorReport.js';
+import { diagnosticText } from './errorReport.js';
 
 // What a report says about where its writer was and what they had just
 // done, so an admin can retrace it without asking. Every report carries
@@ -113,11 +113,9 @@ export function startFeedbackTrail(name) {
   window.addEventListener('popstate', opened);
   document.addEventListener('click', (event) => recordStep('click', describeClick(event.target)), true);
   window.addEventListener('error', (event) => {
-    if (raisedOutsidePapol(event.error)) return;
     recordStep('error', diagnosticText(event.message || event.error?.message).slice(0, 160));
   });
   window.addEventListener('unhandledrejection', (event) => {
-    if (raisedOutsidePapol(event.reason)) return;
     recordStep('error', diagnosticText(event.reason?.message || event.reason).slice(0, 160));
   });
 }

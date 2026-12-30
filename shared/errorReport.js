@@ -8,20 +8,6 @@ export function diagnosticText(value) {
     .slice(0, 2400);
 }
 
-// An error raised by code that is not Papol's: the browser's own controls
-// (Safari's player for a video) or an extension's script. Its stack names
-// no page script at all, or only an extension's. An error with no stack
-// may still be Papol's.
-const ADDRESS = /[a-z][\w+.-]*:\/\/\S+/ig;
-const OUTSIDE = /^(?:[a-z-]*extension|webkit-masked-url|user-script):/i;
-
-export function raisedOutsidePapol(error) {
-  const stack = typeof error?.stack === 'string' ? error.stack.trim() : '';
-  if (!stack) return false;
-  const addresses = stack.match(ADDRESS) || [];
-  return addresses.every((address) => OUTSIDE.test(address));
-}
-
 // Where the report came from, the same lines in every report.
 export function environmentLines(environment = {}) {
   return [
