@@ -104,7 +104,8 @@ function didWith(line: Row, reader: string): string {
 
 // The room's new rows as the email's things, each with only what was
 // done after `since` by someone other than the reader, oldest first
-// under each as a conversation reads.
+// under each as a conversation reads. Of the replies in one thread, or
+// the posts in one dig, only the latest is in it.
 //
 // `told` says the reader is emailed on its own, at once or daily
 // (emails.ts), about talk they are in: a reply in a thread they started
@@ -130,7 +131,10 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
     if (row.kind === "paper") {
       const paper = row.paper as Row;
       const said = (row.lines as Row[]).filter((line) => String(line.at) > since && isNews(line as { did: string })).reverse()
-        .filter((line) => !(told.thread_activity && line.did === "posted" && (line.dig as { involved?: boolean } | undefined)?.involved));
+        .filter((line) => !(told.thread_activity && line.did === "posted" && (line.dig as { involved?: boolean } | undefined)?.involved))
+        // Of the posts in one dig, only the latest.
+        .filter((line, at, all_) => line.did !== "posted"
+          || !all_.slice(at + 1).some((later) => later.did === "posted" && (later.dig as { uuid: string }).uuid === (line.dig as { uuid: string }).uuid));
       put({
         kind: "", title: String(paper.title || "Untitled paper"), path: paperPath(paper.sha256),
         lines: said.map((line) => ({ who: name(line.user), did: didWith(line, reader), words: quoted(line.words) })),
@@ -165,9 +169,9 @@ export function itemsOf(rows: RoomRow[], reader: string, since: string, told: { 
       // In it: started it, replied in it, or set an emoji in it (tellThread).
       const reacted = (on: Row) => ((on.reactions ?? []) as { mine: boolean }[]).some((r) => r.mine);
       const involved = thread.is_mine || reacted(thread) || thread.replies.some((reply) => reply.is_mine || reacted(reply));
-      for (const reply of told.thread_activity && involved ? [] : thread.replies) {
-        if (!reply.is_mine && String(reply.created_at) > since) lines.push({ who: name(reply.user), did: "replied", words: quoted(reply.body) });
-      }
+      // Of the new replies in it, only the latest.
+      const reply = (told.thread_activity && involved ? [] : thread.replies).filter((one) => !one.is_mine && String(one.created_at) > since).at(-1);
+      if (reply) lines.push({ who: name(reply.user), did: "replied", words: quoted(reply.body) });
       put({
         kind: "Thread", title: about, path: `/thread/${thread.uuid}`, lines,
         ...(paper ? { about: `${paper.title || "Untitled paper"}, page ${thread.page}` } : {}),
