@@ -3,6 +3,7 @@
     "paper_mb": 200,
     "offline_blob_mb": 40,
     "board_file_mb": 25,
+    "video_mb": 100,
     "avatar_mb": 2,
     "demo_workspace_mb": 100,
     "proxy_request_mb": 200,

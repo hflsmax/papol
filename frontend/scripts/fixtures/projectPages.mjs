@@ -295,7 +295,7 @@ const namedIn = (words, uuids = []) => [ana, ben, mia].filter((u) => uuids.inclu
 // A post as the pictures send it: words, what it carries and whom it names.
 const postSent = (uuid, sent) => ({
   ...post(uuid, me, sent.body, hoursAgo(0), true), mentions: namedIn(sent.body, sent.mentions),
-  files: (sent.files ?? []).map((f, at) => ({ uuid: `f2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP })),
+  files: (sent.files ?? []).map((f, at) => ({ uuid: `f2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP })),
 });
 const digOf = (uuid) => {
   const d = digs.find((x) => x.uuid === uuid);
@@ -481,6 +481,8 @@ let suggestionsNow = suggestionState();
 // the replies under them. A reply typed in a picture is kept, as Papol would.
 // A clip as a reader cuts one from a page: a figure with its caption,
 // drawn here so the pictures need no file.
+// A video attached: a few seconds of a test card, beside this file.
+const VIDEO_CLIP = '/scripts/fixtures/loop-response.mp4';
 const CLIP = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="620" height="330" viewBox="0 0 620 330"><rect width="620" height="330" fill="#fff"/><g stroke="#222" stroke-width="1.2" fill="none"><path d="M70 30v220h500"/><path d="M70 60c80 4 120 40 170 90s110 78 330 84" stroke="#1f4e79" stroke-width="2.2"/><path d="M70 60c90 10 150 70 210 120s120 56 290 60" stroke="#b5552d" stroke-width="2.2" stroke-dasharray="7 5"/></g><g font-family="Times New Roman, serif" font-size="13" fill="#222"><text x="300" y="275">Temporal frequency (Hz)</text><text transform="translate(40 190) rotate(-90)">Rejection (dB)</text><text x="430" y="70" fill="#1f4e79">integrator</text><text x="430" y="90" fill="#b5552d">predictive, 40 frames</text><text x="70" y="312" font-size="12.5"><tspan font-weight="bold">Figure 4.</tspan> Rejection transfer functions measured on sky for the two controllers.</text></g></svg>`)}`;
 // The links in a thread as each platform's own embedding service
 // describes them: a post is headed by its writer with its words under, a
@@ -705,7 +707,7 @@ function answer(method, path, search, sent = {}) {
   // Whom words name: the friends asked for whose names are in them.
   // A thread started in the Lounge itself, from no paper, with what was attached.
   if (method === 'POST' && path === '/threads') {
-    const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP }));
+    const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP }));
     const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, project_uuid: sent.project_uuid ?? null, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, mentions: namedIn(sent.words, sent.mentions), replies: [] };
     if (sent.project_uuid) projectThreadsNow = [thread, ...projectThreadsNow];
     else threadsNow = [thread, ...threadsNow];
@@ -746,7 +748,7 @@ function answer(method, path, search, sent = {}) {
   if (replying) {
     const thread = everyThread().find((t) => t.uuid === replying[1]);
     thread.replies.push({ uuid: `e2b2c3d4-0000-4000-8000-0000000000${90 + thread.replies.length}`, user: me, body: sent.body, created_at: hoursAgo(0), is_mine: true, mentions: namedIn(sent.body, sent.mentions),
-      files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP })) });
+      files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP })) });
     return thread;
   }
   // A thread's own words reworded, and a reply.
@@ -796,7 +798,7 @@ function answer(method, path, search, sent = {}) {
   if (carrier) {
     const held = carrier.files ?? [];
     carrier.files = (sent.files ?? []).map((f, at) => held.find((h) => h.uuid === f.uuid)
-      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), url: CLIP });
+      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP });
     return personalOf(carrier);
   }
   // The member digs the survey itself, where a picture took their dig away.

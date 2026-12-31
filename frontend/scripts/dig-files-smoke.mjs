@@ -95,7 +95,7 @@ try {
   await shot('reword');
   if (checked) {
     assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach files"]'), 1, 'the box a dig is reworded in attaches files');
-    assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach pictures"]'), 0, 'one button attaches, pictures too');
+    assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Attach pictures or videos"]'), 0, 'one button attaches, pictures too');
     assert.equal(await count('#your-dig > .talk-card .talk-post-edit button[aria-label="Bold"]'), 0, 'the bar that formats is folded away to begin with');
     await click('#your-dig > .talk-card .talk-post-edit button[aria-label="Formatting"]');
     await pause(150);

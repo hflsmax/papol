@@ -25,16 +25,19 @@ import { darkShown } from '../theme.js';
  */
 
 // What was attached to the starter's words or to a reply: the pictures shown, each opening
-// whole in a tab of its own, and the files by name, to open.
+// whole in a tab of its own, the videos played here, and the files by name, to open.
 function Attached({ files }) {
-  const pictures = files.filter((f) => f.is_picture);
-  const others = files.filter((f) => !f.is_picture);
+  const pictures = files.filter((f) => f.is_picture || f.is_video);
+  const others = files.filter((f) => !f.is_picture && !f.is_video);
   return (
     <div className="thread-attached">
       {pictures.length > 0 && (
         <ul className={`thread-attached-pictures${pictures.length === 1 ? ' is-one' : ''}`}>
           {pictures.map((f) => (
-            <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
+            f.is_video
+              // The first frame stands as the still: Safari draws none until a time is asked for.
+              ? <li key={f.uuid}><video src={`${fetched(f.url)}#t=0.001`} aria-label={f.name} title={f.name} controls preload="metadata" playsInline /></li>
+              : <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
           ))}
         </ul>
       )}

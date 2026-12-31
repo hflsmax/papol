@@ -54,6 +54,10 @@ describe("the upload address", () => {
     const untyped = await ok("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: image.length, name: "notes.txt" } });
     expect(untyped.headers["content-type"]).toBe("application/octet-stream");
     expect((await call("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: 26 * 1024 * 1024, name: "big.png" } })).status).toBe(413);
+    // An MP4 may be larger than another board file, and no larger than a video may be.
+    const video = (size: number) => call("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size, name: "clip.mp4", mime: "video/mp4" } });
+    expect((await video(26 * 1024 * 1024)).status).toBe(200);
+    expect((await video(101 * 1024 * 1024)).status).toBe(413);
 
     await env.FILES.put(`board_uploads/blobs/${digest}`, image);
     expect(await ok("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: image.length, name: "diagram.png" } }))
