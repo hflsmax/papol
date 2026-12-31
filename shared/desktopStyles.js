@@ -175,6 +175,15 @@ export const desktopStyles = `
   stroke-linejoin: round;
 }
 
+/* A face's initial is a letter, not a glyph: filled in its own white and
+   as large as its disc, not outlined in the accent. */
+.desktop-sidebar-item svg.avatar-letter {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: none;
+}
+
 .desktop-sidebar-text {
   min-width: 0;
   overflow: hidden;
@@ -332,7 +341,6 @@ export const desktopStyles = `
   width: 18px;
   height: 18px;
   margin-inline: -1px;
-  font-size: var(--fs-2xs);
   object-fit: cover;
 }
 
@@ -370,7 +378,6 @@ export const desktopStyles = `
   width: 20px;
   height: 20px;
   margin-inline: -2px;
-  font-size: var(--fs-xs);
   object-fit: cover;
 }
 

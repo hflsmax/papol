@@ -311,7 +311,7 @@ html:has(.app.has-way):not(:has(body.board-workspace-open)) { scrollbar-gutter: 
 /* A member's own page: who they are, then Inbox, Activity or Account,
    one at a time, in the tabs a project's desk uses. */
 .you-head { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
-.you-avatar { width: 56px; height: 56px; font-size: var(--fs-xl); }
+.you-avatar { width: 56px; height: 56px; }
 .you-name { margin: 0; font: 600 var(--fs-2xl) var(--font-serif); }
 .you-affiliation { margin: 2px 0 0; color: var(--ink-soft); font-style: italic; }
 /* Six tabs are wider than a phone: they wrap to a second line. */
@@ -830,7 +830,6 @@ ${macHandoffStyles}
   /* inline so the profile link keeps its text baseline (aligning with the
      rest of the row) while the avatar hangs centered beside the name */
   vertical-align: middle;
-  font-size: var(--fs-xs);
   margin-right: 7px;
 }
 
@@ -1478,7 +1477,6 @@ textarea.folder-row-field { min-height: 0; resize: none; field-sizing: content; 
 .user-filter { justify-content: flex-start; flex: none; gap: 5px; padding: 3px 8px;font-family: var(--font-ui); font-size: var(--fs-xs); text-align: left; white-space: nowrap; }
 .user-filter.selected { background: var(--accent); border-color: var(--accent); color: var(--ink-inverse); }
 .user-filter-avatar { width: 20px; height: 20px; }
-.avatar-initial.user-filter-avatar { font-size: var(--fs-2xs); line-height: 1; }
 .library-search-line { display: flex; align-items: center; gap: 12px; width: 100%; }
 .library-search-line > input { flex: 1 1 auto; min-width: 0; }
 .library-search-line .sort-control { flex: none; }
@@ -1765,7 +1763,6 @@ ${inDark([[
 .nook-avatar {
   width: 48px;
   height: 48px;
-  font-size: var(--fs-xl);
 }
 
 .avatar-row {
@@ -1778,7 +1775,6 @@ ${inDark([[
 .profile-avatar {
   width: 64px;
   height: 64px;
-  font-size: var(--fs-3xl);
 }
 
 .avatar-buttons {
@@ -2506,7 +2502,6 @@ ${inDark([[
 .row-users .mini-avatar {
   width: 34px;
   height: 34px;
-  font-size: var(--fs-sm);
 }
 
 .row-users .avatar-chip.mini {
@@ -3087,12 +3082,6 @@ ${inDark([[
 
 /* A heading is prose wherever it sits. */
 .profile-page .panel-title {
-  font-family: var(--font-serif);
-}
-
-/* The avatar is the same component everywhere; it should not change face
-   because of the page it happens to be on. */
-.profile-page .avatar-initial {
   font-family: var(--font-serif);
 }
 
@@ -5402,7 +5391,7 @@ a.projects-row-name:hover { color: var(--accent); text-decoration: underline; te
   flex: none;
 }
 .projects-crowd .project-members { flex-wrap: nowrap; }
-.projects-crowd .mini-avatar { width: var(--space-6); height: var(--space-6); font-size: var(--fs-xs); }
+.projects-crowd .mini-avatar { width: var(--space-6); height: var(--space-6); }
 .projects-more { color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); font-variant-numeric: tabular-nums; }
 
 .projects-create {
@@ -5562,7 +5551,7 @@ button.project-quiet.project-danger:hover:not(:disabled) { background: var(--red
 .project-seat { display: grid; justify-items: center; gap: 2px; width: 44px; padding: var(--space-1) 0; border-radius: var(--radius); color: inherit; text-decoration: none; }
 .project-seat:hover, .project-seat:focus-visible { background: var(--fill); }
 .project-seat:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-.project-seat .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
+.project-seat .mini-avatar { width: 28px; height: 28px; }
 .project-seat small { max-width: 100%; overflow: hidden; color: var(--ink-faint); font: var(--fs-2xs) var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
 .project-seat-more { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 var(--space-1); border-color: transparent; border-radius: var(--radius-pill); background: none; box-shadow: none; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); align-self: flex-start; margin-top: var(--space-1); }
 .project-seat-more:hover:not(:disabled), .project-seat-more[aria-expanded='true'] { border-color: transparent; background: var(--fill); color: var(--ink); }
@@ -5812,7 +5801,7 @@ button.project-paper-found-row:disabled { opacity: 1; cursor: default; }
 .project-talk-item:hover .project-talk-label { color: var(--accent); }
 .project-talk-item.is-selected .project-talk-label { color: var(--ink); }
 .project-talk-meta { display: flex; align-items: center; gap: var(--space-1); color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
-.project-talk-meta .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
+.project-talk-meta .mini-avatar { width: 18px; height: 18px; }
 @container (max-width: 559px) {
   .project-head { align-items: flex-start; }
   .project-seat small { display: none; }
@@ -5879,7 +5868,7 @@ ${talkStyles}
 /* Why the paper matters to each member who said so, over its digs. */
 .project-row-whys { grid-column: 1 / -1; display: grid; gap: var(--space-1); margin: var(--space-2) 0 var(--space-1); padding: 0; list-style: none; }
 .project-row-whys li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-.project-row-whys .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-row-whys .mini-avatar { width: 20px; height: 20px; }
 .project-row-why { color: var(--ink); font: var(--fs-md)/1.4 var(--font-serif); }
 .project-row-why-who { margin-right: var(--space-1); color: var(--ink-soft); font: 600 var(--fs-xs) var(--font-ui); }
 .paper-brief-digs { display: grid; }
@@ -5892,7 +5881,7 @@ ${talkStyles}
 /* The line to write my dig is the brief's first and widest ask, so it is
    drawn a size up: the face, the box, and the tools after it. */
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked { grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
-.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 24px; height: 24px; margin-top: 0; font-size: var(--fs-xs); }
+.paper-brief-dig.is-yours .talk-dig-new.is-tucked .mini-avatar { width: 24px; height: 24px; margin-top: 0; }
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked :is(textarea, .md-field) { min-height: 32px; padding: 5px 10px; font-size: var(--fs-md); line-height: 1.4; }
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send { width: 30px; height: 30px; }
 .paper-brief-dig.is-yours .talk-dig-new.is-tucked .talk-send svg { width: 16px; height: 16px; }
@@ -5973,7 +5962,6 @@ ${talkStyles}
 .project-invitation .mini-avatar {
   width: 28px;
   height: 28px;
-  font-size: var(--fs-xs);
 }
 
 /* A project's door (ProjectDoor): what it is about under its name, then
@@ -6036,7 +6024,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .nook-projects-chip:hover, .nook-projects-chip:focus-visible { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .nook-projects-name { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nook-projects-faces { display: inline-flex; align-items: center; margin-right: calc(-1 * var(--space-1)); }
-.nook-projects-avatar { width: 20px; height: 20px; margin-left: calc(-1 * var(--space-1)); border: 1.5px solid var(--card); font-size: var(--fs-2xs); }
+.nook-projects-avatar { width: 20px; height: 20px; margin-left: calc(-1 * var(--space-1)); border: 1.5px solid var(--card); }
 .nook-projects-more { margin-left: var(--space-1); color: var(--ink-faint); font-size: var(--fs-2xs); }
 .upload-review-mode .nook-projects,
 .upload-review-mode .nook-desk-projects { display: none; }
@@ -6066,7 +6054,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
    they keep, each part under a small label. */
 .their-nook { max-width: 46rem; }
 .their-head { display: flex; align-items: center; gap: var(--space-4); margin: var(--space-2) 0 var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
-.their-face { flex: none; width: 72px; height: 72px; font-size: var(--fs-2xl); }
+.their-face { flex: none; width: 72px; height: 72px; }
 .their-who { min-width: 0; }
 .their-name { margin: 0; font: 600 var(--fs-2xl)/1.2 var(--font-serif); }
 .their-line { margin: 2px 0 0; color: var(--ink-faint); font: 400 var(--fs-sm) var(--font-ui); }
@@ -6186,7 +6174,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 .desk-invitation .friend-button { margin-top: var(--space-1); }
 .desk-invitation-error { color: var(--red); font: 400 var(--fs-xs)/1.4 var(--font-ui); }
 .desk-faces { display: inline-flex; align-items: center; padding-left: 4px; }
-.desk-face { width: 20px; height: 20px; margin-left: -4px; border: 1.5px solid var(--card); font-size: var(--fs-2xs); }
+.desk-face { width: 20px; height: 20px; margin-left: -4px; border: 1.5px solid var(--card); }
 .desk-more { margin-left: var(--space-1); color: var(--ink-faint); font-size: var(--fs-2xs); }
 
 .desk-main { min-width: 0; }
@@ -6446,7 +6434,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 /* Who said it, in the heart's place: their faces lapped, in a slot of one
    width, so the faces end and the means begin in one line down a column. */
 .fondness-group-faces { display: inline-flex; flex: none; align-items: center; justify-content: flex-end; width: 3.75rem; margin-right: 2px; }
-.fondness-group-faces .mini-avatar { width: 20px; height: 20px; margin-left: -4px; box-shadow: 0 0 0 1.5px var(--card); font-size: var(--fs-2xs); }
+.fondness-group-faces .mini-avatar { width: 20px; height: 20px; margin-left: -4px; box-shadow: 0 0 0 1.5px var(--card); }
 .fondness-group-more { margin-right: 8px; color: var(--ink-faint); font: 400 var(--fs-2xs) var(--font-ui); }
 .project-row.is-selected .fondness-group-faces .mini-avatar { box-shadow: 0 0 0 1.5px var(--accent-soft); }
 @media (max-width: 760px) { .fondness-group-faces { width: auto; } }
@@ -6462,7 +6450,7 @@ a.project-door-way.primary:hover { border-color: var(--accent-strong); backgroun
 @starting-style { .fondness-group:hover .fondness-group-pop, .fondness-group:focus-within .fondness-group-pop, .fondness-group.is-open .fondness-group-pop { opacity: 0; } }
 .fondness-group-from { padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--ink-faint); font-size: var(--fs-xs); }
 .fondness-group-who { display: grid; grid-template-columns: 20px minmax(0, 1fr) 15px 3.2em; align-items: center; gap: 7px; }
-.fondness-group-who .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.fondness-group-who .mini-avatar { width: 20px; height: 20px; }
 .fondness-group-who .fondness-glyph { color: var(--accent); }
 .fondness-group-name { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
 /* In the Lounge it stands before the faces; on a jacket after them, opening to the right. */
@@ -6598,7 +6586,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .project-table-order:hover { color: var(--ink); background-color: var(--accent-soft); }
 .project-table-order:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 :is(.project-table-order, .project-table-date).is-chosen { color: var(--ink); }
-.project-row-added .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.project-row-added .mini-avatar { width: 20px; height: 20px; }
 .project-board-open .board-jacket > .panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 /* And the box under a thread unfolded in the member's own Lounge, where a project's rows are listed too. */
 .project-lounge .thread-composer, .room-row-open .thread-composer { border-radius: var(--radius); box-shadow: none; }
@@ -6747,13 +6735,13 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-project-item .desk-project-shown { top: 50%; bottom: auto; transform: translateY(-50%); }
 .room-friend-item { position: relative; }
 .room-friend-item > .face-link { position: absolute; z-index: 1; top: 50%; left: calc(var(--space-2) - 6px); transform: translateY(-50%); }
-.room-friend-item .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.room-friend-item .mini-avatar { width: 20px; height: 20px; }
 .room-friend-gap { flex: none; width: 20px; height: 20px; margin-left: -6px; }
 .room-finder { padding: 0 0 var(--space-2); }
 .room-finder-none { margin: 0; padding: 0 var(--space-2); color: var(--ink-soft); font: 400 var(--fs-xs) var(--font-ui); }
 .room-found { display: grid; gap: var(--space-2); margin: var(--space-1) 0 0; padding: 0 var(--space-2); list-style: none; }
 .room-found li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
-.room-found .mini-avatar { width: 20px; height: 20px; font-size: var(--fs-2xs); }
+.room-found .mini-avatar { width: 20px; height: 20px; }
 .room-found-who { display: grid; min-width: 0; }
 .room-found-name { overflow: hidden; color: var(--ink); font: 500 var(--fs-sm) var(--font-ui); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .room-found-name:hover { color: var(--accent); }
@@ -6764,7 +6752,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-suggested-head { margin: 0 0 var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; }
 .room-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .room-suggestion { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: minmax(34px, auto) auto; align-content: start; align-items: center; gap: 0 var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-.room-suggestion .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
+.room-suggestion .mini-avatar { width: 28px; height: 28px; }
 .room-suggestion-who { display: grid; min-width: 0; }
 /* A suggested project's mark, where a person's face is. */
 .room-suggestion-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--paper-sunken); color: var(--ink-soft); }
@@ -6884,13 +6872,13 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) { --thread-face: 24px; --thread-step: calc(var(--thread-face) + var(--space-2)); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head { font-size: var(--fs-sm); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head b { font-size: var(--fs-base); }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post-body { max-width: 33rem; font-size: var(--fs-base); line-height: var(--lh-prose); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-post-edit :is(textarea, .md-field) { max-width: 33rem; font-size: var(--fs-base); line-height: var(--lh-prose); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .talk-post + .talk-post { padding-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card.is-conversation .thread-composer.talk-reply-box { margin-left: var(--thread-step); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-base); }
-:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+:is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .mini-avatar { width: var(--thread-face); height: var(--thread-face); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr); }
 :is(.room-row-open .project-talk-panel, .paper-brief-dig) .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: var(--thread-face) minmax(0, 1fr) auto; }
 .room-row-open .thread-jacket .panel, .room-row-open .project-talk-panel { position: static; margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: none; }
@@ -6901,10 +6889,10 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-who { position: relative; display: inline-flex; }
 .room-who-face { display: inline-flex; border-radius: 50%; cursor: pointer; text-decoration: none; }
 .room-who-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.room-who-face .mini-avatar { width: 22px; height: 22px; font-size: var(--fs-2xs); }
+.room-who-face .mini-avatar { width: 22px; height: 22px; }
 .room-pop { position: absolute; z-index: 20; top: calc(100% + 6px); right: -8px; width: 22rem; max-width: 80vw; padding: var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-md); visibility: hidden; opacity: 0; transition: opacity 0.12s 0.2s, visibility 0s 0.32s; }
 .room-pop-who { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
-.room-pop-who .mini-avatar { width: 28px; height: 28px; font-size: var(--fs-xs); }
+.room-pop-who .mini-avatar { width: 28px; height: 28px; }
 .room-person { color: var(--ink); font: 600 var(--fs-sm) var(--font-ui); text-decoration: none; }
 .room-person:hover, .room-person:focus-visible { color: var(--accent); text-decoration: underline; }
 .room-pop .room-lines { gap: var(--space-2); margin: 0; }
@@ -6931,7 +6919,7 @@ button.project-switch-half.is-on, button.project-switch-half.is-on:hover:not(:di
 .room-kind { margin-right: var(--space-2); color: var(--ink-faint); font: 600 var(--fs-2xs) var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
 .room-lines { display: grid; gap: 2px; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
 .room-line { display: flex; align-items: flex-start; gap: var(--space-2); }
-.room-line .mini-avatar { flex: none; width: 18px; height: 18px; font-size: 9px; }
+.room-line .mini-avatar { flex: none; width: 18px; height: 18px; }
 .room-said { flex: 1; min-width: 0; padding-top: 0; color: var(--ink-soft); font: 400 var(--fs-sm)/1.45 var(--font-ui); }
 .room-said b { color: var(--ink); font-weight: 600; }
 .room-said time { margin-left: var(--space-2); color: var(--ink-faint); font-size: var(--fs-xs); white-space: nowrap; }
@@ -7048,13 +7036,13 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-jacket-said .reactions { margin-top: 6px; }
 .thread-jacket-opening .talk-post { padding-top: 0; padding-bottom: 0; }
 .thread-jacket-opening .talk-post-head { gap: 10px; margin-bottom: var(--space-2); }
-.thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; font-size: 13px; }
+.thread-jacket-opening .talk-post-head .mini-avatar { width: 30px; height: 30px; }
 .thread-jacket-opening :is(.thread-links, .thread-attached) { margin-top: var(--space-2); }
 .thread-jacket-opening .thread-jacket-from blockquote { font-size: var(--fs-base); line-height: var(--lh-prose); }
 .thread-jacket-replies .talk-post { padding-top: 6px; padding-bottom: 6px; padding-left: calc(var(--space-2) + var(--thread-step)); }
 .thread-jacket-replies .talk-post:last-child { padding-bottom: 0; }
 .thread-jacket-replies .talk-post-head { margin: 0 0 0 calc(-1 * var(--thread-step)); }
-.thread-jacket-replies .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); font-size: 11px; }
+.thread-jacket-replies .talk-post-head .mini-avatar { width: var(--thread-face); height: var(--thread-face); }
 /* What a thread started from, behind one rule: the passage or the clip,
    and under it the paper it is from. */
 .thread-jacket-origin { margin-bottom: var(--space-2); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: 2px solid var(--gold-line); }
@@ -7085,7 +7073,7 @@ a.thread-jacket-paper:focus-visible { outline: 2px solid var(--accent); outline-
 .thread-composer.thread-jacket-reply:not(.is-open) { padding: var(--space-1) var(--space-2); }
 .thread-composer.thread-jacket-reply .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr); }
 .thread-composer.thread-jacket-reply:not(.is-open) .thread-composer-write { grid-template-columns: 24px minmax(0, 1fr) auto; }
-.thread-composer.thread-jacket-reply .mini-avatar, .thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 24px; height: 24px; font-size: 11px; }
+.thread-composer.thread-jacket-reply .mini-avatar, .thread-composer.thread-jacket-reply:not(.is-open) .mini-avatar { width: 24px; height: 24px; }
 .thread-composer.thread-jacket-reply.is-open .mini-avatar { margin-top: 3px; }
 .thread-composer.thread-jacket-reply :is(.thread-composer-files, .error) { margin-left: 0; padding-left: calc(24px + var(--space-2)); }
 .thread-composer.thread-jacket-reply .thread-composer-bar-row { padding-left: calc(24px + var(--space-2) - 6px); }

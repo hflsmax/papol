@@ -67,7 +67,7 @@ export const talkStyles = `
 /* Whose dig: a thing holds one per member who started one. */
 .talk-card-owners { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 var(--space-4) var(--space-2); }
 .talk-card-owners button { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 9px 2px 3px; border: 1px solid transparent; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-xs) var(--font-ui); --cap-room: 0px; }
-.talk-card-owners button .mini-avatar { width: 20px; height: 20px; font-size: 10px; }
+.talk-card-owners button .mini-avatar { width: 20px; height: 20px; }
 .talk-card-owners button:hover:not(:disabled) { border-color: var(--line); background: none; color: var(--ink); }
 .talk-card-owners button.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 .talk-card-owners button.talk-card-yours:not(.is-on) { border-style: dashed; border-color: var(--line-strong); }
@@ -75,7 +75,7 @@ export const talkStyles = `
 .talk-posts { margin: 0; padding: 0 0 var(--space-1); list-style: none; }
 .talk-post + .talk-post { margin-top: var(--space-2); }
 .talk-post-head { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 2px; color: var(--ink-faint); font: var(--fs-xs) var(--font-ui); }
-.talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
+.talk-post-head .mini-avatar { width: 18px; height: 18px; }
 /* Over the page, what is said is spaced evenly: as much room over the
    face as between the face and the capitals of the words, and as between
    the words' last line and the card's edge. The words' line stands a
@@ -105,7 +105,7 @@ export const talkStyles = `
 .talk-card.is-conversation .talk-post:hover { background: none; }
 .talk-card.is-conversation .talk-post + .talk-post { margin-top: 0; padding-left: 24px; }
 .talk-card.is-conversation .talk-post-head { margin-bottom: 2px; }
-.talk-card.is-conversation .talk-post-head .mini-avatar { width: 18px; height: 18px; font-size: 9px; }
+.talk-card.is-conversation .talk-post-head .mini-avatar { width: 18px; height: 18px; }
 .talk-card.is-conversation .talk-post-body { font-size: var(--fs-sm); line-height: var(--lh-prose-compact); }
 .talk-card.is-conversation .talk-post-body :is(p, ol, ul) { margin-bottom: var(--prose-gap); }
 .talk-card.is-conversation .talk-post-body > :last-child { margin-bottom: 0; }
@@ -151,7 +151,7 @@ export const talkStyles = `
 .talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
 .talk-dig-new { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); padding: var(--space-2) 0; }
-.talk-dig-new .mini-avatar { width: 22px; height: 22px; margin-top: 7px; font-size: 11px; }
+.talk-dig-new .mini-avatar { width: 22px; height: 22px; margin-top: 7px; }
 .talk-dig-new :is(textarea, .md-field) { width: 100%; min-height: 36px; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: var(--fs-md)/var(--lh-prose-compact) var(--font-serif); resize: none; max-height: 40vh; overflow-y: auto; }
 /* The box keeps its size as it is focused and written in, and grows a
    line at a time only as the words need (Talk.jsx), so nothing jumps under
@@ -211,7 +211,7 @@ export const talkStyles = `
 .thread-composer:not(.is-open) { padding: var(--space-3) var(--space-4); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: var(--accent-soft); box-shadow: var(--shadow-sm); cursor: text; transition: border-color .15s, box-shadow .15s; }
 .thread-composer:not(.is-open):hover { border-color: var(--accent); box-shadow: 0 2px 10px rgb(0 0 0 / .1); }
 .thread-composer:not(.is-open) .thread-composer-write { grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
-.thread-composer:not(.is-open) .mini-avatar { width: 30px; height: 30px; margin-top: 0; font-size: 13px; }
+.thread-composer:not(.is-open) .mini-avatar { width: 30px; height: 30px; margin-top: 0; }
 .thread-composer:not(.is-open) .md-field { font-size: var(--fs-lg); overflow: hidden; }
 .thread-composer:not(.is-open) .md-field .cm-content { white-space: nowrap; }
 .thread-composer:not(.is-open) .md-field .cm-placeholder { color: var(--ink-soft); }
@@ -221,7 +221,7 @@ export const talkStyles = `
 .thread-composer:focus-within { border-color: var(--accent); }
 .thread-composer.is-over { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
 .thread-composer-write { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; font-size: 11px; }
+.thread-composer-write .mini-avatar { width: 22px; height: 22px; margin-top: 4px; }
 .thread-composer-write .md-field { width: 100%; max-height: 22rem; margin: 0; padding: 3px 2px; border: 0; background: none; color: var(--ink); font: 400 var(--fs-md)/var(--lh-prose) var(--font-serif); outline: none; box-shadow: none; }
 .thread-composer-bar-row { display: flex; align-items: center; gap: var(--space-2); padding-left: calc(22px + var(--space-2) - 6px); }
 .thread-composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; flex: 1; min-width: 0; }
@@ -272,7 +272,7 @@ export const talkStyles = `
 .thread-composer.is-reply:not(.is-open) { padding: var(--space-2) var(--space-3); border-color: var(--line); background: var(--paper); box-shadow: none; }
 .thread-composer.is-reply:not(.is-open):hover { border-color: var(--accent); box-shadow: none; }
 .thread-composer.is-reply:not(.is-open) .thread-composer-write { grid-template-columns: 22px minmax(0, 1fr) auto; gap: var(--space-2); }
-.thread-composer.is-reply:not(.is-open) .mini-avatar { width: 22px; height: 22px; font-size: 11px; }
+.thread-composer.is-reply:not(.is-open) .mini-avatar { width: 22px; height: 22px; }
 .thread-composer.is-reply:not(.is-open) .md-field { font-size: var(--fs-md); }
 .thread-composer.is-reply:not(.is-open) .md-field .cm-placeholder { color: var(--ink-faint); }
 .thread-composer.is-reply .thread-composer-cue { width: 22px; height: 22px; color: var(--ink-faint); }
@@ -285,7 +285,7 @@ export const talkStyles = `
 .talk-card.is-conversation .thread-composer.talk-reply-box { margin: var(--space-1) 0 0 24px; }
 .talk-card .thread-composer.talk-reply-box .md-field { font-size: var(--fs-sm); line-height: var(--lh-prose-compact); }
 .talk-card .thread-composer.talk-reply-box.is-open .md-field { min-height: 2.9em; }
-.talk-card .thread-composer.talk-reply-box .mini-avatar { width: 18px; height: 18px; margin-top: 3px; font-size: 9px; }
+.talk-card .thread-composer.talk-reply-box .mini-avatar { width: 18px; height: 18px; margin-top: 3px; }
 .talk-card .thread-composer.talk-reply-box .thread-composer-write { grid-template-columns: 18px minmax(0, 1fr); }
 .talk-card .thread-composer.talk-reply-box:not(.is-open) .thread-composer-write { grid-template-columns: 18px minmax(0, 1fr) auto; }
 .talk-card .thread-composer.talk-reply-box:not(.is-open) .mini-avatar { margin-top: 0; }

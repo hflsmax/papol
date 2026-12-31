@@ -609,6 +609,10 @@ button:disabled {
   justify-content: center;
   background: var(--accent);
   color: var(--ink-inverse);
+  /* One small letter, light on a colour: the interface's face, and heavy,
+     where the prose face's thin strokes all but vanish. */
+  font-family: var(--font-ui);
+  font-weight: 600;
 }
 
 /* The initial sits on the circle's centre: the middle of the letter's
@@ -621,6 +625,9 @@ button:disabled {
   height: 100%;
   overflow: visible;
   fill: currentColor;
+  /* In the picture's own units, a hundred to the disc: the letter is six
+     tenths of the disc high, on a disc of any size. */
+  font-size: 60px;
 }
 
 /* A user without a picture shows their initial on a colour of their
@@ -637,7 +644,6 @@ button:disabled {
 .mini-avatar {
   width: 22px;
   height: 22px;
-  font-size: var(--fs-2xs);
 }
 
 /* A meta line: when or by whom, quiet under the thing it describes. */
@@ -890,7 +896,7 @@ button:disabled {
 .mention-list { position: fixed; z-index: 400; box-sizing: border-box; max-height: 250px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: var(--radius-lg, 10px); background: var(--card); box-shadow: var(--shadow-md); color: var(--ink); font: 400 var(--fs-sm)/1.3 var(--font-ui); list-style: none; }
 .mention-list li { display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 4px 8px; border-radius: var(--radius, 6px); cursor: pointer; }
 .mention-list li.is-on { background: var(--accent-soft); color: var(--accent-strong); }
-.mention-list .mini-avatar { flex: none; width: 24px; height: 24px; font-size: 11px; }
+.mention-list .mini-avatar { flex: none; width: 24px; height: 24px; }
 .mention-list-name { flex: none; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 /* A paper in the list: its title over who wrote it and when, under the
    people where there are both. */
