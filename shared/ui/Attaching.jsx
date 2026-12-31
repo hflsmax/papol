@@ -22,8 +22,8 @@ const FILE_MB = appLimits.files.board_file_mb;
 const FILES_MAX = appLimits.counts.thread_files;
 // What a browser draws in a page; the service says the same (threads.ts).
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
-// A video a browser plays in a page.
-const VIDEO = /^video\/mp4$/;
+// A video, of any kind; the service says the same (files.ts).
+const VIDEO = /^video\/[a-z0-9][a-z0-9.+-]*$/i;
 
 const icon = (paths) => <svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg>;
 
@@ -76,7 +76,7 @@ export function useAttaching({ noun = 'A thread', setError = () => {}, held = []
       if (!file.size) { setError(`${file.name} is empty.`); continue; }
       const preview = picture || video ? URL.createObjectURL(file) : null;
       if (preview) previews.current.add(preview);
-      added.push({ key: nextKey++, file, name: file.name || (picture ? 'picture.png' : video ? 'video.mp4' : 'file'), size: file.size, mime, picture, video, preview, state: 'storing', fraction: 0 });
+      added.push({ key: nextKey++, file, name: file.name || (picture ? 'picture.png' : video ? 'video' : 'file'), size: file.size, mime, picture, video, preview, state: 'storing', fraction: 0 });
     }
     if (!added.length) return;
     setFiles((now) => [...now, ...added]);
@@ -200,7 +200,7 @@ export function AttachTools({ attaching, gap = false, filesOnly = false }) {
         {icon(<path d="m19.5 11.5-7.3 7.300a4.2 4.2 0 0 1-6-6l7.6-7.600a2.8 2.8 0 0 1 4 4l-7.5 7.500a1.4 1.4 0 0 1-2-2l6.8-6.8" />)}
       </button>
       {!filesOnly && (
-        <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
+        <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/*" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
       )}
       <input ref={pickFile} type="file" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
     </>

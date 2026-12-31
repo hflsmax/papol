@@ -330,7 +330,7 @@ describe("threads in the Lounge", () => {
     expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).toBeNull();
   });
 
-  it("play an MP4 attached to a thread or a reply, a piece at a time", async () => {
+  it("play a video attached to a thread or a reply, a piece at a time", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);
     const clip = "c".repeat(64), answer = "d".repeat(64);
@@ -338,8 +338,10 @@ describe("threads in the Lounge", () => {
     await env.FILES.put(`board_uploads/blobs/${answer}`, "abcdef");
     const made = await (await start(ada, { files: [{ sha256: clip, name: "demo.mp4", mime: "video/mp4", size: 10 }] })).json() as Record<string, any>;
     expect(made.files).toMatchObject([{ name: "demo.mp4", mime: "video/mp4", is_picture: false, is_video: true }]);
-    const replied = await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json: { files: [{ sha256: answer, name: "answer.mp4", mime: "video/mp4", size: 6 }] } });
-    expect(replied.replies[0].files).toMatchObject([{ name: "answer.mp4", is_video: true }]);
+    const replied = await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json: { files: [{ sha256: answer, name: "answer.mov", mime: "video/quicktime", size: 6 }] } });
+    expect(replied.replies[0].files).toMatchObject([{ name: "answer.mov", is_video: true }]);
+    // Any kind of video is one, handed over as the kind it is.
+    expect((await call("GET", replied.replies[0].files[0].url)).headers.get("content-type")).toBe("video/quicktime");
     // Whole, as a video to play in the page.
     const whole = await call("GET", made.files[0].url);
     expect(whole.status).toBe(200);

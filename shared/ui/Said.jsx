@@ -27,8 +27,11 @@ import { darkShown } from '../theme.js';
 // What was attached to the starter's words or to a reply: the pictures shown, each opening
 // whole in a tab of its own, the videos played here, and the files by name, to open.
 function Attached({ files }) {
-  const pictures = files.filter((f) => f.is_picture || f.is_video);
-  const others = files.filter((f) => !f.is_picture && !f.is_video);
+  // A video this browser cannot play is a file to open, as it would be were it no video.
+  const [unplayed, setUnplayed] = useState(() => new Set());
+  const shown = (f) => f.is_picture || (f.is_video && !unplayed.has(f.uuid));
+  const pictures = files.filter(shown);
+  const others = files.filter((f) => !shown(f));
   return (
     <div className="thread-attached">
       {pictures.length > 0 && (
@@ -36,7 +39,7 @@ function Attached({ files }) {
           {pictures.map((f) => (
             f.is_video
               // The first frame stands as the still: Safari draws none until a time is asked for.
-              ? <li key={f.uuid}><video src={`${fetched(f.url)}#t=0.001`} aria-label={f.name} title={f.name} controls preload="metadata" playsInline /></li>
+              ? <li key={f.uuid}><video src={`${fetched(f.url)}#t=0.001`} aria-label={f.name} title={f.name} controls preload="metadata" playsInline onError={() => setUnplayed((now) => new Set(now).add(f.uuid))} /></li>
               : <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
           ))}
         </ul>

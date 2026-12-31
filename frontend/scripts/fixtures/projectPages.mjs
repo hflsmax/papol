@@ -295,7 +295,7 @@ const namedIn = (words, uuids = []) => [ana, ben, mia].filter((u) => uuids.inclu
 // A post as the pictures send it: words, what it carries and whom it names.
 const postSent = (uuid, sent) => ({
   ...post(uuid, me, sent.body, hoursAgo(0), true), mentions: namedIn(sent.body, sent.mentions),
-  files: (sent.files ?? []).map((f, at) => ({ uuid: `f2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP })),
+  files: (sent.files ?? []).map((f, at) => ({ uuid: `f2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: /^video\//.test(f.mime ?? ''), url: /^video\//.test(f.mime ?? '') ? VIDEO_CLIP : CLIP })),
 });
 const digOf = (uuid) => {
   const d = digs.find((x) => x.uuid === uuid);
@@ -707,7 +707,7 @@ function answer(method, path, search, sent = {}) {
   // Whom words name: the friends asked for whose names are in them.
   // A thread started in the Lounge itself, from no paper, with what was attached.
   if (method === 'POST' && path === '/threads') {
-    const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP }));
+    const files = (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${10 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: /^video\//.test(f.mime ?? ''), url: /^video\//.test(f.mime ?? '') ? VIDEO_CLIP : CLIP }));
     const thread = { uuid: 'e2b2c3d4-0000-4000-8000-000000000099', user: me, is_mine: true, project_uuid: sent.project_uuid ?? null, paper_sha256: null, page: null, y: null, mark: null, box: null, excerpt: null, picture_url: null, words: sent.words, created_at: hoursAgo(0), files, mentions: namedIn(sent.words, sent.mentions), replies: [] };
     if (sent.project_uuid) projectThreadsNow = [thread, ...projectThreadsNow];
     else threadsNow = [thread, ...threadsNow];
@@ -748,7 +748,7 @@ function answer(method, path, search, sent = {}) {
   if (replying) {
     const thread = everyThread().find((t) => t.uuid === replying[1]);
     thread.replies.push({ uuid: `e2b2c3d4-0000-4000-8000-0000000000${90 + thread.replies.length}`, user: me, body: sent.body, created_at: hoursAgo(0), is_mine: true, mentions: namedIn(sent.body, sent.mentions),
-      files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP })) });
+      files: (sent.files ?? []).map((f, at) => ({ uuid: `e2b2c3d4-0000-4000-8000-0000000001${20 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: /^video\//.test(f.mime ?? ''), url: /^video\//.test(f.mime ?? '') ? VIDEO_CLIP : CLIP })) });
     return thread;
   }
   // A thread's own words reworded, and a reply.
@@ -798,7 +798,7 @@ function answer(method, path, search, sent = {}) {
   if (carrier) {
     const held = carrier.files ?? [];
     carrier.files = (sent.files ?? []).map((f, at) => held.find((h) => h.uuid === f.uuid)
-      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: f.mime === 'video/mp4', url: f.mime === 'video/mp4' ? VIDEO_CLIP : CLIP });
+      ?? { uuid: `f4b2c3d4-0000-4000-8000-${String(Date.now() % 1e6).padStart(6, '0')}${String(at).padStart(6, '0')}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: /^video\//.test(f.mime ?? ''), url: /^video\//.test(f.mime ?? '') ? VIDEO_CLIP : CLIP });
     return personalOf(carrier);
   }
   // The member digs the survey itself, where a picture took their dig away.

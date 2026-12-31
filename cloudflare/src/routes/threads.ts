@@ -81,7 +81,7 @@ export async function attachedFile(env: Env, request: Request, file: Row | null)
   const key = boardFileKey(blobKey(String(file.sha256)));
   if (VIDEO.test(String(file.mime ?? ""))) {
     return await served(env, request, key, {
-      "content-type": "video/mp4", "content-disposition": `inline; filename="${String(file.name).replace(/["\\\r\n]/g, "")}"`,
+      "content-type": String(file.mime).toLowerCase(), "content-disposition": `inline; filename="${String(file.name).replace(/["\\\r\n]/g, "")}"`,
       "x-content-type-options": "nosniff", "cache-control": "public, max-age=31536000, immutable",
     }) ?? refuse(404, "File not found");
   }
