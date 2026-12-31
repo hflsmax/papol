@@ -5,7 +5,7 @@ import { formatBytes } from '../waiting.js';
 import ActionGlyph from './ActionGlyph.jsx';
 import { editOnDoubleClick } from './editOnDoubleClick.js';
 import Face from './Face.jsx';
-import { formatKey, FormatToggle, FormatTools } from './FormatTools.jsx';
+import { formatKey, FormatToggle, FormatTools, MentionTool } from './FormatTools.jsx';
 import Markdown from './Markdown.jsx';
 import MarkdownField from './MarkdownField.jsx';
 import { useDigTags } from './DigTagPicker.jsx';
@@ -189,9 +189,13 @@ function LinkCards({ links }) {
 // place, from the pencil or by double-clicking the words, and can take it
 // back. `edit` is the rewording under way, if this
 // is the one being reworded: its words so far, and what Save and Cancel do.
-// Where the words are a dig's own, `edit.files` is what they carry, to be
-// added to and taken from in the same box, and `edit.attached` a ref kept
-// to how that now stands, for whoever saves.
+// `edit.files` is what the words carry, to be added to and taken from in
+// the same box, as where they were first written; Save is then told how
+// that now stands, if it changed, and `edit.ready` may be asked with how
+// many are attached. Where the words are a dig's own, `edit.attached` is
+// a ref kept to how that stands, for whoever saves. With `edit.bar` the
+// box has the bar a thread is started with (ThreadComposer.jsx): the
+// buttons that format, "@" under `edit.mentionLabel`, pictures and files.
 // `react` is its reactions and what setting one does (Reactions.jsx).
 // `onReply` opens the box that answers it, from its bubble, Reply. All that
 // is done to what was said stands together (emoji, Reply, Edit, Delete),
@@ -267,19 +271,20 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
   // What the words carry, where they are a dig's own (`edit.files`): the
   // box shows it in place of the row, adds to it and takes from it.
   const carrying = Boolean(edit.files);
-  const attaching = useAttaching({ noun: 'A dig', setError: edit.fail, held: edit.files ?? [], onPicked: () => field.current?.focus() });
+  const attaching = useAttaching({ noun: edit.noun ?? 'A dig', setError: edit.fail, held: edit.files ?? [], onPicked: () => field.current?.focus() });
   useEffect(() => {
     if (!edit.attached) return undefined;
     edit.attached.current = attaching;
     return () => { edit.attached.current = null; };
   });
-  const ready = edit.ready && !attaching.storing && !attaching.failed;
+  const ready = (typeof edit.ready === 'function' ? edit.ready(attaching.files.length) : edit.ready) && !attaching.storing && !attaching.failed;
+  const save = () => { if (ready) edit.save(naming.mentioned(edit.body), carrying && attaching.changed ? attaching.sent() : undefined); };
   // The buttons that format are folded away until asked for.
   const [formatting, setFormatting] = useState(false);
   return (
     <form
       className={`talk-post-edit${attaching.over ? ' is-over' : ''}`} {...(carrying ? attaching.drop : {})}
-      onSubmit={(event) => { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }}
+      onSubmit={(event) => { event.preventDefault(); save(); }}
     >
       <MarkdownField
         ref={field} rows={Math.min(14, Math.max(3, Math.ceil(edit.body.length / 110) + edit.body.split('\n').length))} value={edit.body}
@@ -287,7 +292,7 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
         onChange={(event) => { edit.change(event.target.value); look(); }} onKeyUp={look} onClick={look} onPaste={carrying ? attaching.pasted : undefined}
         onKeyDown={(event) => {
           if (naming.keyDown(event) || tagging?.keyDown(event) || formatKey(event, field)) return;
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); if (ready) edit.save(naming.mentioned(edit.body)); }
+          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); save(); }
           if (event.key === 'Escape') { event.stopPropagation(); edit.cancel(); }
         }}
       />
@@ -295,16 +300,25 @@ function Rewording({ edit, label, people, mentions, limit, tagged, me }) {
       {tagging?.list}
       {carrying && <AttachedDraft attaching={attaching} />}
       {/* Pressing a button must not take the caret out of the box. */}
-      {formatting && (
+      {!edit.bar && formatting && (
         <span className="talk-post-edit-tools" role="toolbar" aria-label="Formatting" onMouseDown={(event) => event.preventDefault()}>
           <FormatTools field={field} />
         </span>
       )}
       <span className="talk-post-edit-foot">
-        <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}>
-          <FormatToggle on={formatting} onToggle={() => { setFormatting(!formatting); field.current?.focus(); }} />
-          {carrying && <AttachTools attaching={attaching} filesOnly />}
-        </span>
+        {edit.bar ? (
+          <span className="talk-post-edit-tools is-bar" role="toolbar" aria-label="Formatting" onMouseDown={(event) => event.preventDefault()}>
+            <FormatTools field={field} />
+            <MentionTool field={field} label={edit.mentionLabel ?? 'Mention a friend or a paper'} look={look} />
+            {carrying && <AttachTools attaching={attaching} gap />}
+          </span>
+        ) : (
+          <span className="talk-post-edit-tools" onMouseDown={(event) => event.preventDefault()}>
+            <FormatToggle on={formatting} onToggle={() => { setFormatting(!formatting); field.current?.focus(); }} />
+            {carrying && <MentionTool field={field} label="Mention a paper" look={look} />}
+            {carrying && <AttachTools attaching={attaching} filesOnly />}
+          </span>
+        )}
         <button type="button" className="project-quiet" onClick={edit.cancel}>Cancel</button>
         <button type="submit" className="primary" disabled={!ready} title={attaching.storing ? 'Uploading…' : undefined}>Save</button>
       </span>

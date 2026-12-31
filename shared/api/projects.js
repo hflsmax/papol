@@ -371,8 +371,8 @@ export function postInDig(uuid, body, files = [], mentions = []) {
   return onceSent(() => jsonRequest(`/digs/${uuid}/posts`, 'POST', { body, files, mentions }));
 }
 
-export function editPost(uuid, body, mentions = []) {
-  return jsonRequest(`/dig-posts/${uuid}`, 'PUT', { body, mentions });
+export function editPost(uuid, body, mentions = [], files = undefined) {
+  return jsonRequest(`/dig-posts/${uuid}`, 'PUT', { body, mentions, files });
 }
 
 export function deletePost(uuid) {

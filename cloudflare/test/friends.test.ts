@@ -334,6 +334,16 @@ describe("what a friend sees", () => {
     expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "Last night" } })).posts[2].body).toBe("Last night");
     expect((await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "" } })).posts[2].body).toBe("");
     expect((await call("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "" } })).status).toBe(422);
+    // Reworded, it says what it carries anew: one kept by its uuid, one left out, one added.
+    const extra = "e".repeat(64);
+    await env.FILES.put(`board_uploads/blobs/${extra}`, "a csv");
+    const kept = (await ok("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "", files: [{ sha256: extra, name: "fit.csv", mime: "text/csv", size: 5 }, { uuid: carried.files[0].uuid }] } })).posts[2];
+    expect(kept.files).toMatchObject([{ name: "fit.csv" }, { uuid: carried.files[0].uuid, name: "plot.png" }]);
+    expect(await env.FILES.head(`board_uploads/blobs/${notes}`)).toBeNull();
+    // With neither words nor a file it is no post; a post without files gains one.
+    expect((await call("PUT", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers, json: { body: "", files: [] } })).status).toBe(422);
+    expect((await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "", files: [{ sha256: extra, name: "fit.csv", mime: "text/csv", size: 5 }] } })).posts.find((p: any) => p.uuid === post).files).toHaveLength(1);
+    await ok("PUT", `/api/dig-posts/${post}`, { headers: grace.headers, json: { body: "Tight for d = 2", files: [] } });
 
     // Taken back, what it carried goes too, bytes and all; and the rest goes with the dig.
     await ok("DELETE", `/api/dig-posts/${carried.uuid}`, { headers: grace.headers });

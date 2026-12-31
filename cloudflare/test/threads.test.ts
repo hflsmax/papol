@@ -330,6 +330,40 @@ describe("threads in the Lounge", () => {
     expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).toBeNull();
   });
 
+  it("change what a thread and a reply carry as they are reworded", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    await befriend(ada, grace);
+    const [plot, notes, fit] = ["a".repeat(64), "b".repeat(64), "c".repeat(64)];
+    for (const each of [plot, notes, fit]) await env.FILES.put(`board_uploads/blobs/${each}`, "bytes");
+    const file = (sha256: string, name: string) => ({ sha256, name, mime: "application/octet-stream", size: 5 });
+    const made = await (await start(ada, { words: "Plots", files: [file(plot, "plot.bin"), file(notes, "notes.bin")] })).json() as Record<string, any>;
+    const edit = (json: unknown, as = ada) => call("PUT", `/api/threads/${made.uuid}`, { headers: as.headers, json });
+    // Files left unsaid stay as they are.
+    expect((await (await edit({ words: "Plots, again" })).json() as Record<string, any>).files).toHaveLength(2);
+    // Said anew: one kept by its uuid and moved, one left out and gone, one added.
+    expect((await edit({ words: "Plots", files: [file("d".repeat(64), "none.bin")] })).status).toBe(409);
+    const next = await (await edit({ words: "", files: [file(fit, "fit.bin"), { uuid: made.files[0].uuid }] })).json() as Record<string, any>;
+    expect(next.files).toMatchObject([{ name: "fit.bin" }, { uuid: made.files[0].uuid, name: "plot.bin" }]);
+    expect(next.edited_at).toBeTruthy();
+    expect(await env.FILES.head(`board_uploads/blobs/${notes}`)).toBeNull();
+    expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).not.toBeNull();
+    // Nothing left is no thread, and only its starter says.
+    expect((await edit({ words: "", files: [] })).status).toBe(422);
+    expect((await edit({ words: "Mine", files: [] }, grace)).status).toBe(403);
+
+    // A reply gains a file as it is reworded, and may then lose its words; and loses the file again.
+    const replied = await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json: { body: "Thanks" } });
+    const reply = replied.replies[0].uuid;
+    const resay = (json: unknown) => call("PUT", `/api/thread-replies/${reply}`, { headers: grace.headers, json });
+    const carried = await (await resay({ body: "", files: [file(fit, "fit.bin")] })).json() as Record<string, any>;
+    expect(carried.replies[0]).toMatchObject({ body: "", files: [{ name: "fit.bin" }] });
+    expect((await resay({ body: "", files: [] })).status).toBe(422);
+    expect((await (await resay({ body: "Thanks", files: [] })).json() as Record<string, any>).replies[0].files).toEqual([]);
+    // The bytes stay while the thread's own words still carry them.
+    expect(await env.FILES.head(`board_uploads/blobs/${fit}`)).not.toBeNull();
+    expect(await count("thread_files")).toBe(2);
+  });
+
   it("play a video attached to a thread or a reply, a piece at a time", async () => {
     const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
     await befriend(ada, grace);

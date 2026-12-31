@@ -556,16 +556,17 @@ export function TalkCard({
 
   // Its writer rewords a post, or its owner the dig's own words. A post's
   // words can be emptied where what it carries is left to read.
-  const save = async (mentions = [], mayBeEmpty = false) => {
+  // `files` are what a post now carries, where that changed.
+  const save = async (mentions = [], mayBeEmpty = false, files = undefined) => {
     const text = editing?.body.trim();
-    if ((!text && !mayBeEmpty) || busy) return;
+    if ((!text && !mayBeEmpty && !files?.length) || busy) return;
     setBusy(true);
     setError(null);
     try {
       // A dig's own words, and what they carry where that changed.
       const own = editing.uuid === discussion.uuid;
       const attached = own && rewording.current?.changed ? rewording.current.sent() : null;
-      let next = !own ? await editPost(editing.uuid, text, mentions) : text !== discussion.text || !attached ? await editDig(editing.uuid, text) : discussion;
+      let next = !own ? await editPost(editing.uuid, text, mentions, files) : text !== discussion.text || !attached ? await editDig(editing.uuid, text) : discussion;
       if (attached) next = await setDigFiles(editing.uuid, attached);
       setDiscussion(next);
       seenTalk.set(talkKey(projectUuid, topic), { digs, discussion: next });
@@ -626,15 +627,18 @@ export function TalkCard({
   const editOf = (post) => {
     if (editing?.uuid !== post.uuid) return null;
     const own = post.uuid === discussion.uuid;
-    const mayBeEmpty = !own && (post.files ?? []).length > 0;
     return {
-      body: editing.body, ready: !busy && (mayBeEmpty || Boolean(editing.body.trim())),
+      // A post's words can be emptied where what it carries is left to read.
+      body: editing.body, ready: (files) => !busy && (Boolean(editing.body.trim()) || (!own && files > 0)),
       // A dig's own words are reworded with what they carry: its box adds
-      // to it and takes from it, and says here how it stands.
-      ...(own && discussion.is_mine ? { files: post.files ?? [], attached: rewording, fail: setError } : {}),
+      // to it and takes from it, and says here how it stands. A post is
+      // reworded in the box it was written in, with its bar.
+      ...(own ? (discussion.is_mine ? { files: post.files ?? [], attached: rewording, fail: setError } : {})
+        : { files: post.files ?? [], noun: 'A reply', fail: setError, bar: true, mentionLabel: 'Mention someone or a paper' }),
       change: (next) => setEditing({ uuid: post.uuid, body: next }),
       cancel: () => setEditing(null),
-      save: (mentions) => save(mentions, mayBeEmpty),
+      // Whether it may be empty is for what it carries once saved to say.
+      save: (mentions, files) => save(mentions, !own && (files ? files.length > 0 : (post.files ?? []).length > 0), files),
     };
   };
   // The emoji set on the dig's own words or on one post, as they now
