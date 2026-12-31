@@ -609,6 +609,10 @@ button:disabled {
   justify-content: center;
   background: var(--accent);
   color: var(--ink-inverse);
+  /* One small letter, light on a colour: the interface's face, and heavy,
+     where the prose face's thin strokes all but vanish. */
+  font-family: var(--font-ui);
+  font-weight: 600;
 }
 
 /* The initial sits on the circle's centre: the middle of the letter's

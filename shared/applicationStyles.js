@@ -3090,12 +3090,6 @@ ${inDark([[
   font-family: var(--font-serif);
 }
 
-/* The avatar is the same component everywhere; it should not change face
-   because of the page it happens to be on. */
-.profile-page .avatar-initial {
-  font-family: var(--font-serif);
-}
-
 /* An address the user has to copy out exactly is an identifier, which
    the type roles give to the data face. It used to sit inside the field's
    label, where it needed a normal variant and a letter-spacing reset just

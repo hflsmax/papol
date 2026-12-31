@@ -113,7 +113,8 @@ Three families, by role:
 - `--font-serif` (Georgia …) — prose: body text, headings, paper titles.
   This is the default on `body`.
 - `--font-ui` (system sans) — interface chrome: buttons, badges, pills,
-  forms, banners.
+  forms, banners. An avatar's initial is in it at weight 600 everywhere:
+  one small letter, light on a colour, needs the strokes.
 - `--font-mono` — identifiers and data: DOIs, SQL, admin tables.
 
 Form controls (`input`, `textarea`, `select`) **inherit** their context's
