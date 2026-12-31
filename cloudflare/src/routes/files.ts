@@ -24,7 +24,7 @@ export function fileRoutes(router: Router) {
     const mime = check.string("mime", data.mime, { max: validate.text.mime_type, optional: true });
     check.done();
     if (kind === "paper" && !name.toLowerCase().endsWith(".pdf")) refuse(400, "Only PDF files are allowed");
-    if (size > files.limitMb(kind, mime) * 1024 * 1024) refuse(413, `${kind === "paper" ? "PDF" : "Board"} files may be at most ${files.limitMb(kind, mime)} MB`);
+    if (size > files.limitMb(kind) * 1024 * 1024) refuse(413, `${kind === "paper" ? "PDF" : "Board"} files may be at most ${files.limitMb(kind)} MB`);
     const { key, file_path: filePath } = files.placed(kind, sha256);
     if (await files.stored(env, key)) return json({ stored: true, file_path: filePath });
     const contentType = kind === "paper" ? "application/pdf" : (mime?.split(";")[0].trim() || "application/octet-stream");
@@ -43,8 +43,7 @@ export function fileRoutes(router: Router) {
     if (!files.KINDS.includes(kind)) refuse(404, "No such kind of file");
     if (!files.DIGEST.test(params.sha256)) refuse(422, "The name must be the file's SHA-256, in lowercase hex");
     const body = await request.arrayBuffer();
-    const sent = request.headers.get("content-type");
-    if (body.byteLength > files.limitMb(kind, sent) * 1024 * 1024) refuse(413, `Files of this kind may be at most ${files.limitMb(kind, sent)} MB`);
+    if (body.byteLength > files.limitMb(kind) * 1024 * 1024) refuse(413, `Files of this kind may be at most ${files.limitMb(kind)} MB`);
     if ((await files.sha256Hex(body)) !== params.sha256) refuse(422, "The bytes do not hash to their name");
     const { key } = files.placed(kind, params.sha256);
     if (!(await files.stored(env, key))) {

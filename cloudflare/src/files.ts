@@ -66,12 +66,11 @@ export function placed(kind: Kind, sha256: string): { key: string; file_path: st
     : { key: boardFileKey(blobKey(sha256)), file_path: blobKey(sha256) };
 }
 
-// A video a browser plays in a page. It may be larger than another board file.
+// A video a browser plays in a page.
 export const VIDEO = /^video\/mp4$/;
 
-export function limitMb(kind: Kind, mime?: string | null): number {
-  if (kind === "paper") return limits.files.paper_mb;
-  return VIDEO.test(String(mime ?? "").split(";")[0].trim()) ? limits.files.video_mb : limits.files.board_file_mb;
+export function limitMb(kind: Kind): number {
+  return kind === "paper" ? limits.files.paper_mb : limits.files.board_file_mb;
 }
 
 export async function stored(env: Env, key: string): Promise<boolean> {

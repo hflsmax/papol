@@ -22,9 +22,8 @@ const FILE_MB = appLimits.files.board_file_mb;
 const FILES_MAX = appLimits.counts.thread_files;
 // What a browser draws in a page; the service says the same (threads.ts).
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
-// A video a browser plays in a page, which may be larger than another file.
+// A video a browser plays in a page.
 const VIDEO = /^video\/mp4$/;
-const VIDEO_MB = appLimits.files.video_mb;
 
 const icon = (paths) => <svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg>;
 
@@ -73,8 +72,7 @@ export function useAttaching({ noun = 'A thread', setError = () => {}, held = []
       const mime = (file.type || '').split(';')[0] || null;
       const picture = PICTURE.test(mime || '');
       const video = VIDEO.test(mime || '');
-      const most = video ? VIDEO_MB : FILE_MB;
-      if (file.size > most * 1024 * 1024) { setError(`${file.name} is larger than ${most} MB.`); continue; }
+      if (file.size > FILE_MB * 1024 * 1024) { setError(`${file.name} is larger than ${FILE_MB} MB.`); continue; }
       if (!file.size) { setError(`${file.name} is empty.`); continue; }
       const preview = picture || video ? URL.createObjectURL(file) : null;
       if (preview) previews.current.add(preview);
