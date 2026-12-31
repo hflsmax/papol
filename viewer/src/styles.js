@@ -97,7 +97,7 @@ ${fileDropStyles}
    in, so the ring on the page and the face in the bar say the same name. */
 .project-faces { display: inline-flex; align-items: center; gap: 5px; }
 .project-faces .who { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px var(--who); }
-.project-faces .mini-avatar { width: 18px; height: 18px; font-size: 10px; }
+.project-faces .mini-avatar { width: 18px; height: 18px; }
 .viewer-bar .paper-info-pop.project-menu { right: 0; left: auto; width: max-content; min-width: 160px; max-width: min(320px, calc(100vw - 24px)); padding: 6px 6px 6px 6px; display: flex; flex-direction: column; }
 .project-menu a { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 26px; border-radius: 6px; color: var(--ink); font-size: var(--fs-sm); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
 .project-menu a:hover { background: var(--accent-soft); }
@@ -120,7 +120,7 @@ ${fileDropStyles}
 .thing-bar .item-actions-surface { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .thing-bar.is-theirs { padding: 2px; }
 .thing-face { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 32px; padding: 0 4px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink-soft); font: 600 var(--fs-2xs) var(--font-ui); cursor: pointer; }
-.thing-face .mini-avatar { width: 24px; height: 24px; font-size: 11px; box-shadow: 0 0 0 2px var(--who); }
+.thing-face .mini-avatar { width: 24px; height: 24px; box-shadow: 0 0 0 2px var(--who); }
 .thing-face:hover:not(:disabled), .thing-face:focus-visible, .thing-face.is-open { background: var(--accent-soft); outline: none; }
 .thing-dig { display: inline-grid; min-width: 32px; height: 32px; padding: 0 2px; place-items: center; box-sizing: border-box; }
 .thing-dig .talk-pin { padding: 0 4px; }
@@ -2017,7 +2017,7 @@ body:has(.pages.with-margin) .feedback-button { right: auto; left: 20px; }
 /* A thing's digs: a column of their writers' faces, level with its place. */
 .dig-margin-line { position: absolute; z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; }
 .dig-margin-face { position: relative; display: grid; width: 32px; height: 32px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; cursor: pointer; }
-.dig-margin-face .mini-avatar { width: 24px; height: 24px; font-size: 11px; }
+.dig-margin-face .mini-avatar { width: 24px; height: 24px; }
 /* With a project on, a face is ringed in its member's colour, as their
    marks are. */
 .dig-margin-face.worn .mini-avatar { box-shadow: 0 0 0 2px var(--who); }

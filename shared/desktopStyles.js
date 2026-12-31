@@ -341,7 +341,6 @@ export const desktopStyles = `
   width: 18px;
   height: 18px;
   margin-inline: -1px;
-  font-size: var(--fs-2xs);
   object-fit: cover;
 }
 
@@ -379,7 +378,6 @@ export const desktopStyles = `
   width: 20px;
   height: 20px;
   margin-inline: -2px;
-  font-size: var(--fs-xs);
   object-fit: cover;
 }
 
