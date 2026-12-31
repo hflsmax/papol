@@ -625,9 +625,9 @@ button:disabled {
   height: 100%;
   overflow: visible;
   fill: currentColor;
-  /* In the picture's own units, a hundred to the disc: the letter is half
-     the disc's width high, on a disc of any size. */
-  font-size: 50px;
+  /* In the picture's own units, a hundred to the disc: the letter is six
+     tenths of the disc high, on a disc of any size. */
+  font-size: 60px;
 }
 
 /* A user without a picture shows their initial on a colour of their

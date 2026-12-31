@@ -115,7 +115,7 @@ Three families, by role:
 - `--font-ui` (system sans) — interface chrome: buttons, badges, pills,
   forms, banners. An avatar's initial is in it at weight 600 everywhere:
   one small letter, light on a colour, needs the strokes. The letter is
-  half its disc's width high on a disc of any size, drawn in the
+  six tenths of its disc high on a disc of any size, drawn in the
   picture's own units; a place sets the disc's size and never a
   `font-size` for the letter.
 - `--font-mono` — identifiers and data: DOIs, SQL, admin tables.
