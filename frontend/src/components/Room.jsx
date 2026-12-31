@@ -343,7 +343,7 @@ export function ThreadRow({ row, open = false, tail = null, from = null }) {
   // With no words, what was attached says what the thread is.
   const attached = thread.files ?? [];
   const carried = attached.length === 0 ? '' : attached.length === 1 ? attached[0].name
-    : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : `${attached.length} files`;
+    : attached.every((f) => f.is_picture) ? `${attached.length} pictures` : attached.every((f) => f.is_video) ? `${attached.length} videos` : `${attached.length} files`;
   return (
     <li className={`room-row is-thread${row.is_new ? ' is-new' : ''}${open ? ' is-open' : ''}${from ? ' is-from-project' : ''}`} style={fromStyle(from)} onClick={openRow}>
       <div className="room-row-head">

@@ -5,7 +5,7 @@ import { backendPath } from '../appUrls.js';
 import { formatBytes } from '../waiting.js';
 
 /**
- * Pictures and files attached to something being written: a thread, a
+ * Pictures, videos and files attached to something being written: a thread, a
  * reply, a post in a dig (ThreadComposer.jsx), and a dig's own words as
  * they are written or reworded (Talk.jsx, Said.jsx). One way to attach,
  * so it is the same wherever words are written: from its buttons, by
@@ -22,6 +22,8 @@ const FILE_MB = appLimits.files.board_file_mb;
 const FILES_MAX = appLimits.counts.thread_files;
 // What a browser draws in a page; the service says the same (threads.ts).
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
+// A video, of any kind; the service says the same (files.ts).
+const VIDEO = /^video\/[a-z0-9][a-z0-9.+-]*$/i;
 
 const icon = (paths) => <svg viewBox="0 0 24 24" aria-hidden="true">{paths}</svg>;
 
@@ -34,10 +36,10 @@ let nextKey = 1;
 const carriesFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
 
 export function useAttaching({ noun = 'A thread', setError = () => {}, held = [], onPicked = null } = {}) {
-  // { key, file, name, size, mime, picture, preview, state: 'storing' | 'stored' | 'failed', fraction, sha256, error }
+  // { key, file, name, size, mime, picture, video, preview, state: 'storing' | 'stored' | 'failed', fraction, sha256, error }
   // One the words carry already has its `uuid`, and no bytes to send.
   const [files, setFiles] = useState(() => held.map((f) => ({
-    key: nextKey++, uuid: f.uuid, name: f.name, size: f.size, mime: f.mime ?? null, picture: Boolean(f.is_picture), preview: f.is_picture ? fetched(f.url) : null, state: 'stored',
+    key: nextKey++, uuid: f.uuid, name: f.name, size: f.size, mime: f.mime ?? null, picture: Boolean(f.is_picture), video: Boolean(f.is_video), preview: f.is_picture || f.is_video ? fetched(f.url) : null, state: 'stored',
   })));
   const [over, setOver] = useState(false);
   const picking = useRef(false); // the file chooser takes the focus away without the box being left
@@ -67,13 +69,14 @@ export function useAttaching({ noun = 'A thread', setError = () => {}, held = []
     if (list.length > room) setError(`${noun} takes at most ${FILES_MAX} files.`);
     const added = [];
     for (const file of list.slice(0, Math.max(0, room))) {
-      if (file.size > FILE_MB * 1024 * 1024) { setError(`${file.name} is larger than ${FILE_MB} MB.`); continue; }
-      if (!file.size) { setError(`${file.name} is empty.`); continue; }
       const mime = (file.type || '').split(';')[0] || null;
       const picture = PICTURE.test(mime || '');
-      const preview = picture ? URL.createObjectURL(file) : null;
+      const video = VIDEO.test(mime || '');
+      if (file.size > FILE_MB * 1024 * 1024) { setError(`${file.name} is larger than ${FILE_MB} MB.`); continue; }
+      if (!file.size) { setError(`${file.name} is empty.`); continue; }
+      const preview = picture || video ? URL.createObjectURL(file) : null;
       if (preview) previews.current.add(preview);
-      added.push({ key: nextKey++, file, name: file.name || (picture ? 'picture.png' : 'file'), size: file.size, mime, picture, preview, state: 'storing', fraction: 0 });
+      added.push({ key: nextKey++, file, name: file.name || (picture ? 'picture.png' : video ? 'video' : 'file'), size: file.size, mime, picture, video, preview, state: 'storing', fraction: 0 });
     }
     if (!added.length) return;
     setFiles((now) => [...now, ...added]);
@@ -141,21 +144,21 @@ export function useAttaching({ noun = 'A thread', setError = () => {}, held = []
   };
 }
 
-// What is attached so far, under the words: the pictures as thumbnails,
-// the files by name, each with how far its upload is and a way to take
+// What is attached so far, under the words: the pictures and videos as
+// thumbnails, the files by name, each with how far its upload is and a way to take
 // it away.
 export function AttachedDraft({ attaching }) {
   const { files, detach } = attaching;
   if (!files.length) return null;
-  const pictures = files.filter((f) => f.picture);
-  const others = files.filter((f) => !f.picture);
+  const pictures = files.filter((f) => f.picture || f.video);
+  const others = files.filter((f) => !f.picture && !f.video);
   return (
     <div className="thread-composer-files">
       {pictures.length > 0 && (
-        <ul className="thread-composer-pictures" aria-label="Pictures attached">
+        <ul className="thread-composer-pictures" aria-label="Pictures and videos attached">
           {pictures.map((f) => (
-            <li key={f.key} className={`is-${f.state}`} title={f.error || f.name}>
-              <img src={f.preview} alt={f.name} />
+            <li key={f.key} className={`is-${f.state}${f.video ? ' is-video' : ''}`} title={f.error || f.name}>
+              {f.video ? <video src={`${f.preview}#t=0.001`} aria-label={f.name} muted playsInline preload="metadata" /> : <img src={f.preview} alt={f.name} />}
               {f.state === 'storing' && <span className="thread-composer-bar" aria-hidden="true"><span style={{ width: `${Math.round(f.fraction * 100)}%` }} /></span>}
               <button type="button" className="thread-composer-remove" aria-label={`Remove ${f.name}`} title="Remove" onClick={() => detach(f)}>×</button>
             </li>
@@ -181,7 +184,7 @@ export function AttachedDraft({ attaching }) {
 }
 
 // The buttons that attach, and the choosers they open: one for pictures
-// and one for files, on a bar (`gap` sets the first apart from what
+// and videos and one for files, on a bar (`gap` sets the first apart from what
 // stands before it there). With `filesOnly` there is the one for files
 // alone, which takes pictures as it takes anything: a dig's own box.
 export function AttachTools({ attaching, gap = false, filesOnly = false }) {
@@ -189,7 +192,7 @@ export function AttachTools({ attaching, gap = false, filesOnly = false }) {
   return (
     <>
       {!filesOnly && (
-        <button type="button" className={`thread-composer-tool${gap ? ' has-gap' : ''}`} aria-label="Attach pictures" title="Attach pictures" disabled={full} onClick={() => choose(pickPicture)}>
+        <button type="button" className={`thread-composer-tool${gap ? ' has-gap' : ''}`} aria-label="Attach pictures or videos" title="Attach pictures or videos" disabled={full} onClick={() => choose(pickPicture)}>
           {icon(<><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>)}
         </button>
       )}
@@ -197,7 +200,7 @@ export function AttachTools({ attaching, gap = false, filesOnly = false }) {
         {icon(<path d="m19.5 11.5-7.3 7.300a4.2 4.2 0 0 1-6-6l7.6-7.600a2.8 2.8 0 0 1 4 4l-7.5 7.500a1.4 1.4 0 0 1-2-2l6.8-6.8" />)}
       </button>
       {!filesOnly && (
-        <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
+        <input ref={pickPicture} type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/*" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
       )}
       <input ref={pickFile} type="file" multiple hidden onChange={(event) => { attach(event.target.files); event.target.value = ''; }} />
     </>

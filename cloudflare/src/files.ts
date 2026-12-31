@@ -66,6 +66,9 @@ export function placed(kind: Kind, sha256: string): { key: string; file_path: st
     : { key: boardFileKey(blobKey(sha256)), file_path: blobKey(sha256) };
 }
 
+// A video, of any kind: a browser plays the ones it can in a page.
+export const VIDEO = /^video\/[a-z0-9][a-z0-9.+-]*$/i;
+
 export function limitMb(kind: Kind): number {
   return kind === "paper" ? limits.files.paper_mb : limits.files.board_file_mb;
 }

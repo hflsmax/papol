@@ -811,7 +811,7 @@ export function digRoutes(router: Router) {
 
   // Something a post carries, where the bucket has no address of its own.
   // Named by a minted uuid, as a thread's file is.
-  router.on("GET", "/api/dig-files/:uuid", async ({ env, params }) => {
-    return attachedFile(env, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM dig_post_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
+  router.on("GET", "/api/dig-files/:uuid", async ({ request, env, params }) => {
+    return attachedFile(env, request, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM dig_post_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
   });
 }

@@ -54,6 +54,8 @@ describe("the upload address", () => {
     const untyped = await ok("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: image.length, name: "notes.txt" } });
     expect(untyped.headers["content-type"]).toBe("application/octet-stream");
     expect((await call("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: 26 * 1024 * 1024, name: "big.png" } })).status).toBe(413);
+    // An MP4 is held to the same limit as any other board file.
+    expect((await call("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: 26 * 1024 * 1024, name: "clip.mp4", mime: "video/mp4" } })).status).toBe(413);
 
     await env.FILES.put(`board_uploads/blobs/${digest}`, image);
     expect(await ok("POST", "/api/files/upload-address", { headers: account.headers, json: { kind: "board_file", sha256: digest, size: image.length, name: "diagram.png" } }))

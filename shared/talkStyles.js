@@ -247,8 +247,8 @@ export const talkStyles = `
 .thread-composer-files { display: grid; gap: var(--space-2); padding-left: calc(22px + var(--space-2)); }
 .thread-composer-pictures, .thread-composer-attached { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .thread-composer-pictures li { position: relative; width: 84px; height: 84px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
-.thread-composer-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.thread-composer-pictures li.is-storing img { opacity: .55; }
+.thread-composer-pictures :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thread-composer-pictures li.is-storing :is(img, video) { opacity: .55; }
 .thread-composer-pictures li.is-failed { border-color: var(--red); }
 .thread-composer-bar { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .8); overflow: hidden; }
 .thread-composer-bar span { display: block; height: 100%; background: var(--accent); }
@@ -263,8 +263,8 @@ export const talkStyles = `
 /* What was attached, as the thread's jacket shows it under the starter's words. */
 .thread-attached { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .thread-attached-pictures, .thread-attached-files { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.thread-attached-pictures img { display: block; height: 11rem; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; object-fit: cover; }
-.thread-attached-pictures.is-one img { height: auto; max-height: 26rem; object-fit: contain; }
+.thread-attached-pictures :is(img, video) { display: block; height: 11rem; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; object-fit: cover; }
+.thread-attached-pictures.is-one :is(img, video) { height: auto; max-height: 26rem; object-fit: contain; }
 .thread-attached-files a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: 400 var(--fs-xs)/1.4 var(--font-ui); text-decoration: none; }
 .thread-attached-files a:hover, .thread-attached-files a:focus-visible { border-color: var(--accent); color: var(--accent); }
 /* The box a reply is written in, under a thread or a dig: quieter at rest,
@@ -299,8 +299,8 @@ export const talkStyles = `
 .talk-card .thread-composer.talk-reply-box .talk-send svg { width: 15px; height: 15px; }
 .talk-card .thread-composer.talk-reply-box :is(.thread-composer-files, .error) { margin-left: 0; padding-left: 0; }
 /* What a post carries, at a dig's size. */
-.talk-card .thread-attached-pictures img { height: 8rem; }
-.talk-card .thread-attached-pictures.is-one img { height: auto; max-height: 16rem; }
+.talk-card .thread-attached-pictures :is(img, video) { height: 8rem; }
+.talk-card .thread-attached-pictures.is-one :is(img, video) { height: auto; max-height: 16rem; }
 .talk-send { display: inline-grid; width: 34px; height: 34px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--accent); box-shadow: none; color: var(--ink-inverse); transition: opacity var(--motion-fast) var(--ease-out); }
 .talk-send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .talk-send:hover:not(:disabled) { border: 0; background: var(--accent-strong); color: var(--ink-inverse); }

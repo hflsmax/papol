@@ -27,7 +27,7 @@
 import limits from "../../../config/app_limits.json";
 import { currentUser, type User } from "../auth";
 import { all, allIn, batch, insert, newUuid, now, one, statement, update, type Row } from "../db";
-import { blobKey, boardFileKey, DIGEST, stored } from "../files";
+import { blobKey, boardFileKey, DIGEST, served, stored, VIDEO } from "../files";
 import { json, readJson, refuse, type Router } from "../http";
 import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
@@ -68,13 +68,23 @@ export const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
 // it).
 export const fileOut = (env: Env, file: Row, route = "thread-files") => ({
   uuid: file.uuid, name: file.name, mime: file.mime ?? null, size: file.size, is_picture: PICTURE.test(String(file.mime ?? "")),
+  is_video: VIDEO.test(String(file.mime ?? "")),
   url: `/api/${route}/${file.uuid}`,
 });
 
-// Something attached, handed over: a picture shown as what it says it is, anything else as a download.
-export async function attachedFile(env: Env, file: Row | null): Promise<Response> {
+// Something attached, handed over: a picture shown as what it says it is,
+// a video whole or the bytes a Range names (a browser plays one a piece at
+// a time, and Safari plays none it cannot ask for so), anything else as a
+// download.
+export async function attachedFile(env: Env, request: Request, file: Row | null): Promise<Response> {
   if (!file) return refuse(404, "File not found");
   const key = boardFileKey(blobKey(String(file.sha256)));
+  if (VIDEO.test(String(file.mime ?? ""))) {
+    return await served(env, request, key, {
+      "content-type": String(file.mime).toLowerCase(), "content-disposition": `inline; filename="${String(file.name).replace(/["\\\r\n]/g, "")}"`,
+      "x-content-type-options": "nosniff", "cache-control": "public, max-age=31536000, immutable",
+    }) ?? refuse(404, "File not found");
+  }
   const object = await env.FILES.get(key);
   if (!object) return refuse(404, "File not found");
   const picture = PICTURE.test(String(file.mime ?? ""));
@@ -552,8 +562,8 @@ export function threadRoutes(router: Router) {
 
   // Something attached to a thread, where the bucket has no address of
   // its own. Named by a minted uuid, as a card's file is.
-  router.on("GET", "/api/thread-files/:uuid", async ({ env, params }) => {
-    return attachedFile(env, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM thread_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
+  router.on("GET", "/api/thread-files/:uuid", async ({ request, env, params }) => {
+    return attachedFile(env, request, UUID.test(params.uuid) ? await one<Row>(env.DB, "SELECT sha256, name, mime FROM thread_files WHERE uuid = ?", params.uuid.toLowerCase()) : null);
   });
 
   // A thread's picture, by the thread. Served to whoever names the

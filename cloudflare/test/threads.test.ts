@@ -329,6 +329,32 @@ describe("threads in the Lounge", () => {
     expect(await count("thread_files")).toBe(0);
     expect(await env.FILES.head(`board_uploads/blobs/${plot}`)).toBeNull();
   });
+
+  it("play a video attached to a thread or a reply, a piece at a time", async () => {
+    const ada = await register("ada@example.test", "Ada"), grace = await register("grace@example.test", "Grace");
+    await befriend(ada, grace);
+    const clip = "c".repeat(64), answer = "d".repeat(64);
+    await env.FILES.put(`board_uploads/blobs/${clip}`, "0123456789");
+    await env.FILES.put(`board_uploads/blobs/${answer}`, "abcdef");
+    const made = await (await start(ada, { files: [{ sha256: clip, name: "demo.mp4", mime: "video/mp4", size: 10 }] })).json() as Record<string, any>;
+    expect(made.files).toMatchObject([{ name: "demo.mp4", mime: "video/mp4", is_picture: false, is_video: true }]);
+    const replied = await ok("POST", `/api/threads/${made.uuid}/replies`, { headers: grace.headers, json: { files: [{ sha256: answer, name: "answer.mov", mime: "video/quicktime", size: 6 }] } });
+    expect(replied.replies[0].files).toMatchObject([{ name: "answer.mov", is_video: true }]);
+    // Any kind of video is one, handed over as the kind it is.
+    expect((await call("GET", replied.replies[0].files[0].url)).headers.get("content-type")).toBe("video/quicktime");
+    // Whole, as a video to play in the page.
+    const whole = await call("GET", made.files[0].url);
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("content-type")).toBe("video/mp4");
+    expect(whole.headers.get("accept-ranges")).toBe("bytes");
+    expect(whole.headers.get("content-disposition")).toBe('inline; filename="demo.mp4"');
+    expect(await whole.text()).toBe("0123456789");
+    // And the bytes a Range names, which is how Safari asks.
+    const piece = await call("GET", made.files[0].url, { headers: { range: "bytes=2-5" } });
+    expect(piece.status).toBe(206);
+    expect(piece.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(await piece.text()).toBe("2345");
+  });
 });
 
 // The web as the Worker's link reader finds it: each address answered
