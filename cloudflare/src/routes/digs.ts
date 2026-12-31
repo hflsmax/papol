@@ -39,7 +39,7 @@ import { queueEmail, siteUrl, type Queued } from "../jobs/notifications";
 import { wake } from "../jobs/queue";
 import { blobKey, boardFileKey, stored } from "../files";
 import { friendSees, friendsOf, notice, userLiteral } from "./friends";
-import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut } from "./threads";
+import { asked, attachedFile, attaching, dropUnnamedFiles, fileOut, reattaching } from "./threads";
 import { reactionsIn } from "./reactions";
 import { forgetDig, writeDig } from "../sync/write";
 import { digsFrom, digsOf, excerpt, inProject, keeperIn, liveProject, memberIn, membership, projectLiteral, SUBJECT_COLUMNS, SUBJECT_JOINS, subjectOut, shownIn, type Member, type Project } from "./projects";
@@ -676,30 +676,19 @@ export function digRoutes(router: Router) {
     const { dig, project } = await openDig(env, params.uuid, me);
     if (dig.user_uuid !== me.uuid) refuse(403, "Only its owner can change a dig");
     const data = await readJson<Row>(request);
-    const held = new Map((await all<Row>(env.DB, "SELECT uuid, sha256, name, mime, size FROM dig_post_files WHERE post_uuid = ?", dig.uuid)).map((f) => [String(f.uuid), f]));
-    const given = Array.isArray(data.files) ? data.files as Row[] : [];
-    const stays = (file: Row) => typeof file?.uuid === "string" && held.has(file.uuid);
+    const held = await all<Row>(env.DB, "SELECT uuid, sha256, name, mime, size FROM dig_post_files WHERE post_uuid = ? ORDER BY position", dig.uuid);
     const check = validate.checking();
-    if (!Array.isArray(data.files)) check.fail("files must be a list");
-    if (given.length > limits.counts.thread_files) check.fail(`at most ${limits.counts.thread_files} files are attached at once`);
-    const added = attaching(check, given.filter((file) => !stays(file)));
+    const carried = reattaching(check, held, data.files);
     check.done();
-    for (const file of added) {
+    for (const file of carried.added) {
       if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
     }
-    const kept = new Set<string>();
-    const rows = given.map((file, position) => {
-      if (!stays(file)) return { uuid: newUuid(), dig_uuid: dig.uuid, post_uuid: dig.uuid, ...added.shift()!, position };
-      const was = held.get(String(file.uuid))!;
-      kept.add(String(was.uuid));
-      return { uuid: was.uuid, dig_uuid: dig.uuid, post_uuid: dig.uuid, sha256: was.sha256, name: was.name, mime: was.mime, size: was.size, position };
-    }).filter((file, at, all) => all.findIndex((other) => other.uuid === file.uuid) === at);
     await batch(env.DB, [
       statement(env.DB, "DELETE FROM dig_post_files WHERE post_uuid = ?", dig.uuid),
-      ...rows.map((file) => insert(env.DB, "dig_post_files", file)),
+      ...carried.files.map((file) => insert(env.DB, "dig_post_files", { ...file, dig_uuid: dig.uuid, post_uuid: dig.uuid })),
     ]);
     // What was taken away goes, bytes and all, unless something else names the same bytes.
-    await dropUnnamedFiles(env, [...held.values()].filter((f) => !kept.has(String(f.uuid))).map((f) => String(f.sha256)));
+    await dropUnnamedFiles(env, carried.gone);
     return json(await digOut(env, dig, project, me));
   });
 
@@ -782,13 +771,27 @@ export function digRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const check = validate.checking();
     // Its words can be taken away where what it carries is left to read.
-    const carries = Boolean(await one(env.DB, "SELECT 1 FROM dig_post_files WHERE post_uuid = ? LIMIT 1", post.uuid));
+    // What it carries is said anew with its words; left unsaid, it stays as it is.
+    const held = await all<Row>(env.DB, "SELECT uuid, sha256, name, mime, size FROM dig_post_files WHERE post_uuid = ? ORDER BY position", post.uuid);
+    const carried = data.files === undefined ? null : reattaching(check, held, data.files);
+    const carries = (carried ? carried.files.length : held.length) > 0;
     const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: carries ? 0 : 1, max: limits.text.dig_post }) ?? "";
     const wanted = asked(check, data.mentions);
     check.done();
+    for (const file of carried?.added ?? []) {
+      if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
+    }
     const at = now();
     const names = await naming(env, me, dig, project, String(post.uuid), body, wanted, at, false);
-    await batch(env.DB, [...(body !== post.body ? [update(env.DB, "dig_posts", "uuid", post.uuid as string, { body, edited_at: at })] : []), ...names.statements]);
+    await batch(env.DB, [
+      ...(body !== post.body || carried?.changed ? [update(env.DB, "dig_posts", "uuid", post.uuid as string, { body, edited_at: at })] : []),
+      ...(carried?.changed ? [
+        statement(env.DB, "DELETE FROM dig_post_files WHERE post_uuid = ?", post.uuid),
+        ...carried.files.map((file) => insert(env.DB, "dig_post_files", { ...file, dig_uuid: dig.uuid, post_uuid: post.uuid })),
+      ] : []),
+      ...names.statements,
+    ]);
+    if (carried?.changed) await dropUnnamedFiles(env, carried.gone);
     await wake(env, names.wake);
     return json(await digOut(env, dig, project, me));
   });

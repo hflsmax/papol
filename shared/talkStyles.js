@@ -147,6 +147,10 @@ export const talkStyles = `
    words reworded: what they carry is listed under the box, and the
    button that attaches ends the bar. */
 .talk-post-edit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; margin: 0 auto 0 -5px; }
+/* The bar a thread is started with, under words being reworded: on a line
+   of its own where Cancel and Save do not fit beside it. */
+.talk-post-edit-foot:has(.is-bar) { flex-wrap: wrap; }
+.talk-post-edit-tools.is-bar { flex: 1 0 auto; max-width: 100%; }
 .talk-post-edit .thread-composer-files { padding-left: 0; }
 .talk-post-edit.is-over :is(textarea, .md-field) { border-style: dashed; background: var(--accent-soft); }
 /* Your dig, still to be written: it stands in the body, where its words will go. */
@@ -232,7 +236,7 @@ export const talkStyles = `
    Markdown still. What stays (a mention, a picture, a file, and sending)
    is a finger's size. */
 @media (hover: none) and (pointer: coarse) {
-  .thread-composer-tool.is-format, .talk-dig-new-format, .talk-post-edit-tools[role=toolbar] { display: none; }
+  .thread-composer-tool.is-format, .talk-dig-new-format, .talk-post-edit-tools[role=toolbar]:not(.is-bar) { display: none; }
   .thread-composer-tool.is-format + .thread-composer-tool.has-gap { margin-left: 0; }
   .thread-composer-tool, :is(.talk-dig-new-tools, .talk-post-edit-tools) .thread-composer-tool { width: 36px; height: 36px; }
   .talk-send, .talk-dig-new.is-tucked .talk-send { min-width: 36px; min-height: 36px; }

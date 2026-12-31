@@ -104,13 +104,13 @@ export function replyInThread(threadUuid, body, files = [], mentions = []) {
 
 // My own words on a thread I started, reworded (or added, or taken away
 // where something else is left to read).
-export function editThread(threadUuid, words, mentions = []) {
-  return jsonRequest(`/threads/${threadUuid}`, 'PUT', { words, mentions });
+export function editThread(threadUuid, words, mentions = [], files = undefined) {
+  return jsonRequest(`/threads/${threadUuid}`, 'PUT', { words, mentions, files });
 }
 
 // A reply of mine, reworded.
-export function editThreadReply(replyUuid, body, mentions = []) {
-  return jsonRequest(`/thread-replies/${replyUuid}`, 'PUT', { body, mentions });
+export function editThreadReply(replyUuid, body, mentions = [], files = undefined) {
+  return jsonRequest(`/thread-replies/${replyUuid}`, 'PUT', { body, mentions, files });
 }
 
 export function removeThread(threadUuid) {

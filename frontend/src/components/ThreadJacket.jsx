@@ -148,24 +148,27 @@ export default function ThreadJacket({ threadUuid, currentUser, onRemoved }) {
   };
   // The rewording of one thing said, for its row. A thread's own words
   // can be emptied where the passage, the clip or a file is left to read.
-  const edit = (uuid, mayBeEmpty = false) => {
+  // Reworded in the box a thread is started in, with what it carries:
+  // `carried` are its pictures and files, to add to and take from, or
+  // null for a thread from a paper, which carries none.
+  const edit = (uuid, carried, mayBeEmpty = false) => {
     if (editing?.uuid !== uuid) return null;
     const text = editing.body.trim();
-    const ready = !busy && (mayBeEmpty || Boolean(text));
     return {
-      body: editing.body, ready,
+      body: editing.body, ready: (files) => !busy && (mayBeEmpty || Boolean(text) || (carried !== null && files > 0)),
+      bar: true, mentionLabel: `${thread.project ? 'Mention a member' : 'Mention a friend'} or a paper`,
+      ...(carried ? { files: carried, noun: uuid === thread.uuid ? 'A thread' : 'A reply', fail: setError } : {}),
       change: (next) => setEditing({ uuid, body: next }),
       cancel: () => setEditing(null),
-      save: (mentions = []) => {
-        if (!ready) return;
+      save: (mentions = [], files = undefined) => {
         act(async () => {
-          changed(uuid === thread.uuid ? await editThread(uuid, text, mentions) : await editThreadReply(uuid, text, mentions));
+          changed(uuid === thread.uuid ? await editThread(uuid, text, mentions, files) : await editThreadReply(uuid, text, mentions, files));
           setEditing(null);
         });
       },
     };
   };
-  const editingWords = edit(thread.uuid, from || attached.length > 0);
+  const editingWords = edit(thread.uuid, from ? null : attached, from);
   // The emoji set on the thread itself, or on one reply, as they now stand.
   const onThread = {
     kind: 'thread', uuid: thread.uuid, reactions: thread.reactions ?? [],
@@ -224,7 +227,7 @@ export default function ThreadJacket({ threadUuid, currentUser, onRemoved }) {
               <Said
                 key={reply.uuid} id={`reply-${reply.uuid}`} react={onReply(reply)} user={reply.user} at={reply.created_at} mine={reply.is_mine} words={reply.body}
                 files={reply.files} links={links[reply.uuid]} mentions={reply.mentions} people={people}
-                editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, (reply.files ?? []).length > 0)}
+                editLabel="Edit reply" onEdit={() => setEditing({ uuid: reply.uuid, body: reply.body })} edit={edit(reply.uuid, reply.files ?? [])}
                 removeLabel="Delete reply" onRemove={() => takeBack(reply)}
               />
             ))}

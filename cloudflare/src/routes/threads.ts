@@ -161,6 +161,32 @@ export function attaching(check: ReturnType<typeof validate.checking>, given: un
   }));
 }
 
+// What something said carries once its writer says so anew: the pictures
+// and files attached to it, as they now stand. One already there (`held`,
+// in their order) is named by its uuid and stays as it is, a new one was
+// uploaded as a board file is and is named by its digest, and one left
+// out goes. Answers the rows as they now stand, the new among them, the
+// digests of those gone, and whether anything changed.
+export function reattaching(check: ReturnType<typeof validate.checking>, held: Row[], given: unknown) {
+  const list = (Array.isArray(given) ? given as Row[] : (check.fail("files must be a list"), [])).slice(0, FILES_MAX);
+  if (Array.isArray(given) && given.length > FILES_MAX) check.fail(`at most ${FILES_MAX} files are attached at once`);
+  const was = new Map(held.map((file) => [String(file.uuid), file]));
+  const stays = (file: Row) => typeof file?.uuid === "string" && was.has(file.uuid);
+  const added = attaching(check, list.filter((file) => !stays(file)));
+  const fresh = [...added];
+  const kept = new Set<string>();
+  const files = list.map((file, position) => {
+    if (!stays(file)) return { uuid: newUuid(), ...fresh.shift()!, position };
+    const one = was.get(String(file.uuid))!;
+    kept.add(String(one.uuid));
+    return { uuid: String(one.uuid), sha256: one.sha256 as string, name: one.name as string, mime: (one.mime ?? null) as string | null, size: one.size as number, position };
+  }).filter((file, at, all) => all.findIndex((other) => other.uuid === file.uuid) === at);
+  return {
+    files, added, gone: held.filter((file) => !kept.has(String(file.uuid))).map((file) => String(file.sha256)),
+    changed: files.length !== held.length || files.some((file, at) => file.uuid !== String(held[at].uuid)),
+  };
+}
+
 // What naming people in something said comes to: the rows to keep, and a
 // line in the inbox, and an email, for each one newly named. `words` are
 // the words as they now stand; a name no longer in them is a mention
@@ -496,13 +522,30 @@ export function threadRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const check = validate.checking();
     const words = check.string("words", data.words, { max: WORDS_MAX, optional: true })?.trim() || null;
-    if (!words && !thread.excerpt && !thread.picture_sha256
-      && !(await one(env.DB, "SELECT 1 FROM thread_files WHERE thread_uuid = ? AND reply_uuid IS NULL LIMIT 1", thread.thread_uuid))) check.fail("a thread started in the Lounge needs words or a file");
+    // What it carries is said anew with its words, as it was said when the
+    // thread was started; left unsaid, it stays as it is.
+    const held = await all<Row>(env.DB, "SELECT uuid, sha256, name, mime, size FROM thread_files WHERE thread_uuid = ? AND reply_uuid IS NULL ORDER BY position", thread.thread_uuid);
+    const from = Boolean(thread.excerpt || thread.picture_sha256);
+    const carried = data.files === undefined ? null : reattaching(check, held, data.files);
+    if (from && carried?.files.length) check.fail("files are attached to a thread started in the Lounge");
+    if (!words && !from && !(carried ? carried.files.length : held.length)) check.fail("a thread started in the Lounge needs words or a file");
     const wanted = asked(check, data.mentions);
     check.done();
+    for (const file of carried?.added ?? []) {
+      if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
+    }
     const at = now();
     const told = await naming(env, me, thread, null, words, wanted, at, false);
-    await batch(env.DB, [...(words !== (thread.words ?? null) ? [update(env.DB, "threads", "uuid", thread.thread_uuid, { words, edited_at: at })] : []), ...told.statements]);
+    await batch(env.DB, [
+      ...(words !== (thread.words ?? null) || carried?.changed ? [update(env.DB, "threads", "uuid", thread.thread_uuid, { words, edited_at: at })] : []),
+      ...(carried?.changed ? [
+        statement(env.DB, "DELETE FROM thread_files WHERE thread_uuid = ? AND reply_uuid IS NULL", thread.thread_uuid),
+        ...carried.files.map((file) => insert(env.DB, "thread_files", { ...file, thread_uuid: thread.thread_uuid })),
+      ] : []),
+      ...told.statements,
+    ]);
+    // What was taken away goes, bytes and all, unless something else names the same bytes.
+    if (carried?.changed) await dropUnnamedFiles(env, carried.gone);
     await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
   });
@@ -549,13 +592,27 @@ export function threadRoutes(router: Router) {
     const data = await readJson<Row>(request);
     const check = validate.checking();
     // Its words can be taken away where what it carries is left to read.
-    const carries = Boolean(await one(env.DB, "SELECT 1 FROM thread_files WHERE reply_uuid = ? LIMIT 1", reply.uuid));
+    // What it carries is said anew with its words; left unsaid, it stays as it is.
+    const held = await all<Row>(env.DB, "SELECT uuid, sha256, name, mime, size FROM thread_files WHERE reply_uuid = ? ORDER BY position", reply.uuid);
+    const carried = data.files === undefined ? null : reattaching(check, held, data.files);
+    const carries = (carried ? carried.files.length : held.length) > 0;
     const body = check.string("body", typeof data.body === "string" ? data.body.trim() : data.body ?? "", { min: carries ? 0 : 1, max: WORDS_MAX }) ?? "";
     const wanted = asked(check, data.mentions);
     check.done();
+    for (const file of carried?.added ?? []) {
+      if (!(await stored(env, boardFileKey(blobKey(file.sha256!))))) refuse(409, `${file.name} has not been uploaded`);
+    }
     const at = now();
     const told = await naming(env, me, thread, String(reply.uuid), body, wanted, at, false);
-    await batch(env.DB, [...(body !== reply.body ? [update(env.DB, "thread_replies", "uuid", reply.uuid, { body, edited_at: at })] : []), ...told.statements]);
+    await batch(env.DB, [
+      ...(body !== reply.body || carried?.changed ? [update(env.DB, "thread_replies", "uuid", reply.uuid, { body, edited_at: at })] : []),
+      ...(carried?.changed ? [
+        statement(env.DB, "DELETE FROM thread_files WHERE reply_uuid = ?", reply.uuid),
+        ...carried.files.map((file) => insert(env.DB, "thread_files", { ...file, thread_uuid: thread.thread_uuid, reply_uuid: reply.uuid })),
+      ] : []),
+      ...told.statements,
+    ]);
+    if (carried?.changed) await dropUnnamedFiles(env, carried.gone);
     await wake(env, told.wake);
     return answer(env, String(thread.thread_uuid), me);
   });

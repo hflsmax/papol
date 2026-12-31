@@ -762,6 +762,9 @@ function answer(method, path, search, sent = {}) {
   if (resaid) {
     const thread = everyThread().find((t) => t.replies.some((r) => r.uuid === resaid[1]));
     Object.assign(thread.replies.find((r) => r.uuid === resaid[1]), { body: sent.body, edited_at: hoursAgo(0), mentions: namedIn(sent.body, sent.mentions) });
+    // What it carries, where that was said anew: one there already by its uuid, a new one as it was uploaded.
+    const reply = thread.replies.find((r) => r.uuid === resaid[1]);
+    if (sent.files) reply.files = sent.files.map((f, at) => (reply.files ?? []).find((had) => had.uuid === f.uuid) ?? { uuid: `e2b2c3d4-0000-4000-8000-0000000001${30 + at}`, name: f.name, mime: f.mime, size: f.size, is_picture: /^image\//.test(f.mime ?? ''), is_video: /^video\//.test(f.mime ?? ''), url: /^video\//.test(f.mime ?? '') ? VIDEO_CLIP : CLIP });
     return thread;
   }
   const unsaid = method === 'DELETE' && path.match(/^\/thread-replies\/([0-9a-f-]{36})$/);
