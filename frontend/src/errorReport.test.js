@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { raisedIn, unexpectedDesktopErrorReport } from '../../shared/errorReport.js';
+import { hiddenByBrowser, raisedIn, unexpectedDesktopErrorReport } from '../../shared/errorReport.js';
 
 test('a report says which script the browser blames', () => {
   const event = { filename: 'https://papol.io/assets/index-abc.js', lineno: 10, colno: 5 };
@@ -17,4 +17,11 @@ test('an error no script is named for says so', () => {
 
 test('a report built without an error event has no such line', () => {
   assert.doesNotMatch(unexpectedDesktopErrorReport(new Error('x'), 'rendering this page').content, /Raised in/);
+});
+
+test('an error the browser hides is told from one it names', () => {
+  assert.equal(hiddenByBrowser({ message: 'Script error.', filename: '', lineno: 0, colno: 0, error: null }), true);
+  assert.equal(hiddenByBrowser({ message: 'Script error.', filename: 'https://papol.io/assets/index-abc.js', error: null }), false);
+  assert.equal(hiddenByBrowser({ message: 'Script error.', filename: '', error: new Error('Script error.') }), false);
+  assert.equal(hiddenByBrowser({ message: 'ResizeObserver loop completed with undelivered notifications.', filename: '', error: null }), false);
 });
