@@ -27,6 +27,14 @@ export function raisedIn(event) {
   return `${event?.filename || 'no script named'}${place ? `:${place}` : ''}`;
 }
 
+// An error the browser hides: it gives "Script error." alone, with no
+// error, script or place, when no script of the page is on the stack (an
+// extension's, or the browser's own). Nothing in a report of one can be
+// traced, so none is offered; the trail still keeps it.
+export function hiddenByBrowser(event) {
+  return !event?.error && !event?.filename && /^Script error\.?$/.test(event?.message || '');
+}
+
 export function unexpectedDesktopErrorReport(error, area, environment = {}) {
   const message = diagnosticText(error?.message || error);
   const stack = typeof error?.stack === 'string'
