@@ -151,7 +151,7 @@ describe("a project's lounge", () => {
     const whole = async (account: Account) => ok("GET", "/api/room", { headers: account.headers });
     const choose = (account: Account, shows: unknown) => call("PUT", `/api/projects/${project}/membership`, { headers: account.headers, json: { shows_in_lounge: shows } });
 
-    // Off to begin with: the Lounge says nothing of the project.
+    // Off to begin with for whoever started it: the Lounge says nothing of the project.
     expect((await whole(ana)).projects).toEqual([]);
     expect((await opened(ana, project)).shows_in_lounge).toBe(false);
 
@@ -163,8 +163,12 @@ describe("a project's lounge", () => {
     // The thread is still not one of the Lounge's own rows.
     expect(anas.rows.some((row: any) => row.thread?.uuid === started.uuid)).toBe(false);
 
-    // The choice is each member's own, and a friend outside sees nothing.
+    // Ben joined, so it is in his from the start; the choice is each
+    // member's own, and a friend outside sees nothing.
+    expect((await whole(ben)).projects.map((p: any) => p.uuid)).toEqual([project]);
+    expect((await choose(ben, false)).status).toBe(200);
     expect((await whole(ben)).projects).toEqual([]);
+    expect((await whole(ana)).projects.map((p: any) => p.uuid)).toEqual([project]);
     expect((await whole(cal)).projects).toEqual([]);
     expect((await choose(cal, true)).status).toBe(403);
 

@@ -219,15 +219,8 @@ export const projectChoice = { fondness: true, private: false, longAbout: false,
 const ABOUT = 'How a closed loop can learn the turbulence it corrects, and where learned control beats a tuned integrator on a real bench.';
 const ABOUT_LONG = `${ABOUT} We read the controllers worth building, keep the error budgets that decide between them, and plan the nights on the bench where the strongest candidates are tried against the integrator we run today.`;
 
-// Whether the member has just joined the project by its invitation link,
-// and is still to be asked their preferences.
-const joined = { asks: false };
-// And whether a picture opens the project on someone let in without a card.
-export const joinedAsks = { yes: false };
-
 const PROJECT_NAME = 'Adaptive optics control';
 const project = {
-  get asks_preferences() { return joined.asks; },
   uuid: PROJECT, name: PROJECT_NAME, created_at: daysAgo(20), color: '#c0623f',
   get description() { return projectChoice.longAbout ? ABOUT_LONG : ABOUT; },
   get shows_fondness() { return projectChoice.fondness; },
@@ -673,7 +666,7 @@ function answer(method, path, search, sent = {}) {
     if (sha256) shelvedNow.set(sha256, sent.shelf_uuid);
   }
   // Each picture loads the app afresh: the project is back.
-  if (path === '/auth/me') { joined.asks = joinedAsks.yes; for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; project.shows_in_lounge = listedInLounge.yes; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); threadsSeen.clear(); project.name = PROJECT_NAME; digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
+  if (path === '/auth/me') { for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) project[key] = false; project.shows_in_lounge = listedInLounge.yes; deleted = false; closed.asked = false; invitationAnswer = null; project.invitations = [{ user: outsiders[1], invited_at: daysAgo(1) }]; friendsNow = friendState(); suggestionsNow = suggestionState(); threadsNow = threadState(); projectThreadsNow = projectThreadState(); threadsSeen.clear(); project.name = PROJECT_NAME; digReactionsNow = digReactionState(); postedNow.clear(); friendDig.posts.splice(1); }
   // Friends: what the member's friends say now, changed by each answer.
   if (path === '/friends' || path === '/friends/settings') {
     return friendsNow;
@@ -951,8 +944,7 @@ function answer(method, path, search, sent = {}) {
   // link lands; asking to join it is remembered for the rest of the visit.
   if (path === `/projects/${closed.uuid}`) return closed;
   if (path === `/projects/${closed.uuid}/ask` && method === 'POST') { closed.asked = true; return { asked: true }; }
-  if (path === `/project-invites/${INVITE}` && method === 'POST') joined.asks = true;
-  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? { ...project, asks_preferences: joined.asks } : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.' };
+  if (path === `/project-invites/${INVITE}`) return method === 'POST' ? Object.assign(project, { shows_in_nook: true, shows_in_lounge: true }) : { ...closed, description: 'Which sensor for which seeing: Shack-Hartmann against pyramid, on sky and on the bench.' };
   // Any other code is of a link since revoked.
   if (path.startsWith('/project-invites/')) return null;
   // A keeper deleting the project: gone from the lists for the rest of
@@ -994,7 +986,7 @@ function answer(method, path, search, sent = {}) {
   }
   // The member's own choices for the project, set in Manage.
   if (path === `/projects/${PROJECT}/membership` && method === 'PUT') {
-    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) { project[key] = Boolean(sent[key]); joined.asks = false; }
+    for (const key of ['shows_in_lounge', 'shows_in_nook', 'shows_private_shelf']) if (sent[key] !== undefined) project[key] = Boolean(sent[key]);
     return project;
   }
   // A dig written in the pictures: the member's own, kept for the visit.

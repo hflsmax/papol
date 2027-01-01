@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Browser } from '../../scripts/share-e2e/cdp.mjs';
-import { bare, shared, aidedNow, aidsAsked, INVITE, INVITED, ME, joinedAsks, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
+import { bare, shared, aidedNow, aidsAsked, INVITE, INVITED, ME, P_ERROR, P_SURVEY, PROJECT, held, holdsDropped, inboxSeen, fondnessNow, fondnessTaken, projectChoice, listedInLounge, listedInNook, noProjects, shelvesAsk, pinnedNow, projectServer, removedNow, shelvedNow, undug, uploadReads } from './fixtures/projectPages.mjs';
 
 // Pictures of the pages inside a project, on the fixture project, for a
 // pull request or a letter: the desk's three tabs, a paper's brief in the
@@ -581,12 +581,8 @@ const SHOTS = {
   'phone-project-closed-asked': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", then: "document.querySelector('.project-door-ask').click(); return true;", settled: "document.querySelector('.project-door-asked')", size: phone },
   'invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
   'phone-invitation': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card h2')", size: phone },
-  // The link's Join pressed, with the card's preferences as they were:
-  // Manage shows the same three as they were chosen.
-  'invitation-joined': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card .primary')", then: "document.querySelector('.project-invitation-card .primary').click(); const manage = () => { const t = document.getElementById('project-tab-manage'); if (!t) return setTimeout(manage, 100); t.click(); const down = () => { const y = document.getElementById('project-manage-yours'); if (!y) return setTimeout(down, 100); y.scrollIntoView({ block: 'center' }); y.dataset.shown = '1'; }; down(); }; manage(); return true;", settled: "document.querySelector('#project-manage-yours[data-shown]') && !document.querySelector('.project-joined')", size: wide },
-  // Joined without seeing a card (an Accept in the inbox, or let in by a
-  // keeper): the project asks as it opens.
-  'joined-asked': { ...desk('papers', '.project-joined'), asksJoined: true, size: wide },
+  // The link's Join pressed: Manage shows what a newcomer begins with.
+  'invitation-joined': { path: `/projects/join/${INVITE}?shell=web`, ready: "document.querySelector('.project-invitation-card .primary')", then: "document.querySelector('.project-invitation-card .primary').click(); const manage = () => { const t = document.getElementById('project-tab-manage'); if (!t) return setTimeout(manage, 100); t.click(); const down = () => { const y = document.getElementById('project-manage-yours'); if (!y) return setTimeout(down, 100); y.scrollIntoView({ block: 'center' }); y.dataset.shown = '1'; }; down(); }; manage(); return true;", settled: "document.querySelector('#project-manage-yours[data-shown]')", size: wide },
   // The same link followed by a visitor who is not signed in: what the
   // project is, and the way to an account. And Sign up pressed.
   'invitation-visitor': { path: `/projects/join/${INVITE}?shell=web&visitor=1`, ready: "document.querySelector('.project-invitation-card h2')", size: wide },
@@ -891,7 +887,6 @@ const SHOTS = {
   'plain-announcements': { path: '/profile?shell=web', bare: true, ready: "document.querySelector('.you-page')", then: "document.getElementById('you-tab-announcements').click(); return true;", settled: "document.querySelector('.you-view .empty-place')", size: wide },
   'plain-board-new': { path: '/?shell=desktop', ready: "document.querySelector('.desktop-list-pane, .desktop-list')", then: "const go = (n) => { const b = [...document.querySelectorAll('a, button')].find((x) => x.textContent.trim().startsWith('Boards')); if (b) { b.click(); setTimeout(() => document.querySelector('[aria-label=\"New board\"]')?.click(), 500); } else if (n) setTimeout(() => go(n - 1), 100); }; go(30); return true;", settled: "document.querySelector('.board-create')", size: wide },
   'plain-mac-empty': { path: '/digs?shell=desktop', ready: "document.querySelector('.desktop-dig-row')", size: wide },
-  'plain-joined': { ...desk('papers', '.project-joined'), asksJoined: true, size: wide },
   'plain-invited': { path: `/project/${INVITED}?shell=web`, ready: "document.querySelector('.project-door-answer')", size: wide },
   'plain-door': { path: `/project/${CLOSED}?shell=web`, ready: "document.querySelector('.project-door-ask')", size: wide },
   'plain-invitation-closed': { path: '/projects/join/Zz9zz9zz9z?shell=web', ready: "document.querySelector('.project-invitation-card h2')", size: wide },
@@ -937,7 +932,6 @@ try {
     projectChoice.private = false;
     projectChoice.longAbout = Boolean(shot.longAbout);
     projectChoice.reader = Boolean(shot.reader);
-    joinedAsks.yes = Boolean(shot.asksJoined);
     for (const [sha256, fondness] of shot.fond ?? []) fondnessNow.set(sha256, fondness);
     removedNow.clear();
     shelvedNow.clear();

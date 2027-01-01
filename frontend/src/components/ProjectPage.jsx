@@ -6,11 +6,10 @@ import ActionGlyph from '../../../shared/ui/ActionGlyph.jsx';
 import { when } from '../../../shared/ui/Talk.jsx';
 import NewsDot from '../../../shared/ui/NewsDot.jsx';
 import { confirmAction } from '../../../shared/confirmAction';
-import { useModalDialog } from '../../../shared/useModalDialog.js';
 import {
   acceptAsk, acceptProjectInvitation, annotationViewerPath, createProjectBoard,
   declineAsk, declineProjectInvitation, deleteProject, findPeople, getProject, invitationPath, inviteMember, openInvitation, removeMember,
-  choosePreferences, describeProject, makeProjectPrivate, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
+  describeProject, makeProjectPrivate, markProjectRead, renameProject, revokeInvitation, setKeeper, showBoards, showInLounge, showLounge, showInNook, showPrivateShelf, withdrawInvitation,
 } from '../../../shared/api/projects.js';
 import appLimits from '../../../shared/appLimits.js';
 import { appPath, backendPath } from '../base';
@@ -22,7 +21,7 @@ import { formatAuthors } from '../paperFormat.js';
 import Avatar from './Avatar';
 import { FondnessGroup } from './Fondness';
 import Face from '../../../shared/ui/Face.jsx';
-import ProjectDoor, { JOINING_CHOICES, JoinPreferences } from './ProjectDoor';
+import ProjectDoor from './ProjectDoor';
 import { askToJoinProject } from '../../../shared/api/friends.js';
 import PaperTitle from '../../../shared/ui/PaperTitle.jsx';
 import { paperName } from '../../../shared/paperName.js';
@@ -116,10 +115,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   // Asked for from the rail: a new board's name, and the box that invites.
   const [namingBoard, setNamingBoard] = useState(0);
   const [inviting, setInviting] = useState(0);
-  // Someone who has just joined is asked their preferences; put away
-  // unanswered, the question waits for their next visit.
-  const [askedLater, setAskedLater] = useState(false);
-  useEffect(() => setAskedLater(false), [projectUuid]);
   const focusedPaper = paper
     ? project?.papers?.find((candidate) => paperName(candidate.sha256) === paper)?.sha256 ?? paper
     : picked;
@@ -404,9 +399,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
     <div className={`project-page${project.is_member ? ' is-desk' : ''}${rail ? ' has-rail' : ''}`}>
       {rail}
       <div className="project-main">
-      {project.asks_preferences && !askedLater && (
-        <JoinedPreferences project={project} act={act} onLater={() => setAskedLater(true)} />
-      )}
       {inToolbar ? (
         <>
           <InToolbar>
@@ -504,37 +496,6 @@ export default function ProjectPage({ projectUuid, board = null, paper = null, t
   );
 }
 
-// What a project asks someone who joined it without seeing its card (an
-// Accept pressed in their inbox or nook, or a keeper letting them in): the
-// three choices the card would have shown, theirs to change before saving.
-function JoinedPreferences({ project, act, onLater }) {
-  const [choices, setChoices] = useState(JOINING_CHOICES);
-  const [saving, setSaving] = useState(false);
-  const dialogRef = useModalDialog(true, onLater);
-  const save = async () => {
-    setSaving(true);
-    const saved = await act(() => choosePreferences(project.uuid, choices));
-    // Refused, it is put away for now, so the page can say why.
-    if (!saved) onLater();
-  };
-  return (
-    <div className="modal-overlay">
-      <div ref={dialogRef} className="modal-box project-joined" role="dialog" aria-modal="true" aria-labelledby="project-joined-title" tabIndex="-1">
-        <div className="panel">
-          <p className="kicker">You joined {project.name}</p>
-          <h3 id="project-joined-title">My preferences</h3>
-          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={saving} />
-          <div className="form-actions">
-            <button type="button" className="primary" onClick={save} disabled={saving} aria-busy={saving}>
-              {saving ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // Who is in the project, each with what can be done about them: you can
 // leave, and the keeper hands keeping to someone else or removes them. A
 // project has one keeper, so making someone keeper is handing it on,
@@ -588,15 +549,11 @@ export function MemberList({ project, currentUser, act, onLeave }) {
 // instead, as in their inbox.
 function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
   const [asking, setAsking] = useState(false);
-  const [choices, setChoices] = useState(JOINING_CHOICES);
   const answer = async (call) => {
     setAsking(true);
     setError(null);
     try {
-      let answered = await call(project.uuid);
-      // What they ticked on the card goes with them. Not kept, the project
-      // asks again as it opens.
-      if (answered.asks_preferences) answered = await choosePreferences(project.uuid, choices).catch(() => answered);
+      const answered = await call(project.uuid);
       // Accepted, the answer is the project as a member sees it.
       onAnswered(answered.is_member ? answered : null);
     } catch (err) { setError(err.message); } finally { setAsking(false); }
@@ -614,15 +571,12 @@ function ProjectOutside({ project, currentUser, onAsked, onAnswered }) {
     <ProjectDoor kicker="Project" project={project} currentUser={currentUser}>
       {error && <div className="error" role="alert">{error}</div>}
       {project.invitation ? (
-        <>
-          <JoinPreferences project={project} choices={choices} onChoose={setChoices} disabled={asking} headed />
-          <div className="project-door-answer">
-            <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
-              {asking ? 'Joining…' : 'Accept'}
-            </button>
-            <button type="button" onClick={() => answer(declineProjectInvitation)} disabled={asking}>Not now</button>
-          </div>
-        </>
+        <div className="project-door-answer">
+          <button type="button" className="primary project-door-ask" onClick={() => answer(acceptProjectInvitation)} disabled={asking} aria-busy={asking}>
+            {asking ? 'Joining…' : 'Accept'}
+          </button>
+          <button type="button" onClick={() => answer(declineProjectInvitation)} disabled={asking}>Not now</button>
+        </div>
       ) : project.asked ? (
         <div className="project-door-asked" role="status">
           <ActionGlyph name="seen" />

@@ -60,9 +60,6 @@ export interface Member extends Row {
   shows_in_nook: number;
   // Whether what is done in the project is listed in their own Lounge.
   shows_in_lounge: number;
-  // When they said which of those three they want: empty until someone
-  // who joined has answered what the project asks them on arriving.
-  chose_at: string | null;
   joined_at: string;
   seen_at: string;
 }
@@ -325,11 +322,12 @@ function invitationGone(env: Env, project: Project, userUuid: string): D1Prepare
 // Someone becoming a member, however they came: what they asked and what
 // they were asked are both spent, so having left they may ask, or be
 // invited, again. Joining late is seeing the whole history, none of it as
-// news.
+// news. The project is listed in their nook and their Lounge to begin with,
+// and does not read their private shelves: theirs to change in Manage.
 function joining(env: Env, project: Project, userUuid: string, at: string): D1PreparedStatement[] {
   return [
-    statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at, color)
-      SELECT ?1, ?2, ?3, 0, ?4, ?4, ${freeColorSql("?3")} WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ?2 AND user_uuid = ?3)`,
+    statement(env.DB, `INSERT INTO project_members (uuid, project_uuid, user_uuid, is_keeper, joined_at, seen_at, shows_in_nook, shows_in_lounge, color)
+      SELECT ?1, ?2, ?3, 0, ?4, ?4, 1, 1, ${freeColorSql("?3")} WHERE NOT EXISTS (SELECT 1 FROM project_members WHERE project_uuid = ?2 AND user_uuid = ?3)`,
     newUuid(), project.uuid, userUuid, at),
     statement(env.DB, "DELETE FROM project_asks WHERE project_uuid = ? AND user_uuid = ?", project.uuid, userUuid),
     askGone(env, project, userUuid),
@@ -437,8 +435,6 @@ async function projectOut(env: Env, project: Project, me: User, member: Member) 
     // And whether they have its papers and boards listed in their nook.
     shows_in_nook: Boolean(member.shows_in_nook),
     shows_in_lounge: Boolean(member.shows_in_lounge),
-    // Whether they are still to be asked those three, having joined.
-    asks_preferences: !member.chose_at,
     ...(member.is_keeper ? { asks: await asksOf(env, project), invitations: await invitationsOf(env, project) } : {}),
     boards: boards.map((b) => ({
       uuid: b.uuid, name: b.name, description: b.description,
@@ -763,7 +759,7 @@ export function projectRoutes(router: Router) {
     check.done();
     const project: Project = { uuid: newUuid(), name: projectName(data.name), description: null, invite_code: null, shows_fondness: 0, shows_boards: 1, shows_lounge: 1, is_private: isPrivate ? 1 : 0, created_at: at, updated_at: at, deleted_at: null };
     const worn = await all<{ color: string }>(env.DB, `SELECT m.color FROM project_members m JOIN projects p ON p.uuid = m.project_uuid AND p.deleted_at IS NULL WHERE m.user_uuid = ?`, me.uuid);
-    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, chose_at: at, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
+    const member: Member = { uuid: newUuid(), project_uuid: project.uuid, user_uuid: me.uuid, is_keeper: 1, shows_private_shelf: 0, shows_in_nook: 0, shows_in_lounge: 0, color: freeColor(worn.map((m) => m.color)), joined_at: at, seen_at: at };
     await batch(env.DB, [insert(env.DB, "projects", project), insert(env.DB, "project_members", member)]);
     return json(await projectOut(env, project, me, member));
   });
@@ -1056,9 +1052,7 @@ export function projectRoutes(router: Router) {
     if (data.shows_private_shelf !== undefined) mine.shows_private_shelf = check.boolean("shows_private_shelf", data.shows_private_shelf) ? 1 : 0;
     if (data.color !== undefined) mine.color = (check.string("color", data.color, { pattern: validate.COLOR }) ?? mine.color).toLowerCase();
     check.done();
-    // Saying any of the three is the answer to what joining asks.
-    if (data.shows_private_shelf !== undefined || data.shows_in_nook !== undefined || data.shows_in_lounge !== undefined) mine.chose_at ??= now();
-    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, shows_in_lounge = ?, chose_at = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.shows_in_lounge, mine.chose_at, mine.color, mine.uuid)]);
+    await batch(env.DB, [statement(env.DB, "UPDATE project_members SET shows_private_shelf = ?, shows_in_nook = ?, shows_in_lounge = ?, color = ? WHERE uuid = ?", mine.shows_private_shelf, mine.shows_in_nook, mine.shows_in_lounge, mine.color, mine.uuid)]);
     return json(await projectOut(env, project, me, mine));
   });
 
