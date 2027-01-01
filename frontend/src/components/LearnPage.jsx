@@ -4,6 +4,7 @@ import { useModalDialog } from '../../../shared/useModalDialog.js';
 import { appPath } from '../base';
 import { IS_DESKTOP } from '../../../shared/appEnvironment.js';
 import { hydrateDesktopMedia, tutorialMedia } from '../../../shared/desktopMedia.js';
+import { Video } from '../../../shared/ui/Video.jsx';
 
 const lessons = [
   {
@@ -189,10 +190,10 @@ export default function LearnPage() {
           <div className="learn-player" onMouseDown={(event) => event.stopPropagation()}>
             <button type="button" className="dismiss-button learn-player-close" aria-label="Close video" onClick={() => setPlaying(null)} autoFocus>×</button>
             {playerMedia?.status === 'ready' && (
-              <video controls autoPlay preload="auto" aria-label={`${playing.title} tutorial video`}>
+              <Video controls autoPlay preload="auto" aria-label={`${playing.title} tutorial video`}>
                 <source src={playerMedia.url} type="video/mp4" />
                 Your browser does not support embedded video.
-              </video>
+              </Video>
             )}
             {playerMedia?.status === 'loading' && <div className="learn-player-status"><Working label="Loading video…" /></div>}
             {playerMedia?.status === 'unavailable' && <p className="learn-player-status">This video requires a network connection.</p>}

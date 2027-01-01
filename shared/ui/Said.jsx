@@ -15,6 +15,7 @@ import { ReactionAdd, ReactionChips } from './Reactions.jsx';
 import { AttachedDraft, AttachTools, fetched, FileGlyph, useAttaching } from './Attaching.jsx';
 import { when } from './when.js';
 import { darkShown } from '../theme.js';
+import { Video } from './Video.jsx';
 
 /**
  * One thing said, wherever talk is read: a thread's own words and each
@@ -39,7 +40,7 @@ function Attached({ files }) {
           {pictures.map((f) => (
             f.is_video
               // The first frame stands as the still: Safari draws none until a time is asked for.
-              ? <li key={f.uuid}><video src={`${fetched(f.url)}#t=0.001`} aria-label={f.name} title={f.name} controls preload="metadata" playsInline onError={() => setUnplayed((now) => new Set(now).add(f.uuid))} /></li>
+              ? <li key={f.uuid}><Video src={`${fetched(f.url)}#t=0.001`} aria-label={f.name} title={f.name} controls preload="metadata" playsInline onError={() => setUnplayed((now) => new Set(now).add(f.uuid))} /></li>
               : <li key={f.uuid}><a href={fetched(f.url)} target="_blank" rel="noopener noreferrer" title={f.name}><img src={fetched(f.url)} alt={f.name} loading="lazy" /></a></li>
           ))}
         </ul>
@@ -96,8 +97,8 @@ function PostCard({ link }) {
           <span className={`link-card-media${media.length === 1 ? ' is-one' : ''}`}>
             {media.map((each) => {
               const still = fetched(each.picture_url);
-              if (each.video_url && each.kind === 'gif') return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} autoPlay loop muted playsInline />;
-              if (each.video_url) return <video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} controls preload="none" playsInline />;
+              if (each.video_url && each.kind === 'gif') return <Video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} autoPlay loop muted playsInline />;
+              if (each.video_url) return <Video key={still} src={fetched(each.video_url)} poster={still} style={shape(each)} aria-label={each.alt ?? undefined} controls preload="none" playsInline />;
               const photo = each.kind === 'photo';
               return (
                 <a key={still} className={photo ? undefined : 'is-video'} {...(photo ? { ...out, href: still } : out)} aria-label={photo ? undefined : 'Play on X'}>
