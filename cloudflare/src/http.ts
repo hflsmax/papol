@@ -2,7 +2,10 @@
 //
 // A refusal is `{detail}` with a status, which is what the three apps
 // and the desktop parse. Throwing one from anywhere in a route
-// ends the request with it; anything else thrown is a 500 with its message.
+// ends the request with it; anything else thrown is a 500 with its message,
+// but for a database that did not answer (db.ts), which is a 503.
+
+import { Unavailable } from "./db";
 
 export class HttpError extends Error {
   constructor(public readonly status: number, public readonly detail: unknown) {
@@ -69,17 +72,23 @@ export class Router {
       try {
         return await route.handler({ request, env, url, params });
       } catch (error) {
-        if (error instanceof HttpError) return json({ detail: error.detail }, { status: error.status });
-        console.error(`${request.method} ${url.pathname}:`, error);
-        return json({ detail: String((error as Error)?.message ?? error) }, { status: 500 });
+        return failed(request, url, error);
       }
     }
     try {
       return await this.fallback({ request, env, url, params: {} });
     } catch (error) {
-      if (error instanceof HttpError) return json({ detail: error.detail }, { status: error.status });
-      console.error(`${request.method} ${url.pathname}:`, error);
-      return json({ detail: String((error as Error)?.message ?? error) }, { status: 500 });
+      return failed(request, url, error);
     }
   }
+}
+
+function failed(request: Request, url: URL, error: unknown): Response {
+  if (error instanceof HttpError) return json({ detail: error.detail }, { status: error.status });
+  if (error instanceof Unavailable) {
+    console.error(`${request.method} ${url.pathname}:`, error.cause);
+    return json({ detail: error.message }, { status: 503, headers: { "retry-after": "2" } });
+  }
+  console.error(`${request.method} ${url.pathname}:`, error);
+  return json({ detail: String((error as Error)?.message ?? error) }, { status: 500 });
 }

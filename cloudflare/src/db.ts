@@ -104,3 +104,85 @@ export function columns(db: D1Database, table: string): Promise<Column[]> {
   }
   return known;
 }
+
+// D1 is one machine somewhere, and now and then it is restarted, moved or
+// out of reach for a moment: a statement then fails with an error that
+// says nothing was wrong with it. `steady` is the database with such a
+// failure waited out. A read is asked again, a little later each time,
+// since asking twice changes nothing. A write is not: D1 may have made it
+// before failing, and made again it could be made twice. What still fails
+// is thrown as `Unavailable`, which a route answers with a 503 and no
+// word of D1's.
+const TRANSIENT = [
+  "internal error",
+  "Network connection lost",
+  "storage caused object to be reset",
+  "reset because its code was updated",
+  "Cannot resolve D1 DB due to transient issue",
+  "Replica disconnected from primary",
+];
+// How long to wait before each further try of a read, in milliseconds.
+const WAITS = [100, 300, 900];
+
+export class Unavailable extends Error {
+  constructor(cause: unknown) {
+    super("Papol's database did not answer. Try again in a moment.", { cause });
+    this.name = "Unavailable";
+  }
+}
+
+export function transient(error: unknown): boolean {
+  const message = String((error as Error)?.message ?? error);
+  return message.startsWith("D1_") && TRANSIENT.some((sign) => message.includes(sign));
+}
+
+// A statement that only reads, by its words: one that starts as a read
+// and names no way of writing. A read that merely mentions one (a column
+// called "replace") is taken for a write, which costs it its second try
+// and nothing else.
+export function reads(sql: string): boolean {
+  return /^\s*(SELECT|WITH|EXPLAIN|PRAGMA table_info)\b/i.test(sql) && !/\b(INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER)\b/i.test(sql);
+}
+
+async function attempt<T>(work: () => Promise<T>, again: boolean, waits: readonly number[]): Promise<T> {
+  for (let tries = 0; ; tries += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      if (!transient(error)) throw error;
+      if (!again || tries >= waits.length) throw new Unavailable(error);
+      console.warn(`D1 failed a read (try ${tries + 1}), asking again:`, error);
+      await new Promise((resolve) => setTimeout(resolve, waits[tries] * (1 + Math.random())));
+    }
+  }
+}
+
+// The statement D1 made, behind the one handed out: D1's own `batch`
+// takes only its own.
+const made = new WeakMap<object, { statement: D1PreparedStatement; sql: string }>();
+
+function steadyStatement(statement: D1PreparedStatement, sql: string, waits: readonly number[]): D1PreparedStatement {
+  const again = reads(sql);
+  const steadied = {
+    bind: (...values: unknown[]) => steadyStatement(statement.bind(...values), sql, waits),
+    first: (...args: unknown[]) => attempt(() => (statement.first as Function).apply(statement, args), again, waits),
+    run: () => attempt(() => statement.run(), again, waits),
+    all: () => attempt(() => statement.all(), again, waits),
+    raw: (...args: unknown[]) => attempt(() => (statement.raw as Function).apply(statement, args), again, waits),
+  } as unknown as D1PreparedStatement;
+  made.set(steadied, { statement, sql });
+  return steadied;
+}
+
+export function steady(db: D1Database, waits: readonly number[] = WAITS): D1Database {
+  return {
+    prepare: (sql: string) => steadyStatement(db.prepare(sql), sql, waits),
+    batch: (statements: D1PreparedStatement[]) => {
+      const own = statements.map((statement) => made.get(statement) ?? { statement, sql: "" });
+      return attempt(() => db.batch(own.map((each) => each.statement)), own.every((each) => reads(each.sql)), waits);
+    },
+    exec: (sql: string) => attempt(() => db.exec(sql), false, waits),
+    withSession: (...args: unknown[]) => (db.withSession as Function).apply(db, args),
+    dump: () => db.dump(),
+  } as unknown as D1Database;
+}

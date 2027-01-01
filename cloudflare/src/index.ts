@@ -2,6 +2,7 @@
 // (docs/cloud-migration.md, phase 4); what is not here yet is not here.
 
 import { requirements, verdict } from "./clientRequirements";
+import { steady } from "./db";
 import { json, Router } from "./http";
 import { forgetFinished } from "./jobs/queue";
 import { consume, sweep, type Wakeup } from "./jobs/run";
@@ -97,8 +98,13 @@ router.on("GET", "/api/sync/blobs/:sha256", getBlob);
 // The handler is this module's only export: workerd reads every named
 // export of the entry module as a handler or a class, and refuses to
 // start on anything else — under `wrangler dev`, though not in the suite.
+// Every handler is given the database with its passing failures waited
+// out (db.ts).
+const steadied = (env: Env): Env => ({ ...env, DB: steady(env.DB) });
+
 export default {
-  fetch(request: Request, env: Env): Promise<Response> {
+  fetch(request: Request, given: Env): Promise<Response> {
+    const env = steadied(given);
     // What the request asks of the services outside is counted as its
     // user's (usage.ts): whoever its route found signed in, or, where the
     // route asked nobody, whoever its credential names.
@@ -107,14 +113,15 @@ export default {
 
   // A wake-up for a job the API just wrote.
   queue(batch: MessageBatch<Wakeup>, env: Env, _ctx: ExecutionContext): Promise<void> {
-    return consume(batch, env);
+    return consume(batch, steadied(env));
   },
 
   // Every two minutes, what nobody was woken for; once a day, the emails
   // sent daily (held emails, the Lounge's news); and on
   // Sunday evening, those sent weekly, as jobs the sweep's own machinery
   // runs.
-  async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(controller: ScheduledController, given: Env, _ctx: ExecutionContext): Promise<void> {
+    const env = steadied(given);
     if (controller.cron === DAILY_CRON || controller.cron === WEEKLY_CRON) {
       const weekly = controller.cron === WEEKLY_CRON;
       await queueDigests(env, weekly);
