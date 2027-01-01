@@ -830,7 +830,10 @@ describe("a project in its members' nooks", () => {
     expect(danas.project_papers).toEqual([]);
     expect(danas.projects.map((p: any) => p.shows_in_nook)).toEqual([false, false]);
 
-    // Ana is in the first project and keeps none of its papers: her nook has none.
+    // Ana joined the first project, so it is listed in her nook from the start.
+    expect((await nookOf(ana)).projects.map((p: any) => p.shows_in_nook)).toEqual([true]);
+    // Turned off, and keeping none of its papers, her nook has none.
+    await show(ana, first, false);
     expect(await nookOf(ana)).toMatchObject({ papers: [], project_papers: [], project_boards: [], stats: { papers: 0, displayed: 0 } });
 
     // She chooses to have it listed: its paper and its board come, as the project's.
@@ -920,26 +923,16 @@ describe("fondness in a project", () => {
     expect(await said()).toEqual(["Ana 3", "Dana 5"]);
   });
 
-  it("asks someone who joined for their preferences until they say them", async () => {
+  it("lists a project in a newcomer's nook and Lounge from the start, and asks nothing", async () => {
     const dana = await register(), ana = await register(), ben = await register();
-    // Whoever starts a project is not joining it: nothing is asked.
     const project = await start(dana);
-    expect(project.asks_preferences).toBe(false);
-    // By the link, the newcomer is asked, and nothing is chosen for them.
+    // By the link.
     await invite(dana, project, ana);
-    const mine = () => ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers });
-    expect(await mine()).toMatchObject({ asks_preferences: true, shows_in_nook: false, shows_in_lounge: false, shows_private_shelf: false });
-    // A colour is not an answer.
-    expect((await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { color: "#12abef" } })).asks_preferences).toBe(true);
-    // The three said together are, and are kept as said.
-    const said = await ok("PUT", `/api/projects/${project.uuid}/membership`, { headers: ana.headers, json: { shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false } });
-    expect(said).toMatchObject({ asks_preferences: false, shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
-    expect((await mine()).asks_preferences).toBe(false);
-    // Invited by name and accepting, the same question waits.
+    expect(await ok("GET", `/api/projects/${project.uuid}`, { headers: ana.headers })).toMatchObject({ shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+    // Invited by name and accepting.
     await ok("POST", `/api/projects/${project.uuid}/invitations`, { headers: dana.headers, json: { user_uuid: ben.uuid } });
-    expect((await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ben.headers })).asks_preferences).toBe(true);
-    // Nobody else is asked on their account.
-    expect((await ok("GET", `/api/projects/${project.uuid}`, { headers: dana.headers })).asks_preferences).toBe(false);
+    expect(await ok("POST", `/api/projects/${project.uuid}/invitation/accept`, { headers: ben.headers })).toMatchObject({ shows_in_nook: true, shows_in_lounge: true, shows_private_shelf: false });
+    expect(await ok("GET", `/api/projects/${project.uuid}`, { headers: ben.headers })).not.toHaveProperty("asks_preferences");
   });
 
 });
