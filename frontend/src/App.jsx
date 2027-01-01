@@ -71,7 +71,7 @@ import {
 import {
   checkClientCompatibility, setClientCompatibility,
 } from '../../shared/clientCompatibility.js';
-import { raisedIn, unexpectedDesktopErrorReport } from '../../shared/errorReport.js';
+import { hiddenByBrowser, raisedIn, unexpectedDesktopErrorReport } from '../../shared/errorReport.js';
 // The macOS application is signed, notarized, and attached to this project's
 // GitHub releases by .github/workflows/desktop-macos.yml.
 import { MAC_DOWNLOAD_URL as MACOS_DOWNLOAD_URL } from '../../shared/macDownload.js';
@@ -306,7 +306,7 @@ export default function App({ startupUser = null, startupError = null }) {
   // Every runtime offers to report an unexpected error: an error nobody
   // hears about is an error that stays.
   useEffect(() => {
-    const onError = (event) => offerErrorReport(event.error || event.message, 'JavaScript runtime', raisedIn(event));
+    const onError = (event) => { if (!hiddenByBrowser(event)) offerErrorReport(event.error || event.message, 'JavaScript runtime', raisedIn(event)); };
     const onRejection = (event) => offerErrorReport(event.reason, 'unhandled promise');
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
